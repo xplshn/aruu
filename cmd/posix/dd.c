@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <ctype.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -71,6 +73,9 @@ summary(void)
 	fprintf(stderr, "%"PRIdMAX"+%"PRIdMAX" records out\n", (intmax_t)ofull, (intmax_t)opart);
 }
 
+// ?man dd: convert and copy a file
+// ?man arguments: operand...
+// ?man copy a file while performing conversions
 int
 main(int argc, char *argv[])
 {

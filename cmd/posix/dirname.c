@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <libgen.h>
 #include <stdio.h>
 
@@ -10,6 +12,9 @@ usage(void)
 	eprintf("usage: %s path\n", argv0);
 }
 
+// ?man dirname: strip non-directory suffix from filename
+// ?man arguments: path
+// ?man print the directory portion of a pathname
 int
 main(int argc, char *argv[])
 {

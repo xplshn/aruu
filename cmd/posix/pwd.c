@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <stdio.h>
@@ -27,6 +29,8 @@ usage(void)
 	eprintf("usage: %s [-LP]\n", argv0);
 }
 
+// ?man pwd: print working directory
+// ?man display the pathname of the current working directory
 int
 main(int argc, char *argv[])
 {
@@ -34,7 +38,9 @@ main(int argc, char *argv[])
 	char mode = 'L';
 
 	ARGBEGIN {
+	// ?man -L: specify option flag
 	case 'L':
+	// ?man -P: specify option flag
 	case 'P':
 		mode = ARGC();
 		break;

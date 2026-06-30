@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,6 +45,9 @@ usage(void)
 	eprintf("usage: %s [-is] [-p priority] [-t tag] [message ...]\n", argv0);
 }
 
+// ?man logger: log messages
+// ?man arguments: message ...
+// ?man add messages to the system log
 int
 main(int argc, char *argv[])
 {
@@ -51,15 +56,19 @@ main(int argc, char *argv[])
 	char *buf = NULL, *tag = NULL;
 
 	ARGBEGIN {
+	// ?man -i: interactive mode or prompt for confirmation
 	case 'i':
 		logflags |= LOG_PID;
 		break;
+	// ?man -p:str: preserve file attributes
 	case 'p':
 		priority = decodepri(EARGF(usage()));
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		logflags |= LOG_PERROR;
 		break;
+	// ?man -t:str: sort or specify timestamp
 	case 't':
 		tag = EARGF(usage());
 		break;

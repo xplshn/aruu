@@ -2,9 +2,10 @@
 #include <sys/types.h>
 
 #include <regex.h>
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdarg.h>
+#include <string.h>
 
 #include "arg.h"
 #include "compat.h"
@@ -106,3 +107,66 @@ void explicit_bzero(void *, size_t);
 void recurse_dir(const char *, void (*)(const char *));
 void devtotty(int, int *, int *);
 int ttytostr(int, int, char *, size_t);
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+#ifndef IFNAMSIZ
+#define IFNAMSIZ 16
+#endif
+
+struct NetStats {
+	unsigned long long rx_bytes;
+	unsigned long long rx_packets;
+	unsigned long long rx_errs;
+	unsigned long long rx_drop;
+	unsigned long long tx_bytes;
+	unsigned long long tx_packets;
+	unsigned long long tx_errs;
+	unsigned long long tx_drop;
+};
+
+struct NetInterface {
+	char name[IFNAMSIZ];
+	unsigned int flags;
+	int mtu;
+	int metric;
+	unsigned char mac[6];
+	int has_mac;
+
+	/* ipv4 addresses */
+	struct sockaddr_in ipv4_addr;
+	int has_ipv4;
+	struct sockaddr_in ipv4_mask;
+	struct sockaddr_in ipv4_brd;
+
+	/* ipv6 addresses */
+	struct sockaddr_in6 ipv6_addr;
+	int has_ipv6;
+	unsigned int ipv6_scope;
+	unsigned int ipv6_prefix;
+};
+
+struct MemInfo {
+	unsigned long long total;
+	unsigned long long free;
+	unsigned long long shared;
+	unsigned long long buffers;
+	unsigned long long cached;
+	unsigned long long totalswap;
+	unsigned long long freeswap;
+};
+
+int net_get_interfaces(struct NetInterface **, int *);
+int net_get_stats(const char *, struct NetStats *);
+int net_set_flags(const char *, unsigned int, int);
+int net_set_mtu(const char *, int);
+int net_set_mac(const char *, const unsigned char *);
+int net_add_addr(const char *, const char *, int);
+int net_del_addr(const char *, const char *, int);
+int net_show_routes(void);
+int net_add_route(const char *, const char *, const char *, const char *, int);
+int net_del_route(const char *, const char *, const char *, const char *, int);
+int net_flush_addrs(const char *);
+int net_set_txqueuelen(const char *, int);
+int net_set_name(const char *, const char *);

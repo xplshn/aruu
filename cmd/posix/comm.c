@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,6 +31,9 @@ usage(void)
 	eprintf("usage: %s [-123] file1 file2\n", argv0);
 }
 
+// ?man comm: compare two sorted files
+// ?man arguments: file1 file2
+// ?man compare two sorted files line by line
 int
 main(int argc, char *argv[])
 {
@@ -39,8 +44,11 @@ main(int argc, char *argv[])
 	int ret = 0, i, diff = 0, seenline = 0;
 
 	ARGBEGIN {
+	// ?man -1: specify option flag
 	case '1':
+	// ?man -2: specify option flag
 	case '2':
+	// ?man -3: specify option flag
 	case '3':
 		show &= 0x07 ^ (1 << (ARGC() - '1'));
 		break;

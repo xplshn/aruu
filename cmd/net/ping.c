@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include "util.h"
 #include "arg.h"
 
@@ -100,6 +102,9 @@ print_stats(const char *host, int sent, int received, double min_rtt, double max
 	}
 }
 
+// ?man ping: send icmp echo requests
+// ?man arguments: host
+// ?man send icmp echo requests to verify network connectivity
 int
 main(int argc, char *argv[])
 {
@@ -136,21 +141,27 @@ main(int argc, char *argv[])
 	socklen_t fromlen;
 
 	ARGBEGIN {
+	// ?man -c:str: print count or perform stdout action
 	case 'c':
 		cflag = EARGF(usage());
 		break;
+	// ?man -i:str: interactive mode or prompt for confirmation
 	case 'i':
 		iflag = EARGF(usage());
 		break;
+	// ?man -s:str: silent mode or print summary
 	case 's':
 		sflag = EARGF(usage());
 		break;
+	// ?man -t:str: sort or specify timestamp
 	case 't':
 		tflag = EARGF(usage());
 		break;
+	// ?man -w:str: wait for completion
 	case 'w':
 		wflag = EARGF(usage());
 		break;
+	// ?man -q: quiet mode; suppress output
 	case 'q':
 		qflag = 1;
 		break;

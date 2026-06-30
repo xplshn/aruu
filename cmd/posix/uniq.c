@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,6 +99,8 @@ usage(void)
 	        " [input [output]]\n", argv0);
 }
 
+// ?man uniq: report duplicate lines
+// ?man filter out repeated lines from sorted files
 int
 main(int argc, char *argv[])
 {
@@ -105,18 +109,23 @@ main(int argc, char *argv[])
 	char *fname[2] = { "<stdin>", "<stdout>" };
 
 	ARGBEGIN {
+	// ?man -c: print count or perform stdout action
 	case 'c':
 		countfmt = "%7ld ";
 		break;
+	// ?man -d: specify directory
 	case 'd':
 		dflag = 1;
 		break;
+	// ?man -u: unbuffered output
 	case 'u':
 		uflag = 1;
 		break;
+	// ?man -f:num: force the operation
 	case 'f':
 		fskip = estrtonum(EARGF(usage()), 0, INT_MAX);
 		break;
+	// ?man -s:num: silent mode or print summary
 	case 's':
 		sskip = estrtonum(EARGF(usage()), 0, INT_MAX);
 		break;

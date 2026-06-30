@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/ioctl.h>
 #include <sys/types.h>
 
@@ -28,6 +30,9 @@ usage(void)
 	eprintf("usage: %s num\n", argv0);
 }
 
+// ?man chvt: change foreground virtual terminal
+// ?man arguments: num
+// ?man change the active virtual terminal
 int
 main(int argc, char *argv[])
 {

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <string.h>
 
 #include "utf.h"
@@ -66,6 +68,9 @@ usage(void)
 	eprintf("usage: %s [-c | -m] [-lw] [file ...]\n", argv0);
 }
 
+// ?man wc: count lines, words, and bytes
+// ?man arguments: file ...
+// ?man display the number of lines, words, and bytes in files
 int
 main(int argc, char *argv[])
 {
@@ -74,15 +79,19 @@ main(int argc, char *argv[])
 	int ret = 0;
 
 	ARGBEGIN {
+	// ?man -c: print count or perform stdout action
 	case 'c':
 		cmode = 'c';
 		break;
+	// ?man -m: specify mode or limit
 	case 'm':
 		cmode = 'm';
 		break;
+	// ?man -l: list in long format
 	case 'l':
 		lflag = 1;
 		break;
+	// ?man -w: wait for completion
 	case 'w':
 		wflag = 1;
 		break;

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 #include <sys/types.h>
 
@@ -14,6 +16,9 @@ usage(void)
 	eprintf("usage: %s [n|y]\n", argv0);
 }
 
+// ?man mesg: control write access
+// ?man arguments: n|y
+// ?man allow or disallow other users to write to the terminal
 int
 main(int argc, char *argv[])
 {

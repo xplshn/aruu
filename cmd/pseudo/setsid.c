@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <errno.h>
 #include <unistd.h>
 
@@ -12,12 +14,16 @@ usage(void)
 	eprintf("usage: %s [-f] cmd [arg ...]\n", argv0);
 }
 
+// ?man setsid: run in new session
+// ?man arguments: cmd [arg ...]
+// ?man run a program in a new session
 int
 main(int argc, char *argv[])
 {
 	int savederrno;
 
 	ARGBEGIN {
+	// ?man -f: force the operation
 	case 'f':
 		fflag = 1;
 		break;

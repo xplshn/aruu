@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/syscall.h>
 
 #include <stdio.h>
@@ -13,15 +15,20 @@ usage(void)
 	eprintf("usage: %s -h | -s\n", argv0);
 }
 
+// ?man ctrlaltdel: set ctrl-alt-del function
+// ?man arguments: -h | -s
+// ?man set the behavior of the ctrl-alt-del key combination
 int
 main(int argc, char *argv[])
 {
 	int hflag = 0, sflag = 0, cmd;
 
 	ARGBEGIN {
+	// ?man -h: suppress headers or print help
 	case 'h':
 		hflag = 1;
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		sflag = 1;
 		break;

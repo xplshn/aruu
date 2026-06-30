@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <unistd.h>
 
@@ -10,6 +12,8 @@ usage(void)
 	eprintf("usage: %s\n", argv0);
 }
 
+// ?man logname: print login name
+// ?man display the user login name
 int
 main(int argc, char *argv[])
 {

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/ioctl.h>
 #include <sys/types.h>
 
@@ -67,6 +69,9 @@ usage(void)
 	eprintf("usage: %s [-p] username\n", argv0);
 }
 
+// ?man login: begin terminal session
+// ?man arguments: username
+// ?man authenticate and start a session on the system
 int
 main(int argc, char *argv[])
 {
@@ -78,6 +83,7 @@ main(int argc, char *argv[])
 	int pflag = 0;
 
 	ARGBEGIN {
+	// ?man -p: preserve file attributes
 	case 'p':
 		pflag = 1;
 		break;

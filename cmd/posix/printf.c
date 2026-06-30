@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
@@ -72,6 +74,9 @@ usage(void)
 	eprintf("usage: %s format [arg ...]\n", argv0);
 }
 
+// ?man printf: format and print data
+// ?man arguments: format [arg ...]
+// ?man format and print arguments to standard output
 int
 main(int argc, char *argv[])
 {

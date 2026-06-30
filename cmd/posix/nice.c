@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/resource.h>
 
 #include <errno.h>
@@ -21,12 +23,16 @@ usage(void)
 	eprintf("usage: %s [-n inc] cmd [arg ...]\n", argv0);
 }
 
+// ?man nice: run command with modified priority
+// ?man arguments: cmd [arg ...]
+// ?man run a command with modified scheduling priority
 int
 main(int argc, char *argv[])
 {
 	int val = 10, r, savederrno;
 
 	ARGBEGIN {
+	// ?man -n:num: print line numbers or counts
 	case 'n':
 		val = estrtonum(EARGF(usage()), PRIO_MIN, PRIO_MAX);
 		break;

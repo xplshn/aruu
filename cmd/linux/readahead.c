@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
@@ -12,6 +14,9 @@ usage(void)
 	eprintf("usage: %s file...\n", argv0);
 }
 
+// ?man readahead: read files into page cache
+// ?man arguments: file...
+// ?man preload file contents into the page cache
 int
 main(int argc, char *argv[])
 {

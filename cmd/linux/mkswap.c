@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <fcntl.h>
@@ -30,6 +32,9 @@ usage(void)
 	eprintf("usage: %s device\n", argv0);
 }
 
+// ?man mkswap: set up a swap area
+// ?man arguments: device
+// ?man initialize a linux swap area on a device or file
 int
 main(int argc, char *argv[])
 {

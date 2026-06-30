@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
@@ -42,6 +44,9 @@ usage(void)
 	        argv0, argv0);
 }
 
+// ?man chown: change ownership
+// ?man arguments: owner[:[group]] file ...
+// ?man change the user and group ownership of files and directories
 int
 main(int argc, char *argv[])
 {
@@ -51,15 +56,21 @@ main(int argc, char *argv[])
 	char *owner, *group;
 
 	ARGBEGIN {
+	// ?man -h: affect symbolic links instead of referenced files
 	case 'h':
 		hflag = 1;
 		break;
+	// ?man -r: operate recursively
 	case 'r':
+	// ?man -R: change files and directories recursively
 	case 'R':
 		r.maxdepth = 0;
 		break;
+	// ?man -H: specify option flag
 	case 'H':
+	// ?man -L: specify option flag
 	case 'L':
+	// ?man -P: specify option flag
 	case 'P':
 		r.follow = ARGC();
 		break;

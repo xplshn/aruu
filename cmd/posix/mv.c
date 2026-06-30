@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -41,12 +43,16 @@ usage(void)
 	eprintf("usage: %s [-f] source ... dest\n", argv0);
 }
 
+// ?man mv: move or rename files
+// ?man arguments: source ... dest
+// ?man move or rename files and directories
 int
 main(int argc, char *argv[])
 {
 	struct stat st;
 
 	ARGBEGIN {
+	// ?man -f: do not prompt before overwriting
 	case 'f':
 		break;
 	default:

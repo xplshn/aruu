@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -246,6 +248,9 @@ usage(void)
 	eprintf("usage: %s -h host [-p port] [-x | -c] file\n", argv0);
 }
 
+// ?man tftp: tftp client
+// ?man arguments: -h host file
+// ?man transfer files to and from a remote tftp server
 int
 main(int argc, char *argv[])
 {
@@ -256,15 +261,19 @@ main(int argc, char *argv[])
 	int ret;
 
 	ARGBEGIN {
+	// ?man -h:str: suppress headers or print help
 	case 'h':
 		host = EARGF(usage());
 		break;
+	// ?man -p:str: preserve file attributes
 	case 'p':
 		port = EARGF(usage());
 		break;
+	// ?man -x: hex format or match whole lines
 	case 'x':
 		fn = getfile;
 		break;
+	// ?man -c: print count or perform stdout action
 	case 'c':
 		fn = putfile;
 		break;

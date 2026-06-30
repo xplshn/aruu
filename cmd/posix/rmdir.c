@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <libgen.h>
 #include <string.h>
 #include <unistd.h>
@@ -11,6 +13,9 @@ usage(void)
 	eprintf("usage: %s [-p] dir ...\n", argv0);
 }
 
+// ?man rmdir: remove empty directories
+// ?man arguments: dir ...
+// ?man remove empty directories from the filesystem
 int
 main(int argc, char *argv[])
 {
@@ -18,6 +23,7 @@ main(int argc, char *argv[])
 	char *d;
 
 	ARGBEGIN {
+	// ?man -p: remove parent directories if they are also empty
 	case 'p':
 		pflag = 1;
 		break;

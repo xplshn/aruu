@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/types.h>
 
 #include <dirent.h>
@@ -26,6 +28,9 @@ usage(void)
 	eprintf("usage: %s [-o pid1,pid2,...pidN] [-s] [program...]\n", argv0);
 }
 
+// ?man pidof: find process ids
+// ?man arguments: -o pid1
+// ?man find the process identity numbers of running programs
 int
 main(int argc, char *argv[])
 {
@@ -39,9 +44,11 @@ main(int argc, char *argv[])
 	struct pidentry *pe;
 
 	ARGBEGIN {
+	// ?man -s: silent mode or print summary
 	case 's':
 		sflag = 1;
 		break;
+	// ?man -o:str: specify output file
 	case 'o':
 		oflag = 1;
 		arg = EARGF(usage());

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <fcntl.h>
 #include <signal.h>
 #include <unistd.h>
@@ -11,6 +13,9 @@ usage(void)
 	eprintf("usage: %s [-ai] [file ...]\n", argv0);
 }
 
+// ?man tee: duplicate input
+// ?man arguments: file ...
+// ?man read from standard input and write to standard output and files
 int
 main(int argc, char *argv[])
 {
@@ -21,9 +26,11 @@ main(int argc, char *argv[])
 	char buf[BUFSIZ];
 
 	ARGBEGIN {
+	// ?man -a: print or show all entries
 	case 'a':
 		aflag = O_APPEND;
 		break;
+	// ?man -i: interactive mode or prompt for confirmation
 	case 'i':
 		iflag = 1;
 		break;

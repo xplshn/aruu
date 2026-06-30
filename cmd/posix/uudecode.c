@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -224,6 +226,9 @@ usage(void)
 	eprintf("usage: %s [-m] [-o output] [file]\n", argv0);
 }
 
+// ?man uudecode: decode uuencoded file
+// ?man arguments: file
+// ?man decode a file created by uuencode
 int
 main(int argc, char *argv[])
 {
@@ -234,9 +239,11 @@ main(int argc, char *argv[])
 	void (*d) (FILE *, FILE *) = NULL;
 
 	ARGBEGIN {
+	// ?man -m: specify mode or limit
 	case 'm':
 		mflag = 1; /* accepted but unused (autodetect file type) */
 		break;
+	// ?man -o:str: specify output file
 	case 'o':
 		oflag = 1;
 		ofname = EARGF(usage());

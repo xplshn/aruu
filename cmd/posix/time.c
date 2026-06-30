@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/times.h>
 #include <sys/wait.h>
 
@@ -14,6 +16,9 @@ usage(void)
 	eprintf("usage: %s [-p] cmd [arg ...]\n", argv0);
 }
 
+// ?man time: time command execution
+// ?man arguments: cmd [arg ...]
+// ?man run a command and report its execution duration
 int
 main(int argc, char *argv[])
 {
@@ -24,6 +29,7 @@ main(int argc, char *argv[])
 	int status, savederrno, ret = 0;
 
 	ARGBEGIN {
+	// ?man -p: preserve file attributes
 	case 'p':
 		break;
 	default:

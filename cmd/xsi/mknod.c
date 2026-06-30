@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 #include <sys/types.h>
 #ifndef makedev
@@ -21,6 +23,9 @@ usage(void)
 	        argv0, argv0);
 }
 
+// ?man mknod: create special files
+// ?man arguments: name b|c|u major minor
+// ?man create block or character special files
 int
 main(int argc, char *argv[])
 {
@@ -28,7 +33,8 @@ main(int argc, char *argv[])
 	dev_t dev;
 
 	ARGBEGIN {
-	case 'm':
+// ?man -m:mode: specify mode or limit
+case 'm':
 		mode = parsemode(EARGF(usage()), mode, umask(0));
 		break;
 	default:

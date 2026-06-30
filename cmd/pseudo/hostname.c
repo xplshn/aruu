@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -11,6 +13,9 @@ usage(void)
 	eprintf("usage: %s [name]\n", argv0);
 }
 
+// ?man hostname: show or set hostname
+// ?man arguments: name
+// ?man display or configure the system hostname
 int
 main(int argc, char *argv[])
 {

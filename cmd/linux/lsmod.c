@@ -1,4 +1,4 @@
-/* See LICENSE file for copyright and license details. */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +15,8 @@ usage(void)
 	eprintf("usage: %s\n", argv0);
 }
 
+// ?man lsmod: show the status of modules in the Linux kernel
+// ?man lsmod formats and displays /proc/modules, showing currently loaded modules
 int
 main(int argc, char *argv[])
 {

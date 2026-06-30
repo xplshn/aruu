@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -28,6 +30,9 @@ usage(void)
 	eprintf("usage: %s [-dtT] [-u owner] [device]\n", argv0);
 }
 
+// ?man tunctl: configure tun/tap interfaces
+// ?man arguments: device
+// ?man create or destroy tun/tap network interfaces
 int
 main(int argc, char *argv[])
 {
@@ -38,17 +43,21 @@ main(int argc, char *argv[])
 
 	ARGBEGIN
 	{
+	// ?man -d: specify directory
 	case 'd':
 		dflag = 1;
 		tflag = 0;
 		break;
+	// ?man -t: sort or specify timestamp
 	case 't':
 		tflag = 1;
 		dflag = 0;
 		break;
+	// ?man -T: specify option flag
 	case 'T':
 		Tflag = 1;
 		break;
+	// ?man -u:str: unbuffered output
 	case 'u':
 		owner = EARGF(usage());
 		break;

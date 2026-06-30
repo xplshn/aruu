@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <errno.h>
 #include <paths.h>
 #include <pwd.h>
@@ -44,6 +46,8 @@ lastlog(char *user)
 	       user, ll.ll_line, ll.ll_host, ctime(&lltime));
 }
 
+// ?man lastlog: report recent logins
+// ?man display the most recent login times of users
 int
 main(int argc, char **argv)
 {

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/types.h>
 
 #include <fcntl.h>
@@ -22,6 +24,9 @@ usage(void)
 	eprintf("usage: %s [-L label] device\n", argv0);
 }
 
+// ?man swaplabel: print or change swap label
+// ?man arguments: device
+// ?man display or modify the label and uuid of a swap device
 int
 main(int argc, char *argv[])
 {
@@ -33,6 +38,7 @@ main(int argc, char *argv[])
 	int i;
 
 	ARGBEGIN {
+	// ?man -L:str: specify option flag
 	case 'L':
 		setlabel = 1;
 		label = EARGF(usage());

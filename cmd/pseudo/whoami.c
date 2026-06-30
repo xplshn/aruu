@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <errno.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -12,6 +14,8 @@ usage(void)
 	eprintf("usage: %s\n", argv0);
 }
 
+// ?man whoami: print effective user name
+// ?man display the effective user name of the current process
 int
 main(int argc, char *argv[])
 {

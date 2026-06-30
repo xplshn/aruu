@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -112,6 +114,9 @@ usage(void)
 	eprintf("usage: %s [-rsw] [-u] [dev]\n", argv0);
 }
 
+// ?man hwclock: query or set the hardware clock
+// ?man arguments: dev
+// ?man view or adjust the hardware real time clock
 int
 main(int argc, char *argv[])
 {
@@ -121,15 +126,19 @@ main(int argc, char *argv[])
 	int wflag = 0;
 
 	ARGBEGIN {
+	// ?man -r: operate recursively
 	case 'r':
 		rflag = 1;
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		sflag = 1;
 		break;
+	// ?man -w: wait for completion
 	case 'w':
 		wflag = 1;
 		break;
+	// ?man -u: unbuffered output
 	case 'u':
 		break;
 	default:

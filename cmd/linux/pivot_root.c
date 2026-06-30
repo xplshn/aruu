@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/syscall.h>
 
 #include <stdio.h>
@@ -13,6 +15,9 @@ usage(void)
 	eprintf("usage: %s new-root put-old\n", argv0);
 }
 
+// ?man pivot_root: change the root filesystem
+// ?man arguments: new-root put-old
+// ?man change the root filesystem of the current process
 int
 main(int argc, char *argv[])
 {

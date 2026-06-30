@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/mount.h>
 
 #include <mntent.h>
@@ -8,7 +10,7 @@
 
 #include "util.h"
 
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
 static int
 fsopt_matches(const char *opts_list, const char *opt, size_t optlen)
 {
@@ -74,7 +76,7 @@ fsopts_matches(const char *opts_list, const char *reqopts_list)
 
 static int
 umountall(int flags
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
           , const char *oflag
 #endif
 )
@@ -91,7 +93,7 @@ umountall(int flags
 	while ((me = getmntent(fp))) {
 		if (strcmp(me->mnt_type, "proc") == 0)
 			continue;
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
 		if (oflag && !fsopts_matches(me->mnt_opts, oflag))
 			continue;
 #endif
@@ -113,7 +115,7 @@ umountall(int flags
 static void
 usage(void)
 {
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
 	weprintf("usage: %s [-lfn] [-O options] target...\n", argv0);
 	weprintf("usage: %s -a [-lfn] [-O options]\n", argv0);
 #else
@@ -123,6 +125,9 @@ usage(void)
 	exit(1);
 }
 
+// ?man umount: unmount filesystems
+// ?man arguments: target...
+// ?man unmount a filesystem from the directory tree
 int
 main(int argc, char *argv[])
 {
@@ -130,23 +135,28 @@ main(int argc, char *argv[])
 	int aflag = 0;
 	int flags = 0;
 	int ret = 0;
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
 	char *oflag = NULL;
 #endif
 
 	ARGBEGIN {
+	// ?man -a: print or show all entries
 	case 'a':
 		aflag = 1;
 		break;
+	// ?man -f: force the operation
 	case 'f':
 		flags |= MNT_FORCE;
 		break;
+	// ?man -l: list in long format
 	case 'l':
 		flags |= MNT_DETACH;
 		break;
+	// ?man -n: print line numbers or counts
 	case 'n':
 		break;
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
+	// ?man -O:str: specify option flag
 	case 'O':
 		oflag = EARGF(usage());
 		break;
@@ -158,14 +168,14 @@ main(int argc, char *argv[])
 	if (argc < 1 && aflag == 0)
 		usage();
 
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
 	if (oflag && aflag == 0)
 		usage();
 #endif
 
 	if (aflag == 1)
 		return umountall(flags
-#ifdef STD_NON_POSIX
+#if FEATURE_UMOUNT_OPTIONS
 		                 , oflag
 #endif
 		);

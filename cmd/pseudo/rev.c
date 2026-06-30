@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -39,6 +41,9 @@ rev(FILE *fp)
 	}
 }
 
+// ?man rev: reverse lines
+// ?man arguments: file ...
+// ?man reverse the order of characters in each line of input
 int
 main(int argc, char *argv[])
 {

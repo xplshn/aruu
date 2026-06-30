@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/vfs.h>
@@ -64,6 +66,9 @@ usage(void)
 	eprintf("usage: %s [-c console] [newroot] [init] (PID 1)\n", argv0);
 }
 
+// ?man switch_root: switch to another root filesystem
+// ?man arguments: newroot [init] (PID 1)
+// ?man switch to another filesystem as the root of the mount tree
 int
 main(int argc, char *argv[])
 {
@@ -73,6 +78,7 @@ main(int argc, char *argv[])
 	struct statfs stfs;
 
 	ARGBEGIN {
+	// ?man -c:str: print count or perform stdout action
 	case 'c':
 		console = EARGF(usage());
 		break;

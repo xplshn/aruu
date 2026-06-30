@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include "util.h"
 #include "arg.h"
 
@@ -249,6 +251,9 @@ serve_file:
 	close(fd);
 }
 
+// ?man httpd: simple http daemon
+// ?man arguments: dir
+// ?man serve static files over http
 int
 main(int argc, char *argv[])
 {
@@ -257,12 +262,15 @@ main(int argc, char *argv[])
 	char *enc;
 
 	ARGBEGIN {
+	// ?man -e:str: specify expression or pattern
 	case 'e':
 		eflag = EARGF(usage());
 		break;
+	// ?man -d:str: specify directory
 	case 'd':
 		dflag = EARGF(usage());
 		break;
+	// ?man -v: verbose mode; show progress
 	case 'v':
 		break;
 	default:

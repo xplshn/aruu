@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -82,6 +84,9 @@ usage(void)
 	eprintf("usage: %s [-bs] [-w num | -num] [FILE ...]\n", argv0);
 }
 
+// ?man fold: wrap lines to fit width
+// ?man arguments: FILE ...
+// ?man wrap input lines to fit a specified width
 int
 main(int argc, char *argv[])
 {
@@ -89,15 +94,19 @@ main(int argc, char *argv[])
 	int ret = 0;
 
 	ARGBEGIN {
+	// ?man -b: specify block size or base directory
 	case 'b':
 		bflag = 1;
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		sflag = 1;
 		break;
+	// ?man -w:num: wait for completion
 	case 'w':
 		width = estrtonum(EARGF(usage()), 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX));
 		break;
+	// ?man ARGNUM: specify RGNUM option
 	ARGNUM:
 		if (!(width = ARGNUMF()))
 			eprintf("illegal width value, too small\n");

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <fcntl.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -98,6 +100,9 @@ usage(void)
 	eprintf("usage: %s [file ...]\n", argv0);
 }
 
+// ?man cksum: checksum and count bytes
+// ?man arguments: file ...
+// ?man print crc checksum and byte counts for files
 int
 main(int argc, char *argv[])
 {

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <ctype.h>
@@ -229,6 +231,8 @@ fourarg(char *argv[])
 	return 0; /* not reached */
 }
 
+// ?man test: evaluate condition
+// ?man check file types and compare values, returning 0 or 1
 int
 main(int argc, char *argv[])
 {

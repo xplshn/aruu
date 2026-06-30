@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,30 +12,35 @@
 static void
 usage(void)
 {
-#ifdef STD_NON_POSIX
+#if FEATURE_READLINK_REALPATH
 	eprintf("usage: %s [-fn] path\n", argv0);
 #else
 	eprintf("usage: %s [-n] path\n", argv0);
 #endif
 }
 
+// ?man readlink: print value of symlink
+// ?man arguments: path
+// ?man display the target of a symbolic link
 int
 main(int argc, char *argv[])
 {
 	char buf[PATH_MAX];
 	ssize_t n;
 	int nflag = 0;
-#ifdef STD_NON_POSIX
+#if FEATURE_READLINK_REALPATH
 	int fflag = 0;
 #endif
 
 	ARGBEGIN
 	{
-#ifdef STD_NON_POSIX
+#if FEATURE_READLINK_REALPATH
+	// ?man -f: force the operation
 	case 'f':
 		fflag = 1;
 		break;
 #endif
+	// ?man -n: print line numbers or counts
 	case 'n':
 		nflag = 1;
 		break;
@@ -48,7 +55,7 @@ main(int argc, char *argv[])
 	if (strlen(argv[0]) >= PATH_MAX)
 		eprintf("path too long\n");
 
-#ifdef STD_NON_POSIX
+#if FEATURE_READLINK_REALPATH
 	if (fflag) {
 		if (!realpath(argv[0], buf))
 			eprintf("realpath %s:", argv[0]);

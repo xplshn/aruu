@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include "sig.h"
 #include "util.h"
 
@@ -42,6 +44,9 @@ usage(void)
 	        "       %s -l [num]\n", argv0, argv0);
 }
 
+// ?man kill: send signal to process
+// ?man arguments: pid ...
+// ?man send a specified signal to processes by pid
 int
 main(int argc, char *argv[])
 {

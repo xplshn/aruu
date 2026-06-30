@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include "config.h"
 #include "util.h"
 
@@ -1418,6 +1420,9 @@ usage(void)
 	eprintf("usage: %s [-H | -L] path ... [expression ...]\n", argv0);
 }
 
+// ?man find: search for files
+// ?man arguments: path ... [expression ...]
+// ?man search for files in a directory hierarchy
 int
 main(int argc, char **argv)
 {
@@ -1429,10 +1434,12 @@ main(int argc, char **argv)
 	gflags.mindepth = -1;
 
 	ARGBEGIN {
+	// ?man -H: specify option flag
 	case 'H':
 		gflags.h = 1;
 		gflags.l = 0;
 		break;
+	// ?man -L: specify option flag
 	case 'L':
 		gflags.l = 1;
 		gflags.h = 0;

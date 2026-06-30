@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -188,6 +190,9 @@ usage(void)
 	        argv0);
 }
 
+// ?man mount: mount a filesystem
+// ?man arguments: source [target]
+// ?man mount a filesystem to the directory tree
 int
 main(int argc, char *argv[])
 {
@@ -200,25 +205,32 @@ main(int argc, char *argv[])
 	FILE *fp;
 
 	ARGBEGIN {
+	// ?man -B: specify option flag
 	case 'B':
 		argflags |= MS_BIND;
 		break;
+	// ?man -M: specify option flag
 	case 'M':
 		argflags |= MS_MOVE;
 		break;
+	// ?man -R: operate recursively on directories
 	case 'R':
 		argflags |= MS_REC;
 		break;
+	// ?man -a: print or show all entries
 	case 'a':
 		aflag = 1;
 		break;
+	// ?man -o:str: specify output file
 	case 'o':
 		estrlcat(fsopts, EARGF(usage()), sizeof(fsopts));
 		parseopts(fsopts, &flags, data, sizeof(data));
 		break;
+	// ?man -t:str: sort or specify timestamp
 	case 't':
 		types = EARGF(usage());
 		break;
+	// ?man -n: print line numbers or counts
 	case 'n':
 		break;
 	default:

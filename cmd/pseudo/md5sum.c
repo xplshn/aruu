@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -21,6 +23,9 @@ usage(void)
 	eprintf("usage: %s [-c] [file ...]\n", argv0);
 }
 
+// ?man md5sum: compute md5 checksums
+// ?man arguments: file ...
+// ?man compute and check md5 message digests
 int
 main(int argc, char *argv[])
 {
@@ -28,10 +33,13 @@ main(int argc, char *argv[])
 	uint8_t md[MD5_DIGEST_LENGTH];
 
 	ARGBEGIN {
+	// ?man -b: specify block size or base directory
 	case 'b':
+	// ?man -t: sort or specify timestamp
 	case 't':
 		/* ignore */
 		break;
+	// ?man -c: print count or perform stdout action
 	case 'c':
 		cryptfunc = cryptcheck;
 		break;

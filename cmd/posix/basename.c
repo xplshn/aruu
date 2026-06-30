@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <libgen.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,6 +13,9 @@ usage(void)
 	eprintf("usage: %s path [suffix]\n", argv0);
 }
 
+// ?man basename: strip directory and suffix from filenames
+// ?man arguments: path [suffix]
+// ?man print filename with leading directories and optional suffix removed
 int
 main(int argc, char *argv[])
 {

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -46,10 +48,14 @@ usage(void)
 	eprintf("usage: %s [-t] [device ...]\n", argv0);
 }
 
+// ?man eject: eject removable media
+// ?man arguments: device ...
+// ?man eject optical discs or other removable storage media
 int
 main(int argc, char *argv[])
 {
 	ARGBEGIN {
+	// ?man -t: sort or specify timestamp
 	case 't':
 		tflag = 1;
 		break;

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdlib.h>
 
 #include "utf.h"
@@ -187,6 +189,9 @@ usage(void)
 	eprintf("usage: %s [-cCds] set1 [set2]\n", argv0);
 }
 
+// ?man tr: translate characters
+// ?man arguments: set1 [set2]
+// ?man translate, squeeze, or delete characters from standard input
 int
 main(int argc, char *argv[])
 {
@@ -195,13 +200,17 @@ main(int argc, char *argv[])
 	int ret = 0;
 
 	ARGBEGIN {
+	// ?man -c: print count or perform stdout action
 	case 'c':
+	// ?man -C: specify option flag
 	case 'C':
 		cflag = 1;
 		break;
+	// ?man -d: specify directory
 	case 'd':
 		dflag = 1;
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		sflag = 1;
 		break;

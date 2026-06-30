@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <libgen.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,6 +15,9 @@ usage(void)
 	eprintf("usage: %s [-dqtu] [-p directory] [template]\n", argv0);
 }
 
+// ?man mktemp: create temporary file
+// ?man arguments: template
+// ?man create a temporary file or directory safely
 int
 main(int argc, char *argv[])
 {
@@ -22,19 +27,24 @@ main(int argc, char *argv[])
 	size_t len;
 
 	ARGBEGIN {
+	// ?man -d: specify directory
 	case 'd':
 		dflag = 1;
 		break;
+	// ?man -p:dir: preserve file attributes
 	case 'p':
 		pflag = 1;
 		pdir = EARGF(usage());
 		break;
+	// ?man -q: quiet mode; suppress output
 	case 'q':
 		qflag = 1;
 		break;
+	// ?man -t: sort or specify timestamp
 	case 't':
 		tflag = 1;
 		break;
+	// ?man -u: unbuffered output
 	case 'u':
 		uflag = 1;
 		break;

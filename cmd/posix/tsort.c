@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -178,6 +180,9 @@ usage(void)
 	enprintf(2, "usage: %s [file]\n", argv0);
 }
 
+// ?man tsort: topological sort
+// ?man arguments: file
+// ?man perform a topological sort on input pairs
 int
 main(int argc, char *argv[])
 {

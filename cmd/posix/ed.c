@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <regex.h>
@@ -1332,6 +1334,7 @@ repeat:
 		goto print;
 	case 'l':
 	case 'n':
+	// ?man -p: preserve file attributes
 	case 'p':
 		back(cmd);
 		chkprint(1);
@@ -1390,6 +1393,7 @@ repeat:
 			error("nothing to undo");
 		undo();
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		deflines(curln, curln);
 		c = input();
@@ -1696,14 +1700,19 @@ init(char *fname)
 	clearundo();
 }
 
+// ?man ed: line editor
+// ?man arguments: file
+// ?man simple text line editor
 int
 main(int argc, char *argv[])
 {
 	ARGBEGIN {
+	// ?man -p:str: preserve file attributes
 	case 'p':
 		prompt = EARGF(usage());
 		optprompt = 1;
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		optdiag = 0;
 		break;

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -19,6 +21,9 @@ usage(void)
 	eprintf("usage: %s (-f | -u) mountpoint\n", argv0);
 }
 
+// ?man fsfreeze: suspend access to a filesystem
+// ?man arguments: (-f | -u) mountpoint
+// ?man freeze or unfreeze a filesystem to allow safe backups
 int
 main(int argc, char *argv[])
 {
@@ -28,9 +33,11 @@ main(int argc, char *argv[])
 	int fd;
 
 	ARGBEGIN {
+	// ?man -f: force the operation
 	case 'f':
 		fflag = 1;
 		break;
+	// ?man -u: unbuffered output
 	case 'u':
 		uflag = 1;
 		break;

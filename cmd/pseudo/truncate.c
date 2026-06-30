@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <fcntl.h>
@@ -14,6 +16,9 @@ usage(void)
 	eprintf("usage: %s [-c] -s size file...\n", argv0);
 }
 
+// ?man truncate: set file size
+// ?man arguments: -s size file...
+// ?man shrink or extend a file to a specified size
 int
 main(int argc, char *argv[])
 {
@@ -22,10 +27,12 @@ main(int argc, char *argv[])
 	long size = 0;
 
 	ARGBEGIN {
+	// ?man -s:num: silent mode or print summary
 	case 's':
 		sflag = 1;
 		size = estrtol(EARGF(usage()), 10);
 		break;
+	// ?man -c: print count or perform stdout action
 	case 'c':
 		cflag = 1;
 		break;

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/types.h>
 
 #include <errno.h>
@@ -23,6 +25,9 @@ usage(void)
 	eprintf("usage: %s [-lp] [username]\n", argv0);
 }
 
+// ?man su: run command with substitute user id
+// ?man arguments: username
+// ?man run a shell or command with another user id
 int
 main(int argc, char *argv[])
 {
@@ -33,9 +38,11 @@ main(int argc, char *argv[])
 	uid_t uid;
 
 	ARGBEGIN {
+	// ?man -l: list in long format
 	case 'l':
 		lflag = 1;
 		break;
+	// ?man -p: preserve file attributes
 	case 'p':
 		pflag = 1;
 		break;

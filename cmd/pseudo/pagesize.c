@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -11,6 +13,8 @@ usage(void)
 	eprintf("usage: %s\n", argv0);
 }
 
+// ?man pagesize: print system page size
+// ?man display the size of a page in memory
 int
 main(int argc, char *argv[])
 {

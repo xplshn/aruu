@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/swap.h>
 
 #include <mntent.h>
@@ -14,6 +16,9 @@ usage(void)
 	eprintf("usage: %s -a | device\n", argv0);
 }
 
+// ?man swapoff: disable swap devices
+// ?man arguments: -a | device
+// ?man disable paging and swapping on specified devices
 int
 main(int argc, char *argv[])
 {
@@ -24,6 +29,7 @@ main(int argc, char *argv[])
 	FILE *fp;
 
 	ARGBEGIN {
+	// ?man -a: print or show all entries
 	case 'a':
 		all = 1;
 		break;

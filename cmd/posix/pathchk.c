@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -78,15 +80,20 @@ usage(void)
 	eprintf("usage: %s [-pP] filename...\n", argv0);
 }
 
+// ?man pathchk: check pathnames
+// ?man arguments: filename...
+// ?man verify that pathnames are valid and portable
 int
 main(int argc, char *argv[])
 {
 	int ret = 0;
 
 	ARGBEGIN {
+	// ?man -p: preserve file attributes
 	case 'p':
 		most = 1;
 		break;
+	// ?man -P: specify option flag
 	case 'P':
 		extra = 1;
 		break;

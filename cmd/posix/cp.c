@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include "fs.h"
@@ -10,34 +12,47 @@ usage(void)
 	eprintf("usage: %s [-afipv] [-R [-H | -L | -P]] source ... dest\n", argv0);
 }
 
+// ?man cp: copy files and directories
+// ?man arguments: source ... dest
+// ?man copy files and directories to a destination
 int
 main(int argc, char *argv[])
 {
 	struct stat st;
 
 	ARGBEGIN {
+	// ?man -i: prompt before overwriting existing files
 	case 'i':
 		cp_iflag = 1;
 		break;
+	// ?man -a: archive mode; equivalent to -dpR
 	case 'a':
 		cp_follow = 'P';
 		cp_aflag = cp_pflag = cp_rflag = 1;
 		break;
+	// ?man -f: force copy by removing existing destination files
 	case 'f':
 		cp_fflag = 1;
 		break;
+	// ?man -p: preserve file attributes
 	case 'p':
 		cp_pflag = 1;
 		break;
+	// ?man -r: copy directories recursively
 	case 'r':
+	// ?man -R: copy directories recursively
 	case 'R':
 		cp_rflag = 1;
 		break;
+	// ?man -v: verbose mode; show progress
 	case 'v':
 		cp_vflag = 1;
 		break;
+	// ?man -H: specify option flag
 	case 'H':
+	// ?man -L: specify option flag
 	case 'L':
+	// ?man -P: specify option flag
 	case 'P':
 		cp_follow = ARGC();
 		break;

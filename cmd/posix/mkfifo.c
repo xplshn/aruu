@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <stdlib.h>
@@ -11,6 +13,9 @@ usage(void)
 	eprintf("usage: %s [-m mode] name ...\n", argv0);
 }
 
+// ?man mkfifo: make fifos
+// ?man arguments: name ...
+// ?man create named pipes at specified paths
 int
 main(int argc, char *argv[])
 {
@@ -18,6 +23,7 @@ main(int argc, char *argv[])
 	int ret = 0;
 
 	ARGBEGIN {
+	// ?man -m:mode: specify mode or limit
 	case 'm':
 		mode = parsemode(EARGF(usage()), mode, umask(0));
 		break;

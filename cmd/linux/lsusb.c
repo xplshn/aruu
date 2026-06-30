@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,6 +47,8 @@ usage(void)
 	eprintf("usage: %s\n", argv0);
 }
 
+// ?man lsusb: list usb devices
+// ?man display information about usb buses and connected devices
 int
 main(int argc, char *argv[])
 {

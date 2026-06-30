@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +13,9 @@ usage(void)
 	enprintf(2, "usage: %s [-l | -s] file1 file2\n", argv0);
 }
 
+// ?man cmp: compare two files
+// ?man arguments: file1 file2
+// ?man compare two files byte by byte
 int
 main(int argc, char *argv[])
 {
@@ -19,9 +24,11 @@ main(int argc, char *argv[])
 	int ret = 0, lflag = 0, sflag = 0, same = 1, b[2];
 
 	ARGBEGIN {
+	// ?man -l: list in long format
 	case 'l':
 		lflag = 1;
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		sflag = 1;
 		break;

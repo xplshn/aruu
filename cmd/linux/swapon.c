@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/swap.h>
 
 #include <mntent.h>
@@ -14,6 +16,9 @@ usage(void)
 	eprintf("usage: %s [-dp] -a | device\n", argv0);
 }
 
+// ?man swapon: enable swap devices
+// ?man arguments: -a | device
+// ?man enable paging and swapping on specified devices
 int
 main(int argc, char *argv[])
 {
@@ -25,12 +30,15 @@ main(int argc, char *argv[])
 	FILE *fp;
 
 	ARGBEGIN {
+	// ?man -a: print or show all entries
 	case 'a':
 		all = 1;
 		break;
+	// ?man -d: specify directory
 	case 'd':
 		flags |= SWAP_FLAG_DISCARD;
 		break;
+	// ?man -p: preserve file attributes
 	case 'p':
 		flags |= SWAP_FLAG_PREFER;
 		break;

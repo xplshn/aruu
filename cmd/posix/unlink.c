@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <unistd.h>
 
 #include "util.h"
@@ -9,6 +11,9 @@ usage(void)
 	eprintf("usage: %s file\n", argv0);
 }
 
+// ?man unlink: remove a file
+// ?man arguments: file
+// ?man call the unlink system call to remove a file
 int
 main(int argc, char *argv[])
 {

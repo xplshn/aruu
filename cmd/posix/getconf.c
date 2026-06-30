@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <errno.h>
 #include <unistd.h>
 #include <limits.h>
@@ -20,6 +22,9 @@ usage(void)
 	eprintf("usage: %s [-v spec] var [path]\n", argv0);
 }
 
+// ?man getconf: query configuration variables
+// ?man arguments: var [path]
+// ?man query system configuration variables
 int
 main(int argc, char *argv[])
 {
@@ -29,6 +34,7 @@ main(int argc, char *argv[])
 	char *str;
 
 	ARGBEGIN {
+	// ?man -v:str: verbose mode; show progress
 	case 'v':
 		/* ignore */
 		EARGF(usage());

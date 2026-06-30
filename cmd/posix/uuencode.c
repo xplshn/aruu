@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <stdio.h>
@@ -96,6 +98,9 @@ usage(void)
 	eprintf("usage: %s [-m] [file] name\n", argv0);
 }
 
+// ?man uuencode: encode binary file
+// ?man arguments: [file] name
+// ?man encode a binary file into ascii text
 int
 main(int argc, char *argv[])
 {
@@ -104,6 +109,7 @@ main(int argc, char *argv[])
 	int ret = 0;
 
 	ARGBEGIN {
+	// ?man -m: specify mode or limit
 	case 'm':
 		uuencode_f = uuencodeb64;
 		break;

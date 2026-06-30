@@ -1,8 +1,12 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <fcntl.h>
 #include <stdio.h>
 #include <unistd.h>
 
+// ?man nologin: politely refuse login
+// ?man politely refuse a login attempt by exiting with status 1
 int
 main(void)
 {

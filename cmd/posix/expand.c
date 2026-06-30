@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -85,6 +87,9 @@ usage(void)
 	eprintf("usage: %s [-i] [-t tablist] [file ...]\n", argv0);
 }
 
+// ?man expand: convert tabs to spaces
+// ?man arguments: file ...
+// ?man convert tab characters to space characters
 int
 main(int argc, char *argv[])
 {
@@ -93,9 +98,11 @@ main(int argc, char *argv[])
 	char *tl = "8";
 
 	ARGBEGIN {
+	// ?man -i: interactive mode or prompt for confirmation
 	case 'i':
 		iflag = 1;
 		break;
+	// ?man -t:str: sort or specify timestamp
 	case 't':
 		tl = EARGF(usage());
 		if (!*tl)

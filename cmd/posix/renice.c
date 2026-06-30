@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/resource.h>
 
 #include <errno.h>
@@ -40,6 +42,9 @@ usage(void)
 	eprintf("usage: %s -n num [-g | -p | -u] id ...\n", argv0);
 }
 
+// ?man renice: alter priority of processes
+// ?man arguments: -n num id ...
+// ?man change the scheduling priority of running processes
 int
 main(int argc, char *argv[])
 {
@@ -50,15 +55,19 @@ main(int argc, char *argv[])
 	int who;
 
 	ARGBEGIN {
+	// ?man -n:str: print line numbers or counts
 	case 'n':
 		adj = EARGF(usage());
 		break;
+	// ?man -g: specify option flag
 	case 'g':
 		which = PRIO_PGRP;
 		break;
+	// ?man -p: preserve file attributes
 	case 'p':
 		which = PRIO_PROCESS;
 		break;
+	// ?man -u: unbuffered output
 	case 'u':
 		which = PRIO_USER;
 		break;

@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/types.h>
@@ -16,6 +18,8 @@ usage(void)
 	eprintf("usage: %s\n", argv0);
 }
 
+// ?man freeramdisk: free ramdisk memory
+// ?man free memory associated with a ramdisk device
 int
 main(int argc, char *argv[])
 {

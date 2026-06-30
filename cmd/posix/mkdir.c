@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -12,6 +14,9 @@ usage(void)
 	eprintf("usage: %s [-p] [-m mode] name ...\n", argv0);
 }
 
+// ?man mkdir: create directories
+// ?man arguments: name ...
+// ?man create directories at specified paths
 int
 main(int argc, char *argv[])
 {
@@ -22,9 +27,11 @@ main(int argc, char *argv[])
 	mode = 0777 & ~mask;
 
 	ARGBEGIN {
+	// ?man -p: create parent directories as needed
 	case 'p':
 		pflag = 1;
 		break;
+	// ?man -m:mode: set file mode bits for created directories
 	case 'm':
 		mode = parsemode(EARGF(usage()), 0777, mask);
 		break;

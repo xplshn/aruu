@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <sys/types.h>
 #include <sys/wait.h>
 
@@ -488,6 +490,8 @@ usage(void)
 	eprintf("usage: %s [-f file] [-n]\n", argv0);
 }
 
+// ?man cron: cron daemon
+// ?man daemon to run scheduled background commands
 int
 main(int argc, char *argv[])
 {
@@ -498,9 +502,11 @@ main(int argc, char *argv[])
 	struct sigaction sa;
 
 	ARGBEGIN {
+	// ?man -n: print line numbers or counts
 	case 'n':
 		nflag = 1;
 		break;
+	// ?man -f:str: force the operation
 	case 'f':
 		config = EARGF(usage());
 		break;

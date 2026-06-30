@@ -1,4 +1,6 @@
 /* See LICENSE file for copyright and license details. */
+
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -159,6 +161,9 @@ usage(void)
 		argv0, argv0, argv0);
 }
 
+// ?man cut: cut out fields from lines
+// ?man arguments: -b list [file ...]
+// ?man print selected parts of lines from files
 int
 main(int argc, char *argv[])
 {
@@ -166,21 +171,27 @@ main(int argc, char *argv[])
 	int ret = 0;
 
 	ARGBEGIN {
+	// ?man -b: specify block size or base directory
 	case 'b':
+	// ?man -c: print count or perform stdout action
 	case 'c':
+	// ?man -f:mode: force the operation
 	case 'f':
 		mode = ARGC();
 		parselist(EARGF(usage()));
 		break;
+	// ?man -d:str: specify directory
 	case 'd':
 		delim = EARGF(usage());
 		if (!*delim)
 			eprintf("empty delimiter\n");
 		delimlen = unescape(delim);
 		break;
+	// ?man -n: print line numbers or counts
 	case 'n':
 		nflag = 1;
 		break;
+	// ?man -s: silent mode or print summary
 	case 's':
 		sflag = 1;
 		break;
