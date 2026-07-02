@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  *
  * Copyright (c) 1991, 1993
- *	The Regents of the University of California.  All rights reserved.
+ *      The Regents of the University of California.  All rights reserved.
  *
  * This code is derived from software contributed to Berkeley by
  * Kenneth Almquist.
@@ -32,14 +32,17 @@
  * SUCH DAMAGE.
  */
 
+#include "sh_cdefs.h"
+#include <signal.h> /* for sig_atomic_t */
+
 extern volatile sig_atomic_t pendingsig;
 extern volatile sig_atomic_t pendingsig_waitcmd;
 
 void clear_traps(void);
-int have_traps(void);
+int  have_traps(void);
 void setsignal(int);
 void ignoresig(int);
-int issigchldtrapped(void);
+int  issigchldtrapped(void);
 void onsig(int);
 void dotrap(void);
 void trap_init(void);
