@@ -1,4 +1,5 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
 #include <sys/stat.h>
 
 #include <stdio.h>
@@ -10,41 +11,47 @@
 static const char *
 getpwd(const char *cwd)
 {
-	const char *pwd;
-	struct stat cst, pst;
+  const char *pwd;
+  struct stat cst, pst;
 
-	if (!(pwd = getenv("PWD")) || pwd[0] != '/' || stat(pwd, &pst) < 0)
-		return cwd;
-	if (stat(cwd, &cst) < 0)
-		eprintf("stat %s:", cwd);
+  if (!(pwd = getenv("PWD")) || pwd[0] != '/' || stat(pwd, &pst) < 0)
+    return cwd;
+  if (stat(cwd, &cst) < 0)
+    eprintf("stat %s:", cwd);
 
-	return (pst.st_dev == cst.st_dev && pst.st_ino == cst.st_ino) ? pwd : cwd;
+  return (pst.st_dev == cst.st_dev && pst.st_ino == cst.st_ino) ? pwd : cwd;
 }
 
 static void
 usage(void)
 {
-	eprintf("usage: %s [-LP]\n", argv0);
+  eprintf("usage: %s [-LP]\n", argv0);
 }
 
+// ?man pwd: print working directory
+// ?man display the pathname of the current working directory
 int
 main(int argc, char *argv[])
 {
-	char cwd[PATH_MAX];
-	char mode = 'L';
+  char cwd[PATH_MAX];
+  char mode = 'L';
 
-	ARGBEGIN {
-	case 'L':
-	case 'P':
-		mode = ARGC();
-		break;
-	default:
-		usage();
-	} ARGEND
+  ARGBEGIN
+  {
+    // ?man -L: specify option flag
+    case 'L':
+    // ?man -P: specify option flag
+    case 'P':
+      mode = ARGC();
+      break;
+    default:
+      usage();
+  }
+  ARGEND
 
-	if (!getcwd(cwd, sizeof(cwd)))
-		eprintf("getcwd:");
-	puts((mode == 'L') ? getpwd(cwd) : cwd);
+  if (!getcwd(cwd, sizeof(cwd)))
+    eprintf("getcwd:");
+  puts((mode == 'L') ? getpwd(cwd) : cwd);
 
-	return fshut(stdout, "<stdout>");
+  return fshut(stdout, "<stdout>");
 }

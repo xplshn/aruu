@@ -1,4 +1,5 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
 #include <libgen.h>
 #include <stdio.h>
 #include <string.h>
@@ -8,32 +9,37 @@
 static void
 usage(void)
 {
-	eprintf("usage: %s path [suffix]\n", argv0);
+  eprintf("usage: %s path [suffix]\n", argv0);
 }
 
+// ?man basename: strip directory and suffix from filenames
+// ?man arguments: path [suffix]
+// ?man print filename with leading directories and optional suffix removed
 int
 main(int argc, char *argv[])
 {
-	ssize_t off;
-	size_t slen;
-	char *p = "";
+  ssize_t off;
+  size_t  slen;
+  char   *p = "";
 
-	ARGBEGIN {
-	default:
-		usage();
-	} ARGEND
+  ARGBEGIN
+  {
+    default:
+      usage();
+  }
+  ARGEND
 
-	if (argc != 1 && argc != 2)
-		usage();
+  if (argc != 1 && argc != 2)
+    usage();
 
-	if (argv[0][0])
-		p = basename(argv[0]);
-	if (argc == 2 && (slen = strlen(argv[1])) > 0) {
-		off = strlen(p) - slen;
-		if (off > 0 && !strcmp(p + off, argv[1]))
-			p[off] = '\0';
-	}
-	puts(p);
+  if (argv[0][0])
+    p = basename(argv[0]);
+  if (argc == 2 && (slen = strlen(argv[1])) > 0) {
+    off = strlen(p) - slen;
+    if (off > 0 && !strcmp(p + off, argv[1]))
+      p[off] = '\0';
+  }
+  puts(p);
 
-	return fshut(stdout, "<stdout>");
+  return fshut(stdout, "<stdout>");
 }

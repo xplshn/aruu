@@ -1,4 +1,5 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -9,31 +10,36 @@ extern char **environ;
 static void
 usage(void)
 {
-	eprintf("usage: %s [var ...]\n", argv0);
+  eprintf("usage: %s [var ...]\n", argv0);
 }
 
+// ?man printenv: print environment variables
+// ?man arguments: var ...
+// ?man display all or part of the current environment
 int
 main(int argc, char *argv[])
 {
-	char *var;
-	int ret = 0;
+  char *var;
+  int   ret = 0;
 
-	ARGBEGIN {
-	default:
-		usage();
-	} ARGEND
+  ARGBEGIN
+  {
+    default:
+      usage();
+  }
+  ARGEND
 
-	if (!argc) {
-		for (; *environ; environ++)
-			puts(*environ);
-	} else {
-		for (; *argv; argc--, argv++) {
-			if ((var = getenv(*argv)))
-				puts(var);
-			else
-				ret = 1;
-		}
-	}
+  if (!argc) {
+    for (; *environ; environ++)
+      puts(*environ);
+  } else {
+    for (; *argv; argc--, argv++) {
+      if ((var = getenv(*argv)))
+        puts(var);
+      else
+        ret = 1;
+    }
+  }
 
-	return fshut(stdout, "<stdout>") ? 2 : ret;
+  return fshut(stdout, "<stdout>") ? 2 : ret;
 }

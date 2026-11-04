@@ -1,4 +1,10 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
+#if FEATURE_ENV_PUTENV
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+#endif
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -6,44 +12,52 @@
 #include <unistd.h>
 
 #include "util.h"
+#include "wexec.h"
 
 extern char **environ;
 
 static void
 usage(void)
 {
-	eprintf("usage: %s [-i] [-u var] ... [var=value] ... [cmd [arg ...]]\n", argv0);
+  eprintf("usage: %s [-i] [-u var] ... [var=value] ... [cmd [arg ...]]\n", argv0);
 }
 
+// ?man env: run command in modified environment
+// ?man arguments: [var=value ...] [cmd [arg ...]]
+// ?man set environment variables and run a command
 int
 main(int argc, char *argv[])
 {
-	int savederrno;
+  int savederrno;
 
-	ARGBEGIN {
-	case 'i':
-		*environ = NULL;
-		break;
-	case 'u':
-		if (unsetenv(EARGF(usage())) < 0)
-			eprintf("unsetenv:");
-		break;
-	default:
-		usage();
-	} ARGEND
+  ARGBEGIN
+  {
+    // ?man -i: interactive mode or prompt for confirmation
+    case 'i':
+      *environ = NULL;
+      break;
+    // ?man -u:str: unbuffered output
+    case 'u':
+      if (unsetenv(EARGF(usage())) < 0)
+        eprintf("unsetenv:");
+      break;
+    default:
+      usage();
+  }
+  ARGEND
 
-	for (; *argv && strchr(*argv, '='); argc--, argv++)
-		putenv(*argv);
+  for (; *argv && strchr(*argv, '='); argc--, argv++)
+    putenv(*argv);
 
-	if (*argv) {
-		execvp(*argv, argv);
-		savederrno = errno;
-		weprintf("execvp %s:", *argv);
-		_exit(126 + (savederrno == ENOENT));
-	}
+  if (*argv) {
+    wexecvp_self(*argv, argv);
+    savederrno = errno;
+    weprintf("wexecvp %s:", *argv);
+    _exit(126 + (savederrno == ENOENT));
+  }
 
-	for (; *environ; environ++)
-		puts(*environ);
+  for (; *environ; environ++)
+    puts(*environ);
 
-	return fshut(stdout, "<stdout>");
+  return fshut(stdout, "<stdout>");
 }

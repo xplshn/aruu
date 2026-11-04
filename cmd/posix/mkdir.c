@@ -1,4 +1,5 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -9,41 +10,48 @@
 static void
 usage(void)
 {
-	eprintf("usage: %s [-p] [-m mode] name ...\n", argv0);
+  eprintf("usage: %s [-p] [-m mode] name ...\n", argv0);
 }
 
+// ?man mkdir: create directories
+// ?man arguments: name ...
+// ?man create directories at specified paths
 int
 main(int argc, char *argv[])
 {
-	mode_t mode, mask;
-	int pflag = 0, ret = 0;
+  mode_t mode, mask;
+  int    pflag = 0, ret = 0;
 
-	mask = umask(0);
-	mode = 0777 & ~mask;
+  mask = umask(0);
+  mode = 0777 & ~mask;
 
-	ARGBEGIN {
-	case 'p':
-		pflag = 1;
-		break;
-	case 'm':
-		mode = parsemode(EARGF(usage()), 0777, mask);
-		break;
-	default:
-		usage();
-	} ARGEND
+  ARGBEGIN
+  {
+    // ?man -p: create parent directories as needed
+    case 'p':
+      pflag = 1;
+      break;
+    // ?man -m:mode: set file mode bits for created directories
+    case 'm':
+      mode = parsemode(EARGF(usage()), 0777, mask);
+      break;
+    default:
+      usage();
+  }
+  ARGEND
 
-	if (!argc)
-		usage();
+  if (!argc)
+    usage();
 
-	for (; *argv; argc--, argv++) {
-		if (pflag) {
-			if (mkdirp(*argv, mode, 0777 & (~mask | 0300)) < 0)
-				ret = 1;
-		} else if (mkdir(*argv, mode) < 0) {
-			weprintf("mkdir %s:", *argv);
-			ret = 1;
-		}
-	}
+  for (; *argv; argc--, argv++) {
+    if (pflag) {
+      if (mkdirp(*argv, mode, 0777 & (~mask | 0300)) < 0)
+        ret = 1;
+    } else if (mkdir(*argv, mode) < 0) {
+      weprintf("mkdir %s:", *argv);
+      ret = 1;
+    }
+  }
 
-	return ret;
+  return ret;
 }

@@ -1,4 +1,5 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
@@ -10,39 +11,44 @@
 
 #include "util.h"
 
-#define OFFSET_IDX	0
-#define LENGTH_IDX	1
+#define OFFSET_IDX 0
+#define LENGTH_IDX 1
 
-#define BLKDISCARD	_IO(0x12, 119)
+#define BLKDISCARD _IO(0x12, 119)
 
 static void
 usage(void)
 {
-	eprintf("usage: %s device\n", argv0);
+  eprintf("usage: %s device\n", argv0);
 }
 
+// ?man blkdiscard: discard sectors on a device
+// ?man arguments: device
+// ?man discard sectors on a block device
 int
 main(int argc, char *argv[])
 {
-	uint64_t range[2];
-	int fd;
+  uint64_t range[2];
+  int      fd;
 
-	ARGBEGIN {
-	default:
-		usage();
-	} ARGEND
+  ARGBEGIN
+  {
+    default:
+      usage();
+  }
+  ARGEND
 
-	if (argc != 1)
-		usage();
+  if (argc != 1)
+    usage();
 
-	fd = open(argv[0], O_RDWR);
-	if (fd < 0)
-		eprintf("open: %s:", argv[0]);
-	range[OFFSET_IDX] = 0;
-	if (ioctl(fd, (int)BLKGETSIZE64, &range[LENGTH_IDX]) < 0)
-		eprintf("BLKGETSIZE64: %s:", argv[0]);
-	if (ioctl(fd, (int)BLKDISCARD, range) < 0)
-		eprintf("BLKDISCARD: %s:", argv[0]);
-	close(fd);
-	return 0;
+  fd = open(argv[0], O_RDWR);
+  if (fd < 0)
+    eprintf("open: %s:", argv[0]);
+  range[OFFSET_IDX] = 0;
+  if (ioctl(fd, (int)BLKGETSIZE64, &range[LENGTH_IDX]) < 0)
+    eprintf("BLKGETSIZE64: %s:", argv[0]);
+  if (ioctl(fd, (int)BLKDISCARD, range) < 0)
+    eprintf("BLKDISCARD: %s:", argv[0]);
+  close(fd);
+  return 0;
 }

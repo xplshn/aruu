@@ -1,4 +1,5 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
 #include <libgen.h>
 #include <stdio.h>
 
@@ -7,21 +8,26 @@
 static void
 usage(void)
 {
-	eprintf("usage: %s path\n", argv0);
+  eprintf("usage: %s path\n", argv0);
 }
 
+// ?man dirname: strip non-directory suffix from filename
+// ?man arguments: path
+// ?man print the directory portion of a pathname
 int
 main(int argc, char *argv[])
 {
-	ARGBEGIN {
-	default:
-		usage();
-	} ARGEND
+  ARGBEGIN
+  {
+    default:
+      usage();
+  }
+  ARGEND
 
-	if (argc != 1)
-		usage();
+  if (argc != 1)
+    usage();
 
-	puts(dirname(argv[0]));
+  puts(dirname(argv[0]));
 
-	return fshut(stdout, "<stdout>");
+  return fshut(stdout, "<stdout>");
 }

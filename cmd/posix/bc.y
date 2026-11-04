@@ -1,4 +1,9 @@
 %{
+#if FEATURE_BC_ASCII
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+#endif
 #include <libgen.h>
 #include <unistd.h>
 
@@ -13,6 +18,7 @@
 
 #include "arg.h"
 #include "util.h"
+#include "wexec.h"
 
 #define DIGITS   "0123456789ABCDEF"
 #define NESTED_MAX 32
@@ -38,10 +44,9 @@ static void quit(void);
 static char *code(char *, ...);
 static char *forcode(Macro *, char *, char *, char *, char *);
 static char *whilecode(Macro *, char *, char *);
-static char *ifcode(Macro *, char *, char *);
+static char *ifcode(Macro *, char *, char *, char *);
 static char *funcode(Macro *, char *, char *, char *);
 static char *param(char *, char *), *local(char *, char *);
-static Macro *define(char *, char *);
 static char *retcode(char *);
 static char *brkcode(void);
 static Macro *macro(int);
@@ -52,6 +57,7 @@ static char *ary(char *);
 static void writeout(char *);
 
 static char *yytext, *buff, *unwind;
+static size_t buffcap;
 static char *filename;
 static FILE *filep;
 static int lineno, nerr, flowid;
@@ -66,7 +72,7 @@ static char *dcprog = "dc";
 
 %union {
 	char *str;
-	char id[2];
+	char id[16]; // dc REGSIZ: cap on an extended register name
 	Macro *macro;
 }
 
@@ -93,10 +99,14 @@ static char *dcprog = "dc";
 %token OBASE
 %token AUTO PARAM
 %token PRINT
+%token ELSE
+%token HALT
+%token READ
 
 %type <str> item statlst scolonlst
 %type <str> function assign nexpr expr exprstat rel stat ary cond
 %type <str> autolst arglst parlst
+%type <str> prlst pritem
 %type <str> params param locals local
 %type <macro> def if for while
 
@@ -135,19 +145,35 @@ statlst :                       {$$ = code("");}
         ;
 
 stat    : exprstat
-        | PRINT expr            {$$ = code("%sps.", $2);}
-        | PRINT STRING          {$$ = code("[%s]P", $2);}
-        | PRINT STRING ',' expr {$$ = code("[%s]P%sps.", $2, $4);}
+        | PRINT prlst           {$$ = $2;}
         | STRING                {$$ = code("[%s]P", $1);}
         | BREAK                 {$$ = brkcode();}
         | QUIT                  {quit();}
+        | HALT                  {$$ = code("q");}
         | RETURN                {$$ = retcode(code(" 0"));}
-        | RETURN '(' expr ')'   {$$ = retcode($3);}
+        | RETURN expr           {$$ = retcode($2);}
         | RETURN '(' ')'        {$$ = retcode(code(" 0"));}
-        | while cond stat       {$$ = whilecode($1, $2, $3);}
-        | if cond stat          {$$ = ifcode($1, $2, $3);}
+        | while cond optnl stat       {$$ = whilecode($1, $2, $4);}
+        | if cond optnl stat          {$$ = ifcode($1, $2, $4, NULL);}
+        | if cond optnl stat ELSE optnl stat  {$$ = ifcode($1, $2, $4, $7);}
         | '{' statlst '}'       {$$ = $2;}
-        | for '(' expr ';' rel ';' expr ')' stat  {$$ = forcode($1, $3, $5, $7, $9);}
+        | for '(' expr ';' rel ';' expr ')' optnl stat  {$$ = forcode($1, $3, $5, $7, $10);}
+        ;
+
+// a while/if/for body may start on the next line. a { } body goes
+// through statlst, which handles its own newlines
+optnl   :
+        | optnl '\n'
+        ;
+
+// print takes any number of strings and expressions, mixed. no item
+// gets an implicit trailing newline, as in real bc
+prlst   : pritem
+        | prlst ',' pritem      {$$ = code("%s%s", $1, $3);}
+        ;
+
+pritem  : expr                  {$$ = code("%sn", $1);}
+        | STRING                {$$ = code("[%s]P", $1);}
         ;
 
 while   : WHILE                 {$$ = macro(LOOP);}
@@ -215,6 +241,7 @@ expr    : nexpr
 
 nexpr   : NUMBER                {$$ = code(" %s", code($1));}
         | ID                    {$$ = code("l%s", var($1));}
+        | READ '(' ')'          {$$ = code("?");}
         | DOT                   {$$ = code("l.");}
         | SCALE                 {$$ = code("K");}
         | IBASE                 {$$ = code("I");}
@@ -278,21 +305,35 @@ writeout(char *s)
 		goto err;
 	free(s);
 	return;
-	
+
 err:
 	eprintf("writing to dc:");
+}
+
+// grow the code buffer geometrically to fit need bytes. a generated dc
+// macro has no fixed upper bound, unlike BUFSIZ
+static void
+growbuff(size_t need)
+{
+	size_t newcap;
+
+	newcap = buffcap;
+	while (newcap < need)
+		newcap *= 2;
+	buff    = erealloc(buff, newcap);
+	buffcap = newcap;
 }
 
 static char *
 code(char *fmt, ...)
 {
-	char *s, *t;
+	char  *t;
 	va_list ap;
-	int c, len, room;
+	int    c, len;
+	size_t off, room;
 
 	va_start(ap, fmt);
-	room = BUFSIZ;
-	for (s = buff; *fmt; s += len) {
+	for (off = 0; *fmt; off += (size_t)len) {
 		len = 1;
 		if ((c = *fmt++) != '%')
 			goto append;
@@ -300,41 +341,41 @@ code(char *fmt, ...)
 		switch (*fmt++) {
 		case 'd':
 			c = va_arg(ap, int);
-			len = snprintf(s, room, "%d", c);
-			if (len < 0 || len >= room)
-				goto err;
+			for (;;) {
+				room = buffcap - off;
+				len  = snprintf(buff + off, room, "%d", c);
+				if (len < 0)
+					eprintf("unable to code requested operation\n");
+				if ((size_t)len < room)
+					break;
+				growbuff(off + (size_t)len + 1);
+			}
 			break;
 		case 'c':
 			c = va_arg(ap, int);
 			goto append;
 		case 's':
-			t = va_arg(ap, void *);
+			t   = va_arg(ap, void *);
 			len = strlen(t);
-			if (len >= room)
-				goto err;
-			memcpy(s, t, len);
+			if ((size_t)len >= buffcap - off)
+				growbuff(off + (size_t)len + 1);
+			memcpy(buff + off, t, len);
 			free(t);
 			break;
 		case '%':
 		append:
-			if (room <= 1)
-				goto err;
-			*s = c;
+			if (buffcap - off <= 1)
+				growbuff(off + 2);
+			buff[off] = c;
 			break;
 		default:
 			abort();
 		}
-
-		room -= len;
 	}
 	va_end(ap);
 
-	*s = '\0';
+	buff[off] = '\0';
 	return estrdup(buff);
-
-err:
-	eprintf("unable to code requested operation\n");
-	return NULL;
 }
 
 static Macro *
@@ -494,17 +535,70 @@ whilecode(Macro *d, char *cmp, char *body)
 	return s;
 }
 
+// the trailing relational op (see rel) is one of these six, else runs
+// on the opposite one
 static char *
-ifcode(Macro *d, char *cmp, char *body)
+invertrel(char *cmp)
 {
+	size_t n = strlen(cmp);
+	const char *suffix;
+	size_t keep;
 	char *s;
+
+	if (n >= 2 && strcmp(cmp + n - 2, "!=") == 0) {
+		keep = n - 2;
+		suffix = "=";
+	} else if (n >= 2 && strcmp(cmp + n - 2, "!<") == 0) {
+		keep = n - 2;
+		suffix = "<";
+	} else if (n >= 2 && strcmp(cmp + n - 2, "!>") == 0) {
+		keep = n - 2;
+		suffix = ">";
+	} else if (n >= 1 && cmp[n - 1] == '=') {
+		keep = n - 1;
+		suffix = "!=";
+	} else if (n >= 1 && cmp[n - 1] == '<') {
+		keep = n - 1;
+		suffix = "!<";
+	} else if (n >= 1 && cmp[n - 1] == '>') {
+		keep = n - 1;
+		suffix = "!>";
+	} else {
+		yyerror("cannot invert comparison for else");
+		return NULL;
+	}
+
+	s = emalloc(keep + strlen(suffix) + 1);
+	memcpy(s, cmp, keep);
+	strcpy(s + keep, suffix);
+
+	return s;
+}
+
+// an else body needs a register distinct from the then branch d->id.
+// nested bounds d->id, so offsetting by it never collides with another
+// nesting level or a named variable
+static char *
+ifcode(Macro *d, char *cmp, char *body, char *ebody)
+{
+	char *s, *inv;
 
 	s = code(sflag ? "[%s]s<%d>" : "[%s]s%c",
 	         body, d->id);
 	writeout(s);
 
-	s = code(sflag ? "%s<%d> " : "%s%c ",
-	         cmp, d->id);
+	if (ebody) {
+		s = code(sflag ? "[%s]s<%d>" : "[%s]s%c",
+		         ebody, d->id + NESTED_MAX);
+		writeout(s);
+
+		inv = invertrel(cmp);
+		s = code(sflag ? "%s<%d> %s<%d> " : "%s%c %s%c ",
+		         cmp, d->id, inv, d->id + NESTED_MAX);
+	} else {
+		s = code(sflag ? "%s<%d> " : "%s%c ",
+		         cmp, d->id);
+	}
 	nested--;
 
 	return s;
@@ -513,8 +607,6 @@ ifcode(Macro *d, char *cmp, char *body)
 static char *
 retcode(char *expr)
 {
-	char *s;
-
 	if (nested < 2 || macros[1].op != DEF)
 		yyerror("return must be in a function");
 	return code("%s %s %dQ", expr, estrdup(unwind), nested - 1);
@@ -585,6 +677,9 @@ iden(int ch)
 		{"obase", OBASE},
 		{"auto", AUTO},
 		{"print", PRINT},
+		{"else", ELSE},
+		{"halt", HALT},
+		{"read", READ},
 		{NULL}
 	};
 	struct keyword *p;
@@ -613,8 +708,14 @@ iden(int ch)
 	if (p->str)
 		return p->token;
 
+	// posix bc names variables and functions with one lowercase letter,
+	// but real scripts use longer names, as GNU bc does
+#if !FEATURE_BC_MULTICHAR
 	if (!sflag)
 		yyerror("invalid keyword");
+#endif
+	if (strlen(yytext) >= sizeof(yylval.id))
+		yyerror("identifier too long");
 	strcpy(yylval.id, yytext);
 	return ID;
 }
@@ -643,7 +744,6 @@ digits(char *bp)
 static int
 number(int ch)
 {
-	int d;
 	char *bp;
 
 	ungetc(ch, filep);
@@ -680,6 +780,46 @@ string(int ch)
 	for (bp = yytext; bp < &yytext[BUFSIZ]; ++bp) {
 		if ((ch = getc(filep)) == '"')
 			break;
+#if FEATURE_BC_ESCAPES
+		// posix bc has no string escapes, but scripts assume GNU \n \t etc,
+		// and dc passes a literal byte through with nothing to turn it into a
+		// newline later
+		if (ch == '\\') {
+			switch (ch = getc(filep)) {
+			case 'a':
+				ch = '\a';
+				break;
+			case 'b':
+				ch = '\b';
+				break;
+			case 'f':
+				ch = '\f';
+				break;
+			case 'n':
+				ch = '\n';
+				break;
+			case 'r':
+				ch = '\r';
+				break;
+			case 't':
+				ch = '\t';
+				break;
+			case 'v':
+				ch = '\v';
+				break;
+			case 'q':
+				// GNU escape for a literal double quote, the only way into a bc string
+				ch = '"';
+				break;
+			case '\\':
+			case '"':
+				break;
+			default:
+				*bp++ = '\\';
+				break;
+			}
+		}
+#endif
 		*bp = ch;
 	}
 
@@ -753,6 +893,7 @@ operand(int ch)
 	case '!':
 		if (getc(filep) == '=')
 			return NE;
+		/* fallthrough */
 	default:
 		yyerror("invalid operand");
 		return 0;
@@ -811,8 +952,21 @@ static void
 spawn(void)
 {
 	int fds[2];
+	// dc needs the extended register syntax from ftn()/var()/ary() (see
+	// iden()) for any name that is not one letter, so pass -i whenever
+	// this build can emit it
+#if FEATURE_BC_MULTICHAR
+	char *par = "-i";
+#else
 	char *par = sflag ? "-i" : NULL;
+#endif
 	char errmsg[] = "bc:error execing dc\n";
+
+	// fd 0 becomes the read end of the code pipe below, but dc ? (bc
+	// read()) needs the original stdin. stash it on fd 3, which dc checks,
+	// or read() would consume the generated code. do it before pipe() so
+	// dup2 cant clobber one of its fds
+	dup2(0, 3);
 
 	if (pipe(fds) < 0)
 		eprintf("creating pipe:");
@@ -820,6 +974,7 @@ spawn(void)
 	switch (fork()) {
 	case -1:
 		eprintf("forking dc:");
+		/* fallthrough */
 	case 0:
 		close(1);
 		dup(fds[1]);
@@ -831,9 +986,9 @@ spawn(void)
 		dup(fds[0]);
 		close(fds[0]);
 		close(fds[1]);
-		execlp(dcprog, "dc", par, (char *) NULL);
+		wexecvp_self(dcprog, (char *const[]){"dc", par, NULL});
 
-		/* it shouldn't happen */
+		/* it shouldnt happen */
 		write(3, errmsg, sizeof(errmsg)-1);
 		_Exit(2);
 	}
@@ -854,8 +1009,6 @@ run(void)
 static void
 bc(char *fname)
 {
-	Macro *d;
-
 	lineno = 1;
 	nested = 0;
 
@@ -876,7 +1029,11 @@ bc(char *fname)
 static void
 usage(void)
 {
+#if FEATURE_BC_QUIET
+	eprintf("usage: %s [-p dc][-cdlqs]\n", argv0);
+#else
 	eprintf("usage: %s [-p dc][-cdls]\n", argv0);
+#endif
 }
 
 int
@@ -896,6 +1053,11 @@ main(int argc, char *argv[])
 	case 'l':
 		lflag = 1;
 		break;
+#if FEATURE_BC_QUIET
+	// for compat with sucky impls
+	case 'q':
+		break;
+#endif
 	case 's':
 		sflag = 1;
 		break;
@@ -903,8 +1065,9 @@ main(int argc, char *argv[])
 		usage();
 	} ARGEND
 
-	yytext = malloc(BUFSIZ);
-	buff = malloc(BUFSIZ);
+	yytext  = malloc(BUFSIZ);
+	buffcap = BUFSIZ;
+	buff    = malloc(buffcap);
 	if (!yytext || !buff)
 		eprintf("out of memory\n");
 	flowid = 128;
@@ -914,9 +1077,14 @@ main(int argc, char *argv[])
 	if (lflag)
 		bc(PREFIX "/share/misc/bc.library");
 
-	while (*argv)
-		bc(*argv++);
-	bc(NULL);
+	// stdin is the script only when no file was given. with a file plus
+	// piped data (echo $HZ | bc -q file.bc) the data is for read()
+	if (!*argv) {
+		bc(NULL);
+	} else {
+		while (*argv)
+			bc(*argv++);
+	}
 
 	quit();
 }
