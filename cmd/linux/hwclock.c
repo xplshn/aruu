@@ -1,5 +1,10 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
 
+#if FEATURE_LINUX_TIME
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+#endif
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -155,7 +160,7 @@ main(int argc, char *argv[])
   if ((rflag ^ sflag ^ wflag) == 0)
     eprintf("missing or incompatible function\n");
 
-  /* Only UTC support at the moment */
+  /* only UTC support at the moment */
   setenv("TZ", "UTC0", 1);
   tzset();
 

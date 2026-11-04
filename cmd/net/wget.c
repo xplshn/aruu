@@ -1,5 +1,9 @@
 /* see license file for copyright and license details */
 
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 500
+#endif
+
 #include "arg.h"
 #include "tls.h"
 #include "util.h"
@@ -8,13 +12,16 @@
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -31,6 +38,7 @@ static int    cflag                = 0;
 static int    spider               = 0;
 static int    no_check_certificate = 0;
 static int    timeout_sec          = 900;
+static int    tries                = 20;
 static char  *Pflag                = NULL;
 static char  *Oflag                = NULL;
 static char  *user_agent           = "wget/aruu";
@@ -43,7 +51,7 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-cqS] [-O file] [-P dir] [-T timeout] [-U "
+      "usage: %s [-cqS] [-O file] [-P dir] [-T timeout] [-t tries] [-U "
       "user_agent] "
       "[-post-data data] [-post-file file] [-header header] "
       "[-no-check-certificate] [-spider] url\n",
@@ -102,9 +110,9 @@ parse_url(char *url, char **host, char **port, char **path, int *is_tls)
   char *p, *ss;
 
   *is_tls = 0;
-  if (strncasecmp(url, "http://", 7) == 0) {
+  if (strncasecmp(url, "http:// ", 7) == 0) {
     url += 7;
-  } else if (strncasecmp(url, "https://", 8) == 0) {
+  } else if (strncasecmp(url, "https:// ", 8) == 0) {
     url += 8;
     *is_tls = 1;
   } else {
@@ -176,7 +184,7 @@ stream_getc(struct Stream *s)
     return (unsigned char)s->buf[s->idx++];
   }
   s->idx = 0;
-  r      = tls_read(s->ts, s->buf, sizeof(s->buf));
+  r      = tlss_read(s->ts, s->buf, sizeof(s->buf));
   if (r <= 0) {
     s->len = 0;
     return EOF;
@@ -201,7 +209,7 @@ stream_read(struct Stream *s, void *ptr, size_t size)
       total += n;
     } else {
       s->idx = 0;
-      r      = tls_read(s->ts, s->buf, sizeof(s->buf));
+      r      = tlss_read(s->ts, s->buf, sizeof(s->buf));
       if (r <= 0) {
         s->len = 0;
         break;
@@ -299,7 +307,7 @@ req_printf(struct TlsSocket *ts, const char *fmt, ...)
   len = vsnprintf(buf, sizeof(buf), fmt, ap);
   va_end(ap);
   if (len > 0)
-    tls_write(ts, buf, len);
+    tlss_write(ts, buf, len);
 }
 
 // ?man wget: retrieve files from the web
@@ -334,6 +342,8 @@ main(int argc, char *argv[])
   long long         post_len      = 0;
   int               post_fd       = -1;
   size_t            i;
+  int               attempt;
+  int               max_tries;
 
   ARGBEGIN
   {
@@ -348,6 +358,10 @@ main(int argc, char *argv[])
     // ?man -T:num: set network read and connect timeout
     case 'T':
       timeout_sec = estrtonum(EARGF(usage()), 0, 100000);
+      break;
+    // ?man -t:num: set number of connection retries, 0 retries forever
+    case 't':
+      tries = estrtonum(EARGF(usage()), 0, 1000000);
       break;
     // ?man -U:str: set User-Agent header
     case 'U':
@@ -454,6 +468,9 @@ main(int argc, char *argv[])
     post_len = st.st_size;
   }
 
+  /* -t 0 means retry forever */
+  max_tries = tries == 0 ? INT_MAX : tries;
+
   while (!tls_sock) {
     if (redirects > max_redirects)
       eprintf("too many redirects\n");
@@ -465,14 +482,23 @@ main(int argc, char *argv[])
     port = estrdup(curr_port);
     path = estrdup(curr_path);
 
-    sock_fd = dial(host, port);
-    if (sock_fd < 0)
-      eprintf("failed to connect to %s:%s\n", host, port);
+    for (attempt = 1; attempt <= max_tries; attempt++) {
+      sock_fd = dial(host, port);
+      if (sock_fd < 0) {
+        if (attempt == max_tries)
+          eprintf("failed to connect to %s:%s\n", host, port);
+        continue;
+      }
 
-    tls_sock = tls_connect(sock_fd, host, !no_check_certificate, is_tls);
-    if (!tls_sock) {
-      close(sock_fd);
-      eprintf("failed to establish TLS connection with %s\n", host);
+      tls_sock = tlss_connect(sock_fd, host, !no_check_certificate, is_tls);
+      if (!tls_sock) {
+        close(sock_fd);
+        if (attempt == max_tries)
+          eprintf("failed to establish TLS connection with %s\n", host);
+        continue;
+      }
+
+      break;
     }
 
     /* send http request */
@@ -512,12 +538,12 @@ main(int argc, char *argv[])
     req_printf(tls_sock, "\r\n");
 
     if (post_data) {
-      tls_write(tls_sock, post_data, strlen(post_data));
+      tlss_write(tls_sock, post_data, strlen(post_data));
     } else if (post_file) {
       char    io_buf[8192];
       ssize_t r;
       while ((r = read(post_fd, io_buf, sizeof(io_buf))) > 0) {
-        if (tls_write(tls_sock, io_buf, r) < 0) {
+        if (tlss_write(tls_sock, io_buf, r) < 0) {
           eprintf("failed to write post data:\n");
         }
       }
@@ -530,7 +556,7 @@ main(int argc, char *argv[])
     header_end = NULL;
     memset(s.buf, 0, sizeof(s.buf));
     while (total_read < sizeof(s.buf) - 1) {
-      n = tls_read(tls_sock, s.buf + total_read, sizeof(s.buf) - 1 - total_read);
+      n = tlss_read(tls_sock, s.buf + total_read, sizeof(s.buf) - 1 - total_read);
       if (n <= 0) {
         if (n < 0)
           eprintf("read socket:\n");
@@ -572,18 +598,18 @@ main(int argc, char *argv[])
             "header\n"
         );
 
-      if (strncasecmp(loc, "http://", 7) == 0 || strncasecmp(loc, "https://", 8) == 0) {
+      if (strncasecmp(loc, "http:// ", 7) == 0 || strncasecmp(loc, "https://", 8) == 0) {
         new_url = estrdup(loc);
       } else if (loc[0] == '/') {
         new_url = emalloc(8 + strlen(host) + strlen(port) + strlen(loc) + 2);
-        sprintf(new_url, "%s://%s:%s%s", is_tls ? "https" : "http", host, port, loc);
+        sprintf(new_url, "%s:// %s:%s%s", is_tls ? "https" : "http", host, port, loc);
       } else {
         last_slash = strrchr(path, '/');
         dir_len    = 0;
         if (last_slash)
           dir_len = last_slash - path + 1;
         new_url = emalloc(8 + strlen(host) + strlen(port) + 1 + dir_len + strlen(loc) + 2);
-        sprintf(new_url, "%s://%s:%s/", is_tls ? "https" : "http", host, port);
+        sprintf(new_url, "%s:// %s:%s/", is_tls ? "https" : "http", host, port);
         if (dir_len > 0)
           strncat(new_url, path, dir_len);
         strcat(new_url, loc);
@@ -592,7 +618,7 @@ main(int argc, char *argv[])
       free(loc);
       free(url);
       url = new_url;
-      tls_close(tls_sock, 1);
+      tlss_close(tls_sock, 1);
       tls_sock = NULL;
       redirects++;
     } else if (status == 206) {
@@ -605,7 +631,7 @@ main(int argc, char *argv[])
             "file already fully retrieved or "
             "range invalid\n"
         );
-      tls_close(tls_sock, 1);
+      tlss_close(tls_sock, 1);
       free(url);
       free(host);
       free(port);
@@ -621,7 +647,7 @@ main(int argc, char *argv[])
   }
 
   if (spider) {
-    tls_close(tls_sock, 1);
+    tlss_close(tls_sock, 1);
     free(url);
     return 0;
   }
@@ -652,7 +678,7 @@ main(int argc, char *argv[])
   else
     read_non_chunked(&s, out_fd, content_len);
 
-  tls_close(tls_sock, 1);
+  tlss_close(tls_sock, 1);
   if (out_fd != 1)
     close(out_fd);
   if (Oflag != out_name && Pflag)

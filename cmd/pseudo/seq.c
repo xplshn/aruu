@@ -1,4 +1,4 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,7 +59,6 @@ format:
     fmt++;
 
   switch (*fmt) {
-    // ?man -f: force the operation
     case 'f':
     case 'F':
     case 'g':

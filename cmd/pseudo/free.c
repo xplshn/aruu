@@ -1,11 +1,10 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
 
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "sysinfo.h"
 #include "util.h"
-
-int get_meminfo(struct MemInfo *);
 
 static unsigned int mem_unit = 1;
 static unsigned int unit_shift;

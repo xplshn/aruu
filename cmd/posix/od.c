@@ -1,4 +1,4 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
 
 #include "queue.h"
 #include "util.h"
@@ -62,7 +62,6 @@ printchunk(const unsigned char *s, unsigned char format, size_t len)
   };
 
   switch (format) {
-    // ?man -a: print or show all entries
     case 'a':
       c = *s & ~128; /* clear high bit as required by standard */
       if (c < LEN(namedict) || c == 127) {
@@ -71,7 +70,6 @@ printchunk(const unsigned char *s, unsigned char format, size_t len)
         printf(" %3c", c);
       }
       break;
-    // ?man -c: print count or perform stdout action
     case 'c':
       if (strchr("\a\b\t\n\v\f\r\0", *s)) {
         printf(" %3s", escdict[*s]);
@@ -93,9 +91,17 @@ printchunk(const unsigned char *s, unsigned char format, size_t len)
           basefac <<= 8;
         }
       }
-      fmt[2] = big_endian ? '-' : ' ';
+      /* x/o print a fixed-width, zero-padded field: 2 hex digits per
+       * byte, or ceil(8*len/3) octal digits. d/u stay right-justified
+       * with spaces at the older estimate, where an oversized width
+       * only adds leading whitespace */
+      fmt[2] = (format == 'x' || format == 'o') ? '0' : ' ';
       fmt[6] = format;
-      printf(fmt, (int)(3 * len + len - 1), res);
+      switch (format) {
+        case 'x': printf(fmt, (int)(2 * len), res); break;
+        case 'o': printf(fmt, (int)((8 * len + 2) / 3), res); break;
+        default: printf(fmt, (int)(3 * len + len - 1), res); break;
+      }
   }
 }
 
@@ -174,7 +180,11 @@ od(int fd, char *fname, int last)
   }
   if (lineoff && last)
     printline(line, lineoff, addr - lineoff);
-  if (last)
+  /* the trailing all-data-consumed line exists to show the final
+   * address (the file's total size); with -an there is no address to
+   * show, so it degrades to a content-free, address-column-only blank
+   * line nothing after it can use, unlike every other od */
+  if (last && addr_format != 'n')
     printline((unsigned char *)"", 0, addr);
   return 0;
 }
@@ -276,19 +286,13 @@ main(int argc, char *argv[])
       s = EARGF(usage());
       for (; *s; s++) {
         switch (*s) {
-          // ?man -a: print or show all entries
           case 'a':
-          // ?man -c: print count or perform stdout action
           case 'c':
             addtype(*s, 1);
             break;
-          // ?man -d: specify directory
           case 'd':
-          // ?man -o: specify output file
           case 'o':
-          // ?man -u: unbuffered output
           case 'u':
-          // ?man -x: hex format or match whole lines
           case 'x':
             fmt_char = *s;
             if (isdigit((unsigned char)*(s + 1))) {
@@ -296,22 +300,18 @@ main(int argc, char *argv[])
               s   = end - 1;
             } else {
               switch (*(s + 1)) {
-                // ?man -C: specify option flag
                 case 'C':
                   len = sizeof(char);
                   s++;
                   break;
-                // ?man -S: specify option flag
                 case 'S':
                   len = sizeof(short);
                   s++;
                   break;
-                // ?man -I: specify option flag
                 case 'I':
                   len = sizeof(int);
                   s++;
                   break;
-                // ?man -L: specify option flag
                 case 'L':
                   len = sizeof(long);
                   s++;

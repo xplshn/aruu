@@ -1,4 +1,4 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
 #include "../wexec.h"
 #include "../config.h"
 #include "../paths.h"
@@ -12,6 +12,8 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+extern char **environ;
 
 #define MAX_BUILTINS 256
 #define MAX_POPEN    32
@@ -199,7 +201,7 @@ wwhich(const char *name)
 
   path = wexec_getenv("PATH");
   if (path == NULL)
-    path = "/usr/local/bin:/usr/bin:/bin";
+    path = ARUU_PATH_DEFPATH;
 
   nlen = strlen(name);
   p    = path;
@@ -327,7 +329,8 @@ fork_exec(const char *path, char *const *argv, int use_path)
       execvp(path, argv);
     else
       execv(path, argv);
-    _exit(127);
+    weprintf(use_path ? "execvp %s:" : "execv %s:", path);
+    _exit((errno == ENOENT) ? 127 : 126);
   }
   if (waitpid(pid, &st, 0) < 0) {
     weprintf("waitpid:");
@@ -435,7 +438,8 @@ wpopen(const char *name, char *const *argv, const char *mode)
       }
 #endif
       execvp(name, argv);
-      _exit(127);
+      weprintf("execvp %s:", name);
+      _exit((errno == ENOENT) ? 127 : 126);
     } else {
       sh_argv[0] = "sh";
       sh_argv[1] = "-c";
@@ -462,7 +466,8 @@ wpopen(const char *name, char *const *argv, const char *mode)
       }
 #endif
       execvp("sh", sh_argv);
-      _exit(127);
+      weprintf("execvp sh:");
+      _exit((errno == ENOENT) ? 127 : 126);
     }
   }
 
@@ -638,6 +643,46 @@ wexecv_self(const char *path, char *const *argv)
 #endif
   execv(path, argv);
   weprintf("execv %s:", path);
+  exit((errno == ENOENT) ? 127 : 126);
+}
+
+void
+wexecve_self(const char *path, char *const *argv, char *const *envp)
+{
+#if FEATURE_NOEXEC
+  {
+    const char *base = strrchr(path, '/');
+    base             = base ? base + 1 : path;
+    if (wexec_get_noexec() && wexec_is_builtin(base)) {
+      struct sigaction sa;
+      char           **oldenv;
+      int              i, ret;
+
+      for (i = 1; i < NSIG; i++) {
+        if (sigaction(i, NULL, &sa) == 0) {
+          if (sa.sa_handler != SIG_IGN && sa.sa_handler != SIG_DFL) {
+            sa.sa_handler = SIG_DFL;
+            sa.sa_flags   = 0;
+            sigemptyset(&sa.sa_mask);
+            sigaction(i, &sa, NULL);
+          }
+        }
+      }
+
+      oldenv = environ;
+      environ = (char **)envp;
+      fflush(stdout);
+      fflush(stderr);
+      ret = wexec_call_builtin(base, argv);
+      environ = oldenv;
+      fflush(stdout);
+      fflush(stderr);
+      exit(ret);
+    }
+  }
+#endif
+  execve(path, argv, envp);
+  weprintf("execve %s:", path);
   exit((errno == ENOENT) ? 127 : 126);
 }
 

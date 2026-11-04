@@ -1,11 +1,34 @@
 #!/bin/sh
-# genconfig.sh - generate config.mk and config.kv from build.cfg
-
+# genconfig.sh generates build configuration from build.cfg
+#
+# outputs four files:
+#
+# scripts/mk/config.set ninqu reads this via (set-file). flat
+# KEY=VAL, unquoted. per-tool BUILD_CATEGORY_TOOL
+# toggles get a lowercase alias here, since
+# (gate ...) in ninqu.rules only ever checks
+# the lowercase form
+#
+# scripts/mk/config.kv strictly quoted KEY="VAL" format, read by
+# mkman through its -config flag. nothing in the ninqu build itself
+# sources this file: genbox.sh takes its input on argv only
+#
+# shared/libutil/nofork_list.h
+# wexec.c includes this at compile time
+# generated from NOFORK_LIST in build.cfg
+#
+# scripts/mk/features.h every resolved FEATURE_* as a #define
+# CPPFLAGS pulls this in with -include
+#
+# the codegen subcommands (getconf, bc, awk, sh) are also here so
+# ninqu.rules can call (exec sh scripts/genconfig.sh <step>) for
+# each one. they check mtimes internally and only regenerate when
+# their input changed
+#
 set -e
 
 target=${1:-config}
 
-# load build.cfg
 if [ -f build.cfg ]; then
         . ./build.cfg
 else
@@ -13,196 +36,357 @@ else
         exit 1
 fi
 
-# helper to check if source is newer than target
 newer_than() {
-  [ -e "$2" ] || return 0
-  local s t
-  s=$(stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null || echo 0)
-  t=$(stat -c '%Y' "$2" 2>/dev/null || stat -f '%m' "$2" 2>/dev/null || echo 0)
-  [ "$s" -gt "$t" ]
+        [ -e "$2" ] || return 0
+        local s t
+        s=$(stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null || echo 0)
+        t=$(stat -c '%Y' "$2" 2>/dev/null || stat -f '%m' "$2" 2>/dev/null || echo 0)
+        [ "$s" -gt "$t" ]
 }
 
 gen_getconf() {
-  if newer_than scripts/getconf.sh cmd/posix/getconf.h; then
-    printf "  GEN   cmd/posix/getconf.h\n"
-    scripts/getconf.sh > cmd/posix/getconf.h || { rm -f cmd/posix/getconf.h; exit 1; }
-  fi
+        if newer_than scripts/getconf.sh cmd/posix/getconf.h; then
+                printf "  GEN   cmd/posix/getconf.h\n"
+                scripts/getconf.sh > cmd/posix/getconf.h || { rm -f cmd/posix/getconf.h; exit 1; }
+        fi
 }
 
 gen_bc() {
-  if newer_than cmd/posix/bc.y cmd/posix/bc.c; then
-    printf "  GEN   cmd/posix/bc.c\n"
-    CC=${CC:-cc}
-    YACC=${YACC:-}
-    if [ -z "$YACC" ]; then
-      if command -v yacc >/dev/null 2>&1; then
-        YACC="yacc"
-      elif command -v bison >/dev/null 2>&1; then
-        YACC="bison -y"
-      else
-        YACC="yacc"
-      fi
-    fi
-    if [ "$YACC" = "bison -y" ]; then
-      bison -o cmd/posix/bc.c cmd/posix/bc.y
-    else
-      $YACC -o cmd/posix/bc.c cmd/posix/bc.y
-    fi
-  fi
+        if newer_than cmd/posix/bc.y cmd/posix/bc.c; then
+                printf "  GEN   cmd/posix/bc.c\n"
+                CC=${CC:-cc}
+                YACC=${YACC:-}
+                if [ -z "$YACC" ]; then
+                        if command -v yacc >/dev/null 2>&1; then
+                                YACC="yacc"
+                        elif command -v bison >/dev/null 2>&1; then
+                                YACC="bison -y"
+                        else
+                                YACC="yacc"
+                        fi
+                fi
+                if [ "$YACC" = "bison -y" ]; then
+                        bison -o cmd/posix/bc.c cmd/posix/bc.y
+                else
+                        $YACC -o cmd/posix/bc.c cmd/posix/bc.y
+                fi
+        fi
 }
 
 gen_awk() {
-  local dir="cmd/posix/awk"
-  CC=${CC:-cc}
-  YACC=${YACC:-}
-  if [ -z "$YACC" ]; then
-    if command -v yacc >/dev/null 2>&1; then
-      YACC="yacc"
-    elif command -v bison >/dev/null 2>&1; then
-      YACC="bison -y"
-    else
-      YACC="yacc"
-    fi
-  fi
-
-  if newer_than "$dir/awkgram.y" "$dir/awkgram.tab.c" || newer_than "$dir/awkgram.y" "$dir/awkgram.tab.h"; then
-    printf "  YACC  $dir/awkgram.tab.c\n"
-    if [ "$YACC" = "bison -y" ]; then
-      bison -d -o "$dir/awkgram.tab.c" "$dir/awkgram.y"
-    else
-      $YACC -d -o "$dir/awkgram.tab.c" "$dir/awkgram.y"
-      if [ ! -f "$dir/awkgram.tab.h" ]; then
-        if [ -f y.tab.h ]; then
-          mv y.tab.h "$dir/awkgram.tab.h"
-        elif [ -f "$dir/y.tab.h" ]; then
-          mv "$dir/y.tab.h" "$dir/awkgram.tab.h"
+        local dir="cmd/posix/awk"
+        CC=${CC:-cc}
+        YACC=${YACC:-}
+        if [ -z "$YACC" ]; then
+                if command -v yacc >/dev/null 2>&1; then
+                        YACC="yacc"
+                elif command -v bison >/dev/null 2>&1; then
+                        YACC="bison -y"
+                else
+                        YACC="yacc"
+                fi
         fi
-      fi
-    fi
-  fi
 
-  if newer_than "$dir/maketab.c" "$dir/maketab" || newer_than "$dir/awkgram.tab.h" "$dir/maketab"; then
-    printf "  CC    $dir/maketab\n"
-    $CC -o "$dir/maketab" "$dir/maketab.c"
-  fi
+        if newer_than "$dir/awkgram.y" "$dir/awkgram.tab.c" || newer_than "$dir/awkgram.y" "$dir/awkgram.tab.h"; then
+                printf "  YACC  $dir/awkgram.tab.c\n"
+                if [ "$YACC" = "bison -y" ]; then
+                        bison -d -o "$dir/awkgram.tab.c" "$dir/awkgram.y"
+                else
+                        $YACC -d -o "$dir/awkgram.tab.c" "$dir/awkgram.y"
+                        if [ ! -f "$dir/awkgram.tab.h" ]; then
+                                if [ -f y.tab.h ]; then
+                                        mv y.tab.h "$dir/awkgram.tab.h"
+                                elif [ -f "$dir/y.tab.h" ]; then
+                                        mv "$dir/y.tab.h" "$dir/awkgram.tab.h"
+                                fi
+                        fi
+                fi
+        fi
 
-  if newer_than "$dir/maketab" "$dir/proctab.c" || newer_than "$dir/awkgram.tab.h" "$dir/proctab.c"; then
-    printf "  GEN   $dir/proctab.c\n"
-    "$dir/maketab" "$dir/awkgram.tab.h" > "$dir/proctab.c"
-  fi
+        if newer_than "$dir/maketab.c" "$dir/maketab" || newer_than "$dir/awkgram.tab.h" "$dir/maketab"; then
+                printf "  CC    $dir/maketab\n"
+                $CC -o "$dir/maketab" "$dir/maketab.c"
+        fi
+
+        if newer_than "$dir/maketab" "$dir/proctab.c" || newer_than "$dir/awkgram.tab.h" "$dir/proctab.c"; then
+                printf "  GEN   $dir/proctab.c\n"
+                "$dir/maketab" "$dir/awkgram.tab.h" > "$dir/proctab.c"
+        fi
 }
 
 gen_sh() {
-  local dir="cmd/posix/sh"
-  CC=${CC:-cc}
+        local dir="cmd/posix/sh"
+        CC=${CC:-cc}
 
-  if newer_than "$dir/mknodes.c" "$dir/mknodes"; then
-    printf "  CC    $dir/mknodes\n"
-    $CC -o "$dir/mknodes" "$dir/mknodes.c"
-  fi
+        if newer_than "$dir/mknodes.c" "$dir/mknodes"; then
+                printf "  CC    $dir/mknodes\n"
+                $CC -o "$dir/mknodes" "$dir/mknodes.c"
+        fi
 
-  if newer_than "$dir/mksyntax.c" "$dir/mksyntax"; then
-    printf "  CC    $dir/mksyntax\n"
-    $CC -Ishared -I"$dir" -o "$dir/mksyntax" "$dir/mksyntax.c"
-  fi
+        if newer_than "$dir/mksyntax.c" "$dir/mksyntax"; then
+                printf "  CC    $dir/mksyntax\n"
+                $CC -Ishared -I"$dir" -o "$dir/mksyntax" "$dir/mksyntax.c"
+        fi
 
-  if newer_than "$dir/mktokens" "$dir/token.h"; then
-    printf "  GEN   $dir/token.h\n"
-    (cd "$dir" && sh mktokens)
-  fi
+        if newer_than "$dir/mktokens" "$dir/token.h"; then
+                printf "  GEN   $dir/token.h\n"
+                (cd "$dir" && sh mktokens)
+        fi
 
-  if newer_than "$dir/mksyntax" "$dir/syntax.c" || newer_than "$dir/mksyntax" "$dir/syntax.h"; then
-    printf "  GEN   $dir/syntax.c\n"
-    (cd "$dir" && ./mksyntax)
-  fi
+        if newer_than "$dir/mksyntax" "$dir/syntax.c" || newer_than "$dir/mksyntax" "$dir/syntax.h"; then
+                printf "  GEN   $dir/syntax.c\n"
+                (cd "$dir" && ./mksyntax)
+        fi
 
-  if newer_than "$dir/mknodes" "$dir/nodes.c" || newer_than "$dir/nodetypes" "$dir/nodes.c" || newer_than "$dir/nodes.c.pat" "$dir/nodes.c"; then
-    printf "  GEN   $dir/nodes.c\n"
-    (cd "$dir" && ./mknodes nodetypes nodes.c.pat)
-  fi
+        if newer_than "$dir/mknodes" "$dir/nodes.c" || newer_than "$dir/nodetypes" "$dir/nodes.c" || newer_than "$dir/nodes.c.pat" "$dir/nodes.c"; then
+                printf "  GEN   $dir/nodes.c\n"
+                (cd "$dir" && ./mknodes nodetypes nodes.c.pat)
+        fi
 
-  if newer_than "$dir/mkbuiltins" "$dir/builtins.c" || newer_than "$dir/builtins.def" "$dir/builtins.c" || newer_than "$dir/shell.h" "$dir/builtins.c" || [ ! -f "$dir/builtins.c" ]; then
-    printf "  GEN   $dir/builtins.c\n"
-    (cd "$dir" && sh mkbuiltins .)
-  fi
-}
-
-clean() {
-  printf "  CLEAN generated files\n"
-  rm -f cmd/posix/getconf.h
-  rm -f cmd/posix/bc.c cmd/posix/bc.h
-  rm -f cmd/posix/awk/awkgram.tab.c cmd/posix/awk/awkgram.tab.h cmd/posix/awk/proctab.c cmd/posix/awk/maketab
-  rm -f cmd/posix/sh/mknodes cmd/posix/sh/mksyntax cmd/posix/sh/token.h cmd/posix/sh/syntax.c cmd/posix/sh/syntax.h cmd/posix/sh/nodes.c cmd/posix/sh/nodes.h cmd/posix/sh/builtins.c cmd/posix/sh/builtins.h
-  rm -f scripts/mk/config.mk scripts/mk/config.kv scripts/mk/rules.mk shared/libutil/nofork_list.h
-}
-
-# dynamic tool discovery function
-list_tools() {
-        local catg="$1" dirs="" files="" d f b
-        [ -d "cmd/$catg" ] || return 0
-        # find all subdirectories
-        for d in "cmd/$catg"/*; do
-                if [ -d "$d" ]; then
-                        dirs="$dirs ${d##*/}"
-                fi
-        done
-        # find all .c and .y files
-        for f in "cmd/$catg"/*.c "cmd/$catg"/*.y; do
-                [ -f "$f" ] || continue
-                b=${f##*/}
-                b=${b%.c}
-                b=${b%.y}
-                case "$b" in
-                        # exclude intermediate files or helper generators
-                        maketab|mknodes|mksyntax|y.tab|*gram.tab) continue ;;
-                esac
-                files="$files $b"
-        done
-
-        # output sorted unique list of tool names
-        # shellcheck disable=SC2086
-        printf '%s %s\n' $dirs $files | tr ' ' '\n' | sort -u | grep -v '^$'
-}
-
-write_subtarget() {
-        group="$1"
-        tool="$2"
-        u_group=$(echo "$group" | tr '[:lower:]' '[:upper:]')
-        u_tool=$(echo "$tool" | tr 'a-z-' 'A-Z_')
-        var_name="BUILD_${u_group}_${u_tool}"
-
-        eval "has_override=\${$var_name+yes}"
-        eval "val=\${$var_name:-}"
-
-        eval "group_val=\$BUILD_${u_group}"
-
-        if [ "$has_override" = "yes" ]; then
-                echo "${var_name} = ${val}" >> "${mk_file}"
-                echo "${var_name}=\"${val}\"" >> "${kv_file}"
-        else
-                echo "${var_name} = \$(BUILD_${u_group})" >> "${mk_file}"
-                echo "${var_name}=\"${group_val}\"" >> "${kv_file}"
+        if newer_than "$dir/mkbuiltins" "$dir/builtins.c" || newer_than "$dir/builtins.def" "$dir/builtins.c" || newer_than "$dir/shell.h" "$dir/builtins.c" || [ ! -f "$dir/builtins.c" ]; then
+                printf "  GEN   $dir/builtins.c\n"
+                (cd "$dir" && sh mkbuiltins .)
         fi
 }
 
-gen_dir_rules() {
-        local dir="$1" flags="$2" extra_files="$3" f obj files uniq_files
-        [ -d "$dir" ] || return 0
-        files=""
-        for f in "$dir"/*.c; do
-                if [ -f "$f" ]; then
-                        files="$files $f"
-                fi
+clean() {
+        printf "  CLEAN generated files\n"
+        rm -f cmd/posix/getconf.h
+        rm -f cmd/posix/bc.c cmd/posix/bc.h
+        rm -f cmd/posix/awk/awkgram.tab.c cmd/posix/awk/awkgram.tab.h cmd/posix/awk/proctab.c cmd/posix/awk/maketab
+        rm -f cmd/posix/sh/mknodes cmd/posix/sh/mksyntax cmd/posix/sh/token.h cmd/posix/sh/syntax.c cmd/posix/sh/syntax.h cmd/posix/sh/nodes.c cmd/posix/sh/nodes.h cmd/posix/sh/builtins.c cmd/posix/sh/builtins.h
+        rm -f scripts/mk/config.set scripts/mk/config.kv scripts/mk/features.h shared/libutil/nofork_list.h
+        rm -f scripts/mk/ninja-bin.cache
+}
+
+# config: generate config.set, config.kv, nofork_list.h
+#
+# config.set is what ninqu reads. config.kv is what mkbox and
+# genbox.sh source. both contain the same data in different formats:
+# config.kv is shell-quoted (KEY="VAL"), config.set is unquoted
+# (KEY=VAL) since ninqu's (set-file) takes the rest of the line
+# verbatim
+
+config_check() {
+        case "${cppflags_common}" in
+                *-D_POSIX_C_SOURCE=200809L*) ;;
+                *) printf 'genconfig: missing POSIX 2008 baseline\n' >&2; return 1 ;;
+        esac
+        case "${cppflags_common}" in
+                *-D_DEFAULT_SOURCE*|*-D_GNU_SOURCE*|*-D_NETBSD_SOURCE*|*-D_BSD_SOURCE*|*-D_XOPEN_SOURCE*)
+                        printf 'genconfig: non-POSIX feature-test macro leaked into CPPFLAGS\n' >&2
+                        return 1
+                        ;;
+        esac
+        for f in ${features}; do
+                eval "val=\$$f"
+                case "${val}" in
+                        0|1) ;;
+                        *) printf 'genconfig: %s must be 0 or 1, got %s\n' "${f}" "${val}" >&2; return 1 ;;
+                esac
         done
-        for f in ${extra_files}; do
-                files="$files $f"
+}
+
+config_resolve() {
+        VERSION=${VERSION:-0}
+        PREFIX=${PREFIX:-}
+        MANPREFIX=${MANPREFIX:-/share/man}
+        RANLIB=${RANLIB:-ranlib}
+        AR=${AR:-ar}
+        ARFLAGS=${ARFLAGS:-rc}
+        CC=${CC:-cc}
+        CFLAGS=${CFLAGS:--std=c99 -Wall -Wextra -pedantic}
+        OBJCOPY=${OBJCOPY:-objcopy}
+        LD=${LD:-ld}
+        LDFLAGS_TLS=${LDFLAGS_TLS:-}
+        LDLIBS_TLS=${LDLIBS_TLS:-}
+        CPPFLAGS_TLS=${CPPFLAGS_TLS:-}
+        NINJA_TRY=${NINJA_TRY:-samu,ninja}
+        LDFLAGS="${LDFLAGS:-} ${LDFLAGS_TLS}"
+        LDLIBS="${LDLIBS:-} ${LDLIBS_TLS}"
+
+        for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+                eval "${g}=\${${g}:-0}"
         done
-        uniq_files=$(echo "$files" | tr ' ' '\n' | sort -u | grep -v '^$')
-        for f in $uniq_files; do
-                obj="${f%.c}.o"
-                echo "${obj}: ${f}" >> "${rules_file}"
-                echo "	\$(CC) \$(CPPFLAGS) ${flags} \$(CFLAGS) -o \$@ -c ${f}" >> "${rules_file}"
+
+        config_build_tools=""
+        for category in posix xsi net pseudo extra linux dev; do
+                [ -d "cmd/$category" ] || continue
+                u_category=$(printf '%s' "$category" | tr '[:lower:]' '[:upper:]')
+                tools=""
+                for d in "cmd/$category"/*; do
+                        [ -d "$d" ] && tools="$tools ${d##*/}"
+                done
+                for f in "cmd/$category"/*.c "cmd/$category"/*.y; do
+                        [ -f "$f" ] || continue
+                        b=${f##*/}
+                        b=${b%.c}
+                        b=${b%.y}
+                        case "$b" in
+                                maketab|mknodes|mksyntax|y.tab|*gram.tab) continue ;;
+                        esac
+                        tools="$tools $b"
+                done
+                tools=$(printf '%s\n' ${tools} | sort -u | grep -v '^$' || true)
+                for b in ${tools}; do
+                        u_tool=$(printf '%s' "$b" | tr 'a-z-' 'A-Z_')
+                        var_name="BUILD_${u_category}_${u_tool}"
+                        eval "has_override=\${${var_name}+yes}"
+                        if [ "$has_override" = yes ]; then
+                                eval "val=\${${var_name}}"
+                        else
+                                eval "val=\$BUILD_${u_category}"
+                        fi
+                        config_build_tools="${config_build_tools} ${var_name}=${val}"
+                done
         done
+
+        box_extra_libs=""
+        [ "${BUILD_EXTRA_YAP:-0}" != 0 ] && box_extra_libs=-ltinfo
+        config_build_tools="${config_build_tools} BOX_EXTRA_LIBS=${box_extra_libs}"
+        features=$(set | grep '^FEATURE_[A-Za-z0-9_]*=' | cut -d= -f1 | sort)
+
+        cppflags_common="-DPREFIX=\"${PREFIX}\" -D_POSIX_C_SOURCE=200809L -D_FILE_OFFSET_BITS=64 -include scripts/mk/features.h ${CPPFLAGS_TLS}"
+        config_check
+}
+
+config_kv_quote() {
+        escaped=$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')
+        printf '"%s"' "$escaped"
+}
+
+config_kv() {
+        config_resolve
+        mkdir -p scripts/mk
+        tmp="scripts/mk/config.kv.tmp.$$"
+        {
+                emit_kv() {
+                        printf '%s=' "$1"
+                        config_kv_quote "$2"
+                        printf '\n'
+                }
+
+                emit_kv VERSION "${VERSION}"
+                emit_kv PREFIX "${PREFIX}"
+                emit_kv MANPREFIX "${MANPREFIX}"
+                emit_kv RANLIB "${RANLIB}"
+                emit_kv AR "${AR}"
+                emit_kv ARFLAGS "${ARFLAGS}"
+                emit_kv CC "${CC}"
+                emit_kv CFLAGS "${CFLAGS}"
+                emit_kv LDFLAGS "${LDFLAGS}"
+                emit_kv LDLIBS "${LDLIBS}"
+                emit_kv OBJCOPY "${OBJCOPY}"
+                emit_kv LD "${LD}"
+                emit_kv CPPFLAGS_TLS "${CPPFLAGS_TLS}"
+                emit_kv LDFLAGS_TLS "${LDFLAGS_TLS}"
+                emit_kv LDLIBS_TLS "${LDLIBS_TLS}"
+                emit_kv NINJA_TRY "${NINJA_TRY}"
+
+                for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+                        eval "val=\$$g"
+                        emit_kv "$g" "$val"
+                done
+                for entry in ${config_build_tools}; do
+                        emit_kv "${entry%%=*}" "${entry#*=}"
+                done
+                for f in ${features}; do
+                        eval "val=\$$f"
+                        emit_kv "$f" "$val"
+                done
+                emit_kv CPPFLAGS "-Ishared ${cppflags_common}"
+                emit_kv CPPFLAGS_LIBUTIL "${cppflags_common}"
+        } > "${tmp}"
+        mv "${tmp}" scripts/mk/config.kv
+}
+
+config_set() {
+        config_resolve
+        mkdir -p scripts/mk
+        tmp="scripts/mk/config.set.tmp.$$"
+        {
+                emit_set() {
+                        case "$2" in
+                                *'
+'*) printf 'genconfig: %s contains a newline\n' "$1" >&2; return 1 ;;
+                        esac
+                        printf '%s=%s\n' "$1" "$2"
+                }
+
+                emit_set VERSION "${VERSION}"
+                emit_set PREFIX "${PREFIX}"
+                emit_set MANPREFIX "${MANPREFIX}"
+                emit_set RANLIB "${RANLIB}"
+                emit_set AR "${AR}"
+                emit_set ARFLAGS "${ARFLAGS}"
+                emit_set CC "${CC}"
+                emit_set CFLAGS "${CFLAGS}"
+                emit_set LDFLAGS "${LDFLAGS}"
+                emit_set LDLIBS "${LDLIBS}"
+                emit_set OBJCOPY "${OBJCOPY}"
+                emit_set LD "${LD}"
+                emit_set CPPFLAGS_TLS "${CPPFLAGS_TLS}"
+                emit_set LDFLAGS_TLS "${LDFLAGS_TLS}"
+                emit_set LDLIBS_TLS "${LDLIBS_TLS}"
+                emit_set NINJA_TRY "${NINJA_TRY}"
+
+                for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+                        eval "val=\$$g"
+                        emit_set "$g" "$val"
+                done
+                for entry in ${config_build_tools}; do
+                        entry_name="${entry%%=*}"
+                        entry_value="${entry#*=}"
+                        emit_set "${entry_name}" "${entry_value}"
+                        entry_lower=$(printf '%s' "${entry_name}" | tr '[:upper:]' '[:lower:]')
+                        emit_set "${entry_lower}" "${entry_value}"
+                done
+                for f in ${features}; do
+                        eval "val=\$$f"
+                        emit_set "$f" "$val"
+                        feature_lower=$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')
+                        emit_set "$feature_lower" "$val"
+                done
+                emit_set CPPFLAGS "-Ishared ${cppflags_common}"
+                emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
+        } > "${tmp}"
+        mv "${tmp}" scripts/mk/config.set
+}
+
+features_h() {
+        config_resolve
+        mkdir -p scripts/mk
+        tmp="scripts/mk/features.h.tmp.$$"
+        {
+                printf '/* generated by genconfig.sh */\n'
+                for f in ${features}; do
+                        eval "val=\$$f"
+                        printf '#define %s %s\n' "$f" "$val"
+                done
+        } > "${tmp}"
+        mv "${tmp}" scripts/mk/features.h
+}
+
+nofork_list_h() {
+        config_resolve
+        tmp="shared/libutil/nofork_list.h.tmp.$$"
+        {
+                printf '/* generated by genconfig.sh */\n'
+                printf 'static const char *nofork_list[] = {\n'
+                for app in ${NOFORK_LIST:-}; do
+                        printf '  "%s",\n' "$app"
+                done
+                printf '  NULL\n'
+                printf '};\n'
+        } > "${tmp}"
+        mv "${tmp}" shared/libutil/nofork_list.h
+}
+
+config() {
+        config_set
+        config_kv
+        features_h
+        nofork_list_h
 }
 
 case "$target" in
@@ -210,181 +394,22 @@ case "$target" in
         bc)      gen_bc ;;
         awk)     gen_awk ;;
         sh)      gen_sh ;;
-        clean)   clean ;;
         all)
                 gen_getconf
                 gen_bc
                 gen_awk
                 gen_sh
                 ;;
-        config)
-                mkdir -p scripts/mk
-
-                mk_file="scripts/mk/config.mk"
-                kv_file="scripts/mk/config.kv"
-
-                # clear existing files
-                : > "${mk_file}"
-                : > "${kv_file}"
-
-                # write version prefix manprefix
-                echo "VERSION = ${VERSION}" >> "${mk_file}"
-                echo "VERSION=\"${VERSION}\"" >> "${kv_file}"
-
-                echo "PREFIX = ${PREFIX}" >> "${mk_file}"
-                echo "PREFIX=\"${PREFIX}\"" >> "${kv_file}"
-
-                # default manprefix to prefix/share/man if empty
-                man_pref="${MANPREFIX:-/usr/local/share/man}"
-                echo "MANPREFIX = ${man_pref}" >> "${mk_file}"
-                echo "MANPREFIX=\"${man_pref}\"" >> "${kv_file}"
-
-                # toolchain defaults
-                echo "RANLIB = ${RANLIB:-ranlib}" >> "${mk_file}"
-                echo "RANLIB=\"${RANLIB:-ranlib}\"" >> "${kv_file}"
-
-                echo "AR = ${AR:-ar}" >> "${mk_file}"
-                echo "AR=\"${AR:-ar}\"" >> "${kv_file}"
-
-                echo "ARFLAGS = ${ARFLAGS:-rc}" >> "${mk_file}"
-                echo "ARFLAGS=\"${ARFLAGS:-rc}\"" >> "${kv_file}"
-
-                # build toggles
-                echo "" >> "${mk_file}"
-                echo "# build toggles" >> "${mk_file}"
-                for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
-                        eval "val=\${$g:-0}"
-                        echo "$g = $val" >> "${mk_file}"
-                        echo "$g=\"$val\"" >> "${kv_file}"
-                done
-
-                # write subtargets for each category dynamically
-                for catg in posix xsi net pseudo extra linux dev; do
-                        echo "" >> "${mk_file}"
-                        echo "# ${catg} subtargets" >> "${mk_file}"
-                        tools=$(list_tools "$catg")
-                        for t in $tools; do
-                                write_subtarget "$catg" "$t"
-                        done
-
-                        # build the enabled list using lowercase tools
-                        enabled=""
-                        for t in $tools; do
-                                u_group=$(echo "$catg" | tr '[:lower:]' '[:upper:]')
-                                u_tool=$(echo "$t" | tr 'a-z-' 'A-Z_')
-
-                                # special cases for dev tools mapping to different variables
-                                if [ "$catg" = "dev" ] && [ "$u_tool" = "AS" ]; then
-                                        var_name="BUILD_DEV_CC"
-                                else
-                                        var_name="BUILD_${u_group}_${u_tool}"
-                                fi
-
-                                eval "has_override=\${$var_name+yes}"
-                                eval "val=\${$var_name:-}"
-                                if [ "$has_override" != "yes" ]; then
-                                        if [ "$catg" = "dev" ] && [ "$u_tool" = "AS" ]; then
-                                                eval "val=\$BUILD_DEV"
-                                        else
-                                                eval "val=\$BUILD_${u_group}"
-                                        fi
-                                fi
-
-                                if [ "$val" = "1" ]; then
-                                        # map to the correct path
-                                        case "$catg/$t" in
-                                                posix/awk)  path="cmd/posix/awk/awk" ;;
-                                                posix/sh)   path="cmd/posix/sh/sh" ;;
-                                                posix/make) path="cmd/posix/make/make" ;;
-                                                extra/yap)  path="cmd/extra/yap/yap" ;;
-                                                dev/ar)     path="cmd/dev/ar/ar" ;;
-                                                dev/as)     path="cmd/dev/as/as" ;;
-                                                dev/ld)     path="cmd/dev/ld/ld" ;;
-                                                dev/cc)     path="cmd/dev/cc/cc" ;;
-                                                *)          path="cmd/$catg/$t" ;;
-                                        esac
-                                        enabled="$enabled $path"
-                                fi
-                        done
-                        u_catg=$(echo "$catg" | tr '[:lower:]' '[:upper:]')
-                        # write the list of enabled binaries
-                        echo "${u_catg}_BIN_CONFIG =${enabled}" >> "${mk_file}"
-                done
-
-                # write feature flags
-                echo "" >> "${mk_file}"
-                echo "# feature flags" >> "${mk_file}"
-                features=$(set | grep '^FEATURE_[A-Za-z0-9_]*=' | cut -d= -f1 | sort)
-                for f in $features; do
-                        eval "val=\$$f"
-                        echo "$f = $val" >> "${mk_file}"
-                        echo "$f=\"$val\"" >> "${kv_file}"
-                done
-
-                # write TLS variables to config files
-                echo "" >> "${mk_file}"
-                echo "CPPFLAGS_TLS = ${CPPFLAGS_TLS}" >> "${mk_file}"
-                echo "CPPFLAGS_TLS=\"${CPPFLAGS_TLS}\"" >> "${kv_file}"
-
-                echo "LDFLAGS_TLS = ${LDFLAGS_TLS}" >> "${mk_file}"
-                echo "LDFLAGS_TLS=\"${LDFLAGS_TLS}\"" >> "${kv_file}"
-
-                echo "LDLIBS_TLS = ${LDLIBS_TLS}" >> "${mk_file}"
-                echo "LDLIBS_TLS=\"${LDLIBS_TLS}\"" >> "${kv_file}"
-
-                # write CPPFLAGS with all feature macros
-                echo "" >> "${mk_file}"
-                echo "CPPFLAGS =\\" >> "${mk_file}"
-                echo "        -Ishared\\" >> "${mk_file}"
-                echo "        -DPREFIX=\\\"\\\$(PREFIX)\\\"\\" >> "${mk_file}"
-                echo "        -D_DEFAULT_SOURCE\\" >> "${mk_file}"
-                echo "        -D_GNU_SOURCE\\" >> "${mk_file}"
-                echo "        -D_NETBSD_SOURCE\\" >> "${mk_file}"
-                echo "        -D_BSD_SOURCE\\" >> "${mk_file}"
-                echo "        -D_XOPEN_SOURCE=700\\" >> "${mk_file}"
-                echo "        -D_FILE_OFFSET_BITS=64\\" >> "${mk_file}"
-                for f in $features; do
-                        if [ "$f" = "FEATURE_USE_SSL" ]; then
-                                continue
-                        fi
-                        echo "        -D$f=\$($f)\\" >> "${mk_file}"
-                done
-                echo "        \$(CPPFLAGS_TLS)" >> "${mk_file}"
-
-                # write toolchain configuration
-                echo "" >> "${mk_file}"
-                echo "CC = ${CC:-cc}" >> "${mk_file}"
-                echo "CFLAGS = ${CFLAGS:-}" >> "${mk_file}"
-                echo "LDFLAGS = ${LDFLAGS:-} \$(LDFLAGS_TLS)" >> "${mk_file}"
-                echo "LDLIBS = ${LDLIBS:-} \$(LDLIBS_TLS)" >> "${mk_file}"
-
-                # write compilation rules for subdirectories that need special flags or nested structures
-                rules_file="scripts/mk/rules.mk"
-                echo "# autogenerated compilation rules" > "${rules_file}"
-
-                echo "" >> "${rules_file}"
-                gen_dir_rules "cmd/posix/awk" "-Icmd/posix/awk" "cmd/posix/awk/awkgram.tab.c cmd/posix/awk/proctab.c"
-                gen_dir_rules "cmd/posix/sh" "-DSHELL -Icmd/posix/sh" "cmd/posix/sh/syntax.c cmd/posix/sh/nodes.c cmd/posix/sh/builtins.c"
-                gen_dir_rules "cmd/extra/yap" "" ""
-                gen_dir_rules "cmd/dev/ar" "-Icmd/dev/ar" ""
-                gen_dir_rules "cmd/dev/xcutil" "-Icmd/dev/xcutil" ""
-                gen_dir_rules "cmd/dev/ld" "-Icmd/dev/xcutil -Icmd/dev/ld" ""
-                gen_dir_rules "cmd/dev/as" "-Icmd/dev/xcutil -Icmd/dev/as" ""
-                gen_dir_rules "cmd/dev/as/arch/x64" "-Icmd/dev/xcutil -Icmd/dev/as -Icmd/dev/as/arch/x64" ""
-                gen_dir_rules "cmd/dev/cc" "-Icmd/dev/cc" ""
-
-                # generate nofork_list.h
-                nofork_h="shared/libutil/nofork_list.h"
-                echo "/* autogenerated by genconfig.sh */" > "${nofork_h}"
-                echo "static const char *nofork_list[] = {" >> "${nofork_h}"
-                for app in ${NOFORK_LIST}; do
-                        echo "  \"${app}\"," >> "${nofork_h}"
-                done
-                echo "  NULL" >> "${nofork_h}"
-                echo "};" >> "${nofork_h}"
-                ;;
+        config)         config ;;
+        config-set)     config_set ;;
+        config-kv)      config_kv ;;
+        features-h)     features_h ;;
+        nofork-list-h)  nofork_list_h ;;
+        config-check)   config_resolve ;;
+        clean)          clean ;;
         *)
-                printf "unknown target: %s\n" "$target" >&2
+                printf "genconfig: unknown target: %s\n" "$target" >&2
+                printf "usage: %s (config|config-set|config-kv|features-h|nofork-list-h|config-check|getconf|bc|awk|sh|all|clean)\n" "$0" >&2
                 exit 1
                 ;;
 esac

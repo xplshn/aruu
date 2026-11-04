@@ -1,4 +1,10 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
+
+#if FEATURE_GTTY_VHANGUP
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+#endif
 
 #include <sys/ioctl.h>
 #include <sys/stat.h>
@@ -75,7 +81,11 @@ main(int argc, char *argv[])
   /* steal the controlling terminal if necessary */
   if (ioctl(fd, TIOCSCTTY, (void *)1) != 0)
     weprintf("TIOCSCTTY: could not set controlling tty\n");
+#if FEATURE_GTTY_VHANGUP
   vhangup();
+#else
+  eprintf("getty: vhangup support not built\n");
+#endif
   close(fd);
 
   fd = open(tty, O_RDWR);
@@ -96,7 +106,7 @@ main(int argc, char *argv[])
   sigemptyset(&sa.sa_mask);
   sigaction(SIGHUP, &sa, NULL);
 
-  /* Clear all utmp entries for this tty */
+  /* clear all utmp entries for this tty */
   fp = fopen(UTMP_PATH, "r+");
   if (fp) {
     do {
@@ -129,7 +139,7 @@ main(int argc, char *argv[])
   printf("login: ");
   fflush(stdout);
 
-  /* Flush pending input */
+  /* flush pending input */
   ioctl(0, TCFLSH, (void *)0);
   memset(logname, 0, sizeof(logname));
   while (1) {

@@ -1,5 +1,11 @@
 /* sdhcp: simple DHCP client, ported from git.2f30.org/sdhcp */
-/* See LICENSE file for copyright and license details */
+/* see LICENSE file for copyright and license details */
+#if FEATURE_NET_IOCTL
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+#endif
+
 #include "arg.h"
 #include "util.h"
 #include "wexec.h"
@@ -70,7 +76,7 @@ enum {
   OB_DNSSERVER  = 6,
   OB_HOSTNAME   = 12,
   OB_BADDR      = 28,
-  /* DHCP-specific options */
+  /* dhcp-specific options */
   OD_IPADDR        = 50, /* 0x32 */
   OD_LEASE         = 51,
   OD_OVERLOAD      = 52,
@@ -405,7 +411,8 @@ calctimeout(int n, struct itimerspec *ts)
 static void
 run(void)
 {
-  int               forked  = 0, t;
+  int               forked = 0, t;
+  pid_t             pid;
   struct itimerspec timeout = {0};
   uint32_t          renewaltime, rebindingtime, lease;
 
@@ -460,7 +467,10 @@ Bound:
   acceptlease();
   puts("Bound. Network configured.");
   if (!fflag && !forked) {
-    if (fork())
+    pid = fork();
+    if (pid < 0)
+      eprintf("fork:");
+    if (pid > 0)
       exit(0);
     forked = 1;
   }
@@ -542,7 +552,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    case 'd': /* don't update /etc/resolv.conf */
+    case 'd': /* dont update /etc/resolv.conf */
       dflag = 0;
       break;
     case 'e': /* exec program on each lease */
@@ -551,7 +561,7 @@ main(int argc, char *argv[])
     case 'f': /* stay in foreground */
       fflag = 1;
       break;
-    case 'i': /* don't configure IP address */
+    case 'i': /* dont configure IP address */
       iflag = 0;
       break;
     default:

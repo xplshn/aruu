@@ -1,5 +1,13 @@
-/* See LICENSE file for copyright and license details. */
+/* see LICENSE file for copyright and license details */
 
+#if FEATURE_TOUCH_EXT
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+#endif
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -77,7 +85,7 @@ parsetime(char *str)
       format = "%Y-%m-%dT%H:%M:%S";
       break;
     case 20:
-      /* only Zulu-timezone supported */
+      /* only zulu-timezone supported */
       if (str[19] != 'Z')
         eprintf("Invalid time zone\n");
       str[19] = 0;
