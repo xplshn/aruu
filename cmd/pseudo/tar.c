@@ -103,7 +103,7 @@ static int   tarfd;
 static ino_t tarinode;
 static dev_t tardev;
 
-static int mflag, vflag;
+static int mflag, vflag, no_same_owner;
 static int filtermode;
 
 #if FEATURE_TAR_EXCLUDE
@@ -317,19 +317,27 @@ decomp(int fd, const char *tool, const char *flags)
   return fds[0];
 }
 
+/* fills buf unless the input ends first: a pipe from a decompressor hands
+ * back whatever it has, and a short block would put every later header
+ * at the wrong offset */
 static ssize_t
 eread(int fd, void *buf, size_t n)
 {
+  size_t got = 0;
   ssize_t r;
 
-again:
-  r = read(fd, buf, n);
-  if (r < 0) {
-    if (errno == EINTR)
-      goto again;
-    eprintf("read:");
+  while (got < n) {
+    r = read(fd, (char *)buf + got, n - got);
+    if (r < 0) {
+      if (errno == EINTR)
+        continue;
+      eprintf("read:");
+    }
+    if (r == 0)
+      break;
+    got += (size_t)r;
   }
-  return r;
+  return (ssize_t)got;
 }
 
 static ssize_t
@@ -494,7 +502,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
       return 0;
     }
   } else {
-    if (strcmp(fname, ".") && strcmp(fname, "./") && remove(fname) < 0)
+    if (h->type != DIRECTORY && strcmp(fname, ".") && strcmp(fname, "./") && remove(fname) < 0)
       if (errno != ENOENT)
         weprintf("remove %s:", fname);
 
@@ -587,10 +595,10 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
   if (!mflag && utimensat(AT_FDCWD, fname, times, AT_SYMLINK_NOFOLLOW) < 0)
     weprintf("utimensat %s:", fname);
   if (lnk) {
-    if (!getuid() && lchown(fname, uid, gid))
+    if (!no_same_owner && !getuid() && lchown(fname, uid, gid))
       weprintf("lchown %s:", fname);
   } else {
-    if (!getuid() && chown(fname, uid, gid))
+    if (!no_same_owner && !getuid() && chown(fname, uid, gid))
       weprintf("chown %s:", fname);
     if (chmod(fname, mode) < 0)
       eprintf("fchmod %s:", fname);
@@ -964,6 +972,11 @@ main(int argc, char *argv[])
 #endif
     // ?man --:num: specify - option
     case '-':
+      if (strcmp(argv[0], "-no-same-owner") == 0) {
+        no_same_owner = 1;
+        brk_          = 1;
+        break;
+      }
 #if FEATURE_TAR_EXCLUDE
       if (strncmp(argv[0], "-exclude=", 9) == 0) {
         add_exclude(argv[0] + 9);
