@@ -23,6 +23,7 @@ struct BlockDevInfo {
   int                  minor;
   char                 mountpoint[256];
   char                 fstype[32];
+  char                 model[64]; // what the disk calls itself, "" when it does not say
   struct BlockDevInfo *parts;
   struct BlockDevInfo *next;
 };
@@ -44,5 +45,12 @@ int blockdev_detect_fs(
 
 struct BlockDevInfo *blockdev_get_list(void);
 void                 blockdev_free_list(struct BlockDevInfo *list);
+
+/* a backend per kernel: the size of a device, rereading a table written
+ * to it, and the list of disks. blockdev_probe_list opens the names most
+ * systems give disks, for a kernel that has no way to list them */
+void                 blockdev_sys_size(struct BlockDev *dev);
+void                 blockdev_sys_reread(struct BlockDev *dev);
+struct BlockDevInfo *blockdev_probe_list(void);
 
 #endif
