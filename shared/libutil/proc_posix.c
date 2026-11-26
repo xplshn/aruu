@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "../proc.h"
+#include "../util.h"
 
 #include <errno.h>
 #include <stdlib.h>
@@ -7,7 +8,7 @@
 
 /* a kernel with no backend yet: its process table is not read, and every
  * tool that wants it says why. proc_linux.c is the one that reads it */
-#if !defined(__linux__) || defined(ARUU_FORCE_OTHER)
+#if !defined(__linux__) || defined(ARUU_FORCE_POSIX)
 
 int
 parsecmdline(pid_t pid, char *buf, size_t siz)
@@ -88,6 +89,15 @@ proc_ttyname(unsigned major, unsigned minor, char *buf, size_t n)
   (void)minor;
   if (n)
     strlcpy(buf, "?", n);
+}
+
+ssize_t
+proc_selfexe(char *buf, size_t n)
+{
+  (void)buf;
+  (void)n;
+  errno = ENOTSUP;
+  return -1;
 }
 
 #endif

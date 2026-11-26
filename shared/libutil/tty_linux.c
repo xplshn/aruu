@@ -1,4 +1,12 @@
 /* see LICENSE file for copyright and license details */
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE /* vhangup */
+#endif
+#include "../util.h"
+
+/* the numbers are the ones linux gives ttys, and the dev the encoding
+ * of tty_nr in /proc/<pid>/stat */
+#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
@@ -12,7 +20,6 @@
 #include <unistd.h>
 
 #include "../paths.h"
-#include "../util.h"
 
 void
 devtotty(int dev, int *tty_maj, int *tty_min)
@@ -95,3 +102,24 @@ err0:
 
   return r;
 }
+
+/* the first virtual console, and the TERM it speaks */
+const char *
+ttyconsole(void)
+{
+  return ARUU_PATH_DEV "/tty1";
+}
+
+const char *
+ttyconsterm(void)
+{
+  return "linux";
+}
+
+/* every process with the controlling tty open loses it */
+void
+ttyhangup(void)
+{
+  vhangup();
+}
+#endif

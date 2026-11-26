@@ -19,6 +19,10 @@ enum NetInterfaceFlag {
   NET_IF_PROMISC     = 0x00000080,
   NET_IF_ALLMULTI    = 0x00000100,
   NET_IF_MULTICAST   = 0x00000200,
+  // no device behind it (a bridge, a tunnel); unknown is not virtual
+  NET_IF_VIRTUAL     = 0x00000400,
+  // a radio; unknown is not wireless
+  NET_IF_WIRELESS    = 0x00000800,
 };
 
 struct NetStats {
@@ -80,5 +84,8 @@ int net_tun_open(void);
 int net_tun_attach(int, char *, size_t, int);
 int net_tun_persist(int, int);
 int net_tun_owner(int, uid_t);
+int net_bind_device(int, const char *);
+int net_get_hwaddr(int, const char *, unsigned char *, size_t);
+int net_set_lease(const char *, const unsigned char[4], const unsigned char[4], const unsigned char[4]);
 
 #endif

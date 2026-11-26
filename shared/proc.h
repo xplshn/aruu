@@ -52,7 +52,7 @@ int pidfile(const char *file);
 
 /* the process table, as every kernel's tools want it: one row per process in
  * words that are not any kernel's. proc_linux.c reads it from /proc, and
- * proc_other.c says a kernel has no backend yet, so ps, pgrep and pkill
+ * proc_posix.c says a kernel has no backend yet, so ps, pgrep and pkill
  * are the same code everywhere and a port is one file */
 struct procinfo {
   pid_t              pid, ppid, pgid, sid;
@@ -83,5 +83,8 @@ int proc_args(pid_t pid, char *buf, size_t n);
 int proc_cwd(pid_t pid, char *buf, size_t n);
 /* the terminal's name as ps shows it: pts/3, tty1 or ? for none */
 void proc_ttyname(unsigned major, unsigned minor, char *buf, size_t n);
+/* the path of the running program's own file, readlink style: not
+ * terminated, -1 where the kernel does not tell */
+ssize_t proc_selfexe(char *buf, size_t n);
 
 #endif

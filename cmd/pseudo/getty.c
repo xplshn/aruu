@@ -1,11 +1,5 @@
 /* see LICENSE file for copyright and license details */
 
-#if FEATURE_GTTY_VHANGUP
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#endif
-
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -17,14 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <utmp.h>
 
 #include "config.h"
+#include "session.h"
 #include "util.h"
 #include "wexec.h"
 
-static char *tty         = "/dev/tty1";
-static char *defaultterm = "linux";
+static const char *tty;
 
 static void
 usage(void)
@@ -40,14 +33,10 @@ main(int argc, char *argv[])
 {
   char             term[128], logname[LOGIN_NAME_MAX], c;
   char             hostname[HOST_NAME_MAX + 1];
-  char             ut_line_buf[UT_LINESIZE + 1];
-  struct utmp      usr;
   struct sigaction sa;
-  FILE            *fp;
   int              fd;
   unsigned int     i = 0;
   ssize_t          n;
-  long             pos;
 
   ARGBEGIN
   {
@@ -56,7 +45,8 @@ main(int argc, char *argv[])
   }
   ARGEND;
 
-  strlcpy(term, defaultterm, sizeof(term));
+  tty = ttyconsole();
+  strlcpy(term, ttyconsterm(), sizeof(term));
   if (argc > 0) {
     tty = argv[0];
     if (argc > 1)
@@ -82,7 +72,7 @@ main(int argc, char *argv[])
   if (ioctl(fd, TIOCSCTTY, (void *)1) != 0)
     weprintf("TIOCSCTTY: could not set controlling tty\n");
 #if FEATURE_GTTY_VHANGUP
-  vhangup();
+  ttyhangup();
 #else
   eprintf("getty: vhangup support not built\n");
 #endif
@@ -106,28 +96,7 @@ main(int argc, char *argv[])
   sigemptyset(&sa.sa_mask);
   sigaction(SIGHUP, &sa, NULL);
 
-  /* clear all utmp entries for this tty */
-  fp = fopen(UTMP_PATH, "r+");
-  if (fp) {
-    do {
-      pos = ftell(fp);
-      if (fread(&usr, sizeof(usr), 1, fp) != 1)
-        break;
-      if (usr.ut_line[0] == '\0')
-        continue;
-      memcpy(ut_line_buf, usr.ut_line, UT_LINESIZE);
-      ut_line_buf[UT_LINESIZE] = '\0';
-      if (strcmp(ut_line_buf, tty) != 0)
-        continue;
-      memset(&usr, 0, sizeof(usr));
-      fseek(fp, pos, SEEK_SET);
-      if (fwrite(&usr, sizeof(usr), 1, fp) != 1)
-        break;
-    } while (1);
-    if (ferror(fp))
-      weprintf("%s: I/O error:", UTMP_PATH);
-    fclose(fp);
-  }
+  session_clear(tty);
 
   if (argc > 2) {
     wexecvp_self(argv[2], argv + 2);
