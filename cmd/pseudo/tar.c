@@ -421,7 +421,7 @@ archive(const char *path)
     }
   }
 
-  putoctal(h->mode, (unsigned)st.st_mode & 0777, sizeof(h->mode));
+  putoctal(h->mode, (unsigned)st.st_mode & 07777, sizeof(h->mode));
   putoctal(h->uid, (unsigned)st.st_uid, sizeof(h->uid));
   putoctal(h->gid, (unsigned)st.st_gid, sizeof(h->gid));
   putoctal(h->mtime, (unsigned)st.st_mtime, sizeof(h->mtime));
@@ -767,7 +767,7 @@ xt(int argc, char *argv[], int mode)
  * NULL) */
     if (!q) {
       m = sizeof h->prefix, n = sizeof h->name;
-      p = "/" + !h->prefix[0];
+      p = h->prefix[0] ? "/" : "";
       snprintf(fname, sizeof fname, "%.*s%s%.*s", m, h->prefix, p, n, h->name);
     }
     q = NULL;
