@@ -145,8 +145,10 @@ pseudo:
 	uptime, useradd, usermod, watch, which, whoami, xinstall, yes
 
 xsi:
-	mknod, passwd, su (passwd and su are built outside the box and
-	installed setuid, so the box never is)
+	mknod, passwd, su
+
+	passwd and su are not included in the box binary; they need to be
+	standalone and installed with setuid
 
 extra:
 	b3sum, blkid, fdisk, lsblk, sync, yap
