@@ -152,8 +152,8 @@ xsi:
 	standalone and installed with setuid
 
 extra:
-	b3sum, blkid, dc, fdisk, kmap, lsblk, mkfs.ext4, mkfs.fat, partplan,
-	pgrep, signify, sync, yap
+	b3sum, blkid, dc, fdisk, fsck.fat, kmap, lsblk, mkfs.ext4, mkfs.fat,
+	partplan, pgrep, signify, sync, yap
 
 TODOs / PENDING RELEASE
 =======================
@@ -224,6 +224,7 @@ Portions of this software (specifically utils under net/) are partially based on
 Our line editing library is partially based on work by Salvatore Sanfilippo (linenoise) and JC Wang (crossline)
 mkfs.ext4 is based on lwext4's formatter (BSD 3-Clause).
 mkfs.fat is a port of OpenBSD's newfs_msdos (BSD 2-Clause).
+fsck.fat is from Android's BSD fsck_msdos. See cmd/extra/fsck.fat/NOTICE for its license notices.
 The rest are based on SBASE/UBASE source code
 
 =~= Argentino Roca Unix Utilities =~= https://github.com/xplshn/aruu =~=
