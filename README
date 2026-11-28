@@ -139,7 +139,7 @@ net:
 pseudo:
 	base64, chroot, clear, cols, cron, diff3, dmesg, fallocate, flock,
 	free, getty, halt, hostname, install, killall5, last, lastlog, login,
-	md5sum, mkpasswd, mktemp, nologin, pagesize, pidof, printenv, pwdx,
+	md5sum, mkpasswd, mktemp, nologin, nproc, pagesize, pidof, printenv, pwdx,
 	respawn, rev, seq, setsid, sha1sum, sha224sum, sha256sum, sha384sum,
 	sha512-224sum, sha512-256sum, sha512sum, sponge, stat, tar, truncate,
 	uptime, useradd, usermod, watch, which, whoami, xinstall, yes
