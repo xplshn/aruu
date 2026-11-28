@@ -180,7 +180,7 @@
   (group net lib NET_BIN)
   (group xsi lib XSI_BIN)
   (group pseudo lib PSEUDO_BIN)
-  (group extra lib EXTRA_BIN EXTRA_YAP)
+  (group extra lib EXTRA_BIN EXTRA_YAP EXTRA_FSCK_FAT)
 
   ; codegen: generate sources consumed by the build rules below. ungated
   ; ones always run. conditional ones use (req) so they only run when
@@ -298,6 +298,20 @@
   (dep EXTRA_YAP_OBJ LIBUTIL LIBUTF)
   (out "cmd/extra/yap/yap")
   (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) -ltinfo))
+
+  (rule EXTRA_FSCK_FAT_OBJ
+  (glob "cmd/extra/fsck.fat/*.c")
+  (gate build_extra_fsck_fat)
+  (dep $(MATCH) FEATURES_H "glob:cmd/extra/fsck.fat/*.h" "shared/queue.h")
+  (out "$(STEM).o")
+  (exec $(CC) $(CPPFLAGS) -U_POSIX_C_SOURCE -D_DEFAULT_SOURCE $(CFLAGS) -c -o $(OUT) $(MATCH)))
+
+  (rule EXTRA_FSCK_FAT
+  (gate build_extra_fsck_fat)
+  (member extra fsck.fat)
+  (dep EXTRA_FSCK_FAT_OBJ LIBUTIL)
+  (out "cmd/extra/fsck.fat/fsck.fat")
+  (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS)))
 
   ; (member GROUP ALIAS) gives a rule a qualified user-facing name
   ; (e.g. posix/bc) while keeping its internal name (POSIX_BC) for deps,
@@ -504,6 +518,7 @@
   (cmd/xsi 1)
   (cmd/pseudo 1)
   (cmd/extra 1)
+  (cmd/extra/fsck.fat 1)
   (cmd/dev 1))
 
   (group man MAN_MDOC MAN_TXT)
@@ -518,7 +533,7 @@
   find shared -name '*.a' -exec rm -f {} +
 
   printf ' CLEAN compiled binaries\n'
-  find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' ')' -perm -100 -exec rm -f {} +
+  find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' -o -name 'fsck.fat' ')' -perm -100 -exec rm -f {} +
 
   sh scripts/genconfig.sh clean
   rm -f scripts/mk/config.mk scripts/mk/config.kv scripts/mk/rules.mk shared/libutil/nofork_list.h
@@ -556,7 +571,7 @@
   m=\"$DESTDIR$(MANPREFIX)\"
   mkdir -p \"$d/bin\" \"$m/man1\" \"$m/man8\" \"$d/lib\" \"$d/include/aruu\"
 
-  find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' ')' -perm -100 | while read -r bin; do
+  find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' -o -name 'fsck.fat' ')' -perm -100 | while read -r bin; do
   name=${bin##*/}
       printf '  INSTALL %s/bin/%s\n' '$(PREFIX)' \"$name\"
       cp \"$bin\" \"$d/bin/$name\"
@@ -577,6 +592,11 @@
     printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
     mkdir -p \"$d/share\"
     cp -R share/kmap \"$d/share/kmap\"
+
+    if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
+      mkdir -p \"$d/share/licenses/aruu\"
+      cp cmd/extra/fsck.fat/NOTICE \"$d/share/licenses/aruu/fsck.fat\"
+    fi
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
     cp shared/libutil/libutil.a \"$d/lib/libaruu.a\"
@@ -597,7 +617,7 @@
 (rule INSTALL_BASE
   (phony)
   (after POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN
-         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
+         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT
          LIBUTIL MAN_MDOC MAN_TXT)
   (shell "
     [ -n \"${DESTDIR:-}\" ] || { printf 'install-base requires DESTDIR\n' >&2; exit 1; }
@@ -607,7 +627,7 @@
     m=\"$DESTDIR$(MANPREFIX)\"
     mkdir -p \"$d/bin\" \"$m/man1\" \"$m/man8\" \"$d/lib\" \"$d/include/aruu\"
 
-    find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' ')' -perm -100 ! -path 'cmd/dev/*' | while read -r bin; do
+    find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' -o -name 'fsck.fat' ')' -perm -100 ! -path 'cmd/dev/*' | while read -r bin; do
   name=${bin##*/}
       printf '  INSTALL %s/bin/%s\n' '$(PREFIX)' \"$name\"
       cp \"$bin\" \"$d/bin/$name\"
@@ -628,6 +648,11 @@
     printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
     mkdir -p \"$d/share\"
     cp -R share/kmap \"$d/share/kmap\"
+
+    if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
+      mkdir -p \"$d/share/licenses/aruu\"
+      cp cmd/extra/fsck.fat/NOTICE \"$d/share/licenses/aruu/fsck.fat\"
+    fi
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
     cp shared/libutil/libutil.a \"$d/lib/libaruu.a\"
@@ -651,7 +676,7 @@
     case \"$DESTDIR\" in /usr|/usr/*) printf 'ARUU cannot remove from usr\n' >&2; exit 1 ;; esac
     d=\"$DESTDIR$(PREFIX)\"
     m=\"$DESTDIR$(MANPREFIX)\"
-    find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' ')' -perm -100 | while read -r bin; do
+    find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' -o -name 'fsck.fat' ')' -perm -100 | while read -r bin; do
       name=${bin##*/}
       printf '  REMOVE %s/bin/%s\n' '$(PREFIX)' \"$name\"
       rm -f \"$d/bin/$name\"
@@ -663,6 +688,8 @@
       printf '  REMOVE %s/%s/%s\n' '$(MANPREFIX)' \"$sec\" \"$name\"
       rm -f \"$m/$sec/$name\"
     done
+
+    rm -f \"$d/share/licenses/aruu/fsck.fat\"
 
     printf '  REMOVE %s/lib/libaruu.a\n' '$(PREFIX)'
     rm -f \"$d/lib/libaruu.a\"
@@ -685,6 +712,7 @@
       ! -path 'cmd/posix/sh/*' \
       ! -path 'cmd/posix/make/*' \
       ! -path 'cmd/extra/yap/*' \
+      ! -path 'cmd/extra/fsck.fat/*' \
   ! -path 'cmd/posix/bc.c' \
   -print | xargs -r clang-format -i
   "))
@@ -840,6 +868,13 @@
   (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=yap_main $(OUT) && $(OBJCOPY) --keep-global-symbol=yap_main $(OUT)")
   (group box))
 
+  (rule EXTRA_FSCK_FAT_BOX
+  (gate build_extra_fsck_fat)
+  (dep EXTRA_FSCK_FAT_OBJ)
+  (out ".box/cmd/extra/fsck.fat.o")
+  (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=fsck_fat_main $(OUT) && $(OBJCOPY) --keep-global-symbol=fsck_fat_main $(OUT)")
+  (group box))
+
   ; genbox.sh relies on arguments passed by ninqu, where each argument matches
   ; an output from BOX_OBJ or a custom box rule. the script derives categories
   ; and tool names directly from these paths and outputs the dispatch code
@@ -860,7 +895,7 @@
   (group box))
 
   (rule BOX_DISPATCH
-  (dep BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX NINQU_BOX)
+  (dep BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX EXTRA_FSCK_FAT_BOX NINQU_BOX)
   (out ".box/aruu-box.c")
   (description "dispatch table and main() for aruu-box, generated from the enabled tool list")
   (exec scripts/genbox.sh $(IN))
@@ -880,7 +915,7 @@
   ; instead, same as LIBUTIL/LIBUTF/LIBREDLINE
   ;
   (rule BOX
-  (dep BOX_DISPATCH BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX NINQU_BOX LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
+  (dep BOX_DISPATCH BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX EXTRA_FSCK_FAT_BOX NINQU_BOX LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
   (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(BOX_EXTRA_LIBS)")
@@ -901,7 +936,7 @@
   (after LIBUTIL LIBUTF LIBREDLINE
   POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
   PSEUDO_BIN EXTRA_BIN
-  POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
+  POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT
   AR XELF AS LD CC1 CPP CCDRV)
   (exec true))
 
