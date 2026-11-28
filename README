@@ -142,10 +142,11 @@ pseudo:
 	md5sum, mkpasswd, mktemp, nologin, pagesize, pidof, printenv, pwdx,
 	respawn, rev, seq, setsid, sha1sum, sha224sum, sha256sum, sha384sum,
 	sha512-224sum, sha512-256sum, sha512sum, sponge, stat, tar, truncate,
-	uptime, watch, which, whoami, xinstall, yes
+	uptime, useradd, usermod, watch, which, whoami, xinstall, yes
 
 xsi:
-	mknod, passwd, su
+	mknod, passwd, su (passwd and su are built outside the box and
+	installed setuid, so the box never is)
 
 extra:
 	b3sum, blkid, fdisk, lsblk, sync, yap
