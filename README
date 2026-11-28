@@ -129,26 +129,31 @@ posix:
 
 linux:
 	blkdiscard, chvt, ctrlaltdel, depmod, eject, freeramdisk, fsfreeze,
-	hwclock, insmod, lsmod, lsusb, mkswap, modprobe, mount, mountpoint,
-	pivot_root, readahead, rmmod, swaplabel, swapoff, swapon, switch_root,
-	sysctl, tunctl, umount, unshare, vtallow
+	hwclock, insmod, lsmod, lsusb, mdev, mkswap, modprobe, mount,
+	mountpoint, pivot_root, readahead, rmmod, swaplabel, swapoff, swapon,
+	switch_root, sysctl, tunctl, umount, unshare, vtallow
 
 net:
 	host, httpd, ifconfig, ip, netcat, ping, sdhcp, tftp, wget
 
 pseudo:
 	base64, chroot, clear, cols, cron, diff3, dmesg, fallocate, flock,
-	free, getty, halt, hostname, install, killall5, last, lastlog, login,
-	md5sum, mkpasswd, mktemp, nologin, pagesize, pidof, printenv, pwdx,
-	respawn, rev, seq, setsid, sha1sum, sha224sum, sha256sum, sha384sum,
-	sha512-224sum, sha512-256sum, sha512sum, sponge, stat, tar, truncate,
-	uptime, watch, which, whoami, xinstall, yes
+	free, getty, gzip, halt, hostname, install, killall5, last, lastlog,
+	login, md5sum, mkpasswd, mktemp, nologin, nproc, pagesize, pidof,
+	printenv, pwdx, respawn, rev, seq, setsid, sha1sum, sha224sum,
+	sha256sum, sha384sum, sha512-224sum, sha512-256sum, sha512sum, sponge,
+	stat, tar, truncate, uptime, useradd, usermod, watch, which, whoami,
+	xinstall, yes
 
 xsi:
 	mknod, passwd, su
 
+	passwd and su are not included in the box binary; they need to be
+	standalone and installed with setuid
+
 extra:
-	b3sum, blkid, fdisk, lsblk, sync, yap
+	b3sum, blkid, dc, fdisk, kmap, lsblk, partplan, pgrep, signify, sync,
+	yap
 
 TODOs / PENDING RELEASE
 =======================
