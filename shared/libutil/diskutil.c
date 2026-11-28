@@ -11,23 +11,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#if defined(__linux__)
-#include <linux/fs.h>
-#include <sys/ioctl.h>
-#elif defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__Apple__)
-#include <sys/disk.h>
-#include <sys/ioctl.h>
-#if defined(__OpenBSD__) || defined(__NetBSD__)
-#include <sys/disklabel.h>
-#include <sys/dkio.h>
-#include <sys/sysctl.h>
-#elif defined(__FreeBSD__)
-#include <dirent.h>
-#include <sys/disk.h>
-#include <sys/sysctl.h>
-#endif
-#endif
-
 int
 blockdev_open(struct BlockDev *dev, const char *path, int writable)
 {
@@ -47,33 +30,10 @@ blockdev_open(struct BlockDev *dev, const char *path, int writable)
   dev->fd       = fd;
   dev->size     = st.st_size;
   dev->sec_size = 512;
+  dev->dirty    = 0;
 
-  if (S_ISBLK(st.st_mode) || S_ISCHR(st.st_mode)) {
-#if defined(__linux__)
-    uint64_t size_bytes = 0;
-    int      sec_size   = 0;
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Woverflow"
-    if (ioctl(fd, BLKGETSIZE64, &size_bytes) >= 0)
-      dev->size = size_bytes;
-    if (ioctl(fd, BLKSSZGET, &sec_size) >= 0)
-      dev->sec_size = sec_size;
-#pragma GCC diagnostic pop
-#elif defined(__FreeBSD__)
-    off_t        size_bytes = 0;
-    unsigned int sec_size   = 0;
-    if (ioctl(fd, DIOCGMEDIASIZE, &size_bytes) >= 0)
-      dev->size = size_bytes;
-    if (ioctl(fd, DIOCGSECTORSIZE, &sec_size) >= 0)
-      dev->sec_size = sec_size;
-#elif defined(__OpenBSD__) || defined(__NetBSD__)
-    struct disklabel dl;
-    if (ioctl(fd, DIOCGDINFO, &dl) >= 0) {
-      dev->size     = (uint64_t)dl.d_secsize * DL_GETDSIZE(&dl);
-      dev->sec_size = dl.d_secsize;
-    }
-#endif
-  }
+  if (S_ISBLK(st.st_mode) || S_ISCHR(st.st_mode))
+    blockdev_sys_size(dev);
 
   return 0;
 }
@@ -108,6 +68,7 @@ blockdev_write(struct BlockDev *dev, uint64_t sector, const void *buf, size_t se
   n = write(dev->fd, buf, size);
   if (n < 0 || (size_t)n != size)
     return -1;
+  dev->dirty = 1;
 
   return 0;
 }
@@ -115,6 +76,8 @@ blockdev_write(struct BlockDev *dev, uint64_t sector, const void *buf, size_t se
 void
 blockdev_close(struct BlockDev *dev)
 {
+  if (dev->dirty && dev->fd >= 0)
+    blockdev_sys_reread(dev);
   if (dev->fd >= 0) {
     close(dev->fd);
     dev->fd = -1;
@@ -122,315 +85,8 @@ blockdev_close(struct BlockDev *dev)
 }
 
 struct BlockDevInfo *
-blockdev_get_list(void)
+blockdev_probe_list(void)
 {
-#if defined(__linux__)
-  FILE                *fp;
-  FILE                *mfile;
-  char                 line[256];
-  char                 mline[512];
-  char                 devpath[128];
-  char                 mnt[256];
-  char                 fs[64];
-  struct BlockDevInfo *head = NULL;
-  struct BlockDevInfo *tail = NULL;
-  struct BlockDevInfo *info;
-  struct BlockDevInfo *curr;
-  unsigned int         major, minor;
-  unsigned long long   blocks;
-  char                 name[64];
-  int                  is_part;
-
-  fp = fopen(ARUU_LINUX_PATH_PROC_PARTITIONS, "r");
-  if (!fp)
-    return NULL;
-
-  while (fgets(line, sizeof(line), fp)) {
-    if (sscanf(line, " %u %u %llu %63s", &major, &minor, &blocks, name) != 4)
-      continue;
-
-    info = ecalloc(1, sizeof(*info));
-
-    strlcpy(info->name, name, sizeof(info->name));
-    snprintf(info->path, sizeof(info->path), "%s/%s", ARUU_PATH_DEV, name);
-    info->size  = blocks * 1024;
-    info->major = major;
-    info->minor = minor;
-
-    /* search tree topology to link partition node under proper
- * target parent disk */
-    is_part = 0;
-    for (curr = head; curr; curr = curr->next) {
-      size_t len = strlen(curr->name);
-      if (strncmp(name, curr->name, len) == 0) {
-        char c = name[len];
-        if (curr->name[len - 1] >= '0' && curr->name[len - 1] <= '9') {
-          if (c == 'p' && name[len + 1] >= '0' && name[len + 1] <= '9')
-            is_part = 1;
-        } else {
-          if (c >= '0' && c <= '9')
-            is_part = 1;
-        }
-        if (is_part) {
-          strlcpy(info->type, "part", sizeof(info->type));
-          struct BlockDevInfo *p = curr->parts;
-          if (!p) {
-            curr->parts = info;
-          } else {
-            while (p->next)
-              p = p->next;
-            p->next = info;
-          }
-          break;
-        }
-      }
-    }
-
-    if (!is_part) {
-      strlcpy(info->type, "disk", sizeof(info->type));
-      if (!head) {
-        head = info;
-      } else {
-        tail->next = info;
-      }
-      tail = info;
-    }
-  }
-  fclose(fp);
-
-  mfile = fopen(ARUU_LINUX_PATH_PROC_MOUNTS, "r");
-  if (mfile) {
-    while (fgets(mline, sizeof(mline), mfile)) {
-      if (sscanf(mline, "%127s %255s %63s", devpath, mnt, fs) == 3) {
-        char  *devname = devpath;
-        size_t dev_len = strlen(ARUU_PATH_DEV);
-        if (strncmp(devpath, ARUU_PATH_DEV, dev_len) == 0 && devpath[dev_len] == '/')
-          devname = devpath + dev_len + 1;
-        struct BlockDevInfo *curr;
-        for (curr = head; curr; curr = curr->next) {
-          if (strcmp(curr->name, devname) == 0) {
-            strlcpy(curr->mountpoint, mnt, sizeof(curr->mountpoint));
-            strlcpy(curr->fstype, fs, sizeof(curr->fstype));
-          }
-          struct BlockDevInfo *part;
-          for (part = curr->parts; part; part = part->next) {
-            if (strcmp(part->name, devname) == 0) {
-              strlcpy(part->mountpoint, mnt, sizeof(part->mountpoint));
-              strlcpy(part->fstype, fs, sizeof(part->fstype));
-            }
-          }
-        }
-      }
-    }
-    fclose(mfile);
-  }
-
-  return head;
-
-#elif defined(__FreeBSD__)
-  char                 disks[1024];
-  char                 devpath[128];
-  char                *tok;
-  char                *ptr;
-  struct BlockDevInfo *head = NULL;
-  struct BlockDevInfo *tail = NULL;
-  struct BlockDevInfo *info;
-  struct BlockDevInfo *part;
-  struct BlockDevInfo *p;
-  struct BlockDev      dev;
-  DIR                 *dir;
-  struct dirent       *de;
-  size_t               disk_len;
-  size_t               len;
-  struct statfs       *mntbuf;
-  int                  mntsize;
-  int                  i;
-
-  len = sizeof(disks);
-  if (sysctlbyname("kern.disks", disks, &len, NULL, 0) < 0)
-    return NULL;
-
-  ptr = disks;
-  while ((tok = strsep(&ptr, " \t")) != NULL) {
-    if (!*tok)
-      continue;
-
-    info = ecalloc(1, sizeof(*info));
-
-    strlcpy(info->name, tok, sizeof(info->name));
-    snprintf(info->path, sizeof(info->path), "%s/%s", ARUU_PATH_DEV, tok);
-    strlcpy(info->type, "disk", sizeof(info->type));
-
-    snprintf(devpath, sizeof(devpath), "%s/%s", ARUU_PATH_DEV, tok);
-    if (blockdev_open(&dev, devpath, 0) == 0) {
-      info->size = dev.size;
-      blockdev_close(&dev);
-    }
-
-    dir = opendir(ARUU_PATH_DEV);
-    if (dir) {
-      disk_len = strlen(tok);
-      while ((de = readdir(dir)) != NULL) {
-        if (strncmp(de->d_name, tok, disk_len) == 0) {
-          char c = de->d_name[disk_len];
-          if (c == 's' || c == 'p') {
-            part = ecalloc(1, sizeof(*part));
-            strlcpy(part->name, de->d_name, sizeof(part->name));
-            snprintf(part->path, sizeof(part->path), "%s/%s", ARUU_PATH_DEV, de->d_name);
-            strlcpy(part->type, "part", sizeof(part->type));
-            snprintf(devpath, sizeof(devpath), "%s/%s", ARUU_PATH_DEV, de->d_name);
-            if (blockdev_open(&dev, devpath, 0) == 0) {
-              part->size = dev.size;
-              blockdev_close(&dev);
-            }
-            p = info->parts;
-            if (!p) {
-              info->parts = part;
-            } else {
-              while (p->next)
-                p = p->next;
-              p->next = part;
-            }
-          }
-        }
-      }
-      closedir(dir);
-    }
-
-    if (!head) {
-      head = info;
-    } else {
-      tail->next = info;
-    }
-    tail = info;
-  }
-
-  mntsize = getmntinfo(&mntbuf, MNT_NOWAIT);
-  for (i = 0; i < mntsize; i++) {
-    char  *frompath = mntbuf[i].f_mntfromname;
-    char  *devname  = frompath;
-    size_t dev_len  = strlen(ARUU_PATH_DEV);
-    if (strncmp(frompath, ARUU_PATH_DEV, dev_len) == 0 && frompath[dev_len] == '/')
-      devname = frompath + dev_len + 1;
-    struct BlockDevInfo *curr;
-    for (curr = head; curr; curr = curr->next) {
-      if (strcmp(curr->name, devname) == 0) {
-        strlcpy(curr->mountpoint, mntbuf[i].f_mntonname, sizeof(curr->mountpoint));
-        strlcpy(curr->fstype, mntbuf[i].f_fstypename, sizeof(curr->fstype));
-      }
-      struct BlockDevInfo *part;
-      for (part = curr->parts; part; part = part->next) {
-        if (strcmp(part->name, devname) == 0) {
-          strlcpy(part->mountpoint, mntbuf[i].f_mntonname, sizeof(part->mountpoint));
-          strlcpy(part->fstype, mntbuf[i].f_fstypename, sizeof(part->fstype));
-        }
-      }
-    }
-  }
-
-  return head;
-
-#elif defined(__OpenBSD__)
-  char                 disknames[1024];
-  char                 devpath[128];
-  char                *tok;
-  char                *ptr;
-  char                *colon;
-  struct BlockDevInfo *head = NULL;
-  struct BlockDevInfo *tail = NULL;
-  struct BlockDevInfo *info;
-  struct BlockDevInfo *part;
-  struct BlockDevInfo *p;
-  struct BlockDev      dev;
-  size_t               len;
-  int                  mib[2];
-  char                 c;
-  struct statfs       *mntbuf;
-  int                  mntsize;
-  int                  i;
-
-  mib[0] = CTL_HW;
-  mib[1] = HW_DISKNAMES;
-  len    = sizeof(disknames);
-  if (sysctl(mib, 2, disknames, &len, NULL, 0) < 0)
-    return NULL;
-
-  ptr = disknames;
-  while ((tok = strsep(&ptr, ",")) != NULL) {
-    colon = strchr(tok, ':');
-    if (colon)
-      *colon = '\0';
-    if (!*tok)
-      continue;
-
-    info = ecalloc(1, sizeof(*info));
-
-    strlcpy(info->name, tok, sizeof(info->name));
-    snprintf(info->path, sizeof(info->path), "%s/r%sc", ARUU_PATH_DEV, tok);
-    strlcpy(info->type, "disk", sizeof(info->type));
-
-    snprintf(devpath, sizeof(devpath), "%s/r%sc", ARUU_PATH_DEV, tok);
-    if (blockdev_open(&dev, devpath, 0) == 0) {
-      info->size = dev.size;
-      blockdev_close(&dev);
-    }
-
-    for (c = 'a'; c <= 'p'; c++) {
-      if (c == 'c')
-        continue;
-      snprintf(devpath, sizeof(devpath), "%s/r%s%c", ARUU_PATH_DEV, tok, c);
-      if (blockdev_open(&dev, devpath, 0) == 0) {
-        part = ecalloc(1, sizeof(*part));
-        snprintf(part->name, sizeof(part->name), "%s%c", tok, c);
-        snprintf(part->path, sizeof(part->path), "%s/r%s%c", ARUU_PATH_DEV, tok, c);
-        strlcpy(part->type, "part", sizeof(part->type));
-        part->size = dev.size;
-        p          = info->parts;
-        if (!p) {
-          info->parts = part;
-        } else {
-          while (p->next)
-            p = p->next;
-          p->next = part;
-        }
-        blockdev_close(&dev);
-      }
-    }
-
-    if (!head) {
-      head = info;
-    } else {
-      tail->next = info;
-    }
-    tail = info;
-  }
-
-  mntsize = getmntinfo(&mntbuf, MNT_NOWAIT);
-  for (i = 0; i < mntsize; i++) {
-    char  *frompath = mntbuf[i].f_mntfromname;
-    char  *devname  = frompath;
-    size_t dev_len  = strlen(ARUU_PATH_DEV);
-    if (strncmp(frompath, ARUU_PATH_DEV, dev_len) == 0 && frompath[dev_len] == '/')
-      devname = frompath + dev_len + 1;
-    struct BlockDevInfo *curr;
-    for (curr = head; curr; curr = curr->next) {
-      if (strcmp(curr->name, devname) == 0) {
-        strlcpy(curr->mountpoint, mntbuf[i].f_mntonname, sizeof(curr->mountpoint));
-        strlcpy(curr->fstype, mntbuf[i].f_fstypename, sizeof(curr->fstype));
-      }
-      struct BlockDevInfo *part;
-      for (part = curr->parts; part; part = part->next) {
-        if (strcmp(part->name, devname) == 0) {
-          strlcpy(part->mountpoint, mntbuf[i].f_mntonname, sizeof(part->mountpoint));
-          strlcpy(part->fstype, mntbuf[i].f_fstypename, sizeof(part->fstype));
-        }
-      }
-    }
-  }
-
-  return head;
-
-#else
   struct BlockDevInfo *head = NULL;
   struct BlockDevInfo *tail = NULL;
   struct BlockDevInfo *info;
@@ -458,7 +114,6 @@ blockdev_get_list(void)
     }
   }
   return head;
-#endif
 }
 
 void
@@ -499,6 +154,8 @@ static const struct FsType fstypes[] = {
     {"vfat", 54, 4, 0x31544146, 0, 39, 4, 43, 11},
     /* ntfs */
     {"ntfs", 3, 4, 0x5346544e, 0, 72, 8, 0, 0},
+    /* exfat: its label is an entry of the root folder, not in the boot sector */
+    {"exfat", 3, 8, 0x2020205441465845ULL, 0, 100, 4, 0, 0},
     /* iso9660: "CD001" at the primary volume descriptor, LBA 16 */
     {"iso9660", 32769, 5, 0x3130304443ULL, 0, 0, 0, 32808, 32},
     /* xfs */
@@ -522,7 +179,7 @@ format_uuid(const unsigned char *buf, size_t len, const char *type, char *out, s
   char  *p;
 
   p = out;
-  if (strcmp(type, "vfat") == 0) {
+  if (strcmp(type, "vfat") == 0 || strcmp(type, "exfat") == 0) {
     snprintf(out, out_len, "%02X%02X-%02X%02X", buf[3], buf[2], buf[1], buf[0]);
     return;
   }
@@ -662,6 +319,133 @@ plan9_detect_text(const unsigned char *buf, size_t len, const char **name)
   return 0;
 }
 
+/* utf-16 little end first, n units, written as utf-8; returns its length */
+static size_t
+utf16_to_utf8(const unsigned char *p, size_t n, char *out, size_t sz)
+{
+  size_t used = 0;
+
+  for (size_t k = 0; k < n; k++) {
+    unsigned c = p[2 * k] | p[2 * k + 1] << 8;
+
+    if (c < 0x80 && used + 1 < sz) {
+      out[used++] = (char)c;
+    } else if (c >= 0x80 && c < 0x800 && used + 2 < sz) {
+      out[used++] = (char)(0xC0 | c >> 6);
+      out[used++] = (char)(0x80 | (c & 0x3F));
+    } else if (c >= 0x800 && (c < 0xD800 || c > 0xDFFF) && used + 3 < sz) {
+      out[used++] = (char)(0xE0 | c >> 12);
+      out[used++] = (char)(0x80 | (c >> 6 & 0x3F));
+      out[used++] = (char)(0x80 | (c & 0x3F));
+    }
+  }
+  out[used] = '\0';
+  return used;
+}
+
+/* exfat keeps its label as an entry of the root folder: the folder's
+ * first cluster is read and its label entry, utf-16, written as utf-8 */
+#define EXFAT_ENTRY_LABEL 0x83
+#define EXFAT_LABEL_MAX   11
+
+static uint32_t
+le32(const unsigned char *p)
+{
+  return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static void
+exfat_label(struct BlockDev *dev, const unsigned char *boot, char *label, size_t label_sz)
+{
+  unsigned char *dir, *e;
+  uint32_t       heap  = le32(boot + 88);
+  uint32_t       root  = le32(boot + 96);
+  unsigned       sshift = boot[108], cshift = boot[109];
+  size_t         csize, i, used = 0;
+  uint64_t       sector;
+
+  label[0] = '\0';
+  if (sshift < 9 || sshift > 12 || cshift > 25 - sshift || root < 2 || (1u << sshift) != dev->sec_size)
+    return;
+  csize  = (size_t)1 << (sshift + cshift);
+  sector = (uint64_t)heap + ((uint64_t)(root - 2) << cshift);
+  dir    = emalloc(csize);
+  if (blockdev_read(dev, sector, dir, (size_t)1 << cshift) < 0) {
+    free(dir);
+    return;
+  }
+  for (i = 0; i + 32 <= csize; i += 32) {
+    e = dir + i;
+    if (e[0] == 0)
+      break;
+    if (e[0] != EXFAT_ENTRY_LABEL)
+      continue;
+    used = utf16_to_utf8(e + 2, e[1] < EXFAT_LABEL_MAX ? e[1] : EXFAT_LABEL_MAX, label, label_sz);
+    break;
+  }
+  label[used] = '\0';
+  free(dir);
+}
+
+/* ntfs keeps its label in the $VOLUME_NAME attribute of the master file
+ * table's fourth record, $Volume: the record is read and its fixups
+ * undone, then its attributes walked */
+#define NTFS_VOLUME_RECORD 3
+#define NTFS_ATTR_VOLNAME  0x60
+#define NTFS_ATTR_END      0xFFFFFFFFu
+#define NTFS_RECORD_MAX    4096
+
+static void
+ntfs_label(struct BlockDev *dev, const unsigned char *boot, char *label, size_t label_sz)
+{
+  unsigned       bps = boot[11] | boot[12] << 8, spc = boot[13];
+  signed char    cpr = (signed char)boot[64];
+  uint64_t       mft = 0, rsize, at;
+  unsigned char *rec;
+  unsigned       usa, nusa, a;
+
+  label[0] = '\0';
+  for (int i = 7; i >= 0; i--)
+    mft = mft << 8 | boot[48 + i];
+  if (!bps || bps % 512 || !spc)
+    return;
+  rsize = cpr > 0 ? (uint64_t)cpr * spc * bps : (uint64_t)1 << -cpr;
+  if (rsize < 512 || rsize > NTFS_RECORD_MAX || rsize % dev->sec_size)
+    return;
+  at  = (mft * spc * bps + NTFS_VOLUME_RECORD * rsize) / dev->sec_size;
+  rec = emalloc(rsize);
+  if (blockdev_read(dev, at, rec, rsize / dev->sec_size) < 0 || memcmp(rec, "FILE", 4))
+    goto out;
+  /* each 512 bytes ends in the update number; the array holds what was there */
+  usa  = rec[4] | rec[5] << 8;
+  nusa = rec[6] | rec[7] << 8;
+  if (usa + 2 * (size_t)nusa > rsize || nusa < 1)
+    goto out;
+  for (unsigned k = 1; k < nusa && k * 512 <= rsize; k++) {
+    rec[k * 512 - 2] = rec[usa + 2 * k];
+    rec[k * 512 - 1] = rec[usa + 2 * k + 1];
+  }
+  for (a = rec[20] | rec[21] << 8; a + 24 <= rsize;) {
+    uint32_t type = rec[a] | rec[a + 1] << 8 | (uint32_t)rec[a + 2] << 16 | (uint32_t)rec[a + 3] << 24;
+    uint32_t len  = rec[a + 4] | rec[a + 5] << 8 | (uint32_t)rec[a + 6] << 16 | (uint32_t)rec[a + 7] << 24;
+
+    if (type == NTFS_ATTR_END || len < 24 || a + len > rsize)
+      break;
+    /* resident: its value's length and where it starts in the attribute */
+    if (type == NTFS_ATTR_VOLNAME && !rec[a + 8]) {
+      uint32_t vlen = rec[a + 16] | rec[a + 17] << 8 | (uint32_t)rec[a + 18] << 16 | (uint32_t)rec[a + 19] << 24;
+      unsigned voff = rec[a + 20] | rec[a + 21] << 8;
+
+      if (voff + vlen <= len)
+        utf16_to_utf8(rec + a + voff, vlen / 2, label, label_sz);
+      break;
+    }
+    a += len;
+  }
+out:
+  free(rec);
+}
+
 int
 blockdev_detect_fs(
     struct BlockDev *dev,
@@ -702,10 +486,12 @@ blockdev_detect_fs(
     if (val == fs->magic1 || (fs->magic2 && val == fs->magic2)) {
       const char *type_name = fs->name;
       if (strcmp(fs->name, "ext") == 0) {
-        if (buf[1116] & 4)
-          type_name = "ext3";
-        else if (buf[1120] & 64)
+        /* ext4 has a journal too: its own features (extents, 64bit,
+         * flex_bg) are looked for before the journal that makes ext3 */
+        if ((buf[1120] & 0xC0) || (buf[1121] & 0x02))
           type_name = "ext4";
+        else if (buf[1116] & 4)
+          type_name = "ext3";
         else
           type_name = "ext2";
       }
@@ -722,6 +508,11 @@ blockdev_detect_fs(
           end--;
         }
       }
+
+      if (label && label_sz && strcmp(type_name, "exfat") == 0)
+        exfat_label(dev, buf, label, label_sz);
+      if (label && label_sz && strcmp(type_name, "ntfs") == 0)
+        ntfs_label(dev, buf, label, label_sz);
 
       if (uuid && uuid_sz && fs->uuid_len && fs->uuid_offset + fs->uuid_len <= read_size) {
         format_uuid(buf + fs->uuid_offset, fs->uuid_len, fs->name, uuid, uuid_sz);

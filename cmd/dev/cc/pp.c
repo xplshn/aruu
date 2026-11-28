@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include "util.h"
 #include "cc.h"
+#include "proc.h"
 
 struct macroparam {
   char *name;
@@ -129,12 +130,13 @@ include(void)
     }
   }
 
-  /* freestanding headers (stddef.h etc) ship in an include/ dir next to
-     the compiler binary itself, the same layout gcc and clang use for
-     their own built-in headers */
+  /* freestanding headers (stddef.h etc) the libc may not ship: an include/
+     dir next to the compiler in a source tree, lib/aruu/include in a
+     system whose binaries are in bin/, or beside a lib/aruu/bin they sit in */
   if (!f) {
-    char    self[FILENAME_MAX];
-    ssize_t n = readlink("/proc/self/exe", self, sizeof(self) - 1);
+    static const char *const rel[] = {"include", "../lib/aruu/include", "../include"};
+    char                     self[FILENAME_MAX];
+    ssize_t n = proc_selfexe(self, sizeof(self) - 1);
     if (n == -1) {
       n = strlen(argv0);
       if (n > (ssize_t)sizeof(self) - 1)
@@ -146,9 +148,11 @@ include(void)
     char *dir = strrchr(self, '/');
     if (dir) {
       *dir = '\0';
-      if (strlen(self) + sizeof("/include/") + strlen(name) < sizeof(path)) {
-        snprintf(path, sizeof(path), "%s/include/%s", self, name);
-        f = fopen(path, "r");
+      for (size_t i = 0; !f && i < sizeof(rel) / sizeof(*rel); i++) {
+        if (strlen(self) + 1 + strlen(rel[i]) + 1 + strlen(name) < sizeof(path)) {
+          snprintf(path, sizeof(path), "%s/%s/%s", self, rel[i], name);
+          f = fopen(path, "r");
+        }
       }
     }
   }
@@ -631,13 +635,13 @@ again:
         t = framenext(f);
         assert(t);
         i = macroparam(m, t);
-        assert(i != -1);
+        assert(i != (size_t)-1);
         f = ctxpush(&m->arg[i].str, 1, NULL, space);
         break;
       default:
         if (f->token->kind >= TPPIDENT) {
           i = macroparam(m, f->token);
-          if (i == -1)
+          if (i == (size_t)-1)
             break;
           framenext(f);
           if (m->arg[i].ntoken == 0)
@@ -708,12 +712,12 @@ define(void)
       );
     if (m->kind != MACROFUNC)
       continue;
-    if (i != -1)
+    if (i != (size_t)-1)
       m->param[i].flags |= PARAMTOK;
     i = macroparam(m, t);
     if (prev == THASH) {
       tokencheck(t, TPPIDENT, "after '#' operator");
-      if (i == -1)
+      if (i == (size_t)-1)
         error(&t->loc, "'%s' is not a macro parameter name", t->lit);
       m->param[i].flags |= PARAMSTR;
       i = -1;
@@ -1161,7 +1165,7 @@ expandfunc(struct macro *m)
         /* adjust current macro depth, in case it got
  * shallower */
         depth = macrodepth;
-        if (paren == 0 && (t->kind == TRPAREN || t->kind == TCOMMA && !(p->flags & PARAMVAR)))
+        if (paren == 0 && (t->kind == TRPAREN || (t->kind == TCOMMA && !(p->flags & PARAMVAR))))
           break;
         switch (t->kind) {
           case TLPAREN:
@@ -1169,6 +1173,8 @@ expandfunc(struct macro *m)
             break;
           case TRPAREN:
             --paren;
+            break;
+          default:
             break;
         }
         if (p->flags & PARAMSTR)
@@ -1209,7 +1215,7 @@ next(void)
 
   do
     t = rawnext();
-  while (expand(t) || t->kind == TNEWLINE && !(ppflags & PPNEWLINE));
+  while (expand(t) || (t->kind == TNEWLINE && !(ppflags & PPNEWLINE)));
   tok = *t;
 
   /* keyword aliases */
@@ -1247,6 +1253,8 @@ next(void)
       break;
     case ALIAS__ASM:
       tok.kind = T__ASM__;
+      break;
+    default:
       break;
   }
 }

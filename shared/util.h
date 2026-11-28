@@ -47,8 +47,8 @@ void enfshut(int, FILE *, const char *);
 void efshut(FILE *, const char *);
 int  fshut(FILE *, const char *);
 
-void enprintf(int, const char *, ...);
-void eprintf(const char *, ...);
+void enprintf(int, const char *, ...) __attribute__((noreturn));
+void eprintf(const char *, ...) __attribute__((noreturn));
 void weprintf(const char *, ...);
 void xvprintf(const char *, va_list);
 
@@ -81,6 +81,7 @@ int eregcomp(regex_t *, const char *, int);
 
 /* io */
 ssize_t writeall(int, const void *, size_t);
+int     copyall(int, int);
 int     concat(int, const char *, int, const char *);
 
 /* misc */
@@ -111,8 +112,15 @@ unsigned long estrtoul(const char *, int);
 #undef explicit_bzero
 void explicit_bzero(void *, size_t);
 void recurse_dir(const char *, void (*)(const char *));
-void devtotty(int, int *, int *);
-int  ttytostr(int, int, char *, size_t);
+void        devtotty(int, int *, int *);
+int         ttytostr(int, int, char *, size_t);
+const char *ttyconsole(void);
+const char *ttyconsterm(void);
+void        ttyhangup(void);
+
+/* getopt starts over on a new argument list, the way each system's libc
+ * is told to: a getopt_<os>.c per system */
+void getopt_reset(void);
 
 #if FEATURE_NOEXEC || FEATURE_NOFORK
 #include "wexec.h"

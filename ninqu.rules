@@ -38,31 +38,20 @@
   (feature core-lib)
   (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
 
+  ; a file of one system (net_linux.c, passwd_obsd.c) keeps its code under
+  ; that system's #if, so every file is compiled everywhere and the others
+  ; come out empty
   (rule LIBUTIL_OBJ
   (glob "shared/libutil/*.c")
-  (skip "filesystem_linux.c" "filesystem_other.c"
-        "net_linux.c" "net_other.c"
-        "sysinfo_linux.c" "sysinfo_other.c")
-  (dep $(MATCH) FEATURES_H)
+  (dep $(MATCH) "shared/accounts.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
+       "shared/proc.h" "shared/reboot.h" "shared/session.h" "shared/sysinfo.h"
+       "shared/timer.h" "shared/util.h" "shared/kmap.h" FEATURES_H)
   (after NOFORK_LIST_H)
   (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS_LIBUTIL) -Ishared/libutil $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule LIBUTIL_OS_OBJ
-  (glob "shared/libutil/filesystem_linux.c"
-        "shared/libutil/filesystem_other.c"
-        "shared/libutil/net_linux.c"
-        "shared/libutil/net_other.c"
-        "shared/libutil/sysinfo_linux.c"
-        "shared/libutil/sysinfo_other.c")
-  (dep $(MATCH) "shared/filesystem.h" "shared/net.h"
-       "shared/sysinfo.h" FEATURES_H)
-  (after NOFORK_LIST_H)
-  (out "shared/libutil/$(BASESTEM).o")
   (exec $(CC) $(CPPFLAGS_LIBUTIL) -Ishared -Ishared/libutil $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
   (rule LIBUTIL
-  (dep LIBUTIL_OBJ LIBUTIL_OS_OBJ)
+  (dep LIBUTIL_OBJ)
   (out "shared/libutil/libutil.a")
   (description "allocation, error reporting, and string helpers shared by every tool")
   (feature core-lib)
@@ -94,7 +83,38 @@
   (feature core-lib)
   (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
 
-  (group lib LIBUTF LIBUTIL LIBREDLINE LIBBLAKE3)
+  (rule LIBDISK_OBJ
+  (glob "shared/libdisk/*.c")
+  (skip "label_test.c" "plan_test.c")
+  (dep $(MATCH) FEATURES_H)
+  (out "$(STEM).o")
+  (exec $(CC) $(CPPFLAGS) -Ishared -Ishared/libdisk $(CFLAGS) -c -o $(OUT) $(MATCH)))
+
+  (rule LIBDISK
+  (dep LIBDISK_OBJ)
+  (out "shared/libdisk/libdisk.a")
+  (description "partition tables: the GPT and MBR as a list of partitions, for fdisk and for a partitioner")
+  (feature core-lib)
+  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+
+
+  ; file(1) magic: tests read from file's own databases. self contained
+  ; (c99 and posix, none of aruu's headers) because the same sources are
+  ; copied verbatim into other MICE components that tell types by bytes
+  (rule LIBMAGIC_OBJ
+  (glob "shared/libmagic/*.c")
+  (dep $(MATCH) "shared/libmagic/magic.h" "shared/libmagic/mgint.h")
+  (out "$(STEM).o")
+  (exec $(CC) $(CPPFLAGS) -Ishared/libmagic $(CFLAGS) -c -o $(OUT) $(MATCH)))
+
+  (rule LIBMAGIC
+  (dep LIBMAGIC_OBJ)
+  (out "shared/libmagic/libmagic.a")
+  (description "the file(1) magic engine, linked into file, not embedded in it")
+  (feature core-lib)
+  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+
+  (group lib LIBUTF LIBUTIL LIBREDLINE LIBBLAKE3 LIBDISK LIBMAGIC)
 
   ; perfile: every *.c directly inside one of these dirs becomes its
   ; own binary of the same name, individually gated by
@@ -124,8 +144,10 @@
   (mkpasswd "-lcrypt")
   (login "-lcrypt")
   (su "-lcrypt")
+  (usermod "-lcrypt")
   (host "-lresolv")
-  (b3sum "-Lshared/libblake3 -lblake3"))
+  (b3sum "-Lshared/libblake3 -lblake3")
+  (file "shared/libmagic/libmagic.a"))
 
   ; every .c file in a category builds into its own binary. (PERFILE)
   ; only EXTRA_AFTER differs cuz POSIX waits for GETCONF_H, the rest pass ""
@@ -136,8 +158,11 @@
   (rule $(NAME)
     (glob "cmd/$(CATEGORY)/*.c")
   (gate build_$(CATEGORY)_$(IDENT))
-  (dep $(MATCH) FEATURES_H LIBUTIL LIBUTF LIBBLAKE3)
-  (after $(EXTRA_AFTER))
+  ; compiled and linked in one step, so the header that every compile
+  ; -includes is order-only: as a dep it would land in $(IN) and be
+  ; passed to the linker. its path still makes a change rebuild
+  (dep $(MATCH) LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
+  (after "scripts/mk/features.h" $(EXTRA_AFTER))
   (out $(STEM))
   (description $(DESC))
   (feature perfile)
@@ -300,6 +325,20 @@
   (out "cmd/dev/ar/ar")
   (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
 
+  (rule XELF_OBJ
+  (glob "cmd/dev/xelf/*.c")
+  (gate build_dev_xelf)
+  (after DEVCONF)
+  (dep $(MATCH) FEATURES_H)
+  (out "$(STEM).o")
+  (exec $(CC) $(CPPFLAGS) -Icmd/dev/xelf $(CFLAGS) -c -o $(OUT) $(MATCH)))
+
+  (rule XELF
+  (gate build_dev_xelf)
+  (dep XELF_OBJ LIBUTIL LIBUTF)
+  (out "cmd/dev/xelf/xelf")
+  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
+
   (rule TCUTIL_OBJ
   (glob "shared/libtcutil/*.c" "shared/libtcutil/elf/*.c" "shared/libtcutil/ar/*.c")
   (gate build_dev_cc)
@@ -431,7 +470,7 @@
   (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=ninqu_main $(OUT) && $(OBJCOPY) --keep-global-symbol=ninqu_main $(OUT)")
   (group box))
 
-  (group dev lib DEVCONF AR AS LD CC1 CPP CCDRV)
+  (group dev lib DEVCONF AR XELF AS LD CC1 CPP CCDRV)
 
   ; man pages: build mdoc and text pages from ?man-marked sources
   ;
@@ -523,12 +562,21 @@
       cp \"$bin\" \"$d/bin/$name\"
       chmod 755 \"$d/bin/$name\"
     done
+    # they run as root for whoever runs them (see SETUID_BIN)
+    for name in su passwd; do
+      [ ! -f \"$d/bin/$name\" ] || chmod 4755 \"$d/bin/$name\"
+    done
 
     find man/man1 man/man8 -type f -name '*.[18]' 2>/dev/null | while read -r f; do
       sec=${f%/*}; sec=${sec##*/}
       name=${f##*/}
       cp \"$f\" \"$m/$sec/$name\"
     done
+
+    # the keyboard layouts kmap reads, kept as they were written once
+    printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
+    mkdir -p \"$d/share\"
+    cp -R share/kmap \"$d/share/kmap\"
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
     cp shared/libutil/libutil.a \"$d/lib/libaruu.a\"
@@ -565,12 +613,21 @@
       cp \"$bin\" \"$d/bin/$name\"
       chmod 755 \"$d/bin/$name\"
     done
+    # they run as root for whoever runs them (see SETUID_BIN)
+    for name in su passwd; do
+      [ ! -f \"$d/bin/$name\" ] || chmod 4755 \"$d/bin/$name\"
+    done
 
     find man/man1 man/man8 -type f -name '*.[18]' 2>/dev/null | while read -r f; do
       sec=${f%/*}; sec=${sec##*/}
       name=${f##*/}
       cp \"$f\" \"$m/$sec/$name\"
     done
+
+    # the keyboard layouts kmap reads, kept as they were written once
+    printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
+    mkdir -p \"$d/share\"
+    cp -R share/kmap \"$d/share/kmap\"
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
     cp shared/libutil/libutil.a \"$d/lib/libaruu.a\"
@@ -686,6 +743,7 @@
   (rule BOX_OBJ
   (glob "cmd/posix/*.c" "cmd/linux/*.c" "cmd/net/*.c" "cmd/pseudo/*.c"
         "cmd/xsi/*.c" "cmd/extra/*.c")
+  (skip "su.c" "passwd.c")
   (gate build_$(CATEGORY_OF:$(DIR))_$(IDENT))
   (dep $(MATCH) FEATURES_H)
   (after LIBUTIL LIBUTF LIBREDLINE NOFORK_LIST_H GETCONF_H)
@@ -786,6 +844,21 @@
   ; an output from BOX_OBJ or a custom box rule. the script derives categories
   ; and tool names directly from these paths and outputs the dispatch code
   ;
+  ; a tool that runs as root for whoever runs it (setuid: su, and passwd,
+  ; which writes the shadow file) is never part of the box, which would
+  ; make every tool in it setuid. each is a binary of its own under
+  ; setuid/, which install makes setuid root
+  ;
+  (rule SETUID_BIN
+  (glob "cmd/xsi/su.c" "cmd/xsi/passwd.c")
+  (gate build_xsi_$(IDENT))
+  (dep $(MATCH) LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
+  (after "scripts/mk/features.h")
+  (out "setuid/$(BASESTEM)")
+  (description "a tool that runs as root for whoever runs it, kept out of the box")
+  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(EXTRA_LIBS:$(BASESTEM)))
+  (group box))
+
   (rule BOX_DISPATCH
   (dep BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX NINQU_BOX)
   (out ".box/aruu-box.c")
@@ -807,13 +880,13 @@
   ; instead, same as LIBUTIL/LIBUTF/LIBREDLINE
   ;
   (rule BOX
-  (dep BOX_DISPATCH BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX NINQU_BOX LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3)
+  (dep BOX_DISPATCH BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX NINQU_BOX LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
   (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(BOX_EXTRA_LIBS)")
   (group box))
 
-  (group box BOX)
+  (group box BOX SETUID_BIN)
 
   ; -------------------------------------------------------------------
   ; top level. (group all) contains every build target except clean
@@ -829,7 +902,7 @@
   POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
   PSEUDO_BIN EXTRA_BIN
   POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
-  AR AS LD CC1 CPP CCDRV)
+  AR XELF AS LD CC1 CPP CCDRV)
   (exec true))
 
   (group all ALL_BINS)

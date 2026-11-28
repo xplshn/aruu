@@ -5,6 +5,9 @@
 #ifndef noreturn
 #if __STDC_VERSION__ >= 201112L
 #define noreturn _Noreturn
+/* C99 has no word for it: the compilers that build us have their own */
+#elif defined(__GNUC__)
+#define noreturn __attribute__((noreturn))
 #else
 #define noreturn
 #endif
@@ -395,6 +398,9 @@ struct target {
 extern const struct target *targ;
 
 void targinit(const char *);
+
+/* the macros that name the system, from the ospredef file tagged for it */
+extern const char ospredef[];
 
 /* attr */
 

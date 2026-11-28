@@ -17,6 +17,7 @@
 
 #include "util.h"
 #include "paths.h"
+#include "proc.h"
 
 enum filetype {
   NONE,   /* detect based on file extension */
@@ -357,8 +358,8 @@ resolvepath(const char *arg0, const char *binname, const char *devrelpath)
   size_t      n;
   struct stat st;
 
-  n = readlink("/proc/self/exe", self, sizeof(self) - 1);
-  if (n == -1) {
+  n = proc_selfexe(self, sizeof(self) - 1);
+  if (n == (size_t)-1) {
     n = strlen(arg0);
     if (n > sizeof(self) - 1)
       n = sizeof(self) - 1;
@@ -649,7 +650,7 @@ main(int argc, char *argv[])
   {
     if (!(input->stages & 1 << last))
       continue;
-    input->stages &= (1 << last + 1) - 1;
+    input->stages &= (1 << (last + 1)) - 1;
     buildobj(input, output);
   }
   if (last == LINK) {

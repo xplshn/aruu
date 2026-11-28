@@ -7,6 +7,7 @@
 #endif
 
 #include "config.h"
+#include "filesystem.h"
 #include "fs.h"
 #include "utf.h"
 #include "util.h"
@@ -23,7 +24,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/sysmacros.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -103,7 +103,7 @@ static int   tarfd;
 static ino_t tarinode;
 static dev_t tardev;
 
-static int mflag, vflag;
+static int mflag, vflag, no_same_owner;
 static int filtermode;
 
 #if FEATURE_TAR_EXCLUDE
@@ -317,19 +317,27 @@ decomp(int fd, const char *tool, const char *flags)
   return fds[0];
 }
 
+/* fills buf unless the input ends first: a pipe from a decompressor hands
+ * back whatever it has, and a short block would put every later header
+ * at the wrong offset */
 static ssize_t
 eread(int fd, void *buf, size_t n)
 {
+  size_t got = 0;
   ssize_t r;
 
-again:
-  r = read(fd, buf, n);
-  if (r < 0) {
-    if (errno == EINTR)
-      goto again;
-    eprintf("read:");
+  while (got < n) {
+    r = read(fd, (char *)buf + got, n - got);
+    if (r < 0) {
+      if (errno == EINTR)
+        continue;
+      eprintf("read:");
+    }
+    if (r == 0)
+      break;
+    got += (size_t)r;
   }
-  return r;
+  return (ssize_t)got;
 }
 
 static ssize_t
@@ -413,7 +421,7 @@ archive(const char *path)
     }
   }
 
-  putoctal(h->mode, (unsigned)st.st_mode & 0777, sizeof(h->mode));
+  putoctal(h->mode, (unsigned)st.st_mode & 07777, sizeof(h->mode));
   putoctal(h->uid, (unsigned)st.st_uid, sizeof(h->uid));
   putoctal(h->gid, (unsigned)st.st_gid, sizeof(h->gid));
   putoctal(h->mtime, (unsigned)st.st_mtime, sizeof(h->mtime));
@@ -435,8 +443,8 @@ archive(const char *path)
     h->linkname[r] = '\0';
   } else if (S_ISCHR(st.st_mode) || S_ISBLK(st.st_mode)) {
     h->type = S_ISCHR(st.st_mode) ? CHARDEV : BLOCKDEV;
-    putoctal(h->major, (unsigned)major(st.st_dev), sizeof(h->major));
-    putoctal(h->minor, (unsigned)minor(st.st_dev), sizeof(h->minor));
+    putoctal(h->major, (unsigned)fs_devmajor(st.st_dev), sizeof(h->major));
+    putoctal(h->minor, (unsigned)fs_devminor(st.st_dev), sizeof(h->minor));
   } else if (S_ISFIFO(st.st_mode)) {
     h->type = FIFO;
   }
@@ -494,7 +502,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
       return 0;
     }
   } else {
-    if (strcmp(fname, ".") && strcmp(fname, "./") && remove(fname) < 0)
+    if (h->type != DIRECTORY && strcmp(fname, ".") && strcmp(fname, "./") && remove(fname) < 0)
       if (errno != ENOENT)
         weprintf("remove %s:", fname);
 
@@ -540,7 +548,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
         if ((minor = strtol(h->minor, &p, 8)) < 0 || *p != '\0')
           eprintf("strtol %s: invalid minor device\n", h->minor);
         type = (h->type == CHARDEV) ? S_IFCHR : S_IFBLK;
-        if (mknod(fname, type | mode, makedev(major, minor)) < 0)
+        if (mknod(fname, type | mode, fs_makedev(major, minor)) < 0)
           eprintf("mknod %s:", fname);
 #else
         eprintf("tar: device extraction not supported\n");
@@ -587,10 +595,10 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
   if (!mflag && utimensat(AT_FDCWD, fname, times, AT_SYMLINK_NOFOLLOW) < 0)
     weprintf("utimensat %s:", fname);
   if (lnk) {
-    if (!getuid() && lchown(fname, uid, gid))
+    if (!no_same_owner && !getuid() && lchown(fname, uid, gid))
       weprintf("lchown %s:", fname);
   } else {
-    if (!getuid() && chown(fname, uid, gid))
+    if (!no_same_owner && !getuid() && chown(fname, uid, gid))
       weprintf("chown %s:", fname);
     if (chmod(fname, mode) < 0)
       eprintf("fchmod %s:", fname);
@@ -759,7 +767,7 @@ xt(int argc, char *argv[], int mode)
  * NULL) */
     if (!q) {
       m = sizeof h->prefix, n = sizeof h->name;
-      p = "/" + !h->prefix[0];
+      p = h->prefix[0] ? "/" : "";
       snprintf(fname, sizeof fname, "%.*s%s%.*s", m, h->prefix, p, n, h->name);
     }
     q = NULL;
@@ -964,6 +972,11 @@ main(int argc, char *argv[])
 #endif
     // ?man --:num: specify - option
     case '-':
+      if (strcmp(argv[0], "-no-same-owner") == 0) {
+        no_same_owner = 1;
+        brk_          = 1;
+        break;
+      }
 #if FEATURE_TAR_EXCLUDE
       if (strncmp(argv[0], "-exclude=", 9) == 0) {
         add_exclude(argv[0] + 9);

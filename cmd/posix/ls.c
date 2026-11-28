@@ -7,10 +7,6 @@
 #endif
 #include <sys/stat.h>
 #include <sys/types.h>
-#ifndef major
-#include <sys/sysmacros.h>
-#endif
-
 #include <dirent.h>
 #include <grp.h>
 #include <pwd.h>
@@ -20,6 +16,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "filesystem.h"
 #include "utf.h"
 #include "util.h"
 
@@ -89,16 +86,21 @@ static void printname_colored(const char *, mode_t);
 static void printcols(const struct entry *, size_t);
 static void output(const struct entry *);
 
-static void
+/* -1 when path cannot be looked at: it is said, ls goes on with the rest and
+ * ends unsuccessfully, as POSIX has it */
+static int
 mkent(struct entry *ent, char *path, int dostat, int follow)
 {
   struct stat st;
 
   ent->name = path;
   if (!dostat)
-    return;
-  if ((follow ? stat : lstat)(path, &st) < 0)
-    eprintf("%s %s:", follow ? "stat" : "lstat", path);
+    return 0;
+  if ((follow ? stat : lstat)(path, &st) < 0) {
+    weprintf("%s %s:", follow ? "stat" : "lstat", path);
+    ret = 1;
+    return -1;
+  }
   ent->mode  = st.st_mode;
   ent->nlink = st.st_nlink;
   ent->uid   = st.st_uid;
@@ -122,6 +124,7 @@ mkent(struct entry *ent, char *path, int dostat, int follow)
       ent->tmode = ent->tino = 0;
     }
   }
+  return 0;
 }
 
 static char *
@@ -396,7 +399,7 @@ output(const struct entry *ent)
     printf("%-8.8s ", grname);
 
   if (S_ISBLK(ent->mode) || S_ISCHR(ent->mode))
-    printf("%4u, %4u ", major(ent->rdev), minor(ent->rdev));
+    printf("%4u, %4u ", fs_devmajor(ent->rdev), fs_devminor(ent->rdev));
   else if (hflag)
     printf("%10s ", humansize(ent->size));
   else
@@ -462,12 +465,14 @@ lsdir(const char *path, const struct entry *dir)
         continue;
 
     ents = ereallocarray(ents, ++n, sizeof(*ents));
-    mkent(
-        &ents[n - 1],
-        estrdup(d->d_name),
-        Fflag || iflag || lflag || pflag || Rflag || sort || should_color(),
-        Lflag
-    );
+    /* an entry gone between reading the directory and looking at it is left out */
+    if (mkent(
+            &ents[n - 1],
+            estrdup(d->d_name),
+            Fflag || iflag || lflag || pflag || Rflag || sort || should_color(),
+            Lflag
+        ) < 0)
+      n--;
   }
 
   closedir(dp);
@@ -771,7 +776,8 @@ main(int argc, char *argv[])
       *--argv = ".", ++argc;
       /* fallthrough */
     case 1:
-      mkent(&ent, argv[0], 1, Hflag || Lflag);
+      if (mkent(&ent, argv[0], 1, Hflag || Lflag) < 0)
+        break;
       ls("",
          &ent,
          (!dflag && S_ISDIR(ent.mode))
@@ -780,7 +786,8 @@ main(int argc, char *argv[])
       break;
     default:
       for (i = ds = fs = 0, fents = dents = NULL; i < (size_t)argc; ++i) {
-        mkent(&ent, argv[i], 1, Hflag || Lflag);
+        if (mkent(&ent, argv[i], 1, Hflag || Lflag) < 0)
+          continue;
 
         if ((!dflag && S_ISDIR(ent.mode))
             || (S_ISLNK(ent.mode) && S_ISDIR(ent.tmode) && !(dflag || Fflag || lflag))) {
