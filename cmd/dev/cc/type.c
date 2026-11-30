@@ -184,10 +184,10 @@ typecompatible(struct type *t1, struct type *t2)
     return true;
   if (t1->kind != t2->kind) {
     /*
- * enum types are compatible with their underlying
- * type, but not with each other (unless they are the
- * same type)
- */
+     * enum types are compatible with their underlying
+     * type, but not with each other (unless they are the
+     * same type)
+     */
     return (t1->kind == TYPEENUM && t2 == t1->base) || (t2->kind == TYPEENUM && t1 == t2->base);
   }
   switch (t1->kind) {

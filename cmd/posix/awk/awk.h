@@ -56,8 +56,8 @@ typedef unsigned char uschar;
 #define setptr(ptr, a) (*(char *)(intptr_t)(ptr)) = (a)
 
 #define NN(p)                                                                                      \
-  ((p) ? (p) : "(null)") /* guaranteed non-null for DPRINTF \
- */
+  ((p) ? (p) : "(null)") /* guaranteed non-null for DPRINTF                                        \
+                          */
 #define DEBUG
 #ifdef DEBUG
 #define DPRINTF(...)                                                                               \

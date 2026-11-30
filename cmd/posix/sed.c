@@ -96,7 +96,7 @@ typedef struct {
 typedef struct {
   String str;                    /* a,c,i text. r file path */
   void (*print)(char *, FILE *); /* check_puts for a, write_file for r,
- * unused for c,i */
+                                  * unused for c,i */
 } ACIRarg;
 
 struct Cmd {
@@ -109,7 +109,7 @@ struct Cmd {
     FILE     *file;   /* used for w */
 
     /* FIXME: should the following be in the union? or pointers and
- * malloc? */
+     * malloc? */
     Sarg    s;
     Yarg    y;
     ACIRarg acir;
@@ -251,12 +251,12 @@ static struct {
 static Fninfo fns[] = {
     ['a'] = {cmd_a, get_aci_arg, free_acir_arg, 1}, /* schedule write of text for later */
     ['b'] = {cmd_b, get_bt_arg, NULL, 2}, /* branch to label char *label when building, cmd *jump
- * when running */
+                                           * when running */
     ['c'] = {cmd_c, get_aci_arg, free_acir_arg, 2}, /* delete pattern space. at 0 or 1 addr or end
- * of 2 addr, write text */
+                                                     * of 2 addr, write text */
     ['d'] = {cmd_d, NULL, NULL, 2},                 /* delete pattern space */
     ['D'] = {cmd_D, NULL, NULL, 2}, /* delete to first newline and start new cycle without
- * reading (if no newline, d) */
+                                     * reading (if no newline, d) */
     ['g'] = {cmd_g, NULL, NULL, 2}, /* replace pattern space with hold space */
     ['G'] = {cmd_G, NULL, NULL, 2}, /* append newline and hold space to pattern space */
     ['h'] = {cmd_h, NULL, NULL, 2}, /* replace hold space with pattern space */
@@ -264,14 +264,14 @@ static Fninfo fns[] = {
     ['i'] = {cmd_i, get_aci_arg, free_acir_arg, 1}, /* write text */
     ['l'] = {cmd_l, NULL, NULL, 2}, /* write pattern space in 'visually unambiguous form' */
     ['n'] = {cmd_n, NULL, NULL, 2}, /* write pattern space (unless -n) read to replace pattern
- * space (if no input, quit) */
+                                     * space (if no input, quit) */
     ['N'] = {cmd_N, NULL, NULL, 2}, /* append to pattern space separated by newline, line
- * number changes (if no input, quit) */
+                                     * number changes (if no input, quit) */
     ['p'] = {cmd_p, NULL, NULL, 2}, /* write pattern space */
     ['P'] = {cmd_P, NULL, NULL, 2}, /* write pattern space up to first newline */
     ['q'] = {cmd_q, NULL, NULL, 1}, /* quit */
     ['r'] = {cmd_r, get_r_arg, free_acir_arg, 1}, /* write contents of file (unable to open/read
- * treated as empty file) */
+                                                   * treated as empty file) */
     ['s'] = {cmd_s, get_s_arg, free_s_arg, 2},    /* find/replace/all that crazy s stuff */
     ['t'] = {cmd_t, get_bt_arg, NULL, 2}, /* if s// / succeeded (since input or last t) branch to
                                        label (branch to end if no label) */
@@ -281,12 +281,12 @@ static Fninfo fns[] = {
     [':'] = {cmd_colon, get_colon_arg, NULL, 0},   /* defines label for later b and t commands */
     ['='] = {cmd_equal, NULL, NULL, 1},            /* printf("%d\n", line_number); */
     ['{'] = {cmd_lbrace, get_lbrace_arg, NULL, 2}, /* if we match, run commands, otherwise jump to
- * close */
+                                                    * close */
     ['}'] = {cmd_rbrace, get_rbrace_arg, NULL, 0}, /* noop, hold onto open for ease of building
- * scripts */
+                                                    * scripts */
 
     [0x7f] = {NULL, NULL, NULL, 0}, /* index is checked with isascii(3p)
- * fill out rest of array */
+                                     * fill out rest of array */
 };
 
 /*
@@ -446,7 +446,7 @@ compile(char *s, int isfile)
     s = genbuf.str;
 
     /* if the first two characters of the script are "#n" default
- * output shall be suppressed */
+     * output shall be suppressed */
     if (++lineno == 1 && *s == '#' && s[1] == 'n') {
       gflags.n = 1;
       continue;
@@ -599,14 +599,14 @@ find_delim(char *s, Rune delim, int do_brackets)
   enum {
     OUTSIDE,          /* not in brackets */
     BRACKETS_OPENING, /* last char was first [ or last two were
- * first [^ */
+                       * first [^ */
     BRACKETS_INSIDE,  /* inside [] */
     INSIDE_OPENING,   /* inside [] and last char was [ */
     CLASS_INSIDE,     /* inside class [::], or colating element [..] or
- * [==], inside [] */
+                       * [==], inside [] */
     CLASS_CLOSING,    /* inside class [::], or colating element [..] or
- * [==], and last character was the respective :
- * . or = */
+                       * [==], and last character was the respective :
+                       * . or = */
   } state = OUTSIDE;
 
   Rune   r, c = 0; /* no c wont be used uninitialized, shutup -wall */
@@ -723,7 +723,7 @@ escapes(char *beg, char *end, Rune delim, int n_newline)
 
   while (src < end) {
     /* handle escaped backslash specially so we dont think the
- * second backslash is escaping something */
+     * second backslash is escaping something */
     if (*src == '\\' && src[1] == '\\') {
       *dst++ = *src++;
       if (delim)
@@ -741,7 +741,7 @@ escapes(char *beg, char *end, Rune delim, int n_newline)
 
       if (r == 'n' && delim == 'n') {
         *src = n_newline ? '\n' : 'n'; /* src so we can still
- * memmove() */
+                                        * memmove() */
       } else if (r == 'n') {
         *src = '\n';
       } else if (r != delim) {
@@ -917,7 +917,7 @@ get_s_arg(Cmd *c, char *s)
 
   /* find */
   if (!gflags.s_cont) { /* NOT continuing from literal newline in
- * replacement text */
+                         * replacement text */
     lastre            = 0;
     c->u.s.repl       = (String){NULL, 0};
     c->u.s.occurrence = 1;
@@ -994,7 +994,7 @@ get_s_arg(Cmd *c, char *s)
   p = semicolon_arg(s = chomp(s));
 
   /* FIXME: currently for simplicity take last of g or occurrence flags
- * and ignore multiple p flags. need to fix that */
+   * and ignore multiple p flags. need to fix that */
   for (; s < p; s++) {
     if (isdigit(*s)) {
       c->u.s.occurrence = stol(s, &s);
@@ -1009,7 +1009,7 @@ get_s_arg(Cmd *c, char *s)
           break;
         case 'w':
           /* must be last flag, take everything up to
- * newline/semicolon s == p after this */
+           * newline/semicolon s == p after this */
           s           = get_w_arg(&buf, chomp(s + 1));
           c->u.s.file = buf.u.file;
           break;
@@ -1153,7 +1153,7 @@ run(void)
     leprintf("extra {");
 
   /* genbuf has already been initialized, patt will be in new_line
- * (or we will halt) */
+   * (or we will halt) */
   stracpy(&hold, "");
 
   insert_labels();
@@ -1343,7 +1343,7 @@ cmd_b(Cmd *c)
     return;
 
   /* if we jump backwards update to end, otherwise update to destination
- */
+   */
   update_ranges(c + 1, c->u.jump > c ? c->u.jump : prog + pcap);
   pc = c->u.jump;
 }
@@ -1358,7 +1358,7 @@ cmd_c(Cmd *c)
   if (!c->in_match)
     check_puts(c->u.acir.str.str, stdout);
   /* otherwise start the next cycle without printing pattern space
- * effectively deleting the text */
+   * effectively deleting the text */
   new_next();
 }
 
@@ -1455,16 +1455,16 @@ cmd_l(Cmd *c)
     return;
 
   /* FIXME: line wrapping. sed(1p) says "length at which folding occurs is
- * unspecified, but should be appropraite for the output device"
- * just wrap at 80 runes?
- */
+   * unspecified, but should be appropraite for the output device"
+   * just wrap at 80 runes?
+   */
   for (p = patt.str, end = p + strlen(p); p < end; p += rlen) {
     if (isascii(*p) && escapes[(unsigned int)*p]) {
       fputs(escapes[(unsigned int)*p], stdout);
       rlen = 1;
     } else if (!(rlen = charntorune(&r, p, end - p))) {
       /* ran out of chars, print the bytes of the short
- * sequence */
+       * sequence */
       for (; p < end; p++)
         printf("\\%03hho", (unsigned char)*p);
       break;
@@ -1573,21 +1573,21 @@ cmd_s(Cmd *c)
 
   while (!qflag && !regexec(re, s, plen, pmatch, cflags)) {
     cflags = REG_NOTBOL; /* match against beginning of line first
- * time, but not again */
+                          * time, but not again */
     if (!*s)             /* match against empty string first time, but not again
- */
+                          */
       qflag = 1;
 
     /* dont substitute if last match was not empty but this one is
- * s_a*_._g
- * foobar -> .f.o.o.b.r
- */
+     * s_a*_._g
+     * foobar -> .f.o.o.b.r
+     */
     if ((last_empty || pmatch[0].rm_eo) && (++matches == c->u.s.occurrence || !c->u.s.occurrence)) {
       /* copy over everything before the match */
       strnacat(&genbuf, s, pmatch[0].rm_so);
 
       /* copy over replacement text, taking into account &,
- * backreferences, and \ escapes */
+       * backreferences, and \ escapes */
       for (p = c->u.s.repl.str, len = strcspn(p, "\\&"); *p; len = strcspn(++p, "\\&")) {
         strnacat(&genbuf, p, len);
         p += len;
@@ -1597,8 +1597,8 @@ cmd_s(Cmd *c)
             break;
           case '\0':
             /* we are at the end, back up one so the
- * ++p will put us on the null byte to
- * break out of the loop */
+             * ++p will put us on the null byte to
+             * break out of the loop */
             --p;
             break;
           case '&':
@@ -1607,8 +1607,8 @@ cmd_s(Cmd *c)
           case '\\':
             if (isdigit(*++p)) { /* backreference */
               /* only need to check here if
- * using lastre, otherwise we
- * checked when building */
+               * using lastre, otherwise we
+               * checked when building */
               if (!c->u.s.re && (size_t)(*p - '0') > re->re_nsub)
                 leprintf(
                     "back "
@@ -1621,8 +1621,8 @@ cmd_s(Cmd *c)
               rm = &pmatch[*p - '0'];
               strnacat(&genbuf, s + rm->rm_so, rm->rm_eo - rm->rm_so);
             } else { /* character after backslash
- * taken literally (well one
- * byte, but it works) */
+                      * taken literally (well one
+                      * byte, but it works) */
               strnacat(&genbuf, p, 1);
             }
             break;
@@ -1630,12 +1630,12 @@ cmd_s(Cmd *c)
       }
     } else {
       /* not replacing, copy over everything up to and
- * including the match */
+       * including the match */
       strnacat(&genbuf, s, pmatch[0].rm_eo);
     }
 
     if (!pmatch[0].rm_eo) { /* empty match, advance one rune and add
- * it to output */
+                             * it to output */
       end  = s + strlen(s);
       rlen = charntorune(&r, s, end - s);
 
@@ -1676,7 +1676,7 @@ cmd_t(Cmd *c)
     return;
 
   /* if we jump backwards update to end, otherwise update to destination
- */
+   */
   update_ranges(c + 1, c->u.jump > c ? c->u.jump : prog + pcap);
   pc       = c->u.jump;
   gflags.s = 0;
@@ -1725,7 +1725,7 @@ cmd_y(Cmd *c)
         if (*rp == r)
           break;
       if (*rp) { /* found r in set1, replace with rune from
- * set2 */
+                  * set2 */
         n = runetochar(buf, c->u.y.set2 + (rp - c->u.y.set1));
         strnacat(&genbuf, buf, n);
       } else {

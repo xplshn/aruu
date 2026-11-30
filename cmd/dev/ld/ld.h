@@ -104,22 +104,22 @@ struct outelf {
   int            bss_len;
 
   /* got: one entry per GOTPCREL/GOTTPOFF relocation. the entry stores
- * the resolved symbol address (or, for a tls symbol, its tp-relative
- * offset). the relocation displacement points here */
+   * the resolved symbol address (or, for a tls symbol, its tp-relative
+   * offset). the relocation displacement points here */
   struct got_entry got[MAXGOT];
   int              ngot;
   unsigned long    got_vaddr;
   unsigned long    got_faddr;
 
   /* tls template: .tdata/.tbss from every object, merged into one
- * block. a tls section's secmap.vaddr holds its offset from the
- * start of this block (0-based), not a runtime address, since tls
- * variables are addressed tp-relative, not absolutely */
+   * block. a tls section's secmap.vaddr holds its offset from the
+   * start of this block (0-based), not a runtime address, since tls
+   * variables are addressed tp-relative, not absolutely */
   unsigned long tls_size;
   unsigned long tls_filesz;
 
   /* the notes of every object, laid out together after the code, which
- * the PT_NOTE segment covers */
+   * the PT_NOTE segment covers */
   unsigned long note_faddr;
   unsigned long note_vaddr;
   unsigned long note_len;

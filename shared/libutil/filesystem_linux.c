@@ -94,8 +94,8 @@ fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
 
   if ((path ? statfs(path, &st) : fstatfs(fd, &st)) < 0)
     return -1;
-  info->id = (unsigned long long)st.f_fsid.__val[0]
-             | ((unsigned long long)st.f_fsid.__val[1] << 32);
+  info->id =
+      (unsigned long long)st.f_fsid.__val[0] | ((unsigned long long)st.f_fsid.__val[1] << 32);
   info->namelen = st.f_namelen;
   info->type    = st.f_type;
   info->bsize   = st.f_bsize;

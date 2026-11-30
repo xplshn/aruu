@@ -215,10 +215,10 @@ preadbuffer(void)
 
   while (parsefile->strpush) {
     /*
- * add a space to the end of an alias to ensure that the
- * alias remains in use while parsing its last word
- * this avoids alias recursions
- */
+     * add a space to the end of an alias to ensure that the
+     * alias remains in use while parsing its last word
+     * this avoids alias recursions
+     */
     if (parsenleft == -1 && parsefile->strpush->ap != NULL)
       return ' ';
     popstring();
@@ -354,7 +354,7 @@ popstring(void)
   parsenleft = sp->prevnleft;
   parselleft = sp->prevlleft;
   /* out2fmt_flush("*** calling popstring: restoring to '%s'\n",
- * parsenextc); */
+   * parsenextc); */
   parsefile->strpush = sp->prev;
   if (sp != &(parsefile->basestrpush))
     ckfree(sp);

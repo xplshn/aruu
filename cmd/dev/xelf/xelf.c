@@ -167,8 +167,8 @@ sh_read(const struct elf *e, const unsigned char *t)
   struct elf v = *e;
   struct sh  s;
 
-  v.b = (unsigned char *)t;
-  v.n = shentsize(e);
+  v.b    = (unsigned char *)t;
+  v.n    = shentsize(e);
   s.name = (uint32_t)get(&v, 0, 4);
   s.type = (uint32_t)get(&v, 4, 4);
   if (e->wide) {
@@ -212,7 +212,15 @@ sh_write(const struct elf *e, unsigned char *at, const struct sh *s)
  * section of the notes is emptied, so repeated adds do not pile them up.
  * the bytes go to *tail, from *at on (which they move past) */
 static void
-sections_tail(struct elf *e, uint64_t note_off, uint64_t note_addr, size_t note_len, unsigned char **tail, size_t *tail_len, size_t *at)
+sections_tail(
+    struct elf     *e,
+    uint64_t        note_off,
+    uint64_t        note_addr,
+    size_t          note_len,
+    unsigned char **tail,
+    size_t         *tail_len,
+    size_t         *at
+)
 {
   int            n = shnum(e), si = shstrndx(e), i, ent = shentsize(e);
   struct sh      names, add_sh;
@@ -224,13 +232,13 @@ sections_tail(struct elf *e, uint64_t note_off, uint64_t note_addr, size_t note_
   names = sh_read(e, e->b + shoff(e) + (size_t)si * ent);
   if (names.offset + names.size > e->n)
     return;
-  strs_at   = (*at + 7) & ~(size_t)7;
-  name_off  = names.size;
-  strs      = ecalloc(1, names.size + sizeof SEC_NAME);
+  strs_at  = (*at + 7) & ~(size_t)7;
+  name_off = names.size;
+  strs     = ecalloc(1, names.size + sizeof SEC_NAME);
   memcpy(strs, e->b + names.offset, names.size);
   memcpy(strs + name_off, SEC_NAME, sizeof SEC_NAME);
-  table_at  = (strs_at + names.size + sizeof SEC_NAME + 7) & ~(size_t)7;
-  table     = ecalloc(n + 1, ent);
+  table_at = (strs_at + names.size + sizeof SEC_NAME + 7) & ~(size_t)7;
+  table    = ecalloc(n + 1, ent);
   memcpy(table, e->b + shoff(e), (size_t)n * ent);
   for (i = 0; i < n; i++) {
     struct sh x = sh_read(e, table + (size_t)i * ent);
@@ -320,7 +328,9 @@ ph_write(const struct elf *e, unsigned char *at, const struct ph *p)
  * it, and where its desc is. returns the offset of the next, 0 at the end
  * or on a note that does not fit, which is the end of what can be read */
 static size_t
-note_at(const struct elf *e, size_t at, size_t end, uint32_t *type, int *ours, size_t *desc, size_t *len)
+note_at(
+    const struct elf *e, size_t at, size_t end, uint32_t *type, int *ours, size_t *desc, size_t *len
+)
 {
   uint64_t namesz, descsz;
   size_t   next;
@@ -430,8 +440,15 @@ dump_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, void
 
 /* the file as it is, then zeros to at, then extra, then more */
 static void
-write_out(const struct elf *e, const char *path, const unsigned char *extra, size_t extra_len, size_t at,
-          const unsigned char *more, size_t more_len)
+write_out(
+    const struct elf    *e,
+    const char          *path,
+    const unsigned char *extra,
+    size_t               extra_len,
+    size_t               at,
+    const unsigned char *more,
+    size_t               more_len
+)
 {
   char        tmp[4096];
   struct stat st;
@@ -461,7 +478,7 @@ static unsigned long
 qx_width(const unsigned char *b, size_t n)
 {
   unsigned long w = 0;
-  size_t i = 3;
+  size_t        i = 3;
 
   if (n < 4 || memcmp(b, "QX ", 3))
     return 0;
@@ -682,7 +699,7 @@ check_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, voi
 {
   (void)at;
   if (type == T_ICON) {
-    size_t       n = 0;
+    size_t        n    = 0;
     unsigned long said = 0;
 
     while (n < len && e->b[desc + n] != '\n')
@@ -699,7 +716,9 @@ check_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, voi
 static void
 usage(void)
 {
-  eprintf("usage: %s add [-p plumb] bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0);
+  eprintf(
+      "usage: %s add [-p plumb] bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0
+  );
 }
 
 // ?man xelf: records inside an executable
@@ -712,7 +731,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  struct elf e;
+  struct elf  e;
   const char *plumb = NULL;
   const char *verb;
   int         count = 0;

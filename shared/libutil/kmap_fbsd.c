@@ -33,20 +33,30 @@ static const char *ttys[] = {"/dev/ttyv0", "/dev/console"};
 // the console's accent keys and the combining characters kmap names them by,
 // with the spacing character the accent map gives each
 static const struct {
-  long     comb;
-  u_int    key;
-  u_int    spacing;
+  long  comb;
+  u_int key;
+  u_int spacing;
 } accs[] = {
-  {0x300, DGRA, '`'},  {0x301, DACU, 0xb4}, {0x302, DCIR, '^'},  {0x303, DTIL, '~'},
-  {0x304, DMAC, 0xaf}, {0x306, DBRE, 0x2d8}, {0x307, DDOT, 0x2d9}, {0x308, DDIA, 0xa8},
-  {0x335, DSLA, '/'},  {0x30a, DRIN, 0xb0}, {0x327, DCED, 0xb8}, {0x30b, DDAC, 0x2dd},
-  {0x328, DOGO, 0x2db}, {0x30c, DCAR, 0x2c7},
+    {0x300, DGRA, '`'},
+    {0x301, DACU, 0xb4},
+    {0x302, DCIR, '^'},
+    {0x303, DTIL, '~'},
+    {0x304, DMAC, 0xaf},
+    {0x306, DBRE, 0x2d8},
+    {0x307, DDOT, 0x2d9},
+    {0x308, DDIA, 0xa8},
+    {0x335, DSLA, '/'},
+    {0x30a, DRIN, 0xb0},
+    {0x327, DCED, 0xb8},
+    {0x30b, DDAC, 0x2dd},
+    {0x328, DOGO, 0x2db},
+    {0x30c, DCAR, 0x2c7},
 };
 
 static int
 acc_of(const char *s)
 {
-  long c = kmap_dead(s);
+  long   c = kmap_dead(s);
   size_t i;
 
   for (i = 0; c >= 0 && i < LEN(accs); i++)
@@ -60,7 +70,7 @@ static void
 put(struct keyent_t *e, int state, const char *s)
 {
   long c;
-  int a;
+  int  a;
 
   e->spcl &= ~(0x80 >> state);
   if ((a = acc_of(s)) >= 0) {
@@ -81,10 +91,10 @@ int
 kmap_load_console(const struct kmap *k)
 {
   static const int states[4] = {S_PLAIN, S_SHIFT, S_ALT, S_ALT_SHIFT};
-  keymap_t *km = ecalloc(1, sizeof(*km));
-  accentmap_t *am = ecalloc(1, sizeof(*am));
-  size_t i, j;
-  int fd = -1, code, l, rc = -1;
+  keymap_t        *km        = ecalloc(1, sizeof(*km));
+  accentmap_t     *am        = ecalloc(1, sizeof(*am));
+  size_t           i, j;
+  int              fd = -1, code, l, rc = -1;
 
   if (ioctl(0, GIO_KEYMAP, km) == 0)
     fd = 0;
@@ -99,8 +109,8 @@ kmap_load_console(const struct kmap *k)
   }
   for (i = 0; i < k->nkeys; i++) {
     const struct kmap_key *key = &k->keys[i];
-    struct keyent_t *e;
-    long c0;
+    struct keyent_t       *e;
+    long                   c0;
 
     if ((code = kmap_code(key->name, KMAP_PC)) < 0 || code >= km->n_keys)
       continue;
@@ -127,14 +137,14 @@ kmap_load_console(const struct kmap *k)
   memset(am, 0, sizeof(*am));
   am->n_accs = NUM_DEADKEYS;
   for (j = 0; j < k->ncompose; j++) {
-    const struct kmap_compose *cp = &k->compose[j];
-    long base = kmap_unicode(cp->base), res = kmap_unicode(cp->result);
-    int a = acc_of(cp->dead), n;
-    struct acc_t *acc;
+    const struct kmap_compose *cp   = &k->compose[j];
+    long                       base = kmap_unicode(cp->base), res = kmap_unicode(cp->result);
+    int                        a = acc_of(cp->dead), n;
+    struct acc_t              *acc;
 
     if (a < 0 || base < 0 || res < 0)
       continue;
-    acc = &am->acc[accs[a].key - F_ACC];
+    acc          = &am->acc[accs[a].key - F_ACC];
     acc->accchar = accs[a].spacing;
     for (n = 0; n < NUM_ACCENTCHARS && acc->map[n][0]; n++)
       ;

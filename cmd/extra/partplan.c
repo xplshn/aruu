@@ -11,16 +11,22 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define SECTORS_ZEROED 16384 /* 8 MiB at 512 byte sectors: old signatures that would be seen again */
+#define SECTORS_ZEROED                                                                             \
+  16384 /* 8 MiB at 512 byte sectors: old signatures that would be seen again */
 
 static void __attribute__((noreturn))
 usage(void)
 {
-  eprintf("usage: %s guided [-s swap_mib] [-f root_fs] disk | disks | layout | read disk | new [-m] disk |\n"
-          "       show plan | gaps plan | changes plan | check [-rb] plan | write plan | mkfs plan | mounts plan |\n"
-          "       fstab plan | get plan esp|root|swap|bios|rootfs|rootuuid |\n"
-          "       add [-t type] [-l label] plan size fs [mount] | delete plan n | set [-k] [-l label] plan n fs [mount]\n",
-          argv0);
+  eprintf(
+      "usage: %s guided [-s swap_mib] [-f root_fs] disk | disks | layout | read disk | new [-m] "
+      "disk |\n"
+      "       show plan | gaps plan | changes plan | check [-rb] plan | write plan | mkfs plan | "
+      "mounts plan |\n"
+      "       fstab plan | get plan esp|root|swap|bios|rootfs|rootuuid |\n"
+      "       add [-t type] [-l label] plan size fs [mount] | delete plan n | set [-k] [-l label] "
+      "plan n fs [mount]\n",
+      argv0
+  );
 }
 
 static int
@@ -45,7 +51,7 @@ static int
 do_disks(void)
 {
   static const char *const skip[] = {"loop", "ram", "zram", "sr", "fd", "dm-", "md", "nbd"};
-  struct BlockDevInfo     *list = blockdev_get_list(), *d;
+  struct BlockDevInfo     *list   = blockdev_get_list(), *d;
 
   for (d = list; d; d = d->next) {
     int                  busy = d->mountpoint[0] != '\0', skipped = 0;
@@ -104,7 +110,13 @@ do_show(struct plan *p)
 {
   int i;
 
-  printf("%s, %s\n", p->disk, p->label.kind == LABEL_GPT ? "GPT" : p->label.kind == LABEL_MBR ? "MBR" : "no table");
+  printf(
+      "%s, %s\n",
+      p->disk,
+      p->label.kind == LABEL_GPT   ? "GPT"
+      : p->label.kind == LABEL_MBR ? "MBR"
+                                   : "no table"
+  );
   for (i = 0; i < p->label.slots; i++) {
     const struct label_part *l = &p->label.part[i];
     const struct plan_part  *a = &p->attr[i];
@@ -114,7 +126,15 @@ do_show(struct plan *p)
       continue;
     plan_part_path(p->disk, i, dev, sizeof dev);
     plan_size((l->end - l->start + 1) * p->label.sec_size, size, sizeof size);
-    printf("%-14s %9s  %-18s %-6s %-12s %s\n", dev, size, label_type_name(l), a->fs, a->mount, a->format ? "format" : "");
+    printf(
+        "%-14s %9s  %-18s %-6s %-12s %s\n",
+        dev,
+        size,
+        label_type_name(l),
+        a->fs,
+        a->mount,
+        a->format ? "format" : ""
+    );
   }
   (void)show_line;
   return 0;
@@ -181,7 +201,7 @@ do_mkfs(struct plan *p)
   int   i, status = 0;
 
   for (i = 0; i < p->label.slots; i++) {
-    char dev[PLAN_PATH + 8];
+    char  dev[PLAN_PATH + 8];
     pid_t pid;
     int   st;
 
@@ -245,7 +265,8 @@ fstab_source(const char *dev, char *out, size_t n)
   snprintf(out, n, "%s", dev);
   if (blockdev_open(&bd, dev, 0) < 0)
     return;
-  if (blockdev_detect_fs(&bd, type, sizeof type, label, sizeof label, uuid, sizeof uuid) == 0 && uuid[0])
+  if (blockdev_detect_fs(&bd, type, sizeof type, label, sizeof label, uuid, sizeof uuid) == 0
+      && uuid[0])
     snprintf(out, n, "UUID=%s", uuid);
   blockdev_close(&bd);
 }
@@ -257,7 +278,7 @@ do_fstab(struct plan *p)
   int slots[LABEL_SLOTS], n = plan_mount_order(p, slots, LABEL_SLOTS), i;
 
   for (i = 0; i < n; i++) {
-    const struct plan_fs *f = plan_filesystem(p->attr[slots[i]].fs);
+    const struct plan_fs *f  = plan_filesystem(p->attr[slots[i]].fs);
     const char           *mp = p->attr[slots[i]].mount;
     char                  path[PLAN_PATH + 8], dev[PLAN_PATH + 140];
 
@@ -319,10 +340,25 @@ sectors_of(const struct plan *p, const char *size)
     return 0;
   n = strtoull(size, &end, 10);
   switch (*end) {
-    case 'k': case 'K': mul = 1024; end++; break;
-    case 'm': case 'M': end++; break;
-    case 'g': case 'G': mul = 1048576ULL * 1024; end++; break;
-    case 't': case 'T': mul = 1048576ULL * 1024 * 1024; end++; break;
+    case 'k':
+    case 'K':
+      mul = 1024;
+      end++;
+      break;
+    case 'm':
+    case 'M':
+      end++;
+      break;
+    case 'g':
+    case 'G':
+      mul = 1048576ULL * 1024;
+      end++;
+      break;
+    case 't':
+    case 'T':
+      mul = 1048576ULL * 1024 * 1024;
+      end++;
+      break;
   }
   if (*end == 'i' || *end == 'I')
     end++;
@@ -333,7 +369,8 @@ sectors_of(const struct plan *p, const char *size)
   return (n * mul + p->label.sec_size - 1) / p->label.sec_size;
 }
 
-/* the type a filesystem is given when none is said: what a firmware, limine and a reader of the table expect */
+/* the type a filesystem is given when none is said: what a firmware, limine and a reader of the
+ * table expect */
 static const char *
 type_of(const char *fs, const char *mount)
 {
@@ -397,7 +434,12 @@ do_gaps(struct plan *p)
 
   for (i = 0; i < n; i++) {
     plan_size((gaps[i].end - gaps[i].start + 1) * p->label.sec_size, size, sizeof size);
-    printf("free %9s  sectors %llu-%llu\n", size, (unsigned long long)gaps[i].start, (unsigned long long)gaps[i].end);
+    printf(
+        "free %9s  sectors %llu-%llu\n",
+        size,
+        (unsigned long long)gaps[i].start,
+        (unsigned long long)gaps[i].end
+    );
   }
   return 0;
 }
@@ -446,11 +488,24 @@ do_add(int argc, char *argv[])
   /* the BIOS boot partition holds no filesystem, it is only its type */
   if (strcmp(fs, "bios") == 0 || strcmp(fs, "none") == 0)
     fs = "";
-  snprintf(name, sizeof name, "%s", strcmp(type, "ef00") == 0 ? "ESP" : strcmp(type, "ef02") == 0 ? "BIOS"
-                                    : strcmp(type, "8200") == 0 ? "SWAP" : strcmp(mount, "/") == 0 ? "ROOT" : "DATA");
+  snprintf(
+      name,
+      sizeof name,
+      "%s",
+      strcmp(type, "ef00") == 0   ? "ESP"
+      : strcmp(type, "ef02") == 0 ? "BIOS"
+      : strcmp(type, "8200") == 0 ? "SWAP"
+      : strcmp(mount, "/") == 0   ? "ROOT"
+                                  : "DATA"
+  );
   slot = plan_add(p, 0, sectors_of(p, argv[1]), type, name, fs, mount, label);
   if (slot < 0)
-    eprintf("no room for %s, or %s %s is not a partition (gaps shows the room)\n", argv[1], argv[2], mount);
+    eprintf(
+        "no room for %s, or %s %s is not a partition (gaps shows the room)\n",
+        argv[1],
+        argv[2],
+        mount
+    );
   save(p, argv[0]);
   printf("%d\n", slot + 1);
   free(p);
@@ -500,7 +555,10 @@ do_set(int argc, char *argv[])
   slot = slot_of(p, argv[1]);
   if (strcmp(argv[2], "none") == 0)
     argv[2] = "";
-  if (plan_set(p, slot, argv[2], argc == 4 ? argv[3] : "", label ? label : p->attr[slot].label, !keep) < 0)
+  if (plan_set(
+          p, slot, argv[2], argc == 4 ? argv[3] : "", label ? label : p->attr[slot].label, !keep
+      )
+      < 0)
     eprintf("%s is not a filesystem partplan makes, or its label is too long\n", argv[2]);
   save(p, argv[0]);
   free(p);

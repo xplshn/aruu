@@ -908,7 +908,7 @@ escape_hex(int c)
 {
   char *s = malloc_or_die(5);
   /* hex escapes are not length-limited so following hex chars would
- * be consumed, must use octal which is always 3 digits */
+   * be consumed, must use octal which is always 3 digits */
   snprintf(s, 5, "\\%03o", c & 0xff);
   return s;
 }

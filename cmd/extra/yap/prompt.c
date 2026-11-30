@@ -50,8 +50,8 @@ give_prompt(void)
   }
   if (!stupid) {
     /*
- * fancy prompt
- */
+     * fancy prompt
+     */
     clrbline();
     standout();
     pb = copy(pb, &buf[255], display_basename(currentfile, filebuf, sizeof(filebuf)));
@@ -66,8 +66,8 @@ give_prompt(void)
   }
   if (errorgiven) {
     /*
- * display error message
- */
+     * display error message
+     */
     pb = copy(pb, &buf[255], " ");
     pb = copy(pb, &buf[255], errorgiven);
     if (stupid) {
@@ -79,8 +79,8 @@ give_prompt(void)
     name = &filenames[filecount];
     if (status) {
       /*
- * indicate top and/or bottom
- */
+       * indicate top and/or bottom
+       */
       if (status & START) {
         if (!*(name - 1)) {
           pb = copy(pb, &buf[255], "Top");

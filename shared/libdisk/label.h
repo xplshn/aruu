@@ -49,7 +49,8 @@ int label_init(struct label *l, const struct BlockDev *dev, enum label_kind kind
 /* a partition of sectors (0: all of the biggest gap) at start (0: the first gap it fits), of type
  * (a code of label_types) and name. its slot, a negative errno: -ENOSPC no gap, -EINVAL a start
  * that overlaps, -EEXIST all slots used */
-int label_add(struct label *l, uint64_t start, uint64_t sectors, const char *type, const char *name);
+int
+label_add(struct label *l, uint64_t start, uint64_t sectors, const char *type, const char *name);
 int label_delete(struct label *l, int slot);
 int label_set_type(struct label *l, int slot, const char *type);
 int label_set_name(struct label *l, int slot, const char *name);
@@ -69,7 +70,7 @@ struct label_type {
   const char *code, *name;
   int         gpt_only; /* MBR has no byte for it */
 };
-int                label_types(const struct label_type **out);
-const char        *label_type_name(const struct label_part *p);
+int         label_types(const struct label_type **out);
+const char *label_type_name(const struct label_part *p);
 
 #endif

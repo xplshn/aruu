@@ -7,14 +7,14 @@
 #include <sys/stat.h>
 
 #define daddr_t int64_t
-#define IFMT S_IFMT
-#define IFIFO S_IFIFO
-#define IFCHR S_IFCHR
-#define IFDIR S_IFDIR
-#define IFBLK S_IFBLK
-#define IFREG S_IFREG
-#define IFLNK S_IFLNK
-#define IFSOCK S_IFSOCK
+#define IFMT    S_IFMT
+#define IFIFO   S_IFIFO
+#define IFCHR   S_IFCHR
+#define IFDIR   S_IFDIR
+#define IFBLK   S_IFBLK
+#define IFREG   S_IFREG
+#define IFLNK   S_IFLNK
+#define IFSOCK  S_IFSOCK
 
 #ifndef __RCSID
 #define __RCSID(s) typedef char rcsid[sizeof(s)]

@@ -57,12 +57,12 @@ resolve_direct_mov(
     put_value(ir->u.code.buf + ir->u.code.len - 4, value.offset, sizeof(int32_t));
     return;
   }
-  info        = malloc_or_die(sizeof(*info));
-  info->kind  = inst->op == MOV_DR && reg->size == REG32 ? UNRES_X64_ABS32S : UNRES_X64_ABS32;
-  info->label = value.label;
-  info->src_section    = section;
-  info->offset         = address + ir->u.code.len - 4 - start_address;
-  info->add            = value.offset;
+  info              = malloc_or_die(sizeof(*info));
+  info->kind        = inst->op == MOV_DR && reg->size == REG32 ? UNRES_X64_ABS32S : UNRES_X64_ABS32;
+  info->label       = value.label;
+  info->src_section = section;
+  info->offset      = address + ir->u.code.len - 4 - start_address;
+  info->add         = value.offset;
   vec_push(unresolved, info);
 }
 
@@ -109,12 +109,12 @@ x64_resolve_code_reloc(
         struct Value value = calc_expr(label_table, inst->opr[0].u.indirect.offset.expr);
         if (value.label != NULL) {
           struct UnresolvedInfo *info = malloc_or_die(sizeof(*info));
-          info->kind = (inst->opr[0].u.indirect.offset.flag & LF_GOTTPOFF) ? UNRES_X64_GOTTPOFF
-                                                                          : UNRES_X64_GOT_LOAD;
-          info->label        = value.label;
-          info->src_section  = section;
-          info->offset       = address + 3 - start_address;
-          info->add          = value.offset - 4;
+          info->kind  = (inst->opr[0].u.indirect.offset.flag & LF_GOTTPOFF) ? UNRES_X64_GOTTPOFF
+                                                                            : UNRES_X64_GOT_LOAD;
+          info->label = value.label;
+          info->src_section = section;
+          info->offset      = address + 3 - start_address;
+          info->add         = value.offset - 4;
           vec_push(unresolved, info);
         }
       }
@@ -146,14 +146,14 @@ x64_resolve_code_reloc(
          once the tls layout is known, like ir_asm.c's unres_abs64
          registration for .quad label */
       if (inst->opr[0].u.segment.offset.flag & LF_TPOFF) {
-        struct Value value = calc_expr(label_table, inst->opr[0].u.segment.offset.expr);
-        int          reloc_offset = ir->u.code.len - 4;
-        struct UnresolvedInfo *info = malloc_or_die(sizeof(*info));
-        info->kind         = UNRES_X64_TPOFF32;
-        info->label        = value.label;
-        info->src_section  = section;
-        info->offset       = address + reloc_offset - start_address;
-        info->add          = value.offset;
+        struct Value           value = calc_expr(label_table, inst->opr[0].u.segment.offset.expr);
+        int                    reloc_offset = ir->u.code.len - 4;
+        struct UnresolvedInfo *info         = malloc_or_die(sizeof(*info));
+        info->kind                          = UNRES_X64_TPOFF32;
+        info->label                         = value.label;
+        info->src_section                   = section;
+        info->offset                        = address + reloc_offset - start_address;
+        info->add                           = value.offset;
         vec_push(unresolved, info);
       }
       break;

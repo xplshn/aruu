@@ -41,9 +41,9 @@ static regex_t     preg;
 static uid_t       user_uid;
 static int         have_user;
 static pid_t       self;
-static struct hit  *hits;
-static size_t       nhits, hitscap;
-static int          count;
+static struct hit *hits;
+static size_t      nhits, hitscap;
+static int         count;
 
 /* newest/oldest are mutually exclusive with each other and with
  * printing every match as it is found, so they buffer every match
@@ -168,7 +168,8 @@ main(int argc, char *argv[])
   if (invoked_as("pkill")) {
     killing = 1;
     // a leading -TERM or -9 is the signal, as kill takes it
-    if (argc > 1 && argv[1][0] == '-' && argv[1][1] && (isdigit((unsigned char)argv[1][1]) || isupper((unsigned char)argv[1][1]))) {
+    if (argc > 1 && argv[1][0] == '-' && argv[1][1]
+        && (isdigit((unsigned char)argv[1][1]) || isupper((unsigned char)argv[1][1]))) {
       if (isdigit((unsigned char)argv[1][1]))
         signo = (int)estrtonum(argv[1] + 1, 0, INT_MAX);
       else if (str2sig(argv[1] + 1, &signo) < 0)
@@ -248,7 +249,7 @@ main(int argc, char *argv[])
     pick = 0;
     for (i = 1; i < nhits; i++) {
       if (select_mode == PGREP_NEWEST ? hits[i].starttime > hits[pick].starttime
-                                       : hits[i].starttime < hits[pick].starttime)
+                                      : hits[i].starttime < hits[pick].starttime)
         pick = i;
     }
     if (parsestat(hits[pick].pid, &ps) == 0)

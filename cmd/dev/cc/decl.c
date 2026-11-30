@@ -658,10 +658,10 @@ done:
   if (!t && (tq || (sc && *sc) || (fs && *fs)))
     error(&tok.loc, "declaration has no type specifier");
   /*
- * TODO: consider delaying attribute parsing to declarator(),
- * so we can tell the difference between the start of an
- * attribute and an array declarator
- */
+   * TODO: consider delaying attribute parsing to declarator(),
+   * so we can tell the difference between the start of an
+   * attribute and an array declarator
+   */
   attr(NULL, 0);
 
   return (struct qualtype){t, tq, typeofexpr};
@@ -747,10 +747,10 @@ declaratortypes(
         error(&tok.loc, "expected '(' or identifier");
       }
       /*
- * the aligned attribute is used in the definition of
- * max_align_t from gcc/clang (used by other Linux libcs),
- * dragonflybsd, freebsd, and openbsd
- */
+       * the aligned attribute is used in the definition of
+       * max_align_t from gcc/clang (used by other Linux libcs),
+       * dragonflybsd, freebsd, and openbsd
+       */
       allowedattr = align ? ATTRALIGNED : 0;
   }
   for (;;) {
@@ -783,7 +783,7 @@ declaratortypes(
         expect(TRPAREN, "to close function declarator");
         if (funcscope && ptr->prev == result) {
           /* we may need to re-open the scope later if
- * this is a function definition */
+           * this is a function definition */
           *funcscope = s;
           s          = s->parent;
         } else {
@@ -831,7 +831,7 @@ declaratortypes(
         gnuattr(&a, allowedattr);
       attr:
         /* attribute applies to identifier if ptr->prev ==
- * result, otherwise type ptr->prev */
+         * result, otherwise type ptr->prev */
         if (ptr->prev == result) {
           if (a.kind & ATTRALIGNED && a.align > *align)
             *align = a.align;
@@ -890,10 +890,10 @@ declarator(
           error(&tok.loc, "array element has function type");
         if (t->u.array.ptrqual) {
           /* TODO: check if we are in a function prototype
- * if (?)
- * error(&tok.loc, "array type has
- * qualifiers outside of a function prototype");
- */
+           * if (?)
+           * error(&tok.loc, "array type has
+           * qualifiers outside of a function prototype");
+           */
           if (prev != &result)
             error(
                 &tok.loc,
@@ -979,9 +979,9 @@ addmember(
   }
   if (mt.type->prop & PROPFLEX) {
     /*
- * ISO c doesnt allow structures with members containing
- * fams, but allow it as an extension
- */
+     * ISO c doesnt allow structures with members containing
+     * fams, but allow it as an extension
+     */
     t->prop |= PROPFLEX;
   }
   if (mt.type->kind == TYPEFUNC)
@@ -1047,7 +1047,7 @@ addmember(
     align = mt.type->align;
     if (t->kind == TYPESTRUCT) {
       /* calculate end of the storage-unit for this bit-field
- */
+       */
       end = ALIGNUP(t->size, mt.type->size);
       if (!width || width > (end - t->size) * 8 + b->bits) {
         /* no room, allocate a new storage-unit */
@@ -1204,7 +1204,7 @@ declcommon(
   linkage = getlinkage(kind, sc, prior, s == &filescope);
   if (linkage != LINKNONE && s->parent) {
     /* XXX: should maintain map of identifiers with linkage to their
- * declaration, and use that */
+     * declaration, and use that */
     if (s->parent != &filescope)
       prior = scopegetdecl(&filescope, name, false);
     if (prior && prior->linkage != LINKNONE) {
@@ -1306,7 +1306,7 @@ decl(struct scope *s, struct func *f)
   }
   if (consume(TSEMICOLON)) {
     /* XXX 6.7p2 error unless in function parameter/struct/union, or
- * tag/enum members are declared */
+     * tag/enum members are declared */
     return true;
   }
   for (;;) {
@@ -1453,7 +1453,7 @@ decl(struct scope *s, struct func *f)
           if (d->u.func.isnoreturn)
             funchlt(f);
           /* XXX: need to keep track of function in case a
- * later declaration specifies extern */
+           * later declaration specifies extern */
           if (!d->u.func.inlinedefn)
             emitfunc(f, d->linkage == LINKEXTERN);
           s = delscope(s);

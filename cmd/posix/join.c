@@ -379,7 +379,7 @@ join(FILE *fa, FILE *fb, size_t jfa, size_t jfb)
         prline(spa.lines[0]);
       if (!addtospan(&spa, fa, RESET)) {
         if (unpairsb) { /* a is eof'd; print the rest of
- * b */
+                         * b */
           do
             prline(spb.lines[0]);
           while (addtospan(&spb, fb, RESET));
@@ -393,7 +393,7 @@ join(FILE *fa, FILE *fb, size_t jfa, size_t jfb)
         prline(spb.lines[0]);
       if (!addtospan(&spb, fb, RESET)) {
         if (unpairsa) { /* b is eof'd; print the rest of
- * a */
+                         * a */
           do
             prline(spa.lines[0]);
           while (addtospan(&spa, fa, RESET));

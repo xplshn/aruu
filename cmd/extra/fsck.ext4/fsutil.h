@@ -27,32 +27,36 @@
 #include <stdarg.h>
 #include <signal.h>
 
-void errexit(const char *, ...) __printflike(1, 2) __dead;
-void pfatal(const char *, ...) __printflike(1, 2);
-void pwarn(const char *, ...) __printflike(1, 2);
-void perr(const char *, ...) __printflike(1, 2);
-void panic(const char *, ...) __printflike(1, 2) __dead;
-void vmsg(int, const char *, va_list) __printflike(2, 0);
+void        errexit(const char *, ...) __printflike(1, 2) __dead;
+void        pfatal(const char *, ...) __printflike(1, 2);
+void        pwarn(const char *, ...) __printflike(1, 2);
+void        perr(const char *, ...) __printflike(1, 2);
+void        panic(const char *, ...) __printflike(1, 2) __dead;
+void        vmsg(int, const char *, va_list) __printflike(2, 0);
 const char *blockcheck(const char *);
 const char *cdevname(void);
-void setcdevname(const char *, int);
-int  hotroot(void);
+void        setcdevname(const char *, int);
+int         hotroot(void);
 const char *print_mtime(time_t);
 
-#define CHECK_PREEN	1
-#define	CHECK_VERBOSE	2
-#define	CHECK_DEBUG	4
-#define	CHECK_FORCE	8
-#define	CHECK_PROGRESS	16
-#define	CHECK_NOFIX	32
+#define CHECK_PREEN    1
+#define CHECK_VERBOSE  2
+#define CHECK_DEBUG    4
+#define CHECK_FORCE    8
+#define CHECK_PROGRESS 16
+#define CHECK_NOFIX    32
 
 struct fstab;
-int checkfstab(int, int, void *(*)(struct fstab *), 
-    int (*) (const char *, const char *, const char *, void *, pid_t *));
+int checkfstab(
+    int,
+    int,
+    void *(*)(struct fstab *),
+    int (*)(const char *, const char *, const char *, void *, pid_t *)
+);
 
 extern void (*ckfinish)(int);
 extern volatile sig_atomic_t returntosingle;
-void catch(int) __dead;
+void catch (int) __dead;
 void catchquit(int);
 void voidquit(int);
 

@@ -30,18 +30,17 @@ typedef _Atomic unsigned long      atomic_ulong;
 typedef _Atomic long long          atomic_llong;
 typedef _Atomic unsigned long long atomic_ullong;
 
-#define ATOMIC_VAR_INIT(value)   (value)
+#define ATOMIC_VAR_INIT(value)  (value)
 #define atomic_init(obj, value) (*(obj) = (value))
 
-#define atomic_load(obj)          __atomic_load_n((obj), memory_order_seq_cst)
-#define atomic_load_explicit(obj, order) __atomic_load_n((obj), (order))
-#define atomic_store(obj, val)    __atomic_store_n((obj), (val), memory_order_seq_cst)
+#define atomic_load(obj)                       __atomic_load_n((obj), memory_order_seq_cst)
+#define atomic_load_explicit(obj, order)       __atomic_load_n((obj), (order))
+#define atomic_store(obj, val)                 __atomic_store_n((obj), (val), memory_order_seq_cst)
 #define atomic_store_explicit(obj, val, order) __atomic_store_n((obj), (val), (order))
 #define atomic_exchange(obj, val) __atomic_exchange_n((obj), (val), memory_order_seq_cst)
-#define atomic_exchange_explicit(obj, val, order)                                                 \
-  __atomic_exchange_n((obj), (val), (order))
+#define atomic_exchange_explicit(obj, val, order) __atomic_exchange_n((obj), (val), (order))
 
-#define atomic_compare_exchange_strong(obj, exp, val)                                             \
+#define atomic_compare_exchange_strong(obj, exp, val)                                              \
   __atomic_compare_exchange_n((obj), (exp), (val), 0, memory_order_seq_cst, memory_order_seq_cst)
 #define atomic_compare_exchange_weak(obj, exp, val)                                                \
   __atomic_compare_exchange_n((obj), (exp), (val), 1, memory_order_seq_cst, memory_order_seq_cst)
@@ -56,7 +55,7 @@ typedef _Atomic unsigned long long atomic_ullong;
 #define atomic_fetch_sub_explicit(obj, val, order) __atomic_fetch_sub((obj), (val), (order))
 #define atomic_fetch_and(obj, val) __atomic_fetch_and((obj), (val), memory_order_seq_cst)
 #define atomic_fetch_and_explicit(obj, val, order) __atomic_fetch_and((obj), (val), (order))
-#define atomic_fetch_or(obj, val)  __atomic_fetch_or((obj), (val), memory_order_seq_cst)
+#define atomic_fetch_or(obj, val) __atomic_fetch_or((obj), (val), memory_order_seq_cst)
 #define atomic_fetch_or_explicit(obj, val, order) __atomic_fetch_or((obj), (val), (order))
 #define atomic_fetch_xor(obj, val) __atomic_fetch_xor((obj), (val), memory_order_seq_cst)
 #define atomic_fetch_xor_explicit(obj, val, order) __atomic_fetch_xor((obj), (val), (order))
@@ -67,11 +66,10 @@ typedef struct {
   atomic_bool _flag;
 } atomic_flag;
 
-#define ATOMIC_FLAG_INIT \
-  { 0 }
+#define ATOMIC_FLAG_INIT            {0}
 #define atomic_flag_test_and_set(f) __atomic_exchange_n(&(f)->_flag, 1, memory_order_seq_cst)
 #define atomic_flag_test_and_set_explicit(f, order) __atomic_exchange_n(&(f)->_flag, 1, (order))
-#define atomic_flag_clear(f) __atomic_store_n(&(f)->_flag, 0, memory_order_seq_cst)
+#define atomic_flag_clear(f)                 __atomic_store_n(&(f)->_flag, 0, memory_order_seq_cst)
 #define atomic_flag_clear_explicit(f, order) __atomic_store_n(&(f)->_flag, 0, (order))
 
 #define atomic_thread_fence(order) ((void)(order))

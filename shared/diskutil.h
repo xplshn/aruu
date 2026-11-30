@@ -24,16 +24,16 @@ struct BlockDev {
 };
 
 struct BlockDevInfo {
-  char                 name[32];
-  char                 path[128];
-  char                 type[16];
-  uint64_t             size;
-  int                  major;
-  int                  minor;
-  char                 mountpoint[256];
-  char                 fstype[32];
-  char                 model[64]; // what the disk calls itself, "" when it does not say
-  int                  removable; // made to be pulled out: a USB stick, a card. a partition takes its disk's
+  char     name[32];
+  char     path[128];
+  char     type[16];
+  uint64_t size;
+  int      major;
+  int      minor;
+  char     mountpoint[256];
+  char     fstype[32];
+  char     model[64]; // what the disk calls itself, "" when it does not say
+  int      removable; // made to be pulled out: a USB stick, a card. a partition takes its disk's
   struct BlockDevInfo *parts;
   struct BlockDevInfo *next;
 };
@@ -60,7 +60,7 @@ void                 blockdev_free_list(struct BlockDevInfo *list);
  * to it, and the list of disks. blockdev_probe_list opens the names most
  * systems give disks, for a kernel that has no way to list them */
 #if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-void                 blockdev_check_loop(const struct stat *, const char *);
+void blockdev_check_loop(const struct stat *, const char *);
 #endif
 void                 blockdev_sys_size(struct BlockDev *dev);
 void                 blockdev_sys_reread(struct BlockDev *dev);
@@ -73,7 +73,8 @@ struct BlockDevInfo *blockdev_probe_list(void);
 #define BLOCKDEV_NOSUID 0x2
 #define BLOCKDEV_NODEV  0x4
 #define BLOCKDEV_NOEXEC 0x8
-int blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data);
+int
+blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data);
 int blockdev_unmount(const char *dir);
 /* the unit holding disk, a name as blockdev_get_list gives it, let go and
  * powered off so it can be pulled. its filesystems must be unmounted first */

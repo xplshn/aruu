@@ -70,60 +70,59 @@ __RCSID("$NetBSD: pass1b.c,v 1.8 2009/10/19 18:41:08 bouyer Exp $");
 #include "fsck.h"
 #include "extern.h"
 
-static int	pass1bcheck(struct inodesc *);
-static struct	dups *duphead;
+static int          pass1bcheck(struct inodesc *);
+static struct dups *duphead;
 
 void
 pass1b(void)
 {
-	int c;
-	uint32_t i;
-	struct ext2fs_dinode *dp;
-	struct inodesc idesc;
-	ino_t inumber;
+  int                   c;
+  uint32_t              i;
+  struct ext2fs_dinode *dp;
+  struct inodesc        idesc;
+  ino_t                 inumber;
 
-	memset(&idesc, 0, sizeof(struct inodesc));
-	idesc.id_type = ADDR;
-	idesc.id_func = pass1bcheck;
-	duphead = duplist;
-	inumber = 0;
-	for (c = 0; c < sblock.e2fs_ncg; c++) {
-		for (i = 0; i < sblock.e2fs.e2fs_ipg; i++, inumber++) {
-			if ((inumber < EXT2_FIRSTINO) && (inumber != EXT2_ROOTINO))
-				continue;
-			dp = ginode(inumber);
-			if (dp == NULL)
-				continue;
-			idesc.id_number = inumber;
-			if (statemap[inumber] != USTATE &&
-			    (ckinode(dp, &idesc) & STOP))
-				return;
-		}
-	}
+  memset(&idesc, 0, sizeof(struct inodesc));
+  idesc.id_type = ADDR;
+  idesc.id_func = pass1bcheck;
+  duphead       = duplist;
+  inumber       = 0;
+  for (c = 0; c < sblock.e2fs_ncg; c++) {
+    for (i = 0; i < sblock.e2fs.e2fs_ipg; i++, inumber++) {
+      if ((inumber < EXT2_FIRSTINO) && (inumber != EXT2_ROOTINO))
+        continue;
+      dp = ginode(inumber);
+      if (dp == NULL)
+        continue;
+      idesc.id_number = inumber;
+      if (statemap[inumber] != USTATE && (ckinode(dp, &idesc) & STOP))
+        return;
+    }
+  }
 }
 
 static int
 pass1bcheck(struct inodesc *idesc)
 {
-	struct dups *dlp;
-	int nfrags, res = KEEPON;
-	daddr_t blkno = idesc->id_blkno;
+  struct dups *dlp;
+  int          nfrags, res = KEEPON;
+  daddr_t      blkno = idesc->id_blkno;
 
-	for (nfrags = idesc->id_numfrags; nfrags > 0; blkno++, nfrags--) {
-		if (chkrange(blkno, 1))
-			res = SKIP;
-		for (dlp = duphead; dlp; dlp = dlp->next) {
-			if (dlp->dup == blkno) {
-				blkerror(idesc->id_number, "DUP", blkno);
-				dlp->dup = duphead->dup;
-				duphead->dup = blkno;
-				duphead = duphead->next;
-			}
-			if (dlp == muldup)
-				break;
-		}
-		if (muldup == 0 || duphead == muldup->next)
-			return (STOP);
-	}
-	return (res);
+  for (nfrags = idesc->id_numfrags; nfrags > 0; blkno++, nfrags--) {
+    if (chkrange(blkno, 1))
+      res = SKIP;
+    for (dlp = duphead; dlp; dlp = dlp->next) {
+      if (dlp->dup == blkno) {
+        blkerror(idesc->id_number, "DUP", blkno);
+        dlp->dup     = duphead->dup;
+        duphead->dup = blkno;
+        duphead      = duphead->next;
+      }
+      if (dlp == muldup)
+        break;
+    }
+    if (muldup == 0 || duphead == muldup->next)
+      return (STOP);
+  }
+  return (res);
 }

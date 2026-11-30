@@ -368,14 +368,14 @@ read_flonum(struct ParseInfo *info, int base)
   char       *next;
 #ifdef __TC
   /* long double in the toolchain compiler is same as double, and if the target platform uses
- */
+   */
   /* system library, it makes discrepancy */
   Flonum val = strtod(start, &next);
 #else
   Flonum val = strtold(start, &next);
 #endif
   struct Token *tok = new_token(TK_FLONUM);
-  tok->u.flonum       = val;
+  tok->u.flonum     = val;
   info->p           = next;
 
   if (base == 16) {
@@ -434,7 +434,7 @@ fetch_token(struct ParseInfo *info)
       }
 #endif
       struct Token *token = new_token(TK_FIXNUM);
-      token->u.fixnum       = v;
+      token->u.fixnum     = v;
       info->p             = q;
       return token;
     }
@@ -443,7 +443,7 @@ fetch_token(struct ParseInfo *info)
       const struct Name *label = parse_label(info);
       if (label != NULL) {
         struct Token *token = new_token(TK_LABEL);
-        token->u.label.name   = label;
+        token->u.label.name = label;
         return token;
       }
     } break;
@@ -488,7 +488,7 @@ fetch_token(struct ParseInfo *info)
     while (c = *++p, is_label_chr(c))
       ;
     struct Token *token = new_token(TK_LABEL);
-    token->u.label.name   = alloc_name(label, p, 0);
+    token->u.label.name = alloc_name(label, p, 0);
     info->p             = p;
     return token;
   }
@@ -526,14 +526,14 @@ prim(struct ParseInfo *info)
   struct Expr        *expr = NULL;
   const struct Token *tok;
   if ((tok = match(info, TK_LABEL)) != NULL) {
-    expr             = new_expr(EX_LABEL);
+    expr               = new_expr(EX_LABEL);
     expr->u.label.name = tok->u.label.name;
   } else if ((tok = match(info, TK_FIXNUM)) != NULL) {
-    expr         = new_expr(EX_FIXNUM);
+    expr           = new_expr(EX_FIXNUM);
     expr->u.fixnum = tok->u.fixnum;
 #ifndef __NO_FLONUM
   } else if ((tok = match(info, TK_FLONUM)) != NULL) {
-    expr         = new_expr(EX_FLONUM);
+    expr           = new_expr(EX_FLONUM);
     expr->u.flonum = tok->u.flonum;
 #endif
   }
@@ -554,7 +554,7 @@ unary(struct ParseInfo *info)
         return expr;
       default: {
         struct Expr *op = new_expr(EX_POS);
-        op->u.unary.sub   = expr;
+        op->u.unary.sub = expr;
         return op;
       }
     }
@@ -575,7 +575,7 @@ unary(struct ParseInfo *info)
 #endif
       default: {
         struct Expr *op = new_expr(EX_NEG);
-        op->u.unary.sub   = expr;
+        op->u.unary.sub = expr;
         return op;
       }
     }
@@ -614,7 +614,7 @@ parse_mul(struct ParseInfo *info)
       }
     } else {
       expr = new_expr((enum ExprKind)(tok->kind + (EX_MUL - TK_MUL))); /* assume exprkind is same
- * order with tokenkind */
+                                                                        * order with tokenkind */
       expr->u.bop.lhs = lhs;
       expr->u.bop.rhs = rhs;
     }
@@ -652,7 +652,7 @@ parse_add(struct ParseInfo *info)
       }
     } else {
       /* assume exprkind is same order with tokenkind */
-      expr          = new_expr((enum ExprKind)(tok->kind + (EX_ADD - TK_ADD)));
+      expr            = new_expr((enum ExprKind)(tok->kind + (EX_ADD - TK_ADD)));
       expr->u.bop.lhs = lhs;
       expr->u.bop.rhs = rhs;
     }

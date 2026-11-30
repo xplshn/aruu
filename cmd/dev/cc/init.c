@@ -17,7 +17,7 @@ struct object {
 
 struct initparser {
   /* TODO: keep track of type depth, and allocate maximum possible
- * number of nested objects in initializer */
+   * number of nested objects in initializer */
   struct object obj[32], *cur, *sub;
   struct init  *init, **last;
 };

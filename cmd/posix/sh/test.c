@@ -156,7 +156,7 @@ static const struct t_op {
         {"!", UNOT},
         {"(", LPAREN},
         {")", RPAREN},
-},
+    },
   opsm1[] =
       {
           {"r", FILRD},   {"w", FILWR},   {"x", FILEX},   {"e", FILEXIST}, {"f", FILREG},
@@ -165,12 +165,12 @@ static const struct t_op {
           {"n", STRNZ},   {"h", FILSYM}, /* for backwards compat */
           {"O", FILUID},  {"G", FILGID},  {"L", FILSYM},  {"S", FILSOCK},  {"a", BAND},
           {"o", BOR},
-},
+      },
   ops2[] =
       {
           {"==", STREQ},
           {"!=", STRNE},
-},
+      },
   opsm2[] = {
       {"eq", INTEQ},
       {"ne", INTNE},
@@ -181,7 +181,7 @@ static const struct t_op {
       {"nt", FILNT},
       {"ot", FILOT},
       {"ef", FILEQ},
-};
+  };
 
 static int    nargc;
 static char **t_wp;

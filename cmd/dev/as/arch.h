@@ -53,12 +53,12 @@ struct arch_backend {
   const struct ParseInstTable *parse_inst_table;
 
   /* scan for instruction prefix keywords (lock, rep, etc). returns
- * the prefix flag bit or 0 if no prefix found. advances info->p
- * past the keyword and trailing whitespace when a prefix matches */
+   * the prefix flag bit or 0 if no prefix found. advances info->p
+   * past the keyword and trailing whitespace when a prefix matches */
   unsigned char (*scan_prefix)(struct ParseInfo *info);
 
   /* parse one operand from the input stream. returns a bitmask of
- * matched operand-shape flags or 0 on failure */
+   * matched operand-shape flags or 0 on failure */
   unsigned int (*parse_operand)(
       struct ParseInfo *info, unsigned int opr_flag, struct Operand *operand
   );
@@ -70,9 +70,9 @@ struct arch_backend {
   void (*make_code)(struct Inst *inst, struct Code *code, unsigned char *buf, int len);
 
   /* resolve arch-specific relocations for an IR_CODE node. core calls
- * this for every code IR during the resolution pass. sets
- * size_upgraded if a branch was promoted to long form and the
- * fixpoint needs another iteration */
+   * this for every code IR during the resolution pass. sets
+   * size_upgraded if a branch was promoted to long form and the
+   * fixpoint needs another iteration */
   void (*resolve_code_reloc)(
       struct IR          *ir,
       struct SectionInfo *section,

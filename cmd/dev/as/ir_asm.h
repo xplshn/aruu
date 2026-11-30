@@ -42,7 +42,7 @@ struct UnresolvedInfo {
   struct SectionInfo *src_section;
   int                 add;
   /* an enum UnresolvedKind, or an architecture's own from UNRES_ARCH_BASE */
-  int                 kind;
+  int kind;
 };
 
 struct Data {

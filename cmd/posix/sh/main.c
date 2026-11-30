@@ -90,11 +90,11 @@ int
 main(int argc, char *argv[])
 {
   /*
- * as smark is accessed after a longjmp, it cannot be a local in main()
- * the c standard specifies that the values of non-volatile local
- * variables are unspecified after a jump if modified between the
- * setjmp and longjmp
- */
+   * as smark is accessed after a longjmp, it cannot be a local in main()
+   * the c standard specifies that the values of non-volatile local
+   * variables are unspecified after a jump if modified between the
+   * setjmp and longjmp
+   */
   static struct stackmark smark, smark2;
   volatile int            state;
   char                   *shinit;
@@ -130,10 +130,10 @@ main(int argc, char *argv[])
   rootpid = getpid();
   if (rootpid == 1) {
     /*
- * make sh usable for invocation as interactive init
- * substitute with init_path=/bin/sh, by opening
- * file descriptors 0, 1, and 2 on /dev/console
- */
+     * make sh usable for invocation as interactive init
+     * substitute with init_path=/bin/sh, by opening
+     * file descriptors 0, 1, and 2 on /dev/console
+     */
     if (fcntl(STDIN_FILENO, F_GETFL, NULL) == -1 && errno == EBADF) {
       (void)open(ARUU_PATH_DEVCONSOLE, O_RDWR);
       (void)setsid();
@@ -314,9 +314,9 @@ find_dot_file(char *basename)
   while ((fullname = padvance(&path, &opt, basename)) != NULL) {
     if ((stat(fullname, &statb) == 0) && S_ISREG(statb.st_mode)) {
       /*
- * dont bother freeing here, since it will
- * be freed by the caller
- */
+       * dont bother freeing here, since it will
+       * be freed by the caller
+       */
       return fullname;
     }
     stunalloc(fullname);
@@ -335,9 +335,9 @@ dotcmd(int argc, char **argv)
   exitstatus = 0;
 
   /*
- * because we have historically not supported any options,
- * only treat "--" specially
- */
+   * because we have historically not supported any options,
+   * only treat "--" specially
+   */
   filename = argc > 2 && strcmp(argv[1], "--") == 0 ? argv[2] : argv[1];
 
   fullname = find_dot_file(filename);

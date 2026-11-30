@@ -159,7 +159,7 @@ construct_symtab(struct Symtab *symtab, struct Vector *sections, struct Table *l
         shndx = SHN_COMMON;
       else
         shndx = info->section->index; /* symbol index for
- * local section */
+                                       * local section */
     }
     sym->st_shndx = shndx;
   }

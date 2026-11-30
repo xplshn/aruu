@@ -11,10 +11,10 @@
 #include <strings.h>
 
 static const struct plan_fs filesystems[] = {
-    {"ext4", "ext4",         "ext4", 1, 16},
-    {"f2fs", "f2fs",         "f2fs", 1, 512},
+    {"ext4", "ext4", "ext4", 1, 16},
+    {"f2fs", "f2fs", "f2fs", 1, 512},
     {"vfat", "FAT32 (vfat)", "vfat", 0, 11},
-    {"swap", "swap",         NULL,   0, 15},
+    {"swap", "swap", NULL, 0, 15},
 };
 #define NFS ((int)(sizeof filesystems / sizeof filesystems[0]))
 
@@ -42,15 +42,17 @@ plan_part_path(const char *disk, int slot, char *buf, size_t n)
   size_t len = strlen(disk);
 
   /* a name that ends in a digit takes a p before the number: nvme0n1p1, mmcblk0p1 */
-  snprintf(buf, n, "%s%s%d", disk, len && isdigit((unsigned char)disk[len - 1]) ? "p" : "", slot + 1);
+  snprintf(
+      buf, n, "%s%s%d", disk, len && isdigit((unsigned char)disk[len - 1]) ? "p" : "", slot + 1
+  );
 }
 
 void
 plan_size(uint64_t bytes, char *buf, size_t n)
 {
   static const char *units[] = {"B", "KiB", "MiB", "GiB", "TiB"};
-  double             v      = (double)bytes;
-  int                u      = 0;
+  double             v       = (double)bytes;
+  int                u       = 0;
 
   while (v >= 1024 && u < 4) {
     v /= 1024;
@@ -103,7 +105,7 @@ plan_read_disk(struct plan *p, const char *disk)
 int
 plan_set(struct plan *p, int slot, const char *fs, const char *mount, const char *label, int format)
 {
-  struct plan_part *a;
+  struct plan_part     *a;
   const struct plan_fs *f;
 
   if (slot < 0 || slot >= p->label.slots || !p->label.part[slot].used)
@@ -122,8 +124,16 @@ plan_set(struct plan *p, int slot, const char *fs, const char *mount, const char
 }
 
 int
-plan_add(struct plan *p, uint64_t start, uint64_t sectors, const char *type, const char *name, const char *fs,
-         const char *mount, const char *label)
+plan_add(
+    struct plan *p,
+    uint64_t     start,
+    uint64_t     sectors,
+    const char  *type,
+    const char  *name,
+    const char  *fs,
+    const char  *mount,
+    const char  *label
+)
 {
   int slot = label_add(&p->label, start, sectors, type, name);
 
@@ -161,17 +171,17 @@ plan_check(const struct plan *p, unsigned need, char *why, size_t n)
   int i, j, root = 0, esp = 0, bios = 0;
 
   for (i = 0; i < p->label.slots; i++) {
-    const struct plan_part *a = &p->attr[i];
+    const struct plan_part  *a = &p->attr[i];
     const struct label_part *l = &p->label.part[i];
-    const struct plan_fs *f   = plan_filesystem(a->fs);
+    const struct plan_fs    *f = plan_filesystem(a->fs);
 
     if (!l->used)
       continue;
     if (a->format && strcmp(a->fs, "ext4") == 0) {
       uint64_t sectors = l->end - l->start + 1;
-      if (!p->label.sec_size || MKFS_EXT4_BLOCK_SIZE % p->label.sec_size ||
-          sectors > UINT64_MAX / p->label.sec_size ||
-          !mkfs_ext4_size_ok(sectors * p->label.sec_size))
+      if (!p->label.sec_size || MKFS_EXT4_BLOCK_SIZE % p->label.sec_size
+          || sectors > UINT64_MAX / p->label.sec_size
+          || !mkfs_ext4_size_ok(sectors * p->label.sec_size))
         return fail(why, n, "%s", "ext4 needs 8 MiB to below 16 TiB and sectors dividing 4 KiB");
     }
     if (a->mount[0] && a->mount[0] != '/')
@@ -188,7 +198,8 @@ plan_check(const struct plan *p, unsigned need, char *why, size_t n)
         return fail(why, n, "%s", "the system cannot start from the filesystem at /");
       root = 1;
     }
-    if (strcmp(a->mount, "/boot/efi") == 0 && strcmp(l->type, "ef00") == 0 && strcmp(a->fs, "vfat") == 0)
+    if (strcmp(a->mount, "/boot/efi") == 0 && strcmp(l->type, "ef00") == 0
+        && strcmp(a->fs, "vfat") == 0)
       esp = 1;
     if (strcmp(l->type, "ef02") == 0)
       bios = 1;
@@ -196,23 +207,40 @@ plan_check(const struct plan *p, unsigned need, char *why, size_t n)
   if ((need & PLAN_NEED_ROOT) && !root)
     return fail(why, n, "%s", "no partition is mounted at /");
   if ((need & PLAN_NEED_BOOT) && !esp && !bios)
-    return fail(why, n, "%s", "the machine needs a way to start: an EFI system partition mounted at /boot/efi, or a BIOS boot partition");
+    return fail(
+        why,
+        n,
+        "%s",
+        "the machine needs a way to start: an EFI system partition mounted at /boot/efi, or a BIOS "
+        "boot partition"
+    );
   return 0;
 }
 
 int
-plan_changes(const struct plan *before, const struct plan *now, void (*fn)(const char *line, void *arg), void *arg)
+plan_changes(
+    const struct plan *before,
+    const struct plan *now,
+    void (*fn)(const char *line, void *arg),
+    void *arg
+)
 {
   char line[256], dev[PLAN_PATH + 8], size[32];
   int  i, n = 0;
 
   struct plan *none = NULL;
 
-  /* a table of another kind replaces the one there: all it held is gone, all the new one holds is made */
+  /* a table of another kind replaces the one there: all it held is gone, all the new one holds is
+   * made */
   if (before->label.kind != now->label.kind) {
     if (before->label.kind != LABEL_NONE) {
-      snprintf(line, sizeof line, "write a new %s partition table on %s, every partition on it is lost",
-               now->label.kind == LABEL_GPT ? "GPT" : "MBR", now->disk);
+      snprintf(
+          line,
+          sizeof line,
+          "write a new %s partition table on %s, every partition on it is lost",
+          now->label.kind == LABEL_GPT ? "GPT" : "MBR",
+          now->disk
+      );
       if (fn)
         fn(line, arg);
       n++;
@@ -220,13 +248,13 @@ plan_changes(const struct plan *before, const struct plan *now, void (*fn)(const
     if (!(none = calloc(1, sizeof *none)))
       return n;
     none->label.slots = now->label.slots;
-    before = none;
+    before            = none;
   }
   for (i = 0; i < now->label.slots; i++) {
     const struct label_part *a = &before->label.part[i], *b = &now->label.part[i];
     const struct plan_part  *x = &before->attr[i], *y = &now->attr[i];
-    int                      same = a->used && b->used && a->start == b->start && a->end == b->end &&
-               strcmp(a->type, b->type) == 0;
+    int                      same = a->used && b->used && a->start == b->start && a->end == b->end
+                                    && strcmp(a->type, b->type) == 0;
 
     plan_part_path(now->disk, i, dev, sizeof dev);
     if (a->used && !same) {
@@ -243,7 +271,15 @@ plan_changes(const struct plan *before, const struct plan *now, void (*fn)(const
       n++;
     }
     if (b->used && y->format && y->fs[0]) {
-      snprintf(line, sizeof line, "format %s as %s%s%s", dev, y->fs, y->label[0] ? " labelled " : "", y->label);
+      snprintf(
+          line,
+          sizeof line,
+          "format %s as %s%s%s",
+          dev,
+          y->fs,
+          y->label[0] ? " labelled " : "",
+          y->label
+      );
       if (fn)
         fn(line, arg);
       n++;
@@ -339,15 +375,28 @@ plan_save(const struct plan *p, FILE *f)
 {
   int i;
 
-  fprintf(f, "disk %s\nlabel %s\n", p->disk, p->label.kind == LABEL_GPT ? "gpt" : p->label.kind == LABEL_MBR ? "mbr" : "none");
+  fprintf(
+      f,
+      "disk %s\nlabel %s\n",
+      p->disk,
+      p->label.kind == LABEL_GPT   ? "gpt"
+      : p->label.kind == LABEL_MBR ? "mbr"
+                                   : "none"
+  );
   for (i = 0; i < p->label.slots; i++) {
     const struct label_part *l = &p->label.part[i];
     const struct plan_part  *a = &p->attr[i];
 
     if (!l->used)
       continue;
-    fprintf(f, "part %d start=%llu sectors=%llu type=%s", i + 1, (unsigned long long)l->start,
-            (unsigned long long)(l->end - l->start + 1), l->type[0] ? l->type : "8300");
+    fprintf(
+        f,
+        "part %d start=%llu sectors=%llu type=%s",
+        i + 1,
+        (unsigned long long)l->start,
+        (unsigned long long)(l->end - l->start + 1),
+        l->type[0] ? l->type : "8300"
+    );
     if (l->name[0])
       fprintf(f, " name=%s", l->name);
     if (a->fs[0])
@@ -373,7 +422,7 @@ bad(char *why, size_t n, const char *line)
 int
 plan_load(struct plan *p, FILE *f, char *why, size_t n)
 {
-  char line[512];
+  char            line[512];
   struct BlockDev dev;
 
   memset(p, 0, sizeof *p);
@@ -388,15 +437,19 @@ plan_load(struct plan *p, FILE *f, char *why, size_t n)
     if (strncmp(line, "disk ", 5) == 0) {
       snprintf(p->disk, sizeof p->disk, "%s", line + 5);
     } else if (strncmp(line, "label ", 6) == 0) {
-      enum label_kind kind = strcmp(line + 6, "gpt") == 0 ? LABEL_GPT : strcmp(line + 6, "mbr") == 0 ? LABEL_MBR : LABEL_NONE;
+      enum label_kind kind = strcmp(line + 6, "gpt") == 0   ? LABEL_GPT
+                             : strcmp(line + 6, "mbr") == 0 ? LABEL_MBR
+                                                            : LABEL_NONE;
 
       /* the table's geometry comes from the disk it is for */
-      if (kind == LABEL_NONE || !p->disk[0] || blockdev_open(&dev, p->disk, 0) < 0 || label_init(&p->label, &dev, kind) < 0)
+      if (kind == LABEL_NONE || !p->disk[0] || blockdev_open(&dev, p->disk, 0) < 0
+          || label_init(&p->label, &dev, kind) < 0)
         return bad(why, n, line);
       blockdev_close(&dev);
     } else if (strncmp(line, "part ", 5) == 0) {
       uint64_t start = 0, sectors = 0;
-      char     type[8] = "8300", name[40] = "", fs[PLAN_FS] = "", mount[PLAN_MOUNT] = "", label[PLAN_LABEL] = "";
+      char     type[8] = "8300", name[40] = "", fs[PLAN_FS] = "", mount[PLAN_MOUNT] = "",
+               label[PLAN_LABEL] = "";
       int      format = 0, index = (int)strtol(line + 5, &word, 10);
 
       if (p->label.kind == LABEL_NONE || index < 1 || index > p->label.slots)
@@ -453,7 +506,8 @@ plan_guided(struct plan *p, const char *disk, uint64_t swap_mib, const char *roo
 
   memset(p, 0, sizeof *p);
   snprintf(p->disk, sizeof p->disk, "%s", disk);
-  if (!plan_filesystem(root_fs) || !plan_filesystem(root_fs)->bootable || blockdev_open(&dev, disk, 0) < 0)
+  if (!plan_filesystem(root_fs) || !plan_filesystem(root_fs)->bootable
+      || blockdev_open(&dev, disk, 0) < 0)
     return -1;
   if (label_init(&p->label, &dev, LABEL_GPT) < 0) {
     blockdev_close(&dev);

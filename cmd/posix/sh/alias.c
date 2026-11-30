@@ -87,12 +87,12 @@ unalias(const char *name)
   for (ap = *app; ap; app = &(ap->next), ap = ap->next) {
     if (equal(name, ap->name)) {
       /*
- * if the alias is currently in use (i.e. its
- * buffer is being used by the input routine) we
- * just null out the name instead of freeing it
- * we could clear it out later, but this situation
- * is so rare that it hardly seems worth it
- */
+       * if the alias is currently in use (i.e. its
+       * buffer is being used by the input routine) we
+       * just null out the name instead of freeing it
+       * we could clear it out later, but this situation
+       * is so rare that it hardly seems worth it
+       */
       if (ap->flag & ALIASINUSE)
         *ap->name = '\0';
       else {

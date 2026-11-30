@@ -389,7 +389,7 @@ getCursorPosition(int ifd, int ofd)
   // a terminal that never answers, a serial console with nothing on the
   // other end, must not leave the shell stuck before its first prompt
   while (i < sizeof(buf) - 1) {
-    struct pollfd pfd = { ifd, POLLIN, 0 };
+    struct pollfd pfd = {ifd, POLLIN, 0};
 
     if (poll(&pfd, 1, CURSOR_REPLY_MS) != 1)
       break;
@@ -785,7 +785,7 @@ completeLine(struct redlineState *ls, int keypressed)
       /* prefix cannot be expanded further */
       if (ls->in_completion == 0) {
         /* first tab: beep and wait for the second tab
- */
+         */
         redlineBeep();
         ls->in_completion = 1;
         c                 = 0;

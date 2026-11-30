@@ -519,21 +519,40 @@ run_free(struct MagicRun *r)
 
 /* the run over fd's head as read so far */
 static void
-run_init(struct MagicRun *r, struct Magic *m, int fd, const struct stat *st, const unsigned char *buf, size_t n)
+run_init(
+    struct MagicRun     *r,
+    struct Magic        *m,
+    int                  fd,
+    const struct stat   *st,
+    const unsigned char *buf,
+    size_t               n
+)
 {
   memset(r, 0, sizeof(*r));
-  r->m      = m;
-  r->head.p = buf;
-  r->head.n = n;
+  r->m         = m;
+  r->head.p    = buf;
+  r->head.n    = n;
   r->head.file = 1;
-  r->fd     = fd;
-  r->fsize  = (long long)st->st_size;
+  r->fd        = fd;
+  r->fsize     = (long long)st->st_size;
 }
 
 /* the hinted pass: 1 with the result in desc and mime when it gave hint */
 static int
-try_hint(struct Magic *m, int fd, const struct stat *st, const unsigned char *buf, size_t n, const size_t *pick,
-         size_t npick, const char *hint, char *desc, size_t dn, char *mime, size_t mn)
+try_hint(
+    struct Magic        *m,
+    int                  fd,
+    const struct stat   *st,
+    const unsigned char *buf,
+    size_t               n,
+    const size_t        *pick,
+    size_t               npick,
+    const char          *hint,
+    char                *desc,
+    size_t               dn,
+    char                *mime,
+    size_t               mn
+)
 {
   struct MagicRun r;
   char            got[MG_MIMELEN];
@@ -565,7 +584,15 @@ try_hint(struct Magic *m, int fd, const struct stat *st, const unsigned char *bu
 /* the far groups over the head as read and their own bytes past it, the
  * rest zeros: 1 when one of them matches */
 static int
-try_far(struct Magic *m, int fd, const struct stat *st, unsigned char **buf, size_t have, size_t *cap, size_t want)
+try_far(
+    struct Magic      *m,
+    int                fd,
+    const struct stat *st,
+    unsigned char    **buf,
+    size_t             have,
+    size_t            *cap,
+    size_t             want
+)
 {
   struct MagicRun r;
   unsigned char  *more;
@@ -608,11 +635,13 @@ try_far(struct Magic *m, int fd, const struct stat *st, unsigned char **buf, siz
 }
 
 int
-magic_fd_hint(struct Magic *m, int fd, const char *hint, char *desc, size_t dn, char *mime, size_t mn)
+magic_fd_hint(
+    struct Magic *m, int fd, const char *hint, char *desc, size_t dn, char *mime, size_t mn
+)
 {
   struct MagicRun *r;
   struct stat      st;
-  unsigned char   *buf = NULL;
+  unsigned char   *buf  = NULL;
   size_t           have = 0, cap = 0, npick = 0, *pick = NULL, want;
   long long        reach = m->ix ? m->ix->reach : MAGIC_BYTES_MAX;
   int              eof = 0, rv = -1, e;
@@ -641,14 +670,17 @@ magic_fd_hint(struct Magic *m, int fd, const char *hint, char *desc, size_t dn, 
     goto out;
   }
   reach = m->ix ? m->ix->reach : MAGIC_BYTES_MAX;
-  want  = reach > MAGIC_BYTES_MAX ? MAGIC_BYTES_MAX : reach < MAGIC_CHARSET_MAX ? MAGIC_CHARSET_MAX : (size_t)reach;
+  want  = reach > MAGIC_BYTES_MAX     ? MAGIC_BYTES_MAX
+          : reach < MAGIC_CHARSET_MAX ? MAGIC_CHARSET_MAX
+                                      : (size_t)reach;
   if (grow_head(fd, &buf, &have, &cap, m->ix ? MAGIC_CHARSET_MAX : want, &eof) < 0) {
     rv = -1;
     goto done;
   }
   run_init(r, m, fd, &st, buf, have);
   rv = run(m, r, (st.st_mode & 0111) != 0, desc, dn, mime, mn);
-  if (rv < 0 || eof || have >= want || !m->ix || !m->ix->nfar || !mime || strcmp(mime, "application/octet-stream"))
+  if (rv < 0 || eof || have >= want || !m->ix || !m->ix->nfar || !mime
+      || strcmp(mime, "application/octet-stream"))
     goto done;
   /* the far tests tried over just the bytes they look at; read the whole
    * way only for one that matches */

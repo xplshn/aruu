@@ -59,28 +59,28 @@ static const struct {
   int      type, value;
   unsigned diacr;
 } deads[] = {
-  {0x300, KT_DEAD, 0, '`'},      {0x301, KT_DEAD, 1, '\''},     {0x302, KT_DEAD, 2, '^'},
-  {0x303, KT_DEAD, 3, '~'},      {0x308, KT_DEAD, 4, '"'},      {0x327, KT_DEAD, 5, ','},
-  {0x304, KT_DEAD2, 0xaf, 0xaf}, {0x30a, KT_DEAD2, 0xb0, 0xb0}, {0x30c, KT_DEAD2, 0xa6, 0xa6},
-  {0x306, KT_DEAD2, 0xa4, 0xa4}, {0x307, KT_DEAD2, 0xb7, 0xb7}, {0x30b, KT_DEAD2, 0xa8, 0xa8},
-  {0x328, KT_DEAD2, 0xb8, 0xb8}, {0x323, KT_DEAD2, 0xa7, 0xa7}, {0x309, KT_DEAD2, 0xbf, 0xbf},
-  {0x31b, KT_DEAD2, 0xb9, 0xb9}, {0x335, KT_DEAD2, 0xac, 0xac}, {0x326, KT_DEAD2, 0xb5, 0xb5},
-  {0x331, KT_DEAD2, 0xb3, 0xb3}, {0x345, KT_DEAD2, 0xbd, 0xbd},
+    {0x300, KT_DEAD, 0, '`'},      {0x301, KT_DEAD, 1, '\''},     {0x302, KT_DEAD, 2, '^'},
+    {0x303, KT_DEAD, 3, '~'},      {0x308, KT_DEAD, 4, '"'},      {0x327, KT_DEAD, 5, ','},
+    {0x304, KT_DEAD2, 0xaf, 0xaf}, {0x30a, KT_DEAD2, 0xb0, 0xb0}, {0x30c, KT_DEAD2, 0xa6, 0xa6},
+    {0x306, KT_DEAD2, 0xa4, 0xa4}, {0x307, KT_DEAD2, 0xb7, 0xb7}, {0x30b, KT_DEAD2, 0xa8, 0xa8},
+    {0x328, KT_DEAD2, 0xb8, 0xb8}, {0x323, KT_DEAD2, 0xa7, 0xa7}, {0x309, KT_DEAD2, 0xbf, 0xbf},
+    {0x31b, KT_DEAD2, 0xb9, 0xb9}, {0x335, KT_DEAD2, 0xac, 0xac}, {0x326, KT_DEAD2, 0xb5, 0xb5},
+    {0x331, KT_DEAD2, 0xb3, 0xb3}, {0x345, KT_DEAD2, 0xbd, 0xbd},
 };
 
 static char *ttys[] = {
-  ARUU_LINUX_PATH_PROC "/self/fd/0",
-  ARUU_PATH_DEVCONSOLE,
-  ARUU_PATH_DEVTTY,
-  "/dev/tty0",
+    ARUU_LINUX_PATH_PROC "/self/fd/0",
+    ARUU_PATH_DEVCONSOLE,
+    ARUU_PATH_DEVTTY,
+    "/dev/tty0",
 };
 
 static int
 console(void)
 {
-  char type;
+  char   type;
   size_t i;
-  int fd;
+  int    fd;
 
   for (i = 0; i < LEN(ttys); i++) {
     if ((fd = open(ttys[i], O_RDWR)) < 0 && (fd = open(ttys[i], O_RDONLY)) < 0)
@@ -96,7 +96,7 @@ console(void)
 static int
 dead_of(const char *s)
 {
-  long c = kmap_dead(s);
+  long   c = kmap_dead(s);
   size_t i;
 
   for (i = 0; c >= 0 && i < LEN(deads); i++)
@@ -112,7 +112,7 @@ static unsigned short
 value_of(const char *s, int caps)
 {
   long c;
-  int d;
+  int  d;
 
   if ((d = dead_of(s)) >= 0)
     return K(deads[d].type, deads[d].value);
@@ -145,16 +145,16 @@ int
 kmap_load_console(const struct kmap *k)
 {
   // the console has four of a key's levels
-  static const int tables[4] = {0, T_SHIFT, T_ALTGR, T_SHIFT | T_ALTGR};
+  static const int  tables[4] = {0, T_SHIFT, T_ALTGR, T_SHIFT | T_ALTGR};
   struct kbdiacrsuc acc;
-  int fd = console(), rc = 0, l, code;
-  size_t i, j;
+  int               fd = console(), rc = 0, l, code;
+  size_t            i, j;
 
   if (fd < 0)
     return -1;
   for (i = 0; i < k->nkeys; i++) {
     const struct kmap_key *key = &k->keys[i];
-    long c0;
+    long                   c0;
 
     if ((code = kmap_code(key->name, KMAP_EVDEV)) < 0)
       continue;
@@ -183,9 +183,9 @@ kmap_load_console(const struct kmap *k)
   // one fewer than its table holds
   memset(&acc, 0, sizeof(acc));
   for (j = 0; j < k->ncompose && acc.cnt < LEN(acc.d) - 1; j++) {
-    const struct kmap_compose *cp = &k->compose[j];
-    long base = kmap_unicode(cp->base), res = kmap_unicode(cp->result);
-    int d = dead_of(cp->dead), used = 0;
+    const struct kmap_compose *cp   = &k->compose[j];
+    long                       base = kmap_unicode(cp->base), res = kmap_unicode(cp->result);
+    int                        d = dead_of(cp->dead), used = 0;
 
     if (d < 0 || base < 0 || res < 0)
       continue;
@@ -194,8 +194,8 @@ kmap_load_console(const struct kmap *k)
         used = !strcmp(k->keys[i].sym[l], cp->dead);
     if (!used)
       continue;
-    acc.d[acc.cnt].diacr = deads[d].diacr;
-    acc.d[acc.cnt].base = base;
+    acc.d[acc.cnt].diacr  = deads[d].diacr;
+    acc.d[acc.cnt].base   = base;
     acc.d[acc.cnt].result = res;
     acc.cnt++;
   }

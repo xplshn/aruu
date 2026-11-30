@@ -109,7 +109,7 @@ seek(struct line *s, size_t pos, size_t *prev, size_t count)
 static void
 cut(FILE *fp, const char *fname)
 {
-  struct Range       *r;
+  struct Range *r;
 
   struct line        s;
   static struct line line;

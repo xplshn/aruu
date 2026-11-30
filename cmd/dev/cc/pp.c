@@ -136,7 +136,7 @@ include(void)
   if (!f) {
     static const char *const rel[] = {"include", "../lib/aruu/include", "../include"};
     char                     self[FILENAME_MAX];
-    ssize_t n = proc_selfexe(self, sizeof(self) - 1);
+    ssize_t                  n = proc_selfexe(self, sizeof(self) - 1);
     if (n == -1) {
       n = strlen(argv0);
       if (n > (ssize_t)sizeof(self) - 1)
@@ -902,7 +902,7 @@ directive(void)
         char *quote;
 
         /* XXX: handle escape sequences (reuse string decoding
- * from expr.c) */
+         * from expr.c) */
         quote = strchr(tok.lit, '"');
         assert(quote);
         newloc.file = quote + 1;
@@ -1163,7 +1163,7 @@ expandfunc(struct macro *m)
         error(&t->loc, "EOF when reading macro parameters");
       if (macrodepth <= depth) {
         /* adjust current macro depth, in case it got
- * shallower */
+         * shallower */
         depth = macrodepth;
         if (paren == 0 && (t->kind == TRPAREN || (t->kind == TCOMMA && !(p->flags & PARAMVAR))))
           break;

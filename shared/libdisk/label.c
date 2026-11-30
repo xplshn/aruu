@@ -110,17 +110,18 @@ read_gpt(struct BlockDev *dev, struct label *l)
 
   if (!(parts = calloc(GPT_ENTRIES, GPT_ENTRY_SZ)))
     return -1;
-  if (gpt_read(dev, &hdr, parts) < 0 || hdr.part_size != GPT_ENTRY_SZ || hdr.num_parts > GPT_ENTRIES) {
+  if (gpt_read(dev, &hdr, parts) < 0 || hdr.part_size != GPT_ENTRY_SZ
+      || hdr.num_parts > GPT_ENTRIES) {
     free(parts);
     return 0; /* no GPT */
   }
-  l->kind     = LABEL_GPT;
-  l->slots    = LABEL_SLOTS;
-  l->first    = hdr.first_usable;
-  l->last     = hdr.last_usable;
+  l->kind  = LABEL_GPT;
+  l->slots = LABEL_SLOTS;
+  l->first = hdr.first_usable;
+  l->last  = hdr.last_usable;
   memcpy(l->disk_guid, hdr.disk_guid, 16);
   for (i = 0; i < hdr.num_parts; i++) {
-    struct label_part *p = &l->part[i];
+    struct label_part    *p = &l->part[i];
     const struct GptType *t;
     int                   c;
 
@@ -165,7 +166,7 @@ read_mbr(struct BlockDev *dev, struct label *l)
   memcpy(&l->mbr_id, mbr.code + 440, 4);
   for (i = 0; i < MBR_SLOTS; i++) {
     struct label_part *p = &l->part[i];
-    int                 t;
+    int                t;
 
     if (mbr.parts[i].type == 0 || mbr.parts[i].size == 0)
       continue;
@@ -217,7 +218,8 @@ overlaps(const struct label *l, uint64_t start, uint64_t end, int except)
 static int
 by_start(const void *a, const void *b)
 {
-  const struct label_part *x = *(const struct label_part *const *)a, *y = *(const struct label_part *const *)b;
+  const struct label_part *x = *(const struct label_part *const *)a,
+                          *y = *(const struct label_part *const *)b;
 
   return x->start < y->start ? -1 : x->start > y->start;
 }
@@ -384,7 +386,7 @@ static void
 drop_gpt(struct BlockDev *dev)
 {
   unsigned char sector[4096];
-  uint64_t      at[2] = { 1, dev->size / dev->sec_size - 1 };
+  uint64_t      at[2] = {1, dev->size / dev->sec_size - 1};
   int           i;
 
   if (dev->sec_size > sizeof sector)

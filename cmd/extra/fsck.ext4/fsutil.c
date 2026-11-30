@@ -68,139 +68,133 @@ volatile sig_atomic_t returntosingle;
 
 void (*ckfinish)(int);
 
-static const char *dev = NULL;
-static int hot = 0;
-static int preen = 0;
-int quiet;			/* don't report clean filesystems */
-#define F_ERROR	0x80000000
+static const char *dev   = NULL;
+static int         hot   = 0;
+static int         preen = 0;
+int                quiet; /* don't report clean filesystems */
+#define F_ERROR 0x80000000
 
 void
 setcdevname(const char *cd, int pr)
 {
-
-	dev = cd;
-	preen = pr;
+  dev   = cd;
+  preen = pr;
 }
 
 const char *
 cdevname(void)
 {
-
-	return dev;
+  return dev;
 }
 
 int
 hotroot(void)
 {
-
-	return hot;
+  return hot;
 }
 
 /*VARARGS*/
 void
 errexit(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	(void) vfprintf(stderr, fmt, ap);
-	va_end(ap);
-	(void)fprintf(stderr, "\n");
-	exit(FSCK_EXIT_CHECK_FAILED);
+  va_start(ap, fmt);
+  (void)vfprintf(stderr, fmt, ap);
+  va_end(ap);
+  (void)fprintf(stderr, "\n");
+  exit(FSCK_EXIT_CHECK_FAILED);
 }
 
 void
 vmsg(int fatal, const char *fmt, va_list ap)
 {
-	int serr = fatal & F_ERROR;
-	int serrno = errno;
-	fatal &= ~F_ERROR;
+  int serr   = fatal & F_ERROR;
+  int serrno = errno;
+  fatal &= ~F_ERROR;
 
-	if (!fatal && preen)
-		(void)printf("%s: ", dev);
-	if (quiet && !preen) {
-		(void)printf("** %s (vmsg)\n", dev);
-		quiet = 0;
-	}
+  if (!fatal && preen)
+    (void)printf("%s: ", dev);
+  if (quiet && !preen) {
+    (void)printf("** %s (vmsg)\n", dev);
+    quiet = 0;
+  }
 
-	(void) vprintf(fmt, ap);
-	if (serr) 
-		printf(" (%s)", strerror(serrno));
+  (void)vprintf(fmt, ap);
+  if (serr)
+    printf(" (%s)", strerror(serrno));
 
-	if (fatal && preen)
-		(void) printf("\n");
+  if (fatal && preen)
+    (void)printf("\n");
 
-	if (fatal && preen) {
-		(void) printf(
-		    "%s: UNEXPECTED INCONSISTENCY; RUN %s MANUALLY.\n",
-		    dev, getprogname());
-		exit(FSCK_EXIT_CHECK_FAILED);
-	}
+  if (fatal && preen) {
+    (void)printf("%s: UNEXPECTED INCONSISTENCY; RUN %s MANUALLY.\n", dev, getprogname());
+    exit(FSCK_EXIT_CHECK_FAILED);
+  }
 }
 
 /*VARARGS*/
 void
 pfatal(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	unresolved = 1;
+  unresolved = 1;
 
-	va_start(ap, fmt);
-	vmsg(1, fmt, ap);
-	va_end(ap);
+  va_start(ap, fmt);
+  vmsg(1, fmt, ap);
+  va_end(ap);
 }
 
 /*VARARGS*/
 void
 pwarn(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	vmsg(0, fmt, ap);
-	va_end(ap);
+  va_start(ap, fmt);
+  vmsg(0, fmt, ap);
+  va_end(ap);
 }
 
 void
 perr(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	vmsg(1 | F_ERROR, fmt, ap);
-	va_end(ap);
+  va_start(ap, fmt);
+  vmsg(1 | F_ERROR, fmt, ap);
+  va_end(ap);
 }
 
 void
 panic(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	vmsg(1, fmt, ap);
-	va_end(ap);
-	exit(FSCK_EXIT_CHECK_FAILED);
+  va_start(ap, fmt);
+  vmsg(1, fmt, ap);
+  va_end(ap);
+  exit(FSCK_EXIT_CHECK_FAILED);
 }
 
 const char *
 print_mtime(time_t t)
 {
-	static char b[128];
-	char *p = ctime(&t);
-	if (p != NULL)
-		(void)snprintf(b, sizeof(b), "%12.12s %4.4s ", &p[4], &p[20]);
-	else
-		(void)snprintf(b, sizeof(b), "%lld ", (long long)t);
-	return b;
+  static char b[128];
+  char       *p = ctime(&t);
+  if (p != NULL)
+    (void)snprintf(b, sizeof(b), "%12.12s %4.4s ", &p[4], &p[20]);
+  else
+    (void)snprintf(b, sizeof(b), "%lld ", (long long)t);
+  return b;
 }
 
-
-void
-catch(int n)
+void catch (int n)
 {
-	if (ckfinish) (*ckfinish)(0);
-	_exit(FSCK_EXIT_SIGNALLED);
+  if (ckfinish)
+    (*ckfinish)(0);
+  _exit(FSCK_EXIT_SIGNALLED);
 }
 
 /*
@@ -211,14 +205,13 @@ catch(int n)
 void
 catchquit(int n)
 {
-	static const char msg[] =
-	    "returning to single-user after filesystem check\n";
-	int serrno = errno;
+  static const char msg[]  = "returning to single-user after filesystem check\n";
+  int               serrno = errno;
 
-	(void)write(STDOUT_FILENO, msg, sizeof(msg) - 1);
-	returntosingle = 1;
-	(void)signal(SIGQUIT, SIG_DFL);
-	errno = serrno;
+  (void)write(STDOUT_FILENO, msg, sizeof(msg) - 1);
+  returntosingle = 1;
+  (void)signal(SIGQUIT, SIG_DFL);
+  errno = serrno;
 }
 
 /*
@@ -228,10 +221,10 @@ catchquit(int n)
 void
 voidquit(int n)
 {
-	int serrno = errno;
+  int serrno = errno;
 
-	sleep(1);
-	(void)signal(SIGQUIT, SIG_IGN);
-	(void)signal(SIGQUIT, SIG_DFL);
-	errno = serrno;
+  sleep(1);
+  (void)signal(SIGQUIT, SIG_IGN);
+  (void)signal(SIGQUIT, SIG_DFL);
+  errno = serrno;
 }

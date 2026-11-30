@@ -95,7 +95,11 @@ compile(struct MagicLine *l)
     return 0;
   if (!(l->rx = malloc(sizeof(*l->rx))))
     return -1;
-  if (regcomp(l->rx, l->value.s, REG_EXTENDED | REG_NEWLINE | (l->sflags & SF_IGNORE_CASE ? REG_ICASE : 0))) {
+  if (regcomp(
+          l->rx,
+          l->value.s,
+          REG_EXTENDED | REG_NEWLINE | (l->sflags & SF_IGNORE_CASE ? REG_ICASE : 0)
+      )) {
     free(l->rx);
     l->rx    = NULL;
     l->rxbad = 1;
@@ -131,7 +135,8 @@ index_db(struct MagicIndex *ix, struct MagicDb *db, size_t *gcap, size_t *mcap)
     for (size_t k = i; k < j; k++) {
       /* a test from the end and what follows it read within the tail,
        * as far back as the test's own offset */
-      if ((v[k].flag & MF_OFFNEG) && (size_t)(uint32_t)v[k].offset + mg_typesize(v[k].type) + v[k].vallen > ix->tail)
+      if ((v[k].flag & MF_OFFNEG)
+          && (size_t)(uint32_t)v[k].offset + mg_typesize(v[k].type) + v[k].vallen > ix->tail)
         ix->tail = (size_t)(uint32_t)v[k].offset + mg_typesize(v[k].type) + v[k].vallen;
       r = line_reach(&v[k], from_end && !(v[k].flag & MF_OFFPOS));
       if (r < 0 || g->reach < 0)
@@ -148,7 +153,7 @@ index_db(struct MagicIndex *ix, struct MagicDb *db, size_t *gcap, size_t *mcap)
 
       if (!more)
         return -1;
-      ix->far              = more;
+      ix->far             = more;
       ix->far[ix->nfar++] = ix->ngroup;
     }
     ix->ngroup++;
@@ -258,8 +263,8 @@ size_t
 mg_index_probe(struct MagicRun *r, unsigned char *buf, size_t have, size_t n, size_t *alive)
 {
   const struct MagicIndex *ix = r->m->ix;
-  struct MagicBuf          b = {buf, n, 1};
-  size_t                   k = 0;
+  struct MagicBuf          b  = {buf, n, 1};
+  size_t                   k  = 0;
 
   for (size_t i = 0; i < ix->nfar; i++) {
     const struct MagicGroup *g = &ix->group[ix->far[i]];

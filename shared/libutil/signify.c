@@ -37,9 +37,9 @@ struct sigfile {
 static int
 randombytes(uint8_t *buf, size_t n)
 {
-  int fd = open("/dev/urandom", O_RDONLY);
+  int     fd = open("/dev/urandom", O_RDONLY);
   ssize_t r;
-  size_t got = 0;
+  size_t  got = 0;
 
   if (fd < 0) {
     weprintf("open /dev/urandom:");
@@ -59,9 +59,9 @@ randombytes(uint8_t *buf, size_t n)
 static int
 writefile(const char *path, const char *comment, const void *blob, size_t n, int mode)
 {
-  char b64[256];
+  char  b64[256];
   FILE *fp;
-  int fd;
+  int   fd;
 
   if ((fd = open(path, O_WRONLY | O_CREAT | O_EXCL, mode)) < 0) {
     weprintf("open %s:", path);
@@ -80,17 +80,16 @@ writefile(const char *path, const char *comment, const void *blob, size_t n, int
 static int
 readfile(const char *path, void *blob, size_t n)
 {
-  char line[512];
+  char  line[512];
   FILE *fp;
-  int ok;
+  int   ok;
 
   if (!(fp = fopen(path, "r"))) {
     weprintf("open %s:", path);
     return -1;
   }
-  ok = fgets(line, sizeof(line), fp) && !strncmp(line, COMMENT, strlen(COMMENT)) &&
-       fgets(line, sizeof(line), fp) &&
-       base64_decode(blob, n, line, strlen(line)) == (long)n;
+  ok = fgets(line, sizeof(line), fp) && !strncmp(line, COMMENT, strlen(COMMENT))
+       && fgets(line, sizeof(line), fp) && base64_decode(blob, n, line, strlen(line)) == (long)n;
   fclose(fp);
   if (!ok) {
     weprintf("%s: not a signify file of the right kind\n", path);
@@ -107,7 +106,7 @@ static void
 checksum(uint8_t out[8], const uint8_t sk[ED25519_SECRET])
 {
   struct sha512 h;
-  uint8_t d[SHA512_DIGEST_LENGTH];
+  uint8_t       d[SHA512_DIGEST_LENGTH];
 
   sha512_init(&h);
   sha512_update(&h, sk, ED25519_SECRET);
@@ -120,13 +119,13 @@ signify_generate(const char *pubpath, const char *secpath, const char *comment)
 {
   struct pubfile pub;
   struct secfile sec;
-  uint8_t seed[ED25519_SEED];
-  char c[200];
-  int rc;
+  uint8_t        seed[ED25519_SEED];
+  char           c[200];
+  int            rc;
 
   memset(&sec, 0, sizeof(sec));
-  if (randombytes(seed, sizeof(seed)) || randombytes(sec.keynum, sizeof(sec.keynum)) ||
-      randombytes(sec.salt, sizeof(sec.salt)))
+  if (randombytes(seed, sizeof(seed)) || randombytes(sec.keynum, sizeof(sec.keynum))
+      || randombytes(sec.salt, sizeof(sec.salt)))
     return -1;
   ed25519_keypair(pub.pk, sec.sk, seed);
   memcpy(sec.alg, "Ed", 2);
@@ -162,7 +161,7 @@ int
 signify_read_sec(const char *path, struct signify_sec *out)
 {
   struct secfile f;
-  uint8_t sum[8];
+  uint8_t        sum[8];
 
   if (readfile(path, &f, sizeof(f)))
     return -1;
@@ -182,11 +181,16 @@ signify_read_sec(const char *path, struct signify_sec *out)
 }
 
 int
-signify_sign(const struct signify_sec *sec, const uint8_t *m, size_t n, const char *pubname,
-             const char *sigpath)
+signify_sign(
+    const struct signify_sec *sec,
+    const uint8_t            *m,
+    size_t                    n,
+    const char               *pubname,
+    const char               *sigpath
+)
 {
   struct sigfile f;
-  char c[300];
+  char           c[300];
 
   memcpy(f.alg, "Ed", 2);
   memcpy(f.keynum, sec->keynum, 8);

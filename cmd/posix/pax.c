@@ -850,10 +850,10 @@ readpax(struct bufio *f, struct header *h)
       case 'g':
         readexthdr(f, &globexthdr, h->size);
         break;
-        case 'x':
+      case 'x':
         readexthdr(f, &exthdr, h->size);
         break;
-        case 'L':
+      case 'L':
         if ((exthdr.delete | opt.delete) & PATH)
           break;
         readgnuhdr(f, &exthdr.pathbuf, h->size);
@@ -2071,7 +2071,7 @@ writefile(FILE *unused, struct header *h)
       exitstatus = 1;
     } else {
       /* add back setuid/setgid bits if we preserved the
- * uid/gid */
+       * uid/gid */
       mode = h->mode;
     }
   }
@@ -2174,7 +2174,7 @@ parsereplstr(char *str)
       case 'p':
         r->print = 1;
         break;
-       case 's':
+      case 's':
         r->symlink = 0;
         break;
       case 'S':
@@ -2454,7 +2454,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-           case 'a':
+    case 'a':
       aflag = 1;
       break;
     // ?man -b:str: specify block size or base directory
@@ -2509,7 +2509,7 @@ main(int argc, char *argv[])
     case 'o':
       parseopts(EARGF(usage()));
       break;
-           case 'p':
+    case 'p':
       for (arg = EARGF(usage()); *arg; ++arg) {
         switch (*arg) {
           // ?man -a: print or show all entries
@@ -2524,10 +2524,10 @@ main(int argc, char *argv[])
           case 'm':
             preserve &= ~MTIME;
             break;
-           case 'o':
+          case 'o':
             preserve |= UID | GID;
             break;
-      // ?man -p:str: preserve file attributes
+            // ?man -p:str: preserve file attributes
           case 'p':
             preserve |= MODE;
             break;

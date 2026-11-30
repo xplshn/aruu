@@ -46,10 +46,10 @@ enum Opcode {
   MOVSX,
   MOVZX,
   /* sized extend forms. the gas mnemonics (movzbl, movswl, movslq, ...)
- * fix the source size in the mnemonic itself, which the encoder needs
- * when the source is a memory operand (a memory operand carries no
- * size). each form below names the source width and signedness so a
- * single encoder covers register and memory sources uniformly */
+   * fix the source size in the mnemonic itself, which the encoder needs
+   * when the source is a memory operand (a memory operand carries no
+   * size). each form below names the source width and signedness so a
+   * single encoder covers register and memory sources uniformly */
   MOVZX_B,
   MOVZX_W, /* zero-extend byte / word source */
   MOVSX_B,
@@ -664,16 +664,16 @@ struct Operand {
     enum RegXmmType regxmm;
     enum RegYmmType regymm;
     struct {
-      enum RegType         reg;
-      struct ExprWithFlag  offset;
+      enum RegType        reg;
+      struct ExprWithFlag offset;
     } segment;
   } u;
 };
 
 struct Inst {
   enum Opcode    op;
-  unsigned char  prefix;   /* PREFIX_LOCK, PREFIX_REP, etc */
-  struct Operand opr[3];   /* src, dst, dst2 (for 3-operand vex) */
+  unsigned char  prefix; /* PREFIX_LOCK, PREFIX_REP, etc */
+  struct Operand opr[3]; /* src, dst, dst2 (for 3-operand vex) */
 };
 
 #endif /* AS_ARCH_X64_INST_H */

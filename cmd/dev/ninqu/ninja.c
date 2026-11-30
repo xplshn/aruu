@@ -67,9 +67,9 @@ fprint_shell_word(FILE *f, const char *s)
   }
 
   /* wrapped in double quotes so the shell treats the substitutions
- * result as one word instead of splitting it on whitespace, which
- * is exactly what an unquoted $(...) would do to a multi-line
- * result */
+   * result as one word instead of splitting it on whitespace, which
+   * is exactly what an unquoted $(...) would do to a multi-line
+   * result */
   fputs("\"$$(printf '%b' '", f);
   for (; *s; s++) {
     if (*s == '\'')
@@ -261,8 +261,8 @@ emit_ninja(const char *path, struct StrList *wanted)
         char         depbuf[1024];
         const char  *depout = inst_target(dep, inst->dep_inst[k], depbuf, sizeof depbuf);
         /* a rule ref that is also a real (dep ...) input already
- * forces both order and staleness, listing it again as
- * order-only is pure noise */
+         * forces both order and staleness, listing it again as
+         * order-only is pure noise */
         if (sl_has(&inst->in, depout) || sl_has(&inst->stale_extra, depout))
           continue;
         if (!printed_bar) {

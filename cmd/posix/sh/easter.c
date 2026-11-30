@@ -261,9 +261,9 @@ detect_lang(const char *name)
   }
 
   /*
- * anchored to the end of the name, so arch.txt (which contains "rc"
- * but does not end in it) is never mistaken for a shell rc file
- */
+   * anchored to the end of the name, so arch.txt (which contains "rc"
+   * but does not end in it) is never mistaken for a shell rc file
+   */
   nlen = strlen(name);
   if (nlen >= 2 && !strcmp(name + nlen - 2, "rc"))
     return LANG_SH;

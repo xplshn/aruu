@@ -9,15 +9,16 @@
 void
 kmap_path(char *buf, size_t sz, const char *dir, const char *layout, const char *variant)
 {
-  snprintf(buf, sz, "%s/%s/%s.kmap", dir ? dir : KMAP_DIR, layout,
-           variant && *variant ? variant : layout);
+  snprintf(
+      buf, sz, "%s/%s/%s.kmap", dir ? dir : KMAP_DIR, layout, variant && *variant ? variant : layout
+  );
 }
 
 int
 kmap_words(char *line, char **w, int max)
 {
   char *r = line, *o = line;
-  int n = 0;
+  int   n = 0;
 
   while (*r) {
     while (*r == ' ' || *r == '\t' || *r == '\r' || *r == '\n')
@@ -55,8 +56,8 @@ long
 kmap_char(const char *s)
 {
   const unsigned char *u = (const unsigned char *)s;
-  long c;
-  int n, i;
+  long                 c;
+  int                  n, i;
 
   if (!u[0])
     return -1;
@@ -101,9 +102,9 @@ join(char *dst, size_t sz, char **w, int n)
 int
 kmap_read(const char *path, struct kmap *k)
 {
-  char line[1024], *w[24];
+  char  line[1024], *w[24];
   FILE *fp;
-  int n, lineno = 0;
+  int   n, lineno = 0;
 
   if (!(fp = fopen(path, "r"))) {
     weprintf("open %s:", path);
@@ -127,15 +128,14 @@ kmap_read(const char *path, struct kmap *k)
     } else if (!strcmp(w[0], "name")) {
       if (!k->name[0])
         join(k->name, sizeof(k->name), w + 1, n - 1);
-    }
-    else if (!strcmp(w[0], "level3") && n > 1)
+    } else if (!strcmp(w[0], "level3") && n > 1)
       k->level3_ralt = !strcmp(w[1], "ralt");
     else if (!strcmp(w[0], "key") && n > 2) {
       struct kmap_key *key;
-      int i;
+      int              i;
 
       k->keys = ereallocarray(k->keys, k->nkeys + 1, sizeof(*k->keys));
-      key = &k->keys[k->nkeys++];
+      key     = &k->keys[k->nkeys++];
       memset(key, 0, sizeof(*key));
       copy(key->name, sizeof(key->name), w[1]);
       for (i = 2; i < n; i++) {
@@ -148,7 +148,7 @@ kmap_read(const char *path, struct kmap *k)
       }
     } else if (!strcmp(w[0], "modmap") && n > 2 && k->nmodmaps < 8) {
       struct kmap_modmap *m = &k->modmaps[k->nmodmaps++];
-      int i;
+      int                 i;
 
       copy(m->mod, sizeof(m->mod), w[1]);
       for (i = 2, m->n = 0; i < n && m->n < 16; i++)
@@ -157,7 +157,7 @@ kmap_read(const char *path, struct kmap *k)
       struct kmap_compose *c;
 
       k->compose = ereallocarray(k->compose, k->ncompose + 1, sizeof(*k->compose));
-      c = &k->compose[k->ncompose++];
+      c          = &k->compose[k->ncompose++];
       copy(c->dead, sizeof(c->dead), w[1]);
       copy(c->base, sizeof(c->base), w[2]);
       copy(c->result, sizeof(c->result), w[3]);
@@ -197,9 +197,9 @@ xkb_sym(FILE *fp, const char *s)
 static int
 put_file(FILE *fp, const char *dir, const char *name)
 {
-  char path[4096], buf[8192];
+  char   path[4096], buf[8192];
   size_t n;
-  FILE *in;
+  FILE  *in;
 
   snprintf(path, sizeof(path), "%s/xkb/%s", dir, name);
   if (!(in = fopen(path, "r"))) {
@@ -243,12 +243,18 @@ put_group(FILE *fp, int g, const struct kmap_key *key, int *first)
 // what a key is in group g: the last option that names it, the layout of g,
 // right alt as level 3 where the layout reaches it so, the pc keyboard
 static const struct kmap_key *
-key_in(const char *name, int g, const struct kmap *pc, const struct kmap *maps,
-       const struct kmap *opts, int nopts)
+key_in(
+    const char        *name,
+    int                g,
+    const struct kmap *pc,
+    const struct kmap *maps,
+    const struct kmap *opts,
+    int                nopts
+)
 {
   static const struct kmap_key lv3 = {"RALT", {"ISO_Level3_Shift"}, 1, 0, "ONE_LEVEL"};
-  const struct kmap_key *key;
-  int o;
+  const struct kmap_key       *key;
+  int                          o;
 
   for (o = nopts - 1; o >= 0; o--)
     if ((key = find_key(&opts[o], name)))
@@ -261,15 +267,23 @@ key_in(const char *name, int g, const struct kmap *pc, const struct kmap *maps,
 }
 
 int
-kmap_write_xkb(FILE *fp, const char *dir, const struct kmap *pc, const struct kmap *maps, int n,
-               const struct kmap *opts, int nopts)
+kmap_write_xkb(
+    FILE              *fp,
+    const char        *dir,
+    const struct kmap *pc,
+    const struct kmap *maps,
+    int                n,
+    const struct kmap *opts,
+    int                nopts
+)
 {
   const char **names = NULL;
-  size_t i, j, nnames = 0;
-  int g, m, s;
+  size_t       i, j, nnames = 0;
+  int          g, m, s;
 
   fputs("xkb_keymap {\n", fp);
-  if (put_file(fp, dir, "keycodes.xkb") || put_file(fp, dir, "types.xkb") || put_file(fp, dir, "compat.xkb"))
+  if (put_file(fp, dir, "keycodes.xkb") || put_file(fp, dir, "types.xkb")
+      || put_file(fp, dir, "compat.xkb"))
     return -1;
   fputs("xkb_symbols \"kmap\" {\n", fp);
   for (g = 0; g < n; g++) {
@@ -280,14 +294,14 @@ kmap_write_xkb(FILE *fp, const char *dir, const struct kmap *pc, const struct km
     fputs("\";\n", fp);
   }
   // every key the pc keyboard, a layout or an option names, once
-#define ADD(km)                                                                  \
-  for (i = 0; i < (km)->nkeys; i++) {                                            \
-    for (j = 0; j < nnames && strcmp(names[j], (km)->keys[i].name); j++)        \
-      ;                                                                          \
-    if (j == nnames) {                                                           \
-      names = ereallocarray(names, nnames + 1, sizeof(*names));                 \
-      names[nnames++] = (km)->keys[i].name;                                      \
-    }                                                                            \
+#define ADD(km)                                                                                    \
+  for (i = 0; i < (km)->nkeys; i++) {                                                              \
+    for (j = 0; j < nnames && strcmp(names[j], (km)->keys[i].name); j++)                           \
+      ;                                                                                            \
+    if (j == nnames) {                                                                             \
+      names           = ereallocarray(names, nnames + 1, sizeof(*names));                          \
+      names[nnames++] = (km)->keys[i].name;                                                        \
+    }                                                                                              \
   }
   ADD(pc);
   for (g = 0; g < n; g++)
@@ -306,7 +320,7 @@ kmap_write_xkb(FILE *fp, const char *dir, const struct kmap *pc, const struct km
       continue;
     fprintf(fp, "\tkey <%s> { ", names[j]);
     for (g = 0; g <= last; g++) {
-      const struct kmap_key *key = key_in(names[j], g, pc, maps, opts, nopts);
+      const struct kmap_key       *key  = key_in(names[j], g, pc, maps, opts, nopts);
       static const struct kmap_key none = {"", {"NoSymbol"}, 1, 0, ""};
 
       put_group(fp, g, key ? key : &none, &first);
@@ -331,19 +345,19 @@ static const struct {
   const char *name;
   int         evdev, pc, hid;
 } codes[] = {
-  {"TLDE", 41, 41, 53},   {"AE01", 2, 2, 30},     {"AE02", 3, 3, 31},     {"AE03", 4, 4, 32},
-  {"AE04", 5, 5, 33},     {"AE05", 6, 6, 34},     {"AE06", 7, 7, 35},     {"AE07", 8, 8, 36},
-  {"AE08", 9, 9, 37},     {"AE09", 10, 10, 38},   {"AE10", 11, 11, 39},   {"AE11", 12, 12, 45},
-  {"AE12", 13, 13, 46},   {"AE13", 124, 125, 137}, {"AD01", 16, 16, 20},  {"AD02", 17, 17, 26},
-  {"AD03", 18, 18, 8},    {"AD04", 19, 19, 21},   {"AD05", 20, 20, 23},   {"AD06", 21, 21, 28},
-  {"AD07", 22, 22, 24},   {"AD08", 23, 23, 12},   {"AD09", 24, 24, 18},   {"AD10", 25, 25, 19},
-  {"AD11", 26, 26, 47},   {"AD12", 27, 27, 48},   {"BKSL", 43, 43, 49},   {"AC01", 30, 30, 4},
-  {"AC02", 31, 31, 22},   {"AC03", 32, 32, 7},    {"AC04", 33, 33, 9},    {"AC05", 34, 34, 10},
-  {"AC06", 35, 35, 11},   {"AC07", 36, 36, 13},   {"AC08", 37, 37, 14},   {"AC09", 38, 38, 15},
-  {"AC10", 39, 39, 51},   {"AC11", 40, 40, 52},   {"LSGT", 86, 86, 100},  {"AB01", 44, 44, 29},
-  {"AB02", 45, 45, 27},   {"AB03", 46, 46, 6},    {"AB04", 47, 47, 25},   {"AB05", 48, 48, 5},
-  {"AB06", 49, 49, 17},   {"AB07", 50, 50, 16},   {"AB08", 51, 51, 54},   {"AB09", 52, 52, 55},
-  {"AB10", 53, 53, 56},   {"AB11", 89, 115, 135}, {"SPCE", 57, 57, 44},   {"KPDL", 83, 83, 99},
+    {"TLDE", 41, 41, 53}, {"AE01", 2, 2, 30},      {"AE02", 3, 3, 31},    {"AE03", 4, 4, 32},
+    {"AE04", 5, 5, 33},   {"AE05", 6, 6, 34},      {"AE06", 7, 7, 35},    {"AE07", 8, 8, 36},
+    {"AE08", 9, 9, 37},   {"AE09", 10, 10, 38},    {"AE10", 11, 11, 39},  {"AE11", 12, 12, 45},
+    {"AE12", 13, 13, 46}, {"AE13", 124, 125, 137}, {"AD01", 16, 16, 20},  {"AD02", 17, 17, 26},
+    {"AD03", 18, 18, 8},  {"AD04", 19, 19, 21},    {"AD05", 20, 20, 23},  {"AD06", 21, 21, 28},
+    {"AD07", 22, 22, 24}, {"AD08", 23, 23, 12},    {"AD09", 24, 24, 18},  {"AD10", 25, 25, 19},
+    {"AD11", 26, 26, 47}, {"AD12", 27, 27, 48},    {"BKSL", 43, 43, 49},  {"AC01", 30, 30, 4},
+    {"AC02", 31, 31, 22}, {"AC03", 32, 32, 7},     {"AC04", 33, 33, 9},   {"AC05", 34, 34, 10},
+    {"AC06", 35, 35, 11}, {"AC07", 36, 36, 13},    {"AC08", 37, 37, 14},  {"AC09", 38, 38, 15},
+    {"AC10", 39, 39, 51}, {"AC11", 40, 40, 52},    {"LSGT", 86, 86, 100}, {"AB01", 44, 44, 29},
+    {"AB02", 45, 45, 27}, {"AB03", 46, 46, 6},     {"AB04", 47, 47, 25},  {"AB05", 48, 48, 5},
+    {"AB06", 49, 49, 17}, {"AB07", 50, 50, 16},    {"AB08", 51, 51, 54},  {"AB09", 52, 52, 55},
+    {"AB10", 53, 53, 56}, {"AB11", 89, 115, 135},  {"SPCE", 57, 57, 44},  {"KPDL", 83, 83, 99},
 };
 
 int
@@ -362,21 +376,21 @@ static const struct {
   const char *name;
   long        c;
 } named[] = {
-  {"space", ' '},
-  {"nobreakspace", 0xa0},
-  {"combining_grave", 0x300},
-  {"combining_acute", 0x301},
-  {"combining_tilde", 0x303},
-  {"combining_hook", 0x309},
-  {"combining_belowdot", 0x323},
+    {"space", ' '},
+    {"nobreakspace", 0xa0},
+    {"combining_grave", 0x300},
+    {"combining_acute", 0x301},
+    {"combining_tilde", 0x303},
+    {"combining_hook", 0x309},
+    {"combining_belowdot", 0x323},
 };
 
 long
 kmap_unicode(const char *s)
 {
-  long c = kmap_char(s);
+  long   c = kmap_char(s);
   size_t i;
-  char *end;
+  char  *end;
 
   if (c >= 0)
     return c;
@@ -396,14 +410,18 @@ static const struct {
   const char *name;
   long        c;
 } deads[] = {
-  {"dead_grave", 0x300},       {"dead_acute", 0x301},       {"dead_circumflex", 0x302},
-  {"dead_tilde", 0x303},       {"dead_macron", 0x304},      {"dead_breve", 0x306},
-  {"dead_abovedot", 0x307},    {"dead_diaeresis", 0x308},   {"dead_hook", 0x309},
-  {"dead_abovering", 0x30a},   {"dead_doubleacute", 0x30b}, {"dead_caron", 0x30c},
-  {"dead_doublegrave", 0x30f}, {"dead_invertedbreve", 0x311}, {"dead_abovecomma", 0x313},
-  {"dead_abovereversedcomma", 0x314}, {"dead_horn", 0x31b}, {"dead_belowdot", 0x323},
-  {"dead_belowcomma", 0x326},  {"dead_cedilla", 0x327},     {"dead_ogonek", 0x328},
-  {"dead_belowmacron", 0x331}, {"dead_stroke", 0x335},      {"dead_iota", 0x345},
+    {"dead_grave", 0x300},       {"dead_acute", 0x301},
+    {"dead_circumflex", 0x302},  {"dead_tilde", 0x303},
+    {"dead_macron", 0x304},      {"dead_breve", 0x306},
+    {"dead_abovedot", 0x307},    {"dead_diaeresis", 0x308},
+    {"dead_hook", 0x309},        {"dead_abovering", 0x30a},
+    {"dead_doubleacute", 0x30b}, {"dead_caron", 0x30c},
+    {"dead_doublegrave", 0x30f}, {"dead_invertedbreve", 0x311},
+    {"dead_abovecomma", 0x313},  {"dead_abovereversedcomma", 0x314},
+    {"dead_horn", 0x31b},        {"dead_belowdot", 0x323},
+    {"dead_belowcomma", 0x326},  {"dead_cedilla", 0x327},
+    {"dead_ogonek", 0x328},      {"dead_belowmacron", 0x331},
+    {"dead_stroke", 0x335},      {"dead_iota", 0x345},
 };
 
 long

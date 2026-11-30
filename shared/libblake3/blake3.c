@@ -513,7 +513,7 @@ blake3_detect_cpu_features(void)
       if ((regs[EBX] & (1UL << 5)) && (xcr0 & 0x06) == 0x06)
         features |= AVX2;
       /* avx512f, avx512vl and xcr0 opmask, zmm_hi256,
- * hi16_zmm */
+       * hi16_zmm */
       if ((regs[EBX] & (1UL << 31 | 1UL << 16)) && (xcr0 & 0xe0) == 0xe0)
         features |= AVX512;
     }
@@ -4251,27 +4251,26 @@ blake3_compress_subtree_wide(
     return compress_chunks_parallel(input, input_len, key, chunk_counter, flags, out);
   }
 
-  left_input_len = left_len(input_len);
-  right_input_len = input_len - left_input_len;
-  right_input = &input[left_input_len];
+  left_input_len      = left_len(input_len);
+  right_input_len     = input_len - left_input_len;
+  right_input         = &input[left_input_len];
   right_chunk_counter = chunk_counter + (uint64_t)(left_input_len / BLAKE3_CHUNK_LEN);
 
   /* MAX_SIMD_DEGREE_OR_2 accounts for the degree=1 special case below,
- * which always returns 2 outputs even though degree itself is 1 */
+   * which always returns 2 outputs even though degree itself is 1 */
   degree = blake3_simd_degree();
   if (left_input_len > BLAKE3_CHUNK_LEN && degree == 1) {
     degree = 2;
   }
   right_cvs = &cv_array[degree * BLAKE3_OUT_LEN];
 
-  left_n =
-      blake3_compress_subtree_wide(input, left_input_len, key, chunk_counter, flags, cv_array);
+  left_n = blake3_compress_subtree_wide(input, left_input_len, key, chunk_counter, flags, cv_array);
   right_n = blake3_compress_subtree_wide(
       right_input, right_input_len, key, right_chunk_counter, flags, right_cvs
   );
 
   /* degree=1: left_n and right_n are both 1, return both cvs directly
- * rather than compressing them, so the caller always sees at least 2 */
+   * rather than compressing them, so the caller always sees at least 2 */
   if (left_n == 1) {
     memcpy(out, cv_array, 2 * BLAKE3_OUT_LEN);
     return 2;
@@ -4522,4 +4521,3 @@ blake3_hasher_reset(struct Blake3Hasher *self)
   chunk_state_reset(&self->chunk, self->key, 0);
   self->cv_stack_len = 0;
 }
-

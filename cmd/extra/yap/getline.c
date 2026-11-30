@@ -44,16 +44,16 @@ new_block(void)
 
   if (!maxblocklist || !(pblock->b_flags & PARTLY)) {
     /*
- * there is no last block, or it was filled completely,
- * so allocate a new blockheader
- */
+     * there is no last block, or it was filled completely,
+     * so allocate a new blockheader
+     */
     int siz;
 
     pblock = blocklist;
     if (maxblocklist == topblocklist) {
       /*
- * no blockheaders left. allocate new ones
- */
+       * no blockheaders left. allocate new ones
+       */
       siz       = topblocklist - pblock;
       blocklist = pblock =
           (struct block *)re_alloc((char *)pblock, (unsigned)((siz + CHUNK) * sizeof(*pblock)));
@@ -67,8 +67,8 @@ new_block(void)
       }
       if (!siz) {
         /*
- * create dummy header cell
- */
+         * create dummy header cell
+         */
         maxblocklist++;
       }
     }
@@ -91,17 +91,17 @@ getblock(long n, int disable_interrupt)
 
   if (stdf < 0) {
     /*
- * not file descriptor, so return end of file
- */
+     * not file descriptor, so return end of file
+     */
     return 0;
   }
   pblock = maxblocklist - 1;
   if (n < lastreadline || (n == lastreadline && !(pblock->b_flags & PARTLY))) {
     /*
- * the line asked for has been read already
- * perform binary search in the blocklist to find the block
- * where its in
- */
+     * the line asked for has been read already
+     * perform binary search in the blocklist to find the block
+     * where its in
+     */
     struct block *min, *mid;
 
     min = blocklist + 1;
@@ -117,8 +117,8 @@ getblock(long n, int disable_interrupt)
   }
 
   /*
- * the line was'nt read yet, so read blocks until found
- */
+   * the line was'nt read yet, so read blocks until found
+   */
   for (;;) {
     if (interrupt && !disable_interrupt)
       return 0;
@@ -128,9 +128,9 @@ getblock(long n, int disable_interrupt)
     }
     if (pblock->b_flags & PARTLY) {
       /*
- * we did not find it, and the last block could not be
- * read completely, so return 0;
- */
+       * we did not find it, and the last block could not be
+       * read completely, so return 0;
+       */
       return 0;
     }
   }
@@ -158,10 +158,10 @@ to_lastline(void)
   for (;;) {
     if (!getline(lastreadline + 1, 0)) {
       /*
- * "lastreadline" always contains the linenumber of
- * the last line read. so, if the call to getline
- * succeeds, "lastreadline" is affected
- */
+       * "lastreadline" always contains the linenumber of
+       * the last line read. so, if the call to getline
+       * succeeds, "lastreadline" is affected
+       */
       if (interrupt)
         return -1L;
       return lastreadline;
@@ -220,27 +220,27 @@ nextblock(struct block *pblock)
 
   if (pblock->b_flags & PARTLY) {
     /*
- * the block was already partly filled. initialize locals
- * accordingly
- */
+     * the block was already partly filled. initialize locals
+     * accordingly
+     */
     poff            = savedpoff;
     siz             = savedsiz;
     pblock->b_flags = 0;
     c1              = savedc1;
     if (c1 == pblock->b_info || *(c1 - 1)) {
       /*
- * we had incremented "lastreadline" temporarily,
- * because the last line could not be completely read
- * last time we tried. undo this increment
- */
+       * we had incremented "lastreadline" temporarily,
+       * because the last line could not be completely read
+       * last time we tried. undo this increment
+       */
       poff--;
       --lastreadline;
     }
   } else {
     if (saved) {
       /*
- * there were leftovers from the previous block
- */
+       * there were leftovers from the previous block
+       */
       pblock->b_info = saved;
       c1             = savedc1;
       saved          = 0;
@@ -248,8 +248,8 @@ nextblock(struct block *pblock)
       pblock->b_info = c1 = alloc(BLOCKSIZE + 1);
     }
     /*
- * allocate some space for line-offsets
- */
+     * allocate some space for line-offsets
+     */
     pblock->b_offs = poff = (int *)alloc((unsigned)(100 * sizeof(int)));
     siz                   = 99;
     *poff++               = 0;
@@ -257,13 +257,13 @@ nextblock(struct block *pblock)
   c = c1;
   for (;;) {
     /*
- * read loop
- */
+     * read loop
+     */
     cnt = read(stdf, c1, BLOCKSIZE - (c1 - pblock->b_info));
     if (cnt < 0) {
       /*
- * interrupted read
- */
+       * interrupted read
+       */
       if (errno == EINTR)
         continue;
       error("Could not read input file");
@@ -279,22 +279,22 @@ nextblock(struct block *pblock)
   assert(c <= c1);
   while (c < c1) {
     /*
- * now process the block
- */
+     * now process the block
+     */
     if (*c == '\n') {
       /*
- * newlines are replaced by '\0', so that "getline"
- * can deliver one line at a time
- */
+       * newlines are replaced by '\0', so that "getline"
+       * can deliver one line at a time
+       */
       *c = 0;
       lastreadline++;
       /*
- * remember the line-offset
- */
+       * remember the line-offset
+       */
       if (poff == pblock->b_offs + siz) {
         /*
- * no space for it, allocate some more
- */
+         * no space for it, allocate some more
+         */
         pblock->b_offs =
             (int *)re_alloc((char *)pblock->b_offs, (unsigned)((siz + 51) * sizeof(int)));
         poff = pblock->b_offs + siz;
@@ -308,15 +308,15 @@ nextblock(struct block *pblock)
   *c = 0;
   if (c != pblock->b_info && *(c - 1) != 0) {
     /*
- * the last line read does not end with a newline, so add one
- */
+     * the last line read does not end with a newline, so add one
+     */
     lastreadline++;
     *poff++ = c - pblock->b_info + 1;
     if (!(pblock->b_flags & PARTLY) && *(poff - 2) != 0) {
       /*
- * save the started line; it will be in the next block
- * remove the newline we added just now
- */
+       * save the started line; it will be in the next block
+       * remove the newline we added just now
+       */
       saved = c1 = alloc(BLOCKSIZE + 1);
       c          = pblock->b_info + *(--poff - 1);
       while (*c)
@@ -329,9 +329,9 @@ nextblock(struct block *pblock)
   pblock->b_end = lastreadline;
   if (pblock->b_flags & PARTLY) {
     /*
- * take care, that we can call "nextblock" again, to fill in
- * the rest of this block
- */
+     * take care, that we can call "nextblock" again, to fill in
+     * the rest of this block
+     */
     savedsiz  = siz;
     savedpoff = poff;
     savedc1   = c;
@@ -391,17 +391,17 @@ getch(void)
   flush();
   if (startcomm) {
     /*
- * command line option command
- */
+     * command line option command
+     */
     if (*startcomm)
       return *startcomm++;
     return '\n';
   }
   if (stdf >= 0) {
     /*
- * make reads from the terminal non-blocking, so that
- * we can see if the user typed something
- */
+     * make reads from the terminal non-blocking, so that
+     * we can see if the user typed something
+     */
     flags = fcntl(0, F_GETFL, 0);
     if (flags != -1 && fcntl(0, F_SETFL, flags | O_NONBLOCK) != -1) {
       bytes_read = 0;
@@ -417,18 +417,18 @@ getch(void)
 			       (nopipe ||
 			        (fstat(stdf, &buf) >= 0 && buf.st_size > 0))) {
         /*
- * do some read ahead, after making sure there
- * is input and the user did not type a command
- */
+         * do some read ahead, after making sure there
+         * is input and the user did not type a command
+         */
         new_block();
       }
       (void)fcntl(0, F_SETFL, flags);
       if (bytes_read < 0) {
         /*
- * could this have happened?
- * i'm not sure, because the read is
- * nonblocking. can it be interrupted then?
- */
+         * could this have happened?
+         * i'm not sure, because the read is
+         * nonblocking. can it be interrupted then?
+         */
         return -1;
       }
       if (bytes_read > 0)

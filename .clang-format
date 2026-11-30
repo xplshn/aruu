@@ -11,6 +11,7 @@ IndentWrappedFunctionNames: false
 NamespaceIndentation: None
 
 ColumnLimit: 100
+CommentPragmas: '^[[:space:]]*\?man([[:space:]]|$)'
 
 AlignAfterOpenBracket: BlockIndent
 AlignConsecutiveMacros: Consecutive

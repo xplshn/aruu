@@ -46,9 +46,9 @@ struct plan {
 /* the filesystems a partition can hold */
 struct plan_fs {
   const char *name;
-  const char *title;     /* for a person */
-  const char *mount_as;  /* the type the system mounts it as, NULL for none (swap) */
-  int         bootable;  /* a root filesystem the system can start from */
+  const char *title;    /* for a person */
+  const char *mount_as; /* the type the system mounts it as, NULL for none (swap) */
+  int         bootable; /* a root filesystem the system can start from */
   int         max_label;
 };
 const struct plan_fs *plan_filesystems(int *n);
@@ -62,21 +62,38 @@ void plan_part_path(const char *disk, int slot, char *buf, size_t n);
 int plan_read_disk(struct plan *p, const char *disk);
 
 /* the partition's attributes set. false for a filesystem not known or a label too long */
-int plan_set(struct plan *p, int slot, const char *fs, const char *mount, const char *label, int format);
+int plan_set(
+    struct plan *p, int slot, const char *fs, const char *mount, const char *label, int format
+);
 /* label_add, with what it is to hold: the slot or a negative errno */
-int plan_add(struct plan *p, uint64_t start, uint64_t sectors, const char *type, const char *name, const char *fs,
-             const char *mount, const char *label);
+int plan_add(
+    struct plan *p,
+    uint64_t     start,
+    uint64_t     sectors,
+    const char  *type,
+    const char  *name,
+    const char  *fs,
+    const char  *mount,
+    const char  *label
+);
 int plan_delete(struct plan *p, int slot);
 
 /* what the plan needs to be installed to: the checks asked for */
 #define PLAN_NEED_ROOT 1 /* a partition mounted at /, of a filesystem to start from */
-#define PLAN_NEED_BOOT 2 /* a way for the machine to start: an EFI system partition at /boot/efi or a BIOS boot one */
+#define PLAN_NEED_BOOT                                                                             \
+  2 /* a way for the machine to start: an EFI system partition at /boot/efi or a BIOS boot one */
 /* 0 when the plan holds, else -1 and why, in words for a person */
 int plan_check(const struct plan *p, unsigned need, char *why, size_t n);
 
-/* what applying now would do over before, a line each (fn may be NULL to count), to read before it is done
+/* what applying now would do over before, a line each (fn may be NULL to count), to read before it
+ * is done
  * ("delete /dev/vda2", "create 512 MiB EFI system", "format /dev/vda3 as ext4"). how many */
-int plan_changes(const struct plan *before, const struct plan *now, void (*fn)(const char *line, void *arg), void *arg);
+int plan_changes(
+    const struct plan *before,
+    const struct plan *now,
+    void (*fn)(const char *line, void *arg),
+    void *arg
+);
 
 /* the layout an installer makes of a whole disk when it is not asked for another: a 1 MiB BIOS boot
  * partition, a 512 MiB EFI system one at /boot/efi, swap when swap_mib is not 0, and the rest the
@@ -85,20 +102,22 @@ int plan_changes(const struct plan *before, const struct plan *now, void (*fn)(c
 #define PLAN_ESP_MIB  512
 int plan_guided(struct plan *p, const char *disk, uint64_t swap_mib, const char *root_fs);
 
-/* a part of the plan by its role: "esp", "root" and "swap" the device (/dev/vda2), "bios" the number
- * of the BIOS boot partition, "rootfs" the filesystem at /. false when the plan has none */
+/* a part of the plan by its role: "esp", "root" and "swap" the device (/dev/vda2), "bios" the
+ * number of the BIOS boot partition, "rootfs" the filesystem at /. false when the plan has none */
 int plan_role(const struct plan *p, const char *role, char *buf, size_t n);
 /* the slots that have a place to be mounted, in the order to mount them: / before /boot before
  * /boot/efi. how many, at most max */
 int plan_mount_order(const struct plan *p, int *slots, int max);
-/* waits for the devices of the partitions to be there after the table is written, up to tenths of a second */
+/* waits for the devices of the partitions to be there after the table is written, up to tenths of a
+ * second */
 int plan_wait_nodes(const struct plan *p, int tenths);
 
 /* the table written to the disk, the filesystems left for the caller */
 int plan_write_table(const struct plan *p);
 /* the command that makes the filesystem of slot: its argv into argv (at most max words,
  * NULL ended) whose words are held in store. 0, -1 when the slot has no filesystem to make */
-int plan_mkfs_argv(const struct plan *p, int slot, char **argv, int max, char *store, size_t store_n);
+int
+plan_mkfs_argv(const struct plan *p, int slot, char **argv, int max, char *store, size_t store_n);
 
 int plan_save(const struct plan *p, FILE *f);
 /* a plan read: -1 with why for a line that is not one */

@@ -25,7 +25,6 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-
 #include "freebsd-compat.h"
 #if defined(__RCSID) && !defined(lint)
 __RCSID("$NetBSD: main.c,v 1.10 1997/10/01 02:18:14 enami Exp $");
@@ -42,20 +41,19 @@ __RCSID("$NetBSD: main.c,v 1.10 1997/10/01 02:18:14 enami Exp $");
 #include "ext.h"
 #include "util.h"
 
-int alwaysno;		/* assume "no" for all questions */
-int alwaysyes;		/* assume "yes" for all questions */
-int preen;		/* set when preening */
-int rdonly;		/* device is opened read only (supersedes above) */
-int skipclean;		/* skip clean file systems if preening */
-int allow_mmap;		/* Allow the use of mmap(), if possible */
+int alwaysno;   /* assume "no" for all questions */
+int alwaysyes;  /* assume "yes" for all questions */
+int preen;      /* set when preening */
+int rdonly;     /* device is opened read only (supersedes above) */
+int skipclean;  /* skip clean file systems if preening */
+int allow_mmap; /* Allow the use of mmap(), if possible */
 
 static void usage(void) __dead2;
 
 static void
 usage(void)
 {
-
-	eprintf("usage: %s [-fMnpy] filesystem ...\n", argv0);
+  eprintf("usage: %s [-fMnpy] filesystem ...\n", argv0);
 }
 
 // ?man fsck.fat: check and repair FAT12, FAT16, and FAT32 filesystems
@@ -68,96 +66,97 @@ usage(void)
 int
 main(int argc, char **argv)
 {
-	int ret = 0, erg;
+  int ret = 0, erg;
 
-	skipclean = 1;
-	allow_mmap = 1;
-	ARGBEGIN {
-		case 'C': /* for fsck_ffs compatibility */
-			break;
-		case 'f':
-			skipclean = 0;
-			break;
-		case 'F':
-			/*
-			 * We can never run in the background.  We must exit
-			 * silently with a nonzero exit code so that fsck(8)
-			 * can probe our support for -F.  The exit code
-			 * doesn't really matter, but we use an unusual one
-			 * in case someone tries -F directly.  The -F flag
-			 * is intentionally left out of the usage message.
-			 */
-			exit(5);
-		case 'n':
-			alwaysno = 1;
-			alwaysyes = 0;
-			break;
-		case 'y':
-			alwaysyes = 1;
-			alwaysno = 0;
-			break;
+  skipclean  = 1;
+  allow_mmap = 1;
+  ARGBEGIN
+  {
+    case 'C': /* for fsck_ffs compatibility */
+      break;
+    case 'f':
+      skipclean = 0;
+      break;
+    case 'F':
+      /*
+       * We can never run in the background.  We must exit
+       * silently with a nonzero exit code so that fsck(8)
+       * can probe our support for -F.  The exit code
+       * doesn't really matter, but we use an unusual one
+       * in case someone tries -F directly.  The -F flag
+       * is intentionally left out of the usage message.
+       */
+      exit(5);
+    case 'n':
+      alwaysno  = 1;
+      alwaysyes = 0;
+      break;
+    case 'y':
+      alwaysyes = 1;
+      alwaysno  = 0;
+      break;
 
-		case 'p':
-			preen = 1;
-			break;
+    case 'p':
+      preen = 1;
+      break;
 
-		case 'M':
-			allow_mmap = 0;
-			break;
+    case 'M':
+      allow_mmap = 0;
+      break;
 
-		default:
-			usage();
-			break;
-	} ARGEND
+    default:
+      usage();
+      break;
+  }
+  ARGEND
 
-	if (!argc)
-		usage();
+  if (!argc)
+    usage();
 
-	while (--argc >= 0) {
-		setcdevname(*argv, preen);
-		erg = checkfilesys(*argv++);
-		if (erg > ret)
-			ret = erg;
-	}
+  while (--argc >= 0) {
+    setcdevname(*argv, preen);
+    erg = checkfilesys(*argv++);
+    if (erg > ret)
+      ret = erg;
+  }
 
-	if (fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>"))
-		ret = 8;
-	return ret;
+  if (fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>"))
+    ret = 8;
+  return ret;
 }
-
 
 /*VARARGS*/
 int
 ask(int def, const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	char prompt[256];
-	int c;
+  char prompt[256];
+  int  c;
 
-	if (alwaysyes || alwaysno || rdonly)
-		def = (alwaysyes && !rdonly && !alwaysno);
+  if (alwaysyes || alwaysno || rdonly)
+    def = (alwaysyes && !rdonly && !alwaysno);
 
-	if (preen) {
-		if (def)
-			printf("FIXED\n");
-		return def;
-	}
+  if (preen) {
+    if (def)
+      printf("FIXED\n");
+    return def;
+  }
 
-	va_start(ap, fmt);
-	vsnprintf(prompt, sizeof(prompt), fmt, ap);
-	va_end(ap);
-	if (alwaysyes || alwaysno || rdonly) {
-		printf("%s? %s\n", prompt, def ? "yes" : "no");
-		return def;
-	}
-	do {
-		printf("%s? [yn] ", prompt);
-		fflush(stdout);
-		c = getchar();
-		while (c != '\n' && getchar() != '\n')
-			if (feof(stdin))
-				return 0;
-	} while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
-	return c == 'y' || c == 'Y';
+  va_start(ap, fmt);
+  vsnprintf(prompt, sizeof(prompt), fmt, ap);
+  va_end(ap);
+  if (alwaysyes || alwaysno || rdonly) {
+    printf("%s? %s\n", prompt, def ? "yes" : "no");
+    return def;
+  }
+  do {
+    printf("%s? [yn] ", prompt);
+    fflush(stdout);
+    c = getchar();
+    while (c != '\n' && getchar() != '\n')
+      if (feof(stdin))
+        return 0;
+  } while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
+  return c == 'y' || c == 'Y';
 }

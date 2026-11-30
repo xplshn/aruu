@@ -669,11 +669,11 @@ wexecve_self(const char *path, char *const *argv, char *const *envp)
         }
       }
 
-      oldenv = environ;
+      oldenv  = environ;
       environ = (char **)envp;
       fflush(stdout);
       fflush(stderr);
-      ret = wexec_call_builtin(base, argv);
+      ret     = wexec_call_builtin(base, argv);
       environ = oldenv;
       fflush(stdout);
       fflush(stderr);

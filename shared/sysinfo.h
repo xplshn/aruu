@@ -10,7 +10,7 @@ struct MemInfo {
   unsigned long long available; /* free plus what the kernel can take back */
   unsigned long long shared;
   unsigned long long buffers;
-  unsigned long long cached;    /* page cache and reclaimable slab */
+  unsigned long long cached; /* page cache and reclaimable slab */
   unsigned long long totalswap;
   unsigned long long freeswap;
 };

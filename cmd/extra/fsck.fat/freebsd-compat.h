@@ -53,7 +53,7 @@
 /* From FreeBSD sys/sys/param.h */
 
 #ifndef roundup2
-#define roundup2(x, y)  (((x)+((y)-1))&(~((y)-1))) /* if y is powers of two */
+#define roundup2(x, y) (((x) + ((y) - 1)) & (~((y) - 1))) /* if y is powers of two */
 #endif
 
 /*-
@@ -95,37 +95,37 @@
 static __inline void
 le16enc(void *pp, uint16_t u)
 {
-	uint8_t *p = (uint8_t *)pp;
+  uint8_t *p = (uint8_t *)pp;
 
-	p[0] = u & 0xff;
-	p[1] = (u >> 8) & 0xff;
+  p[0] = u & 0xff;
+  p[1] = (u >> 8) & 0xff;
 }
 
 static __inline void
 le32enc(void *pp, uint32_t u)
 {
-	uint8_t *p = (uint8_t *)pp;
+  uint8_t *p = (uint8_t *)pp;
 
-	p[0] = u & 0xff;
-	p[1] = (u >> 8) & 0xff;
-	p[2] = (u >> 16) & 0xff;
-	p[3] = (u >> 24) & 0xff;
+  p[0] = u & 0xff;
+  p[1] = (u >> 8) & 0xff;
+  p[2] = (u >> 16) & 0xff;
+  p[3] = (u >> 24) & 0xff;
 }
 
 static __inline uint16_t
 le16dec(const void *pp)
 {
-	uint8_t const *p = (uint8_t const *)pp;
+  uint8_t const *p = (uint8_t const *)pp;
 
-	return ((p[1] << 8) | p[0]);
+  return ((p[1] << 8) | p[0]);
 }
 
 static __inline uint32_t
 le32dec(const void *pp)
 {
-	uint8_t const *p = (uint8_t const *)pp;
+  uint8_t const *p = (uint8_t const *)pp;
 
-	return (((unsigned)p[3] << 24) | (p[2] << 16) | (p[1] << 8) | p[0]);
+  return (((unsigned)p[3] << 24) | (p[2] << 16) | (p[1] << 8) | p[0]);
 }
 #endif
 

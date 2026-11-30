@@ -91,19 +91,19 @@ do_search(char *str, long cnt, int dir)
 
   if (str) {
     /*
- * we have to get a pattern, which we have to prompt for
- * with the string "str"
- */
+     * we have to get a pattern, which we have to prompt for
+     * with the string "str"
+     */
     if ((p = readline(str)) == 0) {
       /*
- * user cancelled command
- */
+       * user cancelled command
+       */
       return;
     }
     if ((p = re_comp(p))) {
       /*
- * there was an error in the pattern
- */
+       * there was an error in the pattern
+       */
       error(p);
       return;
     }
@@ -125,11 +125,11 @@ do_search(char *str, long cnt, int dir)
     }
     if (re_exec(p) && --cnt <= 0) {
       /*
- * we found the pattern, and we found it often enough
- * pity that we still dont know where the match is
- * we only know the linenumber. so, we just hope the
- * following will at least bring it on the screen ...
- */
+       * we found the pattern, and we found it often enough
+       * pity that we still dont know where the match is
+       * we only know the linenumber. so, we just hope the
+       * following will at least bring it on the screen ...
+       */
       (void)display(lineno, 0, pagesize, 0);
       (void)scrollb(2, 0);
       redraw(0);
@@ -209,10 +209,10 @@ shell_command(int esc_ch, long cnt)
       putline(TI);
       if (!p) {
         /*
- * avoid double redraw
- * after a "startcomm", a redraw will
- * take place anyway
- */
+         * avoid double redraw
+         * after a "startcomm", a redraw will
+         * take place anyway
+         */
         redraw(1);
       }
     }
@@ -241,8 +241,8 @@ do_writefile(long cnt)
 
   if ((p = readline("Filename: ")) == 0 || !*p) {
     /*
- * no file name given
- */
+     * no file name given
+     */
     return 0;
   }
   if ((fd = open(p, O_CREAT | O_EXCL | O_WRONLY, 0644)) < 0) {
@@ -288,9 +288,9 @@ do_absolute(long cnt)
   if (!getline(cnt, 0)) { /* not there or interrupt */
     if (!interrupt) {
       /*
- * user did'nt give an interrupt, so the line number
- * was too high. go to the last line
- */
+       * user did'nt give an interrupt, so the line number
+       * was too high. go to the last line
+       */
       do_lline(cnt);
     }
     return 0;
@@ -314,8 +314,8 @@ do_visit(long cnt)
     visitfile(fn);
   } else {
     /*
- * user typed a return. visit the current file
- */
+     * user typed a return. visit the current file
+     */
     if (!(p = filenames[filecount])) {
       error("No current file");
       return 0;
@@ -347,9 +347,9 @@ prev_screen(int sz, int really)
   retval = scrollb(sz - 1, really && cflag);
   if (really && !cflag) {
     /*
- * the previous call did not display anything, but at least we
- * know where to start
- */
+     * the previous call did not display anything, but at least we
+     * know where to start
+     */
     return display(scr_info.firstline, scr_info.nf, sz, 1);
   }
   return retval;
@@ -405,9 +405,9 @@ do_forward(long cnt)
   i = page_size((unsigned)cnt);
   if (status & EOFILE) {
     /*
- * may seem strange, but actually a visit to the next file
- * has already been done here
- */
+     * may seem strange, but actually a visit to the next file
+     * has already been done here
+     */
     (void)display(1L, 0, i, 1);
     return 0;
   }
@@ -430,11 +430,11 @@ do_backward(long cnt)
     return 0;
   }
   /*
- * the next part is a bit clumsy
- * we want to display the last page of the previous file (for which
- * a visit has already been done), but the pagesize may temporarily
- * be different because the command had a count
- */
+   * the next part is a bit clumsy
+   * we want to display the last page of the previous file (for which
+   * a visit has already been done), but the pagesize may temporarily
+   * be different because the command had a count
+   */
   temp     = pagesize;
   pagesize = i;
   do_lline(cnt);
@@ -458,18 +458,18 @@ do_lline(long cnt)
 
   if ((cnt = to_lastline()) < 0) {
     /*
- * interrupted by the user
- */
+     * interrupted by the user
+     */
     return 0;
   }
   /*
- * display the page such that only the last line of the page is
- * a "~", independant of the pagesize
- */
+   * display the page such that only the last line of the page is
+   * a "~", independant of the pagesize
+   */
   while (!(display(cnt, i, j, 0) & EOFILE)) {
     /*
- * the last line could of course be very long ...
- */
+     * the last line could of course be very long ...
+     */
     i += j;
   }
   (void)scrollb(j - scr_info.tail->cnt, 0);
@@ -671,8 +671,8 @@ lookup(char *s)
   u = &commands[sizeof(commands) / sizeof(*u) - 1];
   do {
     /*
- * perform binary search
- */
+     * perform binary search
+     */
     m = l + (u - l) / 2;
     if (strcmp(s, m->c_cmd) > 0)
       l = m + 1;
@@ -713,15 +713,15 @@ do_comm(int comm, long count)
   flags = pcomm->c_flags;
 
   /*
- * check the command
- * if the last line of the file is displayed and the command goes
- * forwards and does'nt have the ability to go to the next file, it
- * is an error
- * if the first line of the file is displayed and the command goes
- * backwards and does'nt have the ability to go to the previous file,
- * it is an error
- * also check wether we need the next or previous file. if so, get it
- */
+   * check the command
+   * if the last line of the file is displayed and the command goes
+   * forwards and does'nt have the ability to go to the next file, it
+   * is an error
+   * if the first line of the file is displayed and the command goes
+   * backwards and does'nt have the ability to go to the previous file,
+   * it is an error
+   * also check wether we need the next or previous file. if so, get it
+   */
   if ((status & EOFILE) && (flags & AHEAD)) {
     if (qflag || !(flags & TONEXTFILE))
       return;
@@ -735,8 +735,8 @@ do_comm(int comm, long count)
       quit();
   }
   /*
- * does the command stick around for LASTCOMM?
- */
+   * does the command stick around for LASTCOMM?
+   */
   if (flags & STICKY) {
     lastcomm  = comm;
     lastcount = count;
@@ -746,8 +746,8 @@ do_comm(int comm, long count)
       count = 1;
   } else {
     /*
- * does the command adapt the screensize?
- */
+     * does the command adapt the screensize?
+     */
     if (flags & SCREENSIZE_ADAPT) {
       temp = maxpagesize;
       if ((unsigned)count < (unsigned)temp) {
@@ -760,8 +760,8 @@ do_comm(int comm, long count)
       pagesize = temp;
     }
     /*
- * does the command adapt the scrollsize?
- */
+     * does the command adapt the scrollsize?
+     */
     if (flags & SCROLLSIZE_ADAPT) {
       temp = maxpagesize - 1;
       if ((unsigned)count < (unsigned)temp) {
@@ -772,7 +772,7 @@ do_comm(int comm, long count)
     }
   }
   /*
- * now execute the command
- */
+   * now execute the command
+   */
   (*(pcomm->c_func))(count);
 }

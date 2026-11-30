@@ -43,9 +43,9 @@ main(int argc, char *argv[])
   long             pagesize;
   char            *buf;
   struct swap_hdr *hdr;
-  uint64_t         bytes = 0;
-  char            *label = NULL;
-  char            *uuid_str = NULL;
+  uint64_t         bytes        = 0;
+  char            *label        = NULL;
+  char            *uuid_str     = NULL;
   char             uuid_out[37] = {0};
 
   ARGBEGIN
@@ -97,10 +97,27 @@ main(int argc, char *argv[])
 
   if (uuid_str) {
     unsigned int u[16];
-    if (sscanf(uuid_str,
-               "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-               &u[0], &u[1], &u[2], &u[3], &u[4], &u[5], &u[6], &u[7],
-               &u[8], &u[9], &u[10], &u[11], &u[12], &u[13], &u[14], &u[15]) == 16) {
+    if (sscanf(
+            uuid_str,
+            "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+            &u[0],
+            &u[1],
+            &u[2],
+            &u[3],
+            &u[4],
+            &u[5],
+            &u[6],
+            &u[7],
+            &u[8],
+            &u[9],
+            &u[10],
+            &u[11],
+            &u[12],
+            &u[13],
+            &u[14],
+            &u[15]
+        )
+        == 16) {
       int i;
       for (i = 0; i < 16; i++)
         hdr->uuid[i] = (unsigned char)u[i];
@@ -121,14 +138,32 @@ main(int argc, char *argv[])
 
   memcpy(buf + pagesize - 10, "SWAPSPACE2", 10);
 
-  snprintf(uuid_out, sizeof(uuid_out),
-           "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-           hdr->uuid[0], hdr->uuid[1], hdr->uuid[2], hdr->uuid[3],
-           hdr->uuid[4], hdr->uuid[5], hdr->uuid[6], hdr->uuid[7],
-           hdr->uuid[8], hdr->uuid[9], hdr->uuid[10], hdr->uuid[11],
-           hdr->uuid[12], hdr->uuid[13], hdr->uuid[14], hdr->uuid[15]);
+  snprintf(
+      uuid_out,
+      sizeof(uuid_out),
+      "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+      hdr->uuid[0],
+      hdr->uuid[1],
+      hdr->uuid[2],
+      hdr->uuid[3],
+      hdr->uuid[4],
+      hdr->uuid[5],
+      hdr->uuid[6],
+      hdr->uuid[7],
+      hdr->uuid[8],
+      hdr->uuid[9],
+      hdr->uuid[10],
+      hdr->uuid[11],
+      hdr->uuid[12],
+      hdr->uuid[13],
+      hdr->uuid[14],
+      hdr->uuid[15]
+  );
 
-  printf("Setting up swapspace version 1, size = %luKiB\n", (unsigned long)(pages - 1) * pagesize / 1024);
+  printf(
+      "Setting up swapspace version 1, size = %luKiB\n",
+      (unsigned long)(pages - 1) * pagesize / 1024
+  );
   if (hdr->volume_name[0])
     printf("LABEL=%s, ", hdr->volume_name);
   printf("UUID=%s\n", uuid_out);

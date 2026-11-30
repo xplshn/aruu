@@ -27,10 +27,10 @@ struct InflateState {
   unsigned long  outcnt;
 
   const unsigned char *in;
-  unsigned long         inlen;
-  unsigned long         incnt;
-  int                   bitbuf;
-  int                   bitcnt;
+  unsigned long        inlen;
+  unsigned long        incnt;
+  int                  bitbuf;
+  int                  bitcnt;
 
   jmp_buf env;
 };
@@ -100,8 +100,8 @@ inflate_decode(struct InflateState *s, const struct Huffman *h)
   bitbuf = s->bitbuf;
   left   = s->bitcnt;
   code = first = index = 0;
-  len          = 1;
-  next         = h->count + 1;
+  len                  = 1;
+  next                 = h->count + 1;
   for (;;) {
     while (left--) {
       code |= bitbuf & 1;
@@ -166,17 +166,16 @@ huffman_construct(struct Huffman *h, const short *length, int n)
 static int
 inflate_codes(struct InflateState *s, const struct Huffman *lencode, const struct Huffman *distcode)
 {
-  int            symbol, len;
-  unsigned       dist;
-  static const short lens[29] = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,
-                                  23, 27, 31, 35, 43, 51, 59, 67, 83,  99,  115, 131,
-                                  163, 195, 227, 258};
-  static const short lext[29] = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
+  int                symbol, len;
+  unsigned           dist;
+  static const short lens[29]  = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,  23, 27,
+                                  31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258};
+  static const short lext[29]  = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
                                   2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0};
-  static const short dists[30] = {1,    2,    3,    4,    5,    7,    9,    13,   17,    25,
-                                   33,   49,   65,   97,   129,  193,  257,  385,  513,   769,
-                                   1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
-  static const short dext[30] = {0, 0, 0, 0, 1, 1, 2, 2, 3,  3,  4,  4,  5,  5,  6,
+  static const short dists[30] = {1,    2,    3,    4,    5,    7,    9,    13,    17,    25,
+                                  33,   49,   65,   97,   129,  193,  257,  385,   513,   769,
+                                  1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
+  static const short dext[30]  = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
                                   6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
 
   do {
@@ -222,17 +221,17 @@ inflate_codes(struct InflateState *s, const struct Huffman *lencode, const struc
 static int
 inflate_fixed(struct InflateState *s)
 {
-  static int          built;
-  static short        lencnt[MAXBITS + 1], lensym[FIXLCODES];
-  static short        distcnt[MAXBITS + 1], distsym[MAXDCODES];
+  static int            built;
+  static short          lencnt[MAXBITS + 1], lensym[FIXLCODES];
+  static short          distcnt[MAXBITS + 1], distsym[MAXDCODES];
   static struct Huffman lencode, distcode;
 
   if (!built) {
     int   symbol;
     short lengths[FIXLCODES];
 
-    lencode.count  = lencnt;
-    lencode.symbol = lensym;
+    lencode.count   = lencnt;
+    lencode.symbol  = lensym;
     distcode.count  = distcnt;
     distcode.symbol = distsym;
 
@@ -259,16 +258,15 @@ inflate_fixed(struct InflateState *s)
 static int
 inflate_dynamic(struct InflateState *s)
 {
-  int            nlen, ndist, ncode, index, err;
-  short          lengths[MAXCODES];
-  short          lencnt[MAXBITS + 1], lensym[MAXLCODES];
-  short          distcnt[MAXBITS + 1], distsym[MAXDCODES];
-  struct Huffman lencode, distcode;
-  static const short order[19] = {16, 17, 18, 0, 8,  7, 9,  6, 10, 5,
-                                   11, 4,  12, 3, 13, 2, 14, 1, 15};
+  int                nlen, ndist, ncode, index, err;
+  short              lengths[MAXCODES];
+  short              lencnt[MAXBITS + 1], lensym[MAXLCODES];
+  short              distcnt[MAXBITS + 1], distsym[MAXDCODES];
+  struct Huffman     lencode, distcode;
+  static const short order[19] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
 
-  lencode.count  = lencnt;
-  lencode.symbol = lensym;
+  lencode.count   = lencnt;
+  lencode.symbol  = lensym;
   distcode.count  = distcnt;
   distcode.symbol = distsym;
 
@@ -331,8 +329,12 @@ inflate_dynamic(struct InflateState *s)
 
 /* raw deflate (rfc 1951) decoder; dest null just computes destlen */
 static int
-inflate_raw(unsigned char *dest, unsigned long *destlen, const unsigned char *source,
-            unsigned long *sourcelen)
+inflate_raw(
+    unsigned char       *dest,
+    unsigned long       *destlen,
+    const unsigned char *source,
+    unsigned long       *sourcelen
+)
 {
   struct InflateState s;
   int                 last, type, err;
@@ -356,7 +358,7 @@ inflate_raw(unsigned char *dest, unsigned long *destlen, const unsigned char *so
       err  = type == 0   ? inflate_stored(&s)
              : type == 1 ? inflate_fixed(&s)
              : type == 2 ? inflate_dynamic(&s)
-                          : -1;
+                         : -1;
       if (err != 0)
         break;
     } while (!last);
@@ -448,8 +450,8 @@ read_all(FILE *fp, size_t *len)
 static void
 gunzip(const unsigned char *in, size_t inlen, FILE *out)
 {
-  size_t   pos, hdr;
-  unsigned flg;
+  size_t         pos, hdr;
+  unsigned       flg;
   unsigned char *dest;
   unsigned long  destlen, srclen;
   uint32_t       want_crc, want_isize, got_crc;
@@ -599,11 +601,17 @@ short_names(int argc, char *argv[])
   static const struct {
     const char *name, *letter;
   } names[] = {
-    {"--stdout", "-c"}, {"--to-stdout", "-c"}, {"--decompress", "-d"}, {"--uncompress", "-d"},
-    {"--force", "-f"},  {"--keep", "-k"},      {"--no-name", "-n"},    {"--fast", "-1"},
-    {"--best", "-9"},
+      {"--stdout", "-c"},
+      {"--to-stdout", "-c"},
+      {"--decompress", "-d"},
+      {"--uncompress", "-d"},
+      {"--force", "-f"},
+      {"--keep", "-k"},
+      {"--no-name", "-n"},
+      {"--fast", "-1"},
+      {"--best", "-9"},
   };
-  int i;
+  int    i;
   size_t j;
 
   for (i = 1; i < argc && argv[i][0] == '-' && strcmp(argv[i], "--") != 0; i++)
@@ -666,7 +674,8 @@ main(int argc, char *argv[])
   }
   ARGEND
 
-  (void)fflag;
+      (void)
+  fflag;
   crc32_init();
 
   if (argc == 0) {

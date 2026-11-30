@@ -56,10 +56,10 @@ update_shadow(const char *name, const char *newhash)
   }
 
   /* fgetspent(fp) reads from the stream we already opened above;
- * getspent() reads an implicit global shadow stream that musl
- * never actually backs with this (or any) file and always
- * returns null for, silently turning every update into a
- * "no matching entry" failure */
+   * getspent() reads an implicit global shadow stream that musl
+   * never actually backs with this (or any) file and always
+   * returns null for, silently turning every update into a
+   * "no matching entry" failure */
   while ((spw = fgetspent(fp))) {
     cur = *spw;
     if (strcmp(cur.sp_namp, name) == 0) {

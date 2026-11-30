@@ -33,7 +33,7 @@ split_path(char *path, char **parts, int max)
     p++;
   while (*p && n < max) {
     parts[n++] = p;
-    p = strchr(p, '/');
+    p          = strchr(p, '/');
     if (!p)
       break;
     *p++ = '\0';
@@ -63,8 +63,7 @@ relpath(const char *from_dir, const char *to_path, char *out, size_t outsz)
   nto   = split_path(to_real, to_parts, MAXPATHPARTS);
 
   ncommon = 0;
-  while (ncommon < nfrom && ncommon < nto &&
-         strcmp(from_parts[ncommon], to_parts[ncommon]) == 0)
+  while (ncommon < nfrom && ncommon < nto && strcmp(from_parts[ncommon], to_parts[ncommon]) == 0)
     ncommon++;
 
   out[0] = '\0';
@@ -260,11 +259,11 @@ main(int argc, char *argv[])
 
     if ((sflag ?
 #if FEATURE_LN_RELATIVE
-                symlinkat(rflag ? relbuf : *argv, dirfd, target)
+               symlinkat(rflag ? relbuf : *argv, dirfd, target)
 #else
-                symlinkat(*argv, dirfd, target)
+               symlinkat(*argv, dirfd, target)
 #endif
-                : linkat(AT_FDCWD, *argv, dirfd, target, flags))
+               : linkat(AT_FDCWD, *argv, dirfd, target, flags))
         < 0) {
       weprintf("%s %s <- %s/%s:", sflag ? "symlinkat" : "linkat", *argv, targetdir, target);
       ret = 1;

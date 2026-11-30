@@ -262,7 +262,7 @@ find_completions_recurse(
       snprintf(next_user, sizeof(next_user), "%s", user_prefix);
       if (S_ISDIR(st.st_mode)) {
         /* if it is a directory and doesnt end with
- * slash, add slash */
+         * slash, add slash */
         len = strlen(next_user);
         if (len > 0 && next_user[len - 1] != '/') {
           strlcat(next_user, "/", sizeof(next_user));
@@ -384,7 +384,7 @@ complete_files(const char *word, int is_cmd, struct redlineCompletions *lc)
       path_to_split = (unescaped_word[1] == '\0') ? "" : (char *)(unescaped_word + 2);
     } else {
       /* ~username is not supported for abbreviation, fallback
- * to home */
+       * to home */
       fs_dir        = home ? home : "/";
       user_prefix   = "~/";
       path_to_split = (char *)(unescaped_word + 1);
@@ -420,7 +420,7 @@ complete_files(const char *word, int is_cmd, struct redlineCompletions *lc)
     }
   } else {
     /* empty path_to_split (e.g. exactly ~ or exactly / or empty
- * word) */
+     * word) */
     comps[comp_count++] = p;
   }
 

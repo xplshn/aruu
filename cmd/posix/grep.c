@@ -20,7 +20,7 @@ static int
 invoked_as(const char *name)
 {
   const char *base = strrchr(argv0, '/');
-  base              = base ? base + 1 : argv0;
+  base             = base ? base + 1 : argv0;
   return strcmp(base, name) == 0;
 }
 

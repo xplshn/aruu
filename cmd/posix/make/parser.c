@@ -140,12 +140,12 @@ setmacro(char *name, char *val, int where, int export)
   s = macroinfo(name, &owhere, &mp);
 
   /*
- * default values are defined before anything else, and marked
- * as INTERNAL because they are injected as parseable text, and
- * MAKEFILE and INTERNAL variables are always overriden. ENVIRON
- * macros are generated in macroinfo() and this is why this function
- * should not receive a where == ENVIRON ever
- */
+   * default values are defined before anything else, and marked
+   * as INTERNAL because they are injected as parseable text, and
+   * MAKEFILE and INTERNAL variables are always overriden. ENVIRON
+   * macros are generated in macroinfo() and this is why this function
+   * should not receive a where == ENVIRON ever
+   */
   switch (owhere) {
     case UNDEF:
     case INTERNAL:
@@ -515,7 +515,7 @@ nextline(void)
   FILE *fp;
   char *s, *lim;
 #if FEATURE_MAKE_BMAKE
-  char  d[BUFSIZ];
+  char d[BUFSIZ];
 #endif
 
   assert(input->type == FTFILE);
@@ -648,7 +648,8 @@ repeat:
   }
 
   /* -include is POSIX 2024's, sinclude is gmake's */
-  if ((!strncmp(input->buf, "-include", 8) && isblank(input->buf[8]))
+  if (
+      (!strncmp(input->buf, "-include", 8) && isblank(input->buf[8]))
 #if FEATURE_MAKE_GMAKE
       || (!strncmp(input->buf, "sinclude", 8) && isblank(input->buf[8]))
 #endif
@@ -970,12 +971,12 @@ rawref(char *dst, int di, int max)
 static int
 nested(char *name, int namei, Target *tp)
 {
-  char  ref[MAXTOKEN], *val;
-  int   n;
+  char ref[MAXTOKEN], *val;
+  int  n;
 
   rawref(ref, 0, MAXTOKEN);
-  val    = expandstring(ref, tp, getloc());
-  n      = strlen(val);
+  val = expandstring(ref, tp, getloc());
+  n   = strlen(val);
   if (namei + n >= MAXTOKEN - 1)
     error("expansion text too long");
   memcpy(name + namei, val, n);
@@ -1203,10 +1204,10 @@ next(void)
 
 repeat:
   /*
- * it is better to avoid skipspaces() here, because
- * it can generate the need for 2 calls to back(),
- * and we need the character anyway
- */
+   * it is better to avoid skipspaces() here, because
+   * it can generate the need for 2 calls to back(),
+   * and we need the character anyway
+   */
   c = nextc();
   if (c == ' ' || c == '\t')
     goto repeat;
@@ -1390,8 +1391,8 @@ globdeps(char ***deps, int n)
   for (i = 0; i < n; i++) {
     if (strpbrk((*deps)[i], "*?[") && glob((*deps)[i], 0, NULL, &g) == 0) {
       for (j = 0; j < (int)g.gl_pathc; j++) {
-        out        = erealloc(out, (m + 1) * sizeof(char *));
-        out[m++]   = estrdup(g.gl_pathv[j]);
+        out      = erealloc(out, (m + 1) * sizeof(char *));
+        out[m++] = estrdup(g.gl_pathv[j]);
       }
       globfree(&g);
       free((*deps)[i]);

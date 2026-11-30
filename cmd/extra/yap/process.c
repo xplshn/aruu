@@ -32,8 +32,8 @@ visitfile(char *fn)
 
   if (stdf > 0) {
     /*
- * close old input file
- */
+     * close old input file
+     */
     (void)close(stdf);
   }
   currentfile = fn;
@@ -61,12 +61,12 @@ processfiles(int n, char **argv)
 
   if (!(nfiles = n)) {
     /*
- * input from pipe
- */
+     * input from pipe
+     */
     currentfile = "standard-input";
     /*
- * take care that *(filenames - 1) and *(filenames + 1) are 0
- */
+     * take care that *(filenames - 1) and *(filenames + 1) are 0
+     */
     filenames = &dummies[1];
     d_clean();
     do_clean();

@@ -55,18 +55,18 @@ int pidfile(const char *file);
  * proc_posix.c says a kernel has no backend yet, so ps, pgrep and pkill
  * are the same code everywhere and a port is one file */
 struct procinfo {
-  pid_t              pid, ppid, pgid, sid;
-  uid_t              ruid, euid;
-  gid_t              rgid, egid;
-  unsigned           tty_major, tty_minor; /* 0 0 for no terminal */
-  char               state;                /* R S D Z T, as ps prints it */
-  long               nice, priority;
-  long               nthreads;
-  time_t             start;    /* when it began, seconds since the epoch */
-  unsigned long      cpu;      /* seconds of cpu time, system and user */
-  unsigned long      vsize_kib;
-  long               rss_kib;
-  char               comm[256];
+  pid_t         pid, ppid, pgid, sid;
+  uid_t         ruid, euid;
+  gid_t         rgid, egid;
+  unsigned      tty_major, tty_minor; /* 0 0 for no terminal */
+  char          state;                /* R S D Z T, as ps prints it */
+  long          nice, priority;
+  long          nthreads;
+  time_t        start; /* when it began, seconds since the epoch */
+  unsigned long cpu;   /* seconds of cpu time, system and user */
+  unsigned long vsize_kib;
+  long          rss_kib;
+  char          comm[256];
 };
 
 typedef int proc_fn(const struct procinfo *p, void *arg);

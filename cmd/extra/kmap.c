@@ -14,8 +14,11 @@
 static void
 usage(void)
 {
-  eprintf("usage: %s [-d dir] [-l [layout]] [-n] [-x [-o options]]\n"
-          "       [layout[,layout] [variant[,variant]]]\n", argv0);
+  eprintf(
+      "usage: %s [-d dir] [-l [layout]] [-n] [-x [-o options]]\n"
+      "       [layout[,layout] [variant[,variant]]]\n",
+      argv0
+  );
 }
 
 static int
@@ -28,9 +31,9 @@ by_name(const void *a, const void *b)
 static int
 list(const char *dir, const char *layout)
 {
-  char path[PATH_MAX], **names = NULL;
-  size_t n = 0, i;
-  DIR *d;
+  char           path[PATH_MAX], **names = NULL;
+  size_t         n = 0, i;
+  DIR           *d;
   struct dirent *e;
 
   snprintf(path, sizeof(path), "%s%s%s", dir, layout ? "/" : "", layout ? layout : "");
@@ -43,7 +46,7 @@ list(const char *dir, const char *layout)
       continue;
     if (layout && (l < 6 || strcmp(e->d_name + l - 5, ".kmap")))
       continue;
-    names = ereallocarray(names, n + 1, sizeof(*names));
+    names      = ereallocarray(names, n + 1, sizeof(*names));
     names[n++] = layout ? estrndup(e->d_name, l - 5) : estrdup(e->d_name);
   }
   closedir(d);
@@ -66,9 +69,9 @@ list(const char *dir, const char *layout)
 static int
 configured(char *layout, size_t lsz, char *variant, size_t vsz)
 {
-  char line[256], *w[3];
+  char  line[256], *w[3];
   FILE *fp = fopen(ARUU_PATH_ETC "/kmap", "r");
-  int n = 0;
+  int   n  = 0;
 
   if (!fp)
     return -1;
@@ -111,10 +114,10 @@ int
 main(int argc, char *argv[])
 {
   const char *dir = KMAP_DIR, *options = NULL;
-  char path[PATH_MAX], layouts[256], variants[256];
+  char        path[PATH_MAX], layouts[256], variants[256];
   struct kmap pc, opts[8];
-  int nopts = 0;
-  int lflag = 0, xflag = 0, nflag = 0, rc = 0, n, i;
+  int         nopts = 0;
+  int         lflag = 0, xflag = 0, nflag = 0, rc = 0, n, i;
   struct kmap maps[4];
 
   ARGBEGIN
@@ -159,7 +162,6 @@ main(int argc, char *argv[])
     variants[0] = '\0';
   }
 
-
   // the console has one layout: the first of them
   memset(maps, 0, sizeof(maps));
   memset(&pc, 0, sizeof(pc));
@@ -194,8 +196,8 @@ main(int argc, char *argv[])
     }
     for (const char *o = options; o && *o && nopts < (int)LEN(opts);) {
       const char *end = strchr(o, ','), *colon;
-      size_t len = end ? (size_t)(end - o) : strlen(o);
-      char one[128];
+      size_t      len = end ? (size_t)(end - o) : strlen(o);
+      char        one[128];
 
       snprintf(one, sizeof(one), "%.*s", (int)(len < sizeof(one) ? len : sizeof(one) - 1), o);
       o = end ? end + 1 : o + len;
@@ -206,7 +208,9 @@ main(int argc, char *argv[])
         rc = 1;
         goto done;
       }
-      snprintf(path, sizeof(path), "%s/options/%.*s/%s.kmap", dir, (int)(colon - one), one, colon + 1);
+      snprintf(
+          path, sizeof(path), "%s/options/%.*s/%s.kmap", dir, (int)(colon - one), one, colon + 1
+      );
       if (access(path, F_OK) != 0) {
         weprintf("%s: kmap has no such option\n", one);
         rc = 1;
@@ -218,8 +222,7 @@ main(int argc, char *argv[])
       }
     }
     rc = kmap_write_xkb(stdout, dir, &pc, maps, n, opts, nopts);
-  }
-  else if (!nflag)
+  } else if (!nflag)
     rc = kmap_load_console(&maps[0]);
 done:
   for (i = 0; i < (int)LEN(maps); i++)

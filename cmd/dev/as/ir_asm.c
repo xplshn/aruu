@@ -20,7 +20,7 @@ new_ir_label(const struct Name *label)
 {
   struct IR *ir = calloc_or_die(sizeof(*ir));
   ir->kind      = IR_LABEL;
-  ir->u.label     = label;
+  ir->u.label   = label;
   return ir;
 }
 
@@ -29,17 +29,17 @@ new_ir_code(const struct Code *code)
 {
   struct IR *ir = calloc_or_die(sizeof(*ir));
   ir->kind      = IR_CODE;
-  ir->u.code      = *code;
+  ir->u.code    = *code;
   return ir;
 }
 
 struct IR *
 new_ir_data(const void *data, size_t size)
 {
-  struct IR *ir = calloc_or_die(sizeof(*ir));
-  ir->kind      = IR_DATA;
-  ir->u.data.len  = size;
-  ir->u.data.buf  = (unsigned char *)data;
+  struct IR *ir  = calloc_or_die(sizeof(*ir));
+  ir->kind       = IR_DATA;
+  ir->u.data.len = size;
+  ir->u.data.buf = (unsigned char *)data;
   return ir;
 }
 
@@ -48,7 +48,7 @@ new_ir_bss(size_t size)
 {
   struct IR *ir = calloc_or_die(sizeof(*ir));
   ir->kind      = IR_BSS;
-  ir->u.bss       = size;
+  ir->u.bss     = size;
   return ir;
 }
 
@@ -57,7 +57,7 @@ new_ir_zero(size_t size)
 {
   struct IR *ir = calloc_or_die(sizeof(*ir));
   ir->kind      = IR_ZERO;
-  ir->u.zero      = size;
+  ir->u.zero    = size;
   return ir;
 }
 
@@ -66,15 +66,15 @@ new_ir_align(int align)
 {
   struct IR *ir = calloc_or_die(sizeof(*ir));
   ir->kind      = IR_ALIGN;
-  ir->u.align     = align;
+  ir->u.align   = align;
   return ir;
 }
 
 struct IR *
 new_ir_expr(enum IrKind kind, const struct Expr *expr)
 {
-  struct IR *ir   = calloc_or_die(sizeof(*ir));
-  ir->kind        = kind;
+  struct IR *ir     = calloc_or_die(sizeof(*ir));
+  ir->kind          = kind;
   ir->u.expr.expr   = expr;
   ir->u.expr.addend = 0;
   return ir;
@@ -225,7 +225,7 @@ resolve_relative_address(
           info->src_section           = section;
           info->offset                = address - start_address;
           info->add                   = value.offset;
-          ir->u.expr.addend             = value.offset;
+          ir->u.expr.addend           = value.offset;
           vec_push(unresolved, info);
         } break;
         case IR_LABEL:

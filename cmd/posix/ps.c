@@ -34,11 +34,11 @@ struct list {
   int    n;
 };
 
-static struct list pids, ttys, users, ruser, sids, rgroups;
-static char       *headers[32];
+static struct list          pids, ttys, users, ruser, sids, rgroups;
+static char                *headers[32];
 static const struct column *chosen[32];
-static int         nchosen;
-static int         allheadless; /* every -o column had its own header text, empty */
+static int                  nchosen;
+static int                  allheadless; /* every -o column had its own header text, empty */
 
 static void
 username(uid_t uid, char *out, size_t n)
@@ -68,22 +68,88 @@ hms(unsigned long secs, char *out, size_t n)
   snprintf(out, n, "%02lu:%02lu:%02lu", secs / 3600, (secs % 3600) / 60, secs % 60);
 }
 
-static void put_user(const struct procinfo *p, char *o, size_t n)   { username(p->euid, o, n); }
-static void put_ruser(const struct procinfo *p, char *o, size_t n)  { username(p->ruid, o, n); }
-static void put_group(const struct procinfo *p, char *o, size_t n)  { groupname(p->egid, o, n); }
-static void put_rgroup(const struct procinfo *p, char *o, size_t n) { groupname(p->rgid, o, n); }
-static void put_pid(const struct procinfo *p, char *o, size_t n)    { snprintf(o, n, "%d", (int)p->pid); }
-static void put_ppid(const struct procinfo *p, char *o, size_t n)   { snprintf(o, n, "%d", (int)p->ppid); }
-static void put_pgid(const struct procinfo *p, char *o, size_t n)   { snprintf(o, n, "%d", (int)p->pgid); }
-static void put_nice(const struct procinfo *p, char *o, size_t n)   { snprintf(o, n, "%ld", p->nice); }
-static void put_pri(const struct procinfo *p, char *o, size_t n)    { snprintf(o, n, "%ld", p->priority); }
-static void put_vsz(const struct procinfo *p, char *o, size_t n)    { snprintf(o, n, "%lu", p->vsize_kib); }
-static void put_sz(const struct procinfo *p, char *o, size_t n)     { snprintf(o, n, "%lu", p->vsize_kib / 4); }
-static void put_state(const struct procinfo *p, char *o, size_t n)  { snprintf(o, n, "%c", p->state); }
-static void put_time(const struct procinfo *p, char *o, size_t n)   { hms(p->cpu, o, n); }
-static void put_comm(const struct procinfo *p, char *o, size_t n)   { snprintf(o, n, "%s", p->comm); }
-static void put_zero(const struct procinfo *p, char *o, size_t n)   { (void)p; snprintf(o, n, "0"); }
-static void put_dash(const struct procinfo *p, char *o, size_t n)   { (void)p; snprintf(o, n, "-"); }
+static void
+put_user(const struct procinfo *p, char *o, size_t n)
+{
+  username(p->euid, o, n);
+}
+static void
+put_ruser(const struct procinfo *p, char *o, size_t n)
+{
+  username(p->ruid, o, n);
+}
+static void
+put_group(const struct procinfo *p, char *o, size_t n)
+{
+  groupname(p->egid, o, n);
+}
+static void
+put_rgroup(const struct procinfo *p, char *o, size_t n)
+{
+  groupname(p->rgid, o, n);
+}
+static void
+put_pid(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%d", (int)p->pid);
+}
+static void
+put_ppid(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%d", (int)p->ppid);
+}
+static void
+put_pgid(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%d", (int)p->pgid);
+}
+static void
+put_nice(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%ld", p->nice);
+}
+static void
+put_pri(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%ld", p->priority);
+}
+static void
+put_vsz(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%lu", p->vsize_kib);
+}
+static void
+put_sz(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%lu", p->vsize_kib / 4);
+}
+static void
+put_state(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%c", p->state);
+}
+static void
+put_time(const struct procinfo *p, char *o, size_t n)
+{
+  hms(p->cpu, o, n);
+}
+static void
+put_comm(const struct procinfo *p, char *o, size_t n)
+{
+  snprintf(o, n, "%s", p->comm);
+}
+static void
+put_zero(const struct procinfo *p, char *o, size_t n)
+{
+  (void)p;
+  snprintf(o, n, "0");
+}
+static void
+put_dash(const struct procinfo *p, char *o, size_t n)
+{
+  (void)p;
+  snprintf(o, n, "-");
+}
 
 static void
 put_tty(const struct procinfo *p, char *o, size_t n)
@@ -159,19 +225,31 @@ put_pcpu(const struct procinfo *p, char *o, size_t n)
 }
 
 static const struct column columns[] = {
-    {"user", "USER", -8, put_user},     {"ruser", "RUSER", -8, put_ruser},
-    {"group", "GROUP", -8, put_group},  {"rgroup", "RGROUP", -8, put_rgroup},
-    {"uid", "UID", -8, put_user},       {"pid", "PID", 5, put_pid},
-    {"ppid", "PPID", 5, put_ppid},      {"pgid", "PGID", 5, put_pgid},
-    {"etime", "ELAPSED", 11, put_etime},{"nice", "NI", 3, put_nice},
-    {"pcpu", "%CPU", 4, put_pcpu},      {"vsz", "VSZ", 7, put_vsz},
-    {"time", "TIME", 8, put_time},      {"tty", "TT", -8, put_tty},
-    {"comm", "COMMAND", -15, put_comm}, {"args", "COMMAND", -15, put_args},
+    {"user", "USER", -8, put_user},
+    {"ruser", "RUSER", -8, put_ruser},
+    {"group", "GROUP", -8, put_group},
+    {"rgroup", "RGROUP", -8, put_rgroup},
+    {"uid", "UID", -8, put_user},
+    {"pid", "PID", 5, put_pid},
+    {"ppid", "PPID", 5, put_ppid},
+    {"pgid", "PGID", 5, put_pgid},
+    {"etime", "ELAPSED", 11, put_etime},
+    {"nice", "NI", 3, put_nice},
+    {"pcpu", "%CPU", 4, put_pcpu},
+    {"vsz", "VSZ", 7, put_vsz},
+    {"time", "TIME", 8, put_time},
+    {"tty", "TT", -8, put_tty},
+    {"comm", "COMMAND", -15, put_comm},
+    {"args", "COMMAND", -15, put_args},
     /* the names of -f and -l, which are not the ones of -o */
-    {"f", "F", 1, put_zero},            {"s", "S", 1, put_state},
-    {"c", "C", 2, put_zero},            {"pri", "PRI", 3, put_pri},
-    {"addr", "ADDR", 4, put_dash},      {"sz", "SZ", 6, put_sz},
-    {"wchan", "WCHAN", 6, put_dash},    {"stime", "STIME", 5, put_stime},
+    {"f", "F", 1, put_zero},
+    {"s", "S", 1, put_state},
+    {"c", "C", 2, put_zero},
+    {"pri", "PRI", 3, put_pri},
+    {"addr", "ADDR", 4, put_dash},
+    {"sz", "SZ", 6, put_sz},
+    {"wchan", "WCHAN", 6, put_dash},
+    {"stime", "STIME", 5, put_stime},
     {"cmd", "CMD", -15, put_cmd},
 };
 
@@ -225,7 +303,7 @@ add_list(struct list *l, char *arg)
   char *tok;
 
   for (tok = strtok(arg, ", "); tok; tok = strtok(NULL, ", ")) {
-    l->w = ereallocarray(l->w, l->n + 1, sizeof(*l->w));
+    l->w         = ereallocarray(l->w, l->n + 1, sizeof(*l->w));
     l->w[l->n++] = tok;
   }
 }
@@ -271,9 +349,9 @@ tty_in(const struct list *l, const struct procinfo *p)
   return in_list(l, name) || (!strncmp(name, "pts/", 4) && in_list(l, name + 4));
 }
 
-static char mytty[32];
+static char  mytty[32];
 static uid_t myuid;
-static int    have_tty;
+static int   have_tty;
 
 /* whether a process is one of those asked for */
 static int
@@ -283,12 +361,30 @@ wanted(const struct procinfo *p)
   int  selected = 0, listed = 0;
 
   snprintf(num, sizeof num, "%d", (int)p->pid);
-  if (pids.n) { listed = 1; selected |= in_list(&pids, num); }
-  if (ttys.n) { listed = 1; selected |= tty_in(&ttys, p); }
-  if (users.n) { listed = 1; selected |= user_in(&users, p->euid); }
-  if (ruser.n) { listed = 1; selected |= user_in(&ruser, p->ruid); }
-  if (rgroups.n) { listed = 1; selected |= group_in(&rgroups, p->rgid); }
-  if (sids.n) { listed = 1; selected |= in_list(&sids, (snprintf(num, sizeof num, "%d", (int)p->sid), num)); }
+  if (pids.n) {
+    listed = 1;
+    selected |= in_list(&pids, num);
+  }
+  if (ttys.n) {
+    listed = 1;
+    selected |= tty_in(&ttys, p);
+  }
+  if (users.n) {
+    listed = 1;
+    selected |= user_in(&users, p->euid);
+  }
+  if (ruser.n) {
+    listed = 1;
+    selected |= user_in(&ruser, p->ruid);
+  }
+  if (rgroups.n) {
+    listed = 1;
+    selected |= group_in(&rgroups, p->rgid);
+  }
+  if (sids.n) {
+    listed = 1;
+    selected |= in_list(&sids, (snprintf(num, sizeof num, "%d", (int)p->sid), num));
+  }
   if (flags & PS_A)
     return 1;
   if (flags & PS_a) {
@@ -320,9 +416,9 @@ static int width;
 static int
 show(const struct procinfo *p, void *arg)
 {
-  char line[BUFSIZ * 2], cell[BUFSIZ];
+  char   line[BUFSIZ * 2], cell[BUFSIZ];
   size_t at = 0;
-  int  i;
+  int    i;
 
   (void)arg;
   if (!wanted(p))
@@ -333,7 +429,9 @@ show(const struct procinfo *p, void *arg)
     if (i == nchosen - 1)
       at += (size_t)snprintf(line + at, sizeof line - at, "%s%s", i ? " " : "", cell);
     else
-      at += (size_t)snprintf(line + at, sizeof line - at, "%s%*s", i ? " " : "", chosen[i]->width, cell);
+      at += (size_t)snprintf(
+          line + at, sizeof line - at, "%s%*s", i ? " " : "", chosen[i]->width, cell
+      );
     if (at >= sizeof line)
       at = sizeof line - 1;
   }
@@ -360,8 +458,8 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char *name;
-  int   i;
+  char          *name;
+  int            i;
   struct winsize w = {0};
 
   ARGBEGIN
@@ -432,18 +530,35 @@ main(int argc, char *argv[])
 
   /* the default, -f and -l are named lists of columns */
   if (!nchosen) {
-    const char *set[] = {"pid", "tty", "time", "cmd"};
+    const char *set[]  = {"pid", "tty", "time", "cmd"};
     const char *full[] = {"uid", "pid", "ppid", "c", "stime", "tty", "time", "cmd"};
-    const char *lng[] = {"f", "s", "uid", "pid", "ppid", "c", "pri", "nice", "addr", "sz", "wchan", "tty", "time", "cmd"};
+    const char *lng[]  = {
+        "f",
+        "s",
+        "uid",
+        "pid",
+        "ppid",
+        "c",
+        "pri",
+        "nice",
+        "addr",
+        "sz",
+        "wchan",
+        "tty",
+        "time",
+        "cmd"
+    };
     const char **l = (flags & PS_l) ? lng : (flags & PS_f) ? full : set;
-    size_t       k, n = (flags & PS_l) ? sizeof lng / sizeof *lng : (flags & PS_f) ? sizeof full / sizeof *full : sizeof set / sizeof *set;
+    size_t       k, n = (flags & PS_l)   ? sizeof lng / sizeof *lng
+                        : (flags & PS_f) ? sizeof full / sizeof *full
+                                         : sizeof set / sizeof *set;
 
     for (k = 0; k < n; k++)
       choose(l[k], NULL);
   }
 
   if ((name = ttyname(0))) {
-    unsigned maj = 0, min = 0;
+    unsigned        maj = 0, min = 0;
     struct procinfo me;
 
     if (proc_info(getpid(), &me) == 0) {
@@ -460,14 +575,16 @@ main(int argc, char *argv[])
 
   /* a header line, unless every column was given an empty header */
   if (allheadless < nchosen) {
-    char head[BUFSIZ];
+    char   head[BUFSIZ];
     size_t at = 0;
 
     for (i = 0; i < nchosen; i++) {
       if (i == nchosen - 1)
         at += (size_t)snprintf(head + at, sizeof head - at, "%s%s", i ? " " : "", headers[i]);
       else
-        at += (size_t)snprintf(head + at, sizeof head - at, "%s%*s", i ? " " : "", chosen[i]->width, headers[i]);
+        at += (size_t)snprintf(
+            head + at, sizeof head - at, "%s%*s", i ? " " : "", chosen[i]->width, headers[i]
+        );
       if (at >= sizeof head)
         at = sizeof head - 1;
     }

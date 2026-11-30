@@ -4,8 +4,8 @@
 
 /* a system kmap has no console backend for: the layouts are still listed
  * and written for xkb, only the console is not set */
-#if !(defined(__linux__) || defined(__NetBSD__) || defined(__OpenBSD__) || \
-      defined(__FreeBSD__)) || defined(ARUU_FORCE_POSIX)
+#if !(defined(__linux__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__FreeBSD__))   \
+    || defined(ARUU_FORCE_POSIX)
 int
 kmap_load_console(const struct kmap *k)
 {

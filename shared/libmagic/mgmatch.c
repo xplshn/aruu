@@ -2171,7 +2171,7 @@ int
 mg_top_holds(struct MagicRun *r, struct MagicLine *m, const struct MagicBuf *b)
 {
   struct MagicBuf bb;
-  struct Shared   sh = {0, 0, 1};
+  struct Shared   sh  = {0, 0, 1};
   int             ret = 0, found = 0;
 
   memset(&bb, 0, sizeof(bb));

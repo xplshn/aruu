@@ -9,9 +9,9 @@
 #include "util.h"
 #include "cc.h"
 
-struct token         tok;
-static struct map    tokmap; /* maps string to token */
-static struct array  tokstr; /* maps token to string */
+struct token        tok;
+static struct map   tokmap; /* maps string to token */
+static struct array tokstr; /* maps token to string */
 
 void
 tokeninit(void)

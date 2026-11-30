@@ -36,21 +36,30 @@ listed(const char *list, const char *group)
 int
 main(int argc, char *argv[])
 {
-  char *root = NULL, *hash = NULL, *groups = NULL, *g, *save;
+  char         *root = NULL, *hash = NULL, *groups = NULL, *g, *save;
   struct group *gr;
-  int append = 0;
+  int           append = 0;
 
   ARGBEGIN
   {
     // ?man -R:str: work in another root
-    case 'R': root = EARGF(usage()); break;
+    case 'R':
+      root = EARGF(usage());
+      break;
     // ?man -p:str: the password as crypt(3) gives it
-    case 'p': hash = EARGF(usage()); break;
+    case 'p':
+      hash = EARGF(usage());
+      break;
     // ?man -a: with -G, only put the person in the groups
-    case 'a': append = 1; break;
+    case 'a':
+      append = 1;
+      break;
     // ?man -G:str: the groups the person is in, apart by commas, and no other
-    case 'G': groups = EARGF(usage()); break;
-    default: usage();
+    case 'G':
+      groups = EARGF(usage());
+      break;
+    default:
+      usage();
   }
   ARGEND;
   if (argc != 1 || (append && !groups))
@@ -63,7 +72,8 @@ main(int argc, char *argv[])
     setgrent();
     while ((gr = getgrent()))
       for (char **m = gr->gr_mem; m && *m; m++)
-        if (!strcmp(*m, argv[0]) && !listed(groups, gr->gr_name) && acct_member(gr->gr_name, argv[0], 0) < 0)
+        if (!strcmp(*m, argv[0]) && !listed(groups, gr->gr_name)
+            && acct_member(gr->gr_name, argv[0], 0) < 0)
           weprintf("%s:", gr->gr_name);
     endgrent();
   }

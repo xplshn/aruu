@@ -70,18 +70,31 @@ main(int argc, char *argv[])
   ARGBEGIN
   {
     // ?man -m: make the home from /etc/skel
-    case 'm': make = 1; break;
+    case 'm':
+      make = 1;
+      break;
     // ?man -R:str: work in another root
-    case 'R': root = EARGF(usage()); break;
+    case 'R':
+      root = EARGF(usage());
+      break;
     // ?man -d:str: the home, /home/name otherwise
-    case 'd': home = EARGF(usage()); break;
+    case 'd':
+      home = EARGF(usage());
+      break;
     // ?man -s:str: the shell, /bin/sh otherwise
-    case 's': shell = EARGF(usage()); break;
+    case 's':
+      shell = EARGF(usage());
+      break;
     // ?man -p:str: the password as crypt(3) gives it, locked otherwise
-    case 'p': hash = EARGF(usage()); break;
+    case 'p':
+      hash = EARGF(usage());
+      break;
     // ?man -G:str: the groups the person is put in, apart by commas
-    case 'G': groups = EARGF(usage()); break;
-    default: usage();
+    case 'G':
+      groups = EARGF(usage());
+      break;
+    default:
+      usage();
   }
   ARGEND;
   if (argc != 1)
@@ -93,7 +106,12 @@ main(int argc, char *argv[])
     home = buf;
   }
   if (acct_add(argv[0], home, shell, hash, &uid) < 0)
-    eprintf(errno == EEXIST ? "%s: there is one already\n" : errno == EINVAL ? "%s: not a name\n" : "%s:", argv[0]);
+    eprintf(
+        errno == EEXIST   ? "%s: there is one already\n"
+        : errno == EINVAL ? "%s: not a name\n"
+                          : "%s:",
+        argv[0]
+    );
   for (g = groups ? strtok_r(groups, ",", &save) : NULL; g; g = strtok_r(NULL, ",", &save))
     if (acct_member(g, argv[0], 1) < 0)
       weprintf("%s:", g);

@@ -173,16 +173,16 @@ isbinary(const char *data, size_t len)
   if (nul == NULL)
     return 0;
   /*
- * POSIX says we shall allow execution if the initial part intended
- * to be parsed by the shell consists of characters and does not
- * contain the NUL character. this allows concatenating a shell
- * script (ending with exec or exit) and a binary payload
- *
- * in order to reject common binary files such as PNG images, check
- * that there is a lowercase letter or expansion before the last
- * newline before the NUL character, in addition to the check for
- * the newline character suggested by POSIX
- */
+   * POSIX says we shall allow execution if the initial part intended
+   * to be parsed by the shell consists of characters and does not
+   * contain the NUL character. this allows concatenating a shell
+   * script (ending with exec or exit) and a binary payload
+   *
+   * in order to reject common binary files such as PNG images, check
+   * that there is a lowercase letter or expansion before the last
+   * newline before the NUL character, in addition to the check for
+   * the newline character suggested by POSIX
+   */
   hasletter = 0;
   for (p = data; *p != '\0'; p++) {
     if ((*p >= 'a' && *p <= 'z') || *p == '$' || *p == '`')
@@ -413,7 +413,7 @@ find_command(const char *name, struct cmdentry *entry, int act, const char *path
 
 #if FEATURE_NOEXEC || FEATURE_NOFORK
   /* when builtin dispatch is active, registered wexec builtins are available
- * even if they are not present on the filesystem */
+   * even if they are not present on the filesystem */
   if ((wexec_get_noexec() || wexec_get_nofork()) && wexec_is_builtin(name)) {
     INTOFF;
     cmdp = cmdlookup(name, 1);

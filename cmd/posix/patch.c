@@ -1147,9 +1147,9 @@ plan_a(const char *filename)
 
 #define try(f, a1, a2, a3) (snprintf(lbuf, lbufsz, f, a1, a2, a3), stat(lbuf, &cstat) == 0)
 
-    if (try("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX)
-        || try("%s/RCS/%s%s", filedir, filebase, "")
-        || try("%s/%s%s", filedir, filebase, RCSSUFFIX)) {
+    if (try ("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX)
+        || try ("%s/RCS/%s%s", filedir, filebase, "")
+        || try ("%s/%s%s", filedir, filebase, RCSSUFFIX)) {
       if (!statfailed) {
         if ((filestat.st_mode & 0222) != 0)
           fatal(
@@ -3042,10 +3042,10 @@ checked_in(char *file)
 #define try(f, a1, a2, a3)                                                                         \
   (snprintf(tmpbuf, sizeof tmpbuf, f, a1, a2, a3), stat(tmpbuf, &filestat) == 0)
 
-  if (try("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX) || try("%s/RCS/%s%s", filedir, filebase, "")
-      || try("%s/%s%s", filedir, filebase, RCSSUFFIX)
-      || try("%s/SCCS/%s%s", filedir, SCCSPREFIX, filebase)
-      || try("%s/%s%s", filedir, SCCSPREFIX, filebase))
+  if (try ("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX)
+      || try ("%s/RCS/%s%s", filedir, filebase, "") || try ("%s/%s%s", filedir, filebase, RCSSUFFIX)
+      || try ("%s/SCCS/%s%s", filedir, SCCSPREFIX, filebase)
+      || try ("%s/%s%s", filedir, SCCSPREFIX, filebase))
     return file;
 
   return NULL;

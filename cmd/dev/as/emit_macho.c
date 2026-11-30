@@ -403,7 +403,7 @@ construct_load_commands(struct Work *work, uint64_t symbol_start_off, int sectio
       .ncmds      = 4,
       .sizeofcmds = work->size_of_cmds,
       .flags      = MH_SUBSECTIONS_VIA_SYMBOLS, /* TODO: handle this flag
- */
+                                                 */
   };
   uint64_t       vmsize = 0, filesize = 0;
   struct Vector *sections = work->sections;

@@ -95,21 +95,21 @@ struct execarg {
   union {
     struct {
       char ***braces; /* NULL terminated list of pointers into
- * argv where {} were */
+                       * argv where {} were */
     } s;              /* semicolon */
     struct {
       size_t arglen;  /* number of bytes in argv before files
- * are added */
+                       * are added */
       size_t filelen; /* numer of bytes in file names added to
- * argv */
+                       * argv */
       size_t first;   /* index one past last arg, where first
- * file goes */
+                       * file goes */
       size_t next;    /* index where next file goes */
       size_t cap;     /* capacity of argv */
     } p;              /* plus */
   } u;
   char **argv; /* NULL terminated list of arguments (allocated if isplus)
- */
+                */
   char isplus; /* -exec + instead of -exec ; */
 };
 
@@ -330,7 +330,7 @@ static struct tok *root; /* points to root of expression tree, inside toks array
 static struct timespec start; /* time find was started, used for -[acm]time */
 
 static size_t envlen; /* number of bytes in environ, used to calculate against
- * ARG_MAX */
+                       * ARG_MAX */
 static size_t argmax; /* value of ARG_MAX retrieved using sysconf(3p) */
 
 static struct {
@@ -356,8 +356,8 @@ spawn(char *argv[])
   int   status;
 
   /* flush stdout so that -print output always appears before
- * any output from the command and does not get cut-off in
- * the middle of a line */
+   * any output from the command and does not get cut-off in
+   * the middle of a line */
   fflush(stdout);
 
   switch ((pid = fork())) {
@@ -539,7 +539,7 @@ pri_exec(struct arg *arg)
     len = strlen(arg->path) + 1;
 
     /* if we reached ARG_MAX, fork, exec, wait, free file names,
- * reset list */
+     * reset list */
     if (len + e->u.p.arglen + e->u.p.filelen + envlen > argmax) {
       e->argv[e->u.p.next] = NULL;
 
@@ -554,7 +554,7 @@ pri_exec(struct arg *arg)
     }
 
     /* if we have too many files, realloc (with space for NULL
- * termination) */
+     * termination) */
     if (e->u.p.next + 1 == e->u.p.cap)
       e->argv = ereallocarray(e->argv, e->u.p.cap *= 2, sizeof(*e->argv));
 
@@ -585,7 +585,7 @@ pri_ok(struct arg *arg)
   /* throw away rest of line */
   while ((c = fgetc(stdin)) != '\n' && c != EOF)
     /* FIXME: what if the first character of the rest of the line is
- * a null byte? */
+     * a null byte? */
     ;
 
   if (feof(stdin) || ferror(stdin))
@@ -965,7 +965,7 @@ parse(int argc, char **argv)
     pri = find_primary(*arg);
 
     if (pri) { /* token is a primary, fill out tok and get arguments
- */
+                */
       if (lasttype == PRIM || lasttype == RPAR) {
         *tok++ = and;
         ntok++;
@@ -1006,8 +1006,8 @@ parse(int argc, char **argv)
 
   /* use shunting-yard to convert from infix to rpn
    * https:// en.wikipedia.org/wiki/shunting-yard_algorithm
- * read from infix, resulting rpn ends up in rpn, next position in rpn
- * is out push operators onto stack, next position in stack is top */
+   * read from infix, resulting rpn ends up in rpn, next position in rpn
+   * is out push operators onto stack, next position in stack is top */
   rpn   = ereallocarray(NULL, ntok + gflags.print, sizeof(*rpn));
   stack = ereallocarray(NULL, argc + gflags.print, sizeof(*stack));
   for (tok = infix, out = rpn, top = stack; tok->type != END; tok++) {
@@ -1026,17 +1026,17 @@ parse(int argc, char **argv)
         break;
       default:
         /* this expression can be simplified, but i decided copy
- * the verbage from the wikipedia page in order to more
- * clearly explain whats going on */
+         * the verbage from the wikipedia page in order to more
+         * clearly explain whats going on */
         while (top-- > stack
                && ((tok->u.oinfo->lassoc && tok->u.oinfo->prec <= (*top)->u.oinfo->prec)
                    || (!tok->u.oinfo->lassoc && tok->u.oinfo->prec < (*top)->u.oinfo->prec)))
           *out++ = **top;
 
         /* top now points to either an operator we didnt pop,
- * or stack[-1] either way we need to increment it
- * before using it, then increment again so the stack
- * works */
+         * or stack[-1] either way we need to increment it
+         * before using it, then increment again so the stack
+         * works */
         top++;
         *top++ = tok;
         break;
@@ -1049,8 +1049,8 @@ parse(int argc, char **argv)
   }
 
   /* if there was no expression, use -print
- * if there was an expression but no -print, -exec, or -ok, add -a
- * -print in rpn, not infix */
+   * if there was an expression but no -print, -exec, or -ok, add -a
+   * -print in rpn, not infix */
   if (gflags.print)
     *out++ = (struct tok){.u.pinfo = find_primary("-print"), .type = PRIM};
   if (gflags.print == 2)
@@ -1059,10 +1059,10 @@ parse(int argc, char **argv)
   out->type = END;
 
   /* rpn now holds all operators and arguments in reverse polish notation
- * values are pushed onto stack, operators pop values off stack into
- * left and right pointers, pushing operator node back onto stack could
- * probably just do this during shunting-yard, but this is simpler code
- * IMO */
+   * values are pushed onto stack, operators pop values off stack into
+   * left and right pointers, pushing operator node back onto stack could
+   * probably just do this during shunting-yard, but this is simpler code
+   * IMO */
   for (tok = rpn, top = stack; tok->type != END; tok++) {
     if (tok->type == PRIM) {
       *top++ = tok;
@@ -1391,10 +1391,10 @@ find(char *path, struct findhist *hist)
 
   if (gflags.mindepth < 0 || depth >= gflags.mindepth) {
     /* dont eval now iff we will hit the eval at the bottom which
- * means
- * 1. we are a directory 2. we have -depth 3. we dont have
- * -xdev or we are on same device (so most of the time we eval
- * here) */
+     * means
+     * 1. we are a directory 2. we have -depth 3. we dont have
+     * -xdev or we are on same device (so most of the time we eval
+     * here) */
     if (!S_ISDIR(st.st_mode) || !gflags.depth || (gflags.xdev && hist && st.st_dev != hist->dev))
       eval(root, &arg);
   }
@@ -1507,8 +1507,8 @@ main(int argc, char **argv)
   parse(argc - npaths, argv);
 
   /* calculate number of bytes in environ for -exec {} + ARG_MAX avoidance
- * libc implementation defined whether null bytes, pointers, and
- * alignment are counted, so count them */
+   * libc implementation defined whether null bytes, pointers, and
+   * alignment are counted, so count them */
   for (argv = environ; *argv; argv++)
     envlen += strlen(*argv) + 1 + sizeof(*argv);
 

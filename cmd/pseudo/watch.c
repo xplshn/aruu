@@ -23,9 +23,9 @@ main(int argc, char *argv[])
 {
   char            cmd[BUFSIZ];
   char           *end;
-  struct timespec interval = { .tv_sec = 2, .tv_nsec = 0 };
+  struct timespec interval = {.tv_sec = 2, .tv_nsec = 0};
   float           period;
-  int        i;
+  int             i;
 
   ARGBEGIN
   {
@@ -39,7 +39,7 @@ main(int argc, char *argv[])
         eprintf("invalid interval\n");
       if (period < 0)
         period = 0.1f;
-      interval.tv_sec = period;
+      interval.tv_sec  = period;
       interval.tv_nsec = (period - interval.tv_sec) * 1E9;
       break;
     default:

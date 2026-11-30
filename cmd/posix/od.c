@@ -98,9 +98,15 @@ printchunk(const unsigned char *s, unsigned char format, size_t len)
       fmt[2] = (format == 'x' || format == 'o') ? '0' : ' ';
       fmt[6] = format;
       switch (format) {
-        case 'x': printf(fmt, (int)(2 * len), res); break;
-        case 'o': printf(fmt, (int)((8 * len + 2) / 3), res); break;
-        default: printf(fmt, (int)(3 * len + len - 1), res); break;
+        case 'x':
+          printf(fmt, (int)(2 * len), res);
+          break;
+        case 'o':
+          printf(fmt, (int)((8 * len + 2) / 3), res);
+          break;
+        default:
+          printf(fmt, (int)(3 * len + len - 1), res);
+          break;
       }
   }
 }

@@ -33,11 +33,15 @@ int signify_read_sec(const char *path, struct signify_sec *out);
 
 /* the signature of m into sigpath, its comment naming the public key
    pubname to check it with. 0 when written */
-int signify_sign(const struct signify_sec *sec, const uint8_t *m, size_t n,
-                 const char *pubname, const char *sigpath);
+int signify_sign(
+    const struct signify_sec *sec,
+    const uint8_t            *m,
+    size_t                    n,
+    const char               *pubname,
+    const char               *sigpath
+);
 
 /* 0 when sigpath is pub's signature of m, -1 said otherwise */
-int signify_verify(const struct signify_pub *pub, const uint8_t *m, size_t n,
-                   const char *sigpath);
+int signify_verify(const struct signify_pub *pub, const uint8_t *m, size_t n, const char *sigpath);
 
 #endif

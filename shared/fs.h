@@ -29,7 +29,7 @@ enum {
   IGNORE   = 1 << 4,
   /* for a library: nothing printed and nothing asked, failures are only
    * counted and the first one kept in err */
-  QUIET    = 1 << 5,
+  QUIET = 1 << 5,
 };
 
 extern int cp_aflag;

@@ -36,7 +36,7 @@ head_but(FILE *fp, const char *fname, size_t n)
 
   while ((len = getline(&buf, &size, fp)) > 0) {
     if (nheld < n) {
-      held = ereallocarray(held, nheld + 1, sizeof(*held));
+      held          = ereallocarray(held, nheld + 1, sizeof(*held));
       held[nheld++] = estrdup(buf);
       continue;
     }
@@ -70,8 +70,8 @@ main(int argc, char *argv[])
   FILE  *fp;
   int    ret = 0, newline = 0, many = 0;
 #if FEATURE_HEAD_NEGATIVE
-  char  *arg;
-  int    drop = 0;
+  char *arg;
+  int   drop = 0;
 #endif
 
   ARGBEGIN

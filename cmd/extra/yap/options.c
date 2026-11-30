@@ -31,8 +31,8 @@ readoptions(char **argv)
   while (*av && **av == '-') {
     if (parsopt(*av)) {
       /*
- * error in option
- */
+       * error in option
+       */
       putline(*av);
       putline(": illegal option\n");
       return (char **)0;
@@ -41,8 +41,8 @@ readoptions(char **argv)
   }
   if (*av && **av == '+') {
     /*
- * command in command line
- */
+     * command in command line
+     */
     startcomm = *av + 1;
     av++;
   }
@@ -58,8 +58,8 @@ parsopt(char *s)
     s++;
   if (isdigit(*s)) {
     /*
- * pagesize option
- */
+     * pagesize option
+     */
     i = 0;
     do {
       i = i * 10 + *s++ - '0';

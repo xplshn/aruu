@@ -87,7 +87,7 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-       "[-nostdinc] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
+      "[-nostdinc] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0

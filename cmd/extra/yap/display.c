@@ -110,10 +110,10 @@ display(long n, int nd, int nlines, int reallydispl)
   char            *p; /* pointer to line to be displayed */
 
   if (startcomm) { /* no displaying on a command from the
- * yap command line. in this case, displaying
- * will be done after executing the command,
- * by a redraw
- */
+                    * yap command line. in this case, displaying
+                    * will be done after executing the command,
+                    * by a redraw
+                    */
     reallydispl = 0;
   }
   if (!n) {
@@ -135,8 +135,8 @@ display(long n, int nd, int nlines, int reallydispl)
     }
   }
   /*
- * now, do computations and display
- */
+   * now, do computations and display
+   */
   s->currentpos = 0;
   s->nf         = nd;
   s->head       = s->tail;
@@ -145,15 +145,15 @@ display(long n, int nd, int nlines, int reallydispl)
   p             = skiplines(getline(n, 1), nd);
   while (nlines && p) {
     /*
- * while there is room,
- * and there is something left to display ...
- */
+     * while there is room,
+     * and there is something left to display ...
+     */
     (s->tail->cnt)++;
     nlines--;
     if (*(p = do_line(p, reallydispl)) == '\0') {
       /*
- * file-line finished, get next one ...
- */
+       * file-line finished, get next one ...
+       */
       p = getline(++n, 1);
       if (nlines && p) {
         s->tail       = s->tail->next;
@@ -185,37 +185,37 @@ scrollf(int n, int reallydispl)
   int              i;
 
   /*
- * first, find out how many screenlines of the last line were already
- * on the screen, and possibly above it
- */
+   * first, find out how many screenlines of the last line were already
+   * on the screen, and possibly above it
+   */
 
   if (n <= 0 || (status & EOFILE))
     return status;
   if (startcomm)
     reallydispl = 0;
   /*
- * find out where to begin displaying
- */
+   * find out where to begin displaying
+   */
   i = s->tail->cnt;
   if ((ll = s->lastline) == s->firstline)
     i += s->nf;
   p = skiplines(getline(ll, 1), i);
   /*
- * now, place the cursor at the first free line
- */
+   * now, place the cursor at the first free line
+   */
   if (reallydispl && !stupid) {
     clrbline();
     mgoto(s->currentpos);
   }
   /*
- * now display lines, keeping track of which lines are on the screen
- */
+   * now display lines, keeping track of which lines are on the screen
+   */
   while (n-- > 0) { /* there are still rows to be displayed */
     if (!*p) {      /* end of line, get next one */
       if (!(p = getline(++ll, 1))) {
         /*
- * no lines left. at end of file
- */
+         * no lines left. at end of file
+         */
         break;
       }
       s->tail       = s->tail->next;
@@ -224,16 +224,16 @@ scrollf(int n, int reallydispl)
     }
     if (s->currentpos >= maxpagesize) {
       /*
- * no room, delete first screen-line
- */
+       * no room, delete first screen-line
+       */
       s->currentpos--;
       s->nf++;
       if (--(s->head->cnt) == 0) {
         /*
- * the first file-line on the screen is wiped
- * out completely; update administration
- * accordingly
- */
+         * the first file-line on the screen is wiped
+         * out completely; update administration
+         * accordingly
+         */
         s->nf   = 0;
         s->head = s->head->next;
         assert(s->head->cnt > 0);
@@ -261,8 +261,8 @@ scrollb(int n, int reallydispl)
   int              cannotscroll; /* stupid or no insert-line */
 
   /*
- * first, find out where to start
- */
+   * first, find out where to start
+   */
   if ((count = n) <= 0 || (status & START))
     return status;
   if (startcomm)
@@ -274,10 +274,10 @@ scrollb(int n, int reallydispl)
     i = nodispl;
     if (i) {
       /*
- * there were screen-lines of s->firstline that were not
- * displayed
- * we can use them now, but only "count" of them
- */
+       * there were screen-lines of s->firstline that were not
+       * displayed
+       * we can use them now, but only "count" of them
+       */
       if (i > count)
         i = count;
       s->currentpos += i;
@@ -288,11 +288,11 @@ scrollb(int n, int reallydispl)
         break; /* isnt there ... */
       p = getline(--ln, 1);
       /*
- * make it the first line of the screen and compute
- * how many screenlines it takes. these lines are not
- * displayed, but nodispl is set to this count, so
- * that it will be nonzero next time around
- */
+       * make it the first line of the screen and compute
+       * how many screenlines it takes. these lines are not
+       * displayed, but nodispl is set to this count, so
+       * that it will be nonzero next time around
+       */
       nodispl = 0;
       do { /* find out how many screenlines */
         nodispl++;
@@ -306,33 +306,33 @@ scrollb(int n, int reallydispl)
   if (reallydispl && hardcopy)
     i = n;
   /*
- * now that we know where to start, we can use "display" to do the
- * rest of the computing for us, and maybe even the displaying ...
- */
+   * now that we know where to start, we can use "display" to do the
+   * rest of the computing for us, and maybe even the displaying ...
+   */
   i = display(ln, nodispl, i, reallydispl && cannotscroll);
   if (cannotscroll || !reallydispl) {
     /*
- * yes, "display" did the displaying, or we did'nt have to
- * display at all
- * i like it, but the user obviously does not
- * let him buy another (smarter) terminal ...
- */
+     * yes, "display" did the displaying, or we did'nt have to
+     * display at all
+     * i like it, but the user obviously does not
+     * let him buy another (smarter) terminal ...
+     */
     return i;
   }
   /*
- * now, all we have to do is the displaying. and we are dealing with
- * a smart terminal (it can insert lines or scroll back)
- */
+   * now, all we have to do is the displaying. and we are dealing with
+   * a smart terminal (it can insert lines or scroll back)
+   */
   home();
   /*
- * insert lines all at once
- */
+   * insert lines all at once
+   */
   for (i = n; i; i--) {
     if (DB && *CE) {
       /*
- * grumble..., terminal retains lines below, so we have
- * to clear the lines that we push off the screen
- */
+       * grumble..., terminal retains lines below, so we have
+       * to clear the lines that we push off the screen
+       */
       clrbline();
       home();
     }
@@ -397,13 +397,13 @@ do_line(char *str, int reallydispl)
     }
     if (uc < ' ' && (cell_len = match(str, &c2, sppat)) > 0) {
       /*
- * we found a string that matches, and thus must be
- * echoed literally
- */
+       * we found a string that matches, and thus must be
+       * echoed literally
+       */
       if ((pos - c2) <= 0) {
         /*
- * it did not fit
- */
+         * it did not fit
+         */
         break;
       }
       pos -= c2;
@@ -438,8 +438,8 @@ do_line(char *str, int reallydispl)
     }
     do_ul = 1;
     /*
- * find underline sequences ...
- */
+     * find underline sequences ...
+     */
     if (is_underscore && *cursor == '\b' && *(cursor + 1) != '\0') {
       cell_start = cursor + 1;
       cell_len   = decode_cell(cell_start, &next, &cell_width, &is_underscore);
@@ -519,9 +519,9 @@ do_line(char *str, int reallydispl)
       pos -= cell_width;
       if (reallydispl && do_ul && *UC && cell_width == 1 && pos > 0) {
         /*
- * underlining apparently is done one
- * character at a time
- */
+         * underlining apparently is done one
+         * character at a time
+         */
         flush_display_buffer(buf, &p);
         backspace();
         underchar();
@@ -537,13 +537,13 @@ do_line(char *str, int reallydispl)
       putline("\r\n");
     }
     /*
- * the next should be here! i.e. it may not be before printing
- * the newline. this has to do with XN. we dont know exactly
- * WHEN the terminal will stop ignoring the newline
- * i have for example a terminal (ampex a230) that will
- * continue to ignore the newline after a clear to end of line
- * sequence, but not after an end_underline sequence
- */
+     * the next should be here! i.e. it may not be before printing
+     * the newline. this has to do with XN. we dont know exactly
+     * WHEN the terminal will stop ignoring the newline
+     * i have for example a terminal (ampex a230) that will
+     * continue to ignore the newline after a clear to end of line
+     * sequence, but not after an end_underline sequence
+     */
     if (lastmode) {
       end_underline();
     }

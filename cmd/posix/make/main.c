@@ -177,14 +177,14 @@ parseflag(int flag, char **args, char ***argv)
   switch (flag) {
     case 'j':
       /* ?man -j:jobs: number of parallel jobs (accepted, runs
- * serially) */
+       * serially) */
     case 'f':
       /* ?man -f:file: read rules from file instead of makefile or
- * makefile */
+       * makefile */
       break;
     case 'e':
       /* ?man -e: environment variables override makefile assignments
- */
+       */
       eflag = 1;
       appendmakeflags("-e");
       break;
@@ -209,7 +209,7 @@ parseflag(int flag, char **args, char ***argv)
       break;
     case 'q':
       /* ?man -q: question mode, return zero if up to date, one
- * otherwise */
+       * otherwise */
       qflag = 1;
       appendmakeflags("-q");
       break;
@@ -270,9 +270,9 @@ static void
 parseargv(char **argv, char ***targets, int where, int export)
 {
   char  *s;
-  char  *hm = NULL;
+  char  *hm    = NULL;
   char **found = NULL;
-  int    n = 0;
+  int    n     = 0;
 
   for (; *argv; ++argv) {
     s = *argv;
@@ -285,9 +285,9 @@ parseargv(char **argv, char ***targets, int where, int export)
         continue;
       if (!targets)
         break;
-      found       = erealloc(found, (n + 2) * sizeof(*found));
-      found[n++]  = s;
-      found[n]    = NULL;
+      found      = erealloc(found, (n + 2) * sizeof(*found));
+      found[n++] = s;
+      found[n]   = NULL;
       continue;
     }
     while (hm == NULL && *++s)

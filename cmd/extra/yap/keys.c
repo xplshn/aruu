@@ -53,19 +53,19 @@ compile(char *map, struct keymap *commtable)
     }
     if (!*map) {
       /*
- * mnemonic should end with '='
- */
+       * mnemonic should end with '='
+       */
       return kerror(mark, ": Syntax error");
     }
     *map++ = 0;
     while (*map) {
       /*
- * get key sequence
- */
+       * get key sequence
+       */
       if (*map == ':') {
         /*
- * end of key sequence
- */
+         * end of key sequence
+         */
         map++;
         break;
       }
@@ -73,8 +73,8 @@ compile(char *map, struct keymap *commtable)
       if (*c == '^' || *c == '\\') {
         if (!(temp = *map++)) {
           /*
- * escape not followed by a character
- */
+           * escape not followed by a character
+           */
           return kerror(mark, ": Syntax error");
         }
         if (*c == '^') {
@@ -109,9 +109,9 @@ compile(char *map, struct keymap *commtable)
     assert(temp == FSM_OKE);
     if (!strcmp(mark, "hlp")) {
       /*
- * create an error message to be given when the user
- * types an illegal command
- */
+       * create an error message to be given when the user
+       * types an illegal command
+       */
       (void)strcpy(commtable->k_help, "Type ");
       (void)strcat(commtable->k_help, buf);
       (void)strcat(commtable->k_help, " for help");
@@ -139,8 +139,8 @@ initkeys(void)
   if (p) {
     if (!(p = compile(p, othermap))) {
       /*
- * no errors in user defined keymap. so, use it
- */
+       * no errors in user defined keymap. so, use it
+       */
       do_chkm(0L);
       return;
     }
@@ -162,8 +162,8 @@ is_escape(int c)
 }
 
 static char keyset[16]; /* bitset indicating which keys are
- * used
- */
+                         * used
+                         */
 /*
  * mark key "key" as used
  */
