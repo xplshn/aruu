@@ -152,8 +152,8 @@ xsi:
 	standalone and installed with setuid
 
 extra:
-	b3sum, blkid, dc, fdisk, fsck.fat, kmap, lsblk, mkfs.ext4, mkfs.fat,
-	partplan, pgrep, signify, sync, yap
+	b3sum, blkid, dc, fdisk, fsck.ext4, fsck.fat, kmap, lsblk, mkfs.ext4,
+	mkfs.fat, partplan, pgrep, signify, sync, yap
 
 TODOs / PENDING RELEASE
 =======================
