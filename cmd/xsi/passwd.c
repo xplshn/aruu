@@ -67,12 +67,12 @@ readpass(const char *prompt)
 int
 main(int argc, char *argv[])
 {
-  struct pwdb_entry  ent;
-  struct passwd     *self, *target;
-  char              *name, *cur, *new1, *new2, *hash;
-  char               salt[PW_SALT_MAX];
-  int                lflag = 0, uflag = 0, dflag = 0;
-  uid_t              uid;
+  struct pwdb_entry ent;
+  struct passwd    *self, *target;
+  char             *name, *cur, *new1, *new2, *hash;
+  char              salt[PW_SALT_MAX];
+  int               lflag = 0, uflag = 0, dflag = 0;
+  uid_t             uid;
 
   ARGBEGIN
   {

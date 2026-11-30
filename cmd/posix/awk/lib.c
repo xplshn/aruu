@@ -312,7 +312,7 @@ readcsvrec(char **pbuf, int *pbufsize, FILE *inf, bool newflag) /* csv can have 
   bool  in_quote = false;
 
   sep = '\n'; /* the only separator; have to skip over \n embedded in
- * "..." */
+               * "..." */
   rr = buf;
   while ((c = getc(inf)) != EOF) {
     if (c == sep) {
@@ -446,11 +446,11 @@ fldbld(void) /* create fields from current record */
           for (r++; *r != '\0';) {
             if (*r == '"' && r[1] != '\0' && r[1] == '"') {
               r += 2; /* doubled quote
- */
+                       */
               *fr++ = '"';
             } else if (*r == '"' && (r[1] == '\0' || r[1] == ',')) {
               r++; /* skip over
- * closing quote */
+                    * closing quote */
               break;
             } else {
               *fr++ = *r++;
@@ -485,9 +485,9 @@ fldbld(void) /* create fields from current record */
     *fr = 0;
   } else if (*r != 0) { /* if 0, its a null field */
     /* subtle case: if length(fs) == 1 && length(rs > 0)
- * \n is NOT a field separator (cf awk book 61,84)
- * this variable is tested in the inner while loop
- */
+     * \n is NOT a field separator (cf awk book 61,84)
+     * this variable is tested in the inner while loop
+     */
     int rtest = '\n'; /* normal case */
     if (strlen(*RS) > 0)
       rtest = '\0';
@@ -941,8 +941,8 @@ convert:
     *result = r;
 
   /*
- * check for trailing stuff
- */
+   * check for trailing stuff
+   */
   while (isspace((int)*ep))
     ep++;
 

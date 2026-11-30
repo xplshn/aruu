@@ -110,8 +110,8 @@ void          apathmax(char **, long *);
 long          estrtol(const char *, int);
 unsigned long estrtoul(const char *, int);
 #undef explicit_bzero
-void explicit_bzero(void *, size_t);
-void recurse_dir(const char *, void (*)(const char *));
+void        explicit_bzero(void *, size_t);
+void        recurse_dir(const char *, void (*)(const char *));
 void        devtotty(int, int *, int *);
 int         ttytostr(int, int, char *, size_t);
 const char *ttyconsole(void);

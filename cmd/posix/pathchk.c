@@ -53,7 +53,7 @@ pathchk(char *filename)
   /* symlink error? non-searchable directory? */
   if (lstat(filename, &st) && errno != ENOENT) {
     /* lstat rather than stat, so that if filename is a bad symlink,
- * but all parents are OK, no error will be detected */
+     * but all parents are OK, no error will be detected */
     eprintf("%s:", filename);
   }
 

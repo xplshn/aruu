@@ -281,14 +281,14 @@ setsignal(int signo)
   t = &sigmode[signo];
   if (*t == 0) {
     /*
- * current setting unknown
- */
+     * current setting unknown
+     */
     if (!getsigaction(signo, &sigact)) {
       /*
- * pretend it worked; maybe we should give a warning
- * here, but other shells dont. we dont alter
- * sigmode, so that we retry every time
- */
+       * pretend it worked; maybe we should give a warning
+       * here, but other shells dont. we dont alter
+       * sigmode, so that we retry every time
+       */
       return;
     }
     if (sigact == SIG_IGN) {
@@ -399,21 +399,21 @@ dotrap(void)
         gotsig[i] = 0;
         if (trap[i]) {
           /*
- * ignore SIGCHLD to avoid infinite
- * recursion if the trap action does
- * a fork
- */
+           * ignore SIGCHLD to avoid infinite
+           * recursion if the trap action does
+           * a fork
+           */
           if (i == SIGCHLD)
             ignore_sigchld++;
 
           /*
- * backup current evalskip
- * state and reset it before
- * executing a trap, so that the
- * trap is not disturbed by an
- * ongoing break/continue/return
- * statement
- */
+           * backup current evalskip
+           * state and reset it before
+           * executing a trap, so that the
+           * trap is not disturbed by an
+           * ongoing break/continue/return
+           * statement
+           */
           prev_evalskip  = evalskip;
           prev_skipcount = skipcount;
           evalskip       = 0;
@@ -425,12 +425,12 @@ dotrap(void)
           popstackmark(&smark);
 
           /*
- * if such a command was not
- * already in progress, allow a
- * break/continue/return in the
- * trap action to have an effect
- * outside of it
- */
+           * if such a command was not
+           * already in progress, allow a
+           * break/continue/return in the
+           * trap action to have an effect
+           * outside of it
+           */
           if (evalskip == 0 || prev_evalskip != 0) {
             evalskip   = prev_evalskip;
             skipcount  = prev_skipcount;
@@ -497,9 +497,9 @@ exitshell_savedstatus(void)
     handler = &loc1;
     if ((p = trap[0]) != NULL && *p != '\0') {
       /*
- * reset evalskip, or the trap on EXIT could be
- * interrupted if the last command was a "return"
- */
+       * reset evalskip, or the trap on EXIT could be
+       * interrupted if the last command was a "return"
+       */
       evalskip = 0;
       trap[0]  = NULL;
       FORCEINTON;

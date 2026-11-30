@@ -159,17 +159,17 @@ options(int cmdline)
       if (p[0] == '-' && p[1] == '\0')
         goto end_options2;
       /* *
- * for the benefit of `#!' lines in shell scripts,
- * treat a string of '-- *#.*' the same as '--'
- * this is needed so that a script starting with:
- * #!/bin/sh, # -*- perl -*-
- * will continue to work after a change is made to
- * kern/imgact_shell.c to NOT token-ize the options
- * specified on a '#!' line. a bit of a kludge,
- * but that trick is recommended in documentation
- * for some scripting languages, and we might as
- * well continue to support it
- */
+       * for the benefit of `#!' lines in shell scripts,
+       * treat a string of '-- *#.*' the same as '--'
+       * this is needed so that a script starting with:
+       * #!/bin/sh, # -*- perl -*-
+       * will continue to work after a change is made to
+       * kern/imgact_shell.c to NOT token-ize the options
+       * specified on a '#!' line. a bit of a kludge,
+       * but that trick is recommended in documentation
+       * for some scripting languages, and we might as
+       * well continue to support it
+       */
       if (p[0] == '-') {
         kp = p + 1;
         while (*kp == ' ' || *kp == '\t')
@@ -211,11 +211,11 @@ end_options1:
   }
 
   /*
- * when processing `set', a "--" means the remaining arguments
- * replace the positional parameters in the active shell. if
- * there are no remaining options, then all the positional
- * parameters are cleared (equivalent to doing ``shift $#'')
- */
+   * when processing `set', a "--" means the remaining arguments
+   * replace the positional parameters in the active shell. if
+   * there are no remaining options, then all the positional
+   * parameters are cleared (equivalent to doing ``shift $#'')
+   */
 end_options2:
   if (!cmdline) {
     if (*argptr == NULL)
@@ -224,14 +224,14 @@ end_options2:
   }
 
   /*
- * at this point we are processing options given to 'sh' on a command
- * line. if an end-of-options marker ("-" or "--") is followed by an
- * arg of "#", then skip over all remaining arguments. some scripting
- * languages (e.g.: perl) document that /bin/sh will implement this
- * behavior, and they recommend that users take advantage of it to
- * solve certain issues that can come up when writing a perl script
- * yes, this feature is in /bin/sh to help users write perl scripts
- */
+   * at this point we are processing options given to 'sh' on a command
+   * line. if an end-of-options marker ("-" or "--") is followed by an
+   * arg of "#", then skip over all remaining arguments. some scripting
+   * languages (e.g.: perl) document that /bin/sh will implement this
+   * behavior, and they recommend that users take advantage of it to
+   * solve certain issues that can come up when writing a perl script
+   * yes, this feature is in /bin/sh to help users write perl scripts
+   */
   p = *argptr;
   if (p != NULL && p[0] == '#' && p[1] == '\0') {
     while (*argptr != NULL)

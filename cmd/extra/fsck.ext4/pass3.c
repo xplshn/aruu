@@ -71,29 +71,26 @@ __RCSID("$NetBSD: pass3.c,v 1.7 2009/10/19 18:41:08 bouyer Exp $");
 void
 pass3(void)
 {
-	struct inoinfo **inpp, *inp;
-	ino_t orphan;
-	int loopcnt;
+  struct inoinfo **inpp, *inp;
+  ino_t            orphan;
+  int              loopcnt;
 
-	for (inpp = &inpsort[inplast - 1]; inpp >= inpsort; inpp--) {
-		inp = *inpp;
-		if (inp->i_number == EXT2_ROOTINO ||
-		    !(inp->i_parent == 0 || statemap[inp->i_number] == DSTATE))
-			continue;
-		if (statemap[inp->i_number] == DCLEAR)
-			continue;
-		for (loopcnt = 0; ; loopcnt++) {
-			orphan = inp->i_number;
-			if (inp->i_parent == 0 ||
-			    statemap[inp->i_parent] != DSTATE ||
-			    loopcnt > numdirs)
-				break;
-			inp = getinoinfo(inp->i_parent);
-		}
-		(void)linkup(orphan, inp->i_dotdot);
-		inp->i_parent = inp->i_dotdot = lfdir;
-		lncntp[lfdir]--;
-		statemap[orphan] = DFOUND;
-		propagate();
-	}
+  for (inpp = &inpsort[inplast - 1]; inpp >= inpsort; inpp--) {
+    inp = *inpp;
+    if (inp->i_number == EXT2_ROOTINO || !(inp->i_parent == 0 || statemap[inp->i_number] == DSTATE))
+      continue;
+    if (statemap[inp->i_number] == DCLEAR)
+      continue;
+    for (loopcnt = 0;; loopcnt++) {
+      orphan = inp->i_number;
+      if (inp->i_parent == 0 || statemap[inp->i_parent] != DSTATE || loopcnt > numdirs)
+        break;
+      inp = getinoinfo(inp->i_parent);
+    }
+    (void)linkup(orphan, inp->i_dotdot);
+    inp->i_parent = inp->i_dotdot = lfdir;
+    lncntp[lfdir]--;
+    statemap[orphan] = DFOUND;
+    propagate();
+  }
 }

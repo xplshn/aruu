@@ -150,7 +150,10 @@ asm_mov_imr(struct Inst *inst, struct Code *code)
 
   short buf[] = {
       MAKE_REX0(
-          size, 0, opr_regno(&inst->opr[1].u.reg), 0xb0 | (size == REG8 ? 0 : 8) | inst->opr[1].u.reg.no
+          size,
+          0,
+          opr_regno(&inst->opr[1].u.reg),
+          0xb0 | (size == REG8 ? 0 : 8) | inst->opr[1].u.reg.no
       ),
       MAKE_IM(size, inst->opr[0].u.immediate),
   };
@@ -213,7 +216,8 @@ assemble_reg_to_mem(
     struct Inst *inst, struct Code *code, int escape, unsigned char op8, unsigned char opw
 )
 {
-  if (inst->opr[1].u.indirect.offset.expr->kind != EX_FIXNUM || inst->opr[1].u.indirect.reg.no == RIP)
+  if (inst->opr[1].u.indirect.offset.expr->kind != EX_FIXNUM
+      || inst->opr[1].u.indirect.reg.no == RIP)
     return NULL;
 
   long         offset  = inst->opr[1].u.indirect.offset.expr->u.fixnum;
@@ -480,7 +484,8 @@ asm_movszx_rr(struct Inst *inst, struct Code *code)
           if (opr_reg8(&inst->opr[0].u.reg) && !inst->opr[1].u.reg.x) {
             MAKE_CODE(inst, code, 0x66, 0x0f, op, 0xc0 + s + d * 8);
           } else {
-            int pre = ((inst->opr[0].u.reg.x & 1) == 0 ? 0x40 : 0x41) + (!inst->opr[1].u.reg.x ? 0 : 4);
+            int pre =
+                ((inst->opr[0].u.reg.x & 1) == 0 ? 0x40 : 0x41) + (!inst->opr[1].u.reg.x ? 0 : 4);
             MAKE_CODE(inst, code, 0x66, pre, 0x0f, op, 0xc0 + s + d * 8);
           }
           return p;
@@ -488,12 +493,14 @@ asm_movszx_rr(struct Inst *inst, struct Code *code)
           if (opr_reg8(&inst->opr[0].u.reg) && !inst->opr[1].u.reg.x) {
             MAKE_CODE(inst, code, 0x0f, op, 0xc0 + s + d * 8);
           } else {
-            int pre = ((inst->opr[0].u.reg.x & 1) == 0 ? 0x40 : 0x41) + (!inst->opr[1].u.reg.x ? 0 : 4);
+            int pre =
+                ((inst->opr[0].u.reg.x & 1) == 0 ? 0x40 : 0x41) + (!inst->opr[1].u.reg.x ? 0 : 4);
             MAKE_CODE(inst, code, pre, 0x0f, op, 0xc0 + s + d * 8);
           }
           return p;
         case REG64: {
-          int pre = ((inst->opr[0].u.reg.x & 1) == 0 ? 0x48 : 0x49) + (!inst->opr[1].u.reg.x ? 0 : 4);
+          int pre =
+              ((inst->opr[0].u.reg.x & 1) == 0 ? 0x48 : 0x49) + (!inst->opr[1].u.reg.x ? 0 : 4);
           MAKE_CODE(inst, code, pre, 0x0f, op, 0xc0 + s + d * 8);
           return p;
         }
@@ -1557,7 +1564,8 @@ asm_sub_imr(struct Inst *inst, struct Code *code)
 static unsigned char *
 asm_sub_ir(struct Inst *inst, struct Code *code)
 {
-  if (inst->opr[0].u.indirect.offset.expr->kind == EX_FIXNUM && inst->opr[0].u.indirect.reg.no != RIP) {
+  if (inst->opr[0].u.indirect.offset.expr->kind == EX_FIXNUM
+      && inst->opr[0].u.indirect.reg.no != RIP) {
     long           offset = inst->opr[0].u.indirect.offset.expr->u.fixnum;
     enum RegSize   size   = inst->opr[1].u.reg.size;
     unsigned char *p      = code->buf;
@@ -1694,7 +1702,7 @@ static unsigned char *
 asm_neg_r(struct Inst *inst, struct Code *code)
 {
   unsigned char *p = code->buf;
-  p                = put_rex1(p, inst->opr[0].u.reg.size, 0xd8, opr_regno(&inst->opr[0].u.reg), 0xf7);
+  p = put_rex1(p, inst->opr[0].u.reg.size, 0xd8, opr_regno(&inst->opr[0].u.reg), 0xf7);
   return p;
 }
 
@@ -1702,7 +1710,7 @@ static unsigned char *
 asm_not_r(struct Inst *inst, struct Code *code)
 {
   unsigned char *p = code->buf;
-  p                = put_rex1(p, inst->opr[0].u.reg.size, 0xd0, opr_regno(&inst->opr[0].u.reg), 0xf7);
+  p = put_rex1(p, inst->opr[0].u.reg.size, 0xd0, opr_regno(&inst->opr[0].u.reg), 0xf7);
   return p;
 }
 
@@ -2654,8 +2662,8 @@ static unsigned char *
 asm_string(struct Inst *inst, struct Code *code)
 {
   /* base opcodes: movs=0xa4, stos=0xaa, lods=0xac, scas=0xae, cmps=0xa6
- * the byte form has opcode x, word/dword/qword form has opcode X+1
- * the table below stores the byte-form opcode for each group */
+   * the byte form has opcode x, word/dword/qword form has opcode X+1
+   * the table below stores the byte-form opcode for each group */
   static const unsigned char base[] = {
       [MOVSB - MOVSB] = 0xa4,
       [STOSB - MOVSB] = 0xaa,
@@ -2966,20 +2974,20 @@ assemble_inst(struct Inst *inst, struct ParseInfo *info, struct Code *code)
 
   unsigned char prefix = 0;
   switch (inst->prefix) {
-  case 0:
-    break;
-  case PREFIX_LOCK:
-    prefix = 0xf0;
-    break;
-  case PREFIX_REP:
-    prefix = 0xf3;
-    break;
-  case PREFIX_REPNE:
-    prefix = 0xf2;
-    break;
-  default:
-    assemble_error(info, "invalid instruction prefix combination");
-    return;
+    case 0:
+      break;
+    case PREFIX_LOCK:
+      prefix = 0xf0;
+      break;
+    case PREFIX_REP:
+      prefix = 0xf3;
+      break;
+    case PREFIX_REPNE:
+      prefix = 0xf2;
+      break;
+    default:
+      assemble_error(info, "invalid instruction prefix combination");
+      return;
   }
 
   const AsmInstFunc *func = NULL;

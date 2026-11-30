@@ -319,9 +319,9 @@ argstr(const char *p, struct nodelist **restrict argbackq, int flag, struct word
       case ':':
       case '=':
         /*
- * sort of a hack - expand tildes in variable
- * assignments (after the first '=' and after ':'s)
- */
+         * sort of a hack - expand tildes in variable
+         * assignments (after the first '=' and after ':'s)
+         */
         if (split_lit && !lit_quoted && strchr(ifsset() ? ifsval() : " \t\n", c) != NULL) {
           NEXTWORD(c, flag, expdest, dst);
           break;
@@ -426,9 +426,9 @@ expari(const char *p, struct nodelist **restrict argbackq, int flag, struct word
   adj = strlen(expdest);
   STADJUST(adj, expdest);
   /*
- * if this is quoted, a '-' must not indicate a range in [...]
- * if this is not quoted, splitting may occur
- */
+   * if this is quoted, a '-' must not indicate a range in [...]
+   * if this is not quoted, splitting may occur
+   */
   if (quoted ? result < 0 && begoff > 1 && flag & (EXP_GLOB | EXP_CASE) : flag & EXP_SPLIT)
     reprocess(expdest - adj - stackblock(), flag, VSNORMAL, quoted, dst);
   return p;
@@ -756,9 +756,9 @@ evalvar(const char *p, struct nodelist **restrict argbackq, int flag, struct wor
       if (!set)
         break;
       /*
- * terminate the string and start recording the pattern
- * right after it
- */
+       * terminate the string and start recording the pattern
+       * right after it
+       */
       STPUTC('\0', expdest);
       patloc = expdest - stackblock();
       p      = subevalvar_trim(p, argbackq, patloc, subtype, startloc);
@@ -1021,8 +1021,8 @@ expandmeta(char *pattern, struct arglist *dstlist)
   }
   if (dstlist->count == firstmatch) {
     /*
- * no matches
- */
+     * no matches
+     */
     rmescapes(pattern);
     appendarglist(dstlist, pattern);
   } else {
@@ -1250,9 +1250,9 @@ patmatch(const char *pattern, const char *string)
         if (localeisutf8) {
           wc = get_wc(&q);
           /*
- * a '?' does not match invalid UTF-8 but a
- * '*' does, so backtrack
- */
+           * a '?' does not match invalid UTF-8 but a
+           * '*' does, so backtrack
+           */
           if (wc == 0)
             goto backtrack;
         } else
@@ -1263,17 +1263,17 @@ patmatch(const char *pattern, const char *string)
         while (c == '*')
           c = *++p;
         /*
- * if the pattern ends here, we know the string
- * matches without needing to look at the rest of it
- */
+         * if the pattern ends here, we know the string
+         * matches without needing to look at the rest of it
+         */
         if (c == '\0')
           return 1;
         /*
- * first try the shortest match for the '*' that
- * could work. we can forget any earlier '*' since
- * there is no way having it match more characters
- * can help us, given that we are already here
- */
+         * first try the shortest match for the '*' that
+         * could work. we can forget any earlier '*' since
+         * there is no way having it match more characters
+         * can help us, given that we are already here
+         */
         bt_p = p;
         bt_q = q;
         break;
@@ -1349,10 +1349,10 @@ patmatch(const char *pattern, const char *string)
           break;
       backtrack:
         /*
- * if we have a mismatch (other than hitting the end
- * of the string), go back to the last '*' seen and
- * have it match one additional character
- */
+         * if we have a mismatch (other than hitting the end
+         * of the string), go back to the last '*' seen and
+         * have it match one additional character
+         */
         if (bt_p == NULL)
           return 0;
         if (*bt_q == '\0')

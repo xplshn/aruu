@@ -38,9 +38,9 @@
 #ifndef _SH_POINTER_TYPEDEF
 #define _SH_POINTER_TYPEDEF
 typedef void *pointer; /* used in our memalloc.h and bltin.h
- * canonical home is shell.h, but we
- * want memalloc to be self-contained
- * and not pull all of shell.h */
+                        * canonical home is shell.h, but we
+                        * want memalloc to be self-contained
+                        * and not pull all of shell.h */
 #endif
 
 #endif /* SH_CDEFS_H */

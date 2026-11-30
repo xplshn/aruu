@@ -471,7 +471,8 @@ lsdir(const char *path, const struct entry *dir)
             estrdup(d->d_name),
             Fflag || iflag || lflag || pflag || Rflag || sort || should_color(),
             Lflag
-        ) < 0)
+        )
+        < 0)
       n--;
   }
 

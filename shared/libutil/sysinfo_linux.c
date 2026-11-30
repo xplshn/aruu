@@ -30,15 +30,15 @@ static const struct {
   const char *name;
   size_t      off;
 } meminfo_fields[] = {
-    {"MemTotal:",     offsetof(struct MemInfo, total)    },
-    {"MemFree:",      offsetof(struct MemInfo, free)     },
+    {"MemTotal:", offsetof(struct MemInfo, total)},
+    {"MemFree:", offsetof(struct MemInfo, free)},
     {"MemAvailable:", offsetof(struct MemInfo, available)},
-    {"Shmem:",        offsetof(struct MemInfo, shared)   },
-    {"Buffers:",      offsetof(struct MemInfo, buffers)  },
-    {"Cached:",       offsetof(struct MemInfo, cached)   },
-    {"SReclaimable:", offsetof(struct MemInfo, cached)   },
-    {"SwapTotal:",    offsetof(struct MemInfo, totalswap)},
-    {"SwapFree:",     offsetof(struct MemInfo, freeswap) },
+    {"Shmem:", offsetof(struct MemInfo, shared)},
+    {"Buffers:", offsetof(struct MemInfo, buffers)},
+    {"Cached:", offsetof(struct MemInfo, cached)},
+    {"SReclaimable:", offsetof(struct MemInfo, cached)},
+    {"SwapTotal:", offsetof(struct MemInfo, totalswap)},
+    {"SwapFree:", offsetof(struct MemInfo, freeswap)},
 };
 
 /* sysinfo(2) knows nothing of the page cache, so this is the fallback */

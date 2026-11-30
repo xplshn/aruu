@@ -68,8 +68,8 @@ initialize(int x)
 {
   if (!(nopipe = x)) {
     /*
- * reading from pipe
- */
+     * reading from pipe
+     */
     if (isatty(0)) {
       return 1;
     }
@@ -77,8 +77,8 @@ initialize(int x)
     if (no_tty)
       return 0;
     /*
- * make sure standard input is from the terminal
- */
+     * make sure standard input is from the terminal
+     */
     (void)close(0);
     if (open("/dev/tty", O_RDONLY, 0) != 0) {
       putline("Couldn't open terminal\n");
@@ -89,9 +89,9 @@ initialize(int x)
   if (no_tty)
     return 0;
   /*
- * handle signals
- * catch QUIT, DELETE and ^z
- */
+   * handle signals
+   * catch QUIT, DELETE and ^z
+   */
   (void)signal(SIGQUIT, SIG_IGN);
   (void)signal(SIGINT, catchdel);
   ini_terminal();
@@ -134,12 +134,12 @@ suspend(void)
   (void)signal(SIGTSTP, SIG_DFL);
   (void)kill(0, SIGTSTP);
   /*
- * we are not here anymore ...
- *
- *
- *
- * but we arive here ...
- */
+   * we are not here anymore ...
+   *
+   *
+   *
+   * but we arive here ...
+   */
   inittty();
   putline(TI);
   flush();

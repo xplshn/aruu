@@ -40,15 +40,21 @@
 #include <unistd.h>
 
 enum {
-  BLOCK = MKFS_EXT4_BLOCK_SIZE, INODE = 256, DESC = 32, JOURNAL = 1024,
-  GROUP_BLOCKS = BLOCK * 8, ROOT = 2, LOG_INO = 8, LOST = 11
+  BLOCK        = MKFS_EXT4_BLOCK_SIZE,
+  INODE        = 256,
+  DESC         = 32,
+  JOURNAL      = 1024,
+  GROUP_BLOCKS = BLOCK * 8,
+  ROOT         = 2,
+  LOG_INO      = 8,
+  LOST         = 11
 };
 
 struct Volume {
   const char *path;
-  int fd;
-  uint32_t blocks, groups, gdt_blocks, inodes_per_group;
-  uint32_t table_blocks, now;
+  int         fd;
+  uint32_t    blocks, groups, gdt_blocks, inodes_per_group;
+  uint32_t    table_blocks, now;
 };
 
 static void
@@ -83,8 +89,8 @@ be32(unsigned char *p, uint32_t v)
 static void
 volume_uuid(unsigned char uuid[16], const char *s)
 {
-  int fd, hi, lo;
-  size_t i = 0;
+  int     fd, hi, lo;
+  size_t  i = 0;
   ssize_t n;
 
   if (s) {
@@ -127,7 +133,7 @@ static int
 has_super(uint32_t group)
 {
   const unsigned bases[] = {3, 5, 7};
-  size_t i;
+  size_t         i;
 
   if (group <= 1)
     return 1;
@@ -145,11 +151,11 @@ has_super(uint32_t group)
 static void
 open_volume(struct Volume *v)
 {
-  struct stat st;
-  struct flock lock = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
-  int flags = O_RDWR | O_NONBLOCK | O_NOCTTY;
-  uint64_t bytes;
-  time_t now;
+  struct stat  st;
+  struct flock lock  = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
+  int          flags = O_RDWR | O_NONBLOCK | O_NOCTTY;
+  uint64_t     bytes;
+  time_t       now;
 
 #if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
   flags |= O_EXCL; /* kernel claim on a block device */
@@ -178,20 +184,20 @@ open_volume(struct Volume *v)
   } else {
     eprintf("%s: unsupported target type\n", v->path);
   }
-  if (bytes % BLOCK || !mkfs_ext4_size_ok(bytes) ||
-      (off_t)bytes <= 0 || (uint64_t)(off_t)bytes != bytes)
+  if (bytes % BLOCK || !mkfs_ext4_size_ok(bytes) || (off_t)bytes <= 0
+      || (uint64_t)(off_t)bytes != bytes)
     eprintf("%s: expected a 4 KiB aligned size from 8 MiB to below 16 TiB\n", v->path);
 
-  v->blocks = bytes / BLOCK;
-  v->groups = 1 + (v->blocks - 1) / GROUP_BLOCKS;
-  v->gdt_blocks = 1 + (v->groups - 1) / (BLOCK / DESC);
+  v->blocks           = bytes / BLOCK;
+  v->groups           = 1 + (v->blocks - 1) / GROUP_BLOCKS;
+  v->gdt_blocks       = 1 + (v->groups - 1) / (BLOCK / DESC);
   v->inodes_per_group = (v->blocks / 4 + v->groups - 1) / v->groups;
-  v->table_blocks = (v->inodes_per_group + BLOCK / INODE - 1) / (BLOCK / INODE);
+  v->table_blocks     = (v->inodes_per_group + BLOCK / INODE - 1) / (BLOCK / INODE);
   v->inodes_per_group = v->table_blocks * (BLOCK / INODE);
   /* As in lwext4, omit a partial last group too small for its own metadata. */
-  if (v->groups > 1 && v->blocks % GROUP_BLOCKS &&
-      v->blocks % GROUP_BLOCKS < 2 + v->table_blocks +
-          (has_super(v->groups - 1) ? 1 + v->gdt_blocks : 0)) {
+  if (v->groups > 1 && v->blocks % GROUP_BLOCKS
+      && v->blocks % GROUP_BLOCKS
+             < 2 + v->table_blocks + (has_super(v->groups - 1) ? 1 + v->gdt_blocks : 0)) {
     v->blocks -= v->blocks % GROUP_BLOCKS;
     v->groups--;
     v->gdt_blocks = 1 + (v->groups - 1) / (BLOCK / DESC);
@@ -205,8 +211,8 @@ open_volume(struct Volume *v)
 static void
 write_blocks(const struct Volume *v, uint32_t block, const unsigned char *buf, unsigned count)
 {
-  off_t off = (off_t)((uint64_t)block * BLOCK);
-  size_t done = 0, len = (size_t)count * BLOCK;
+  off_t   off  = (off_t)((uint64_t)block * BLOCK);
+  size_t  done = 0, len = (size_t)count * BLOCK;
   ssize_t n;
 
   if (block >= v->blocks || count > v->blocks - block)
@@ -251,12 +257,13 @@ bitmap(const struct Volume *v, uint32_t block, uint32_t used, uint32_t count)
 }
 
 static void
-inode(unsigned char *p, uint32_t now, unsigned mode, unsigned links,
-      uint32_t bytes, uint32_t blocks)
+inode(
+    unsigned char *p, uint32_t now, unsigned mode, unsigned links, uint32_t bytes, uint32_t blocks
+)
 {
   le16(p, mode);
   le32(p + 4, bytes);
-  le32(p + 8, now);  /* atime, ctime, mtime */
+  le32(p + 8, now); /* atime, ctime, mtime */
   le32(p + 12, now);
   le32(p + 16, now);
   le16(p + 26, links);
@@ -284,9 +291,9 @@ dirent(unsigned char *p, uint32_t ino, unsigned len, const char *name)
 static void
 write_files(const struct Volume *v, uint32_t root, unsigned char *sb)
 {
-  unsigned char table[BLOCK] = {0}, buf[BLOCK] = {0};
-  unsigned char *log = table + (LOG_INO - 1) * INODE;
-  uint32_t first = root + 3, i;
+  unsigned char  table[BLOCK] = {0}, buf[BLOCK] = {0};
+  unsigned char *log   = table + (LOG_INO - 1) * INODE;
+  uint32_t       first = root + 3, i;
 
   inode(table + (ROOT - 1) * INODE, v->now, 0040755, 3, BLOCK, 1);
   le32(table + (ROOT - 1) * INODE + 40, root);
@@ -335,11 +342,11 @@ static void
 format(const struct Volume *v, const char *label, const unsigned char uuid[16])
 {
   static const unsigned char zero[64 * 1024];
-  unsigned char sb[1024] = {0}, first[BLOCK], buf[BLOCK] = {0};
-  unsigned char *gdt = ecalloc(v->gdt_blocks, BLOCK);
-  uint32_t g, i, free_blocks = 0;
-  size_t done = 0;
-  ssize_t n;
+  unsigned char              sb[1024] = {0}, first[BLOCK], buf[BLOCK] = {0};
+  unsigned char             *gdt = ecalloc(v->gdt_blocks, BLOCK);
+  uint32_t                   g, i, free_blocks = 0;
+  size_t                     done = 0;
+  ssize_t                    n;
 
   /* Read the whole block for devices with 4 KiB logical sectors. Only the
    * superblock at offset 1024 is invalidated and later published. */
@@ -357,13 +364,13 @@ format(const struct Volume *v, const char *label, const unsigned char uuid[16])
   write_block(v, 0, first);
   sync_volume(v);
   for (g = 0; g < v->groups; g++) {
-    uint32_t start = g * GROUP_BLOCKS;
-    uint32_t count = MIN(v->blocks - start, GROUP_BLOCKS);
-    uint32_t bitmap_block = start + (has_super(g) ? 1 + v->gdt_blocks : 0);
-    uint32_t table = bitmap_block + 2;
-    uint32_t used = table - start + v->table_blocks + (g == 0 ? JOURNAL + 3 : 0);
-    uint32_t inodes = g == 0 ? LOST : 0;
-    unsigned char *d = gdt + g * DESC;
+    uint32_t       start        = g * GROUP_BLOCKS;
+    uint32_t       count        = MIN(v->blocks - start, GROUP_BLOCKS);
+    uint32_t       bitmap_block = start + (has_super(g) ? 1 + v->gdt_blocks : 0);
+    uint32_t       table        = bitmap_block + 2;
+    uint32_t       used         = table - start + v->table_blocks + (g == 0 ? JOURNAL + 3 : 0);
+    uint32_t       inodes       = g == 0 ? LOST : 0;
+    unsigned char *d            = gdt + g * DESC;
 
     le32(d, bitmap_block);
     le32(d + 4, bitmap_block + 1);
@@ -406,9 +413,9 @@ format(const struct Volume *v, const char *label, const unsigned char uuid[16])
   memcpy(sb + 104, uuid, 16);
   memcpy(sb + 120, label, strlen(label));
   le32(sb + 224, LOG_INO);
-  sb[253] = 1; /* journal backup type */
+  sb[253] = 1;            /* journal backup type */
   le32(sb + 264, v->now); /* creation time */
-  le16(sb + 348, 32); /* required and desired extra inode fields */
+  le16(sb + 348, 32);     /* required and desired extra inode fields */
   le16(sb + 350, 32);
   write_files(v, 3 + v->gdt_blocks + v->table_blocks, sb);
 
@@ -436,20 +443,22 @@ format(const struct Volume *v, const char *label, const unsigned char uuid[16])
 int
 main(int argc, char **argv)
 {
-  struct Volume v = {0};
-  const char *label = "", *id = NULL;
+  struct Volume v     = {0};
+  const char   *label = "", *id = NULL;
   unsigned char uuid[16];
 
-  ARGBEGIN {
-  case 'L':
-    label = EARGF(usage());
-    break;
-  case 'U':
-    id = EARGF(usage());
-    break;
-  default:
-    usage();
-  } ARGEND
+  ARGBEGIN
+  {
+    case 'L':
+      label = EARGF(usage());
+      break;
+    case 'U':
+      id = EARGF(usage());
+      break;
+    default:
+      usage();
+  }
+  ARGEND
   if (argc != 1)
     usage();
   if (strlen(label) > 16)

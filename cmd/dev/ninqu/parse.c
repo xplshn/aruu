@@ -247,13 +247,13 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
     );
   } else if (strcmp(h, "group") == 0) {
     /* display-only: shows up in (query rules) output, no effect on
- * resolution. (member ...) below is the enforcing one. the two
- * are separate because several rules used (group ...) this way
- * before namespacing existed */
+     * resolution. (member ...) below is the enforcing one. the two
+     * are separate because several rules used (group ...) this way
+     * before namespacing existed */
     strlcpy(r->group_name, sole_atom(clause, "(group NAME) takes one name"), sizeof r->group_name);
   } else if (strcmp(h, "member") == 0) {
     /* (member GROUP [ALIAS]) hides the bare name from the command
- * line. ALIAS defaults to the rule own name */
+     * line. ALIAS defaults to the rule own name */
     if (clause->nkids < 2 || clause->nkids > 3 || clause->kids[1]->kind != S_ATOM)
       eprintf("manifest: rule %s: (member GROUP [ALIAS]) needs a group name\n", name);
     strlcpy(r->member_of, clause->kids[1]->atom, sizeof r->member_of);

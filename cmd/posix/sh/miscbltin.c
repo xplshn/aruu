@@ -134,18 +134,18 @@ fdctx_destroy(struct fdctx *fdc)
 
   if (fdc->buflen > 1) {
     /*
- * reposition the file offset. here is the layout of buf:
- *
- * | off
- * v
- * |*****************|-------|
- * buf ep buf+buflen
- * |<- residue ->|
- *
- * off: current character
- * ep: offset just after read(2)
- * residue: length for reposition
- */
+     * reposition the file offset. here is the layout of buf:
+     *
+     * | off
+     * v
+     * |*****************|-------|
+     * buf ep buf+buflen
+     * |<- residue ->|
+     *
+     * off: current character
+     * ep: offset just after read(2)
+     * residue: length for reposition
+     */
     residue = (fdc->ep - fdc->buf) - fdc->off;
     if (residue > 0)
       (void)lseek(fdc->fd, -residue, SEEK_CUR);
@@ -271,8 +271,8 @@ readcmd(int argc __unused, char **argv __unused)
 
   if (timeout >= 0) {
     /*
- * wait for something to become available
- */
+     * wait for something to become available
+     */
     pfd.fd     = STDIN_FILENO;
     pfd.events = POLLIN;
     status = sig = 0;
@@ -297,8 +297,8 @@ readcmd(int argc __unused, char **argv __unused)
     }
     sigprocmask(SIG_SETMASK, &oset, NULL);
     /*
- * if theres nothing ready, return an error
- */
+     * if theres nothing ready, return an error
+     */
     if (status <= 0) {
       while (*ap != NULL)
         setvar(*ap++, "", 0);
@@ -420,9 +420,9 @@ readcmd(int argc __unused, char **argv __unused)
   STACKSTRNUL(p);
 
   /*
- * remove trailing IFS chars: always remove whitespace, dont remove
- * non-whitespace unless it was naked
- */
+   * remove trailing IFS chars: always remove whitespace, dont remove
+   * non-whitespace unless it was naked
+   */
   if (saveall <= 1)
     lastnonifsws = lastnonifs;
   stackblock()[lastnonifsws + 1] = '\0';

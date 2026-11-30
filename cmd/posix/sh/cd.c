@@ -120,8 +120,8 @@ cdcmd(int argc __unused, char **argv __unused)
     else {
       if (!print) {
         /*
- * XXX - rethink
- */
+         * XXX - rethink
+         */
         if (p[0] == '.' && p[1] == '/' && p[2] != '\0')
           print = strcmp(p + 2, dest);
         else
@@ -157,11 +157,11 @@ docd(char *dest, int print, int phys)
   if (print && iflag && curdir) {
     out1fmt("%s\n", curdir);
     /*
- * ignore write errors to preserve the invariant that the
- * current directory is changed iff the exit status is 0
- * (or 1 if -e was given and the full pathname could not be
- * determined)
- */
+     * ignore write errors to preserve the invariant that the
+     * current directory is changed iff the exit status is 0
+     * (or 1 if -e was given and the full pathname could not be
+     * determined)
+     */
     flushout(out1);
     outclearerror(out1);
   }
@@ -181,10 +181,10 @@ cdlogical(char *dest)
   int         badstat;
 
   /*
- * check each component of the path. if we find a symlink or
- * something we cant stat, clear curdir to force a getcwd()
- * next time we get the value of the current directory
- */
+   * check each component of the path. if we find a symlink or
+   * something we cant stat, clear curdir to force a getcwd()
+   * next time we get the value of the current directory
+   */
   badstat = 0;
   path    = stsavestr(dest);
   STARTSTACKSTR(p);
@@ -273,10 +273,10 @@ findcwd(char *dir)
   char *path;
 
   /*
- * if our argument is NULL, we dont know the current directory
- * any more because we traversed a symbolic link or something
- * we couldnt stat()
- */
+   * if our argument is NULL, we dont know the current directory
+   * any more because we traversed a symbolic link or something
+   * we couldnt stat()
+   */
   if (dir == NULL || curdir == NULL)
     return getpwd2();
   path = stsavestr(dir);

@@ -98,8 +98,8 @@ static const struct varinit varinit[] = {
     {&vmpath, VUNSET, "MAILPATH=", NULL},
     {&vpath, 0, "PATH=" ARUU_PATH_DEFPATH, changepath},
     /*
- * vps1 depends on uid
- */
+     * vps1 depends on uid
+     */
     {&vps2, 0, "PS2=> ", NULL},
     {&vps4, 0, "PS4=+ ", NULL},
 #ifndef NO_HISTORY
@@ -150,8 +150,8 @@ initvar(void)
     vp->func  = ip->func;
   }
   /*
- * PS1 depends on uid
- */
+   * PS1 depends on uid
+   */
   if (find_var("PS1", &vpp, &vps1.name_len) == NULL) {
     vps1.next  = *vpp;
     *vpp       = &vps1;
@@ -329,13 +329,13 @@ setvareq(char *s, int flags)
     vp->text = s;
 
     /*
- * we could roll this to a function, to handle it as
- * a regular variable function callback, but why bother?
- *
- * note: this assumes iflag is not set to 1 initially
- * as part of initvar(), this is called before arguments
- * are looked at
- */
+     * we could roll this to a function, to handle it as
+     * a regular variable function callback, but why bother?
+     *
+     * note: this assumes iflag is not set to 1 initially
+     * as part of initvar(), this is called before arguments
+     * are looked at
+     */
     if ((vp == &vmpath || (vp == &vmail && !mpathset())) && iflag == 1)
       chkmail(1);
     if ((vp->flags & VEXPORT) && localevar(s)) {
@@ -547,10 +547,10 @@ var_compare(const void *a, const void *b)
   sa = a;
   sb = b;
   /*
- * this compares two var=value strings which creates a different
- * order from what you would probably expect. POSIX is somewhat
- * ambiguous on what should be sorted exactly
- */
+   * this compares two var=value strings which creates a different
+   * order from what you would probably expect. POSIX is somewhat
+   * ambiguous on what should be sorted exactly
+   */
   return strcoll(*sa, *sb);
 }
 
@@ -569,8 +569,8 @@ showvarscmd(int argc __unused, char **argv __unused)
   int          i, n;
 
   /*
- * POSIX requires us to sort the variables
- */
+   * POSIX requires us to sort the variables
+   */
   n = 0;
   for (vpp = vartab; vpp < vartab + VTABSIZE; vpp++) {
     for (vp = *vpp; vp; vp = vp->next) {
@@ -592,9 +592,9 @@ showvarscmd(int argc __unused, char **argv __unused)
   qsort(vars, n, sizeof(*vars), var_compare);
   for (i = 0; i < n; i++) {
     /*
- * skip improper variable names so the output remains usable as
- * shell input
- */
+     * skip improper variable names so the output remains usable as
+     * shell input
+     */
     if (!isassignment(vars[i]))
       continue;
     s = strchr(vars[i], '=');
@@ -661,10 +661,10 @@ exportcmd(int argc __unused, char **argv)
         if (vp->flags & flag) {
           if (values) {
             /*
- * skip improper variable names
- * so the output remains usable
- * as shell input
- */
+             * skip improper variable names
+             * so the output remains usable
+             * as shell input
+             */
             if (!isassignment(vp->text))
               continue;
             out1str(cmdname);

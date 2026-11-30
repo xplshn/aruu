@@ -51,10 +51,10 @@ kmap_load_console(const struct kmap *k)
 {
   struct wskbd_map_data md;
   struct wscons_keymap *map;
-  enum kmap_codes scheme;
-  u_int type;
-  size_t i;
-  int fd = -1, code, l, rc = 0;
+  enum kmap_codes       scheme;
+  u_int                 type;
+  size_t                i;
+  int                   fd = -1, code, l, rc = 0;
 
   for (i = 0; i < LEN(kbds) && fd < 0; i++)
     fd = open(kbds[i], O_RDWR);
@@ -64,17 +64,17 @@ kmap_load_console(const struct kmap *k)
   }
   // a usb keyboard's keys are numbered by hid usage, a pc keyboard's by
   // its scancodes
-  scheme = ioctl(fd, WSKBDIO_GTYPE, &type) == 0 && type == WSKBD_TYPE_USB ? KMAP_HID : KMAP_PC;
-  map = ecalloc(KS_NUMKEYCODES, sizeof(*map));
+  scheme    = ioctl(fd, WSKBDIO_GTYPE, &type) == 0 && type == WSKBD_TYPE_USB ? KMAP_HID : KMAP_PC;
+  map       = ecalloc(KS_NUMKEYCODES, sizeof(*map));
   md.maplen = KS_NUMKEYCODES;
-  md.map = map;
+  md.map    = map;
   if (ioctl(fd, WSKBDIO_GETMAP, &md) != 0) {
     weprintf("WSKBDIO_GETMAP:");
     goto fail;
   }
   for (i = 0; i < k->nkeys; i++) {
     const struct kmap_key *key = &k->keys[i];
-    keysym_t s[4];
+    keysym_t               s[4];
 
     if ((code = kmap_code(key->name, scheme)) < 0 || (u_int)code >= md.maplen)
       continue;
@@ -91,7 +91,7 @@ kmap_load_console(const struct kmap *k)
   if (k->level3_ralt) {
     code = scheme == KMAP_HID ? HID_RALT : PC_RALT;
     if ((u_int)code < md.maplen) {
-      map[code].command = KS_voidSymbol;
+      map[code].command   = KS_voidSymbol;
       map[code].group1[0] = map[code].group1[1] = KS_Mode_switch;
       map[code].group2[0] = map[code].group2[1] = KS_Mode_switch;
     }

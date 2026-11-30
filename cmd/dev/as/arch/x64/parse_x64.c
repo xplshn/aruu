@@ -703,7 +703,7 @@ unsigned char
 x64_scan_prefix(struct ParseInfo *info)
 {
   static const struct {
-    const char  *name;
+    const char   *name;
     unsigned char flag;
   } prefixes[] = {
       {"lock", PREFIX_LOCK},
@@ -770,7 +770,7 @@ parse_direct_register(struct ParseInfo *info, struct Operand *operand)
   {
     enum RegXmmType regxmm = find_xmm_register(&info->p);
     if (regxmm != NOREGXMM) {
-      operand->type   = REG_XMM;
+      operand->type     = REG_XMM;
       operand->u.regxmm = regxmm;
       return XMM;
     }
@@ -788,7 +788,7 @@ parse_direct_register(struct ParseInfo *info, struct Operand *operand)
         flag = LF_TPOFF;
       }
     }
-    operand->type                = SEGMENT_OFFSET;
+    operand->type                  = SEGMENT_OFFSET;
     operand->u.segment.reg         = reg;
     operand->u.segment.offset.expr = offset;
     operand->u.segment.offset.flag = flag;
@@ -814,7 +814,7 @@ parse_direct_register(struct ParseInfo *info, struct Operand *operand)
     return 0;
   }
 
-  operand->type     = REG;
+  operand->type       = REG;
   operand->u.reg.size = size;
   operand->u.reg.no   = no & 7;
   operand->u.reg.x    = no >> 3;
@@ -895,8 +895,8 @@ parse_indirect_register(
     parse_error(info, "register expected");
 
   if (index_reg == NOREG) {
-    char no                    = base_reg - RAX;
-    operand->type              = INDIRECT;
+    char no                      = base_reg - RAX;
+    operand->type                = INDIRECT;
     operand->u.indirect.reg.size = REG64;
     operand->u.indirect.reg.no   = base_reg != RIP ? no & 7 : RIP;
     operand->u.indirect.reg.x    = (no & 8) >> 3;
@@ -906,14 +906,14 @@ parse_indirect_register(
     if (!is_reg64(index_reg))
       parse_error(info, "register expected");
 
-    operand->type                               = INDIRECT_WITH_INDEX;
+    operand->type                                 = INDIRECT_WITH_INDEX;
     operand->u.indirect_with_index.offset         = offset->expr;
     operand->u.indirect_with_index.scale          = scale;
-    char base_no                                = base_reg - RAX;
+    char base_no                                  = base_reg - RAX;
     operand->u.indirect_with_index.base_reg.size  = REG64;
     operand->u.indirect_with_index.base_reg.no    = base_no & 7;
     operand->u.indirect_with_index.base_reg.x     = (base_no & 8) >> 3;
-    char index_no                               = index_reg - RAX;
+    char index_no                                 = index_reg - RAX;
     operand->u.indirect_with_index.index_reg.size = REG64;
     operand->u.indirect_with_index.index_reg.no   = index_no & 7;
     operand->u.indirect_with_index.index_reg.x    = (index_no & 8) >> 3;
@@ -928,8 +928,8 @@ parse_deref_register(struct ParseInfo *info, struct Operand *operand)
   if (!is_reg64(reg))
     parse_error(info, "illegal register");
 
-  char no           = reg - RAX;
-  operand->type     = DEREF_REG;
+  char no             = reg - RAX;
+  operand->type       = DEREF_REG;
   operand->u.reg.size = REG64;
   operand->u.reg.no   = no & 7;
   operand->u.reg.x    = (no & 8) >> 3;
@@ -979,24 +979,24 @@ parse_deref_indirect(struct ParseInfo *info, struct Operand *operand)
     parse_error(info, "register expected");
 
   if (index_reg == NOREG) {
-    operand->type                 = DEREF_INDIRECT;
+    operand->type                   = DEREF_INDIRECT;
     operand->u.indirect.offset.expr = offset;
     operand->u.indirect.offset.flag = 0;
-    char reg_no                   = base_reg - RAX;
+    char reg_no                     = base_reg - RAX;
     operand->u.indirect.reg.size    = REG64;
     operand->u.indirect.reg.no      = reg_no & 7;
     operand->u.indirect.reg.x       = (reg_no & 8) >> 3;
     return DEI;
   } else {
-    operand->type                               = DEREF_INDIRECT_WITH_INDEX;
+    operand->type                                 = DEREF_INDIRECT_WITH_INDEX;
     operand->u.indirect_with_index.offset         = offset;
     operand->u.indirect_with_index.scale          = scale;
-    char base_no                                = base_reg - RAX;
+    char base_no                                  = base_reg - RAX;
     operand->u.indirect_with_index.base_reg.size  = REG64;
     operand->u.indirect_with_index.base_reg.no    = base_no & 7;
     operand->u.indirect_with_index.base_reg.x     = (base_no & 8) >> 3;
     operand->u.indirect_with_index.index_reg.size = REG64;
-    char index_no                               = index_reg - RAX;
+    char index_no                                 = index_reg - RAX;
     operand->u.indirect_with_index.index_reg.size = REG64;
     operand->u.indirect_with_index.index_reg.no   = index_no & 7;
     operand->u.indirect_with_index.index_reg.x    = (index_no & 8) >> 3;
@@ -1063,7 +1063,7 @@ parse_operand(struct ParseInfo *info, unsigned int opr_flag, struct Operand *ope
     if (expr_with_flag.expr != NULL) {
       if (expr_with_flag.expr->kind == EX_LABEL || expr_with_flag.expr->kind == EX_FIXNUM
           || expr_with_flag.expr->kind == EX_ADD || expr_with_flag.expr->kind == EX_SUB) {
-        operand->type        = DIRECT;
+        operand->type          = DIRECT;
         operand->u.direct.expr = expr_with_flag.expr;
         return EXP;
       }
@@ -1075,7 +1075,7 @@ parse_operand(struct ParseInfo *info, unsigned int opr_flag, struct Operand *ope
       if (expr_with_flag.expr == NULL) {
         struct Expr *expr   = calloc_or_die(sizeof(*expr));
         expr->kind          = EX_FIXNUM;
-        expr->u.fixnum        = 0;
+        expr->u.fixnum      = 0;
         expr_with_flag.expr = expr;
       }
       return parse_indirect_register(info, &expr_with_flag, operand);
@@ -1803,14 +1803,13 @@ const struct ParseInstTable kParseInstTable[] = {
              &(struct ParseOpArray){CMOVE, {R32, R32}},
              &(struct ParseOpArray){CMOVE, {R64, R64}}
          }},
-    [R_CMOVNZ] = {
-        3,
-        (const struct ParseOpArray *[]){
-            &(struct ParseOpArray){CMOVNE, {R16, R16}},
-            &(struct ParseOpArray){CMOVNE, {R32, R32}},
-            &(struct ParseOpArray){CMOVNE, {R64, R64}}
-        }
-    },
+    [R_CMOVNZ] =
+        {3,
+         (const struct ParseOpArray *[]){
+             &(struct ParseOpArray){CMOVNE, {R16, R16}},
+             &(struct ParseOpArray){CMOVNE, {R32, R32}},
+             &(struct ParseOpArray){CMOVNE, {R64, R64}}
+         }},
 
     /* explicit-size gas mnemonics qbe's amd64_sysv backend emits: the
      * suffix only disambiguates operand width when its unsuffixed

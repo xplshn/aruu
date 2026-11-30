@@ -478,27 +478,27 @@ get_str_val(Cell *vp, char **fmt) /* get string val of a cell */
     recbld();
 
   /*
- * ADR: this is complicated and more fragile than is desirable
- * retrieving a string value for a number associates the string
- * value with the scalar. previously, the string value was
- * sticky, meaning if converted via OFMT that became the value
- * (even though POSIX wants it to be via CONVFMT). or if CONVFMT
- * changed after a string value was retrieved, the original value
- * was maintained and used. also not per POSIX
- *
- * we work around this design by adding two additional flags,
- * CONVC and CONVO, indicating how the string value was
- * obtained (via CONVFMT or OFMT) and _also_ maintaining a copy
- * of the pointer to the xfmt format string used for the
- * conversion. this pointer is only read, **never** dereferenced
- * the next time we do a conversion, if its coming from the same
- * xfmt as last time, and the pointer value is different, we
- * know that the xfmt format string changed, and we need to
- * redo the conversion. if its the same, we dont have to
- *
- * there are also several cases where we dont do a conversion,
- * such as for a field (see the checks below)
- */
+   * ADR: this is complicated and more fragile than is desirable
+   * retrieving a string value for a number associates the string
+   * value with the scalar. previously, the string value was
+   * sticky, meaning if converted via OFMT that became the value
+   * (even though POSIX wants it to be via CONVFMT). or if CONVFMT
+   * changed after a string value was retrieved, the original value
+   * was maintained and used. also not per POSIX
+   *
+   * we work around this design by adding two additional flags,
+   * CONVC and CONVO, indicating how the string value was
+   * obtained (via CONVFMT or OFMT) and _also_ maintaining a copy
+   * of the pointer to the xfmt format string used for the
+   * conversion. this pointer is only read, **never** dereferenced
+   * the next time we do a conversion, if its coming from the same
+   * xfmt as last time, and the pointer value is different, we
+   * know that the xfmt format string changed, and we need to
+   * redo the conversion. if its the same, we dont have to
+   *
+   * there are also several cases where we dont do a conversion,
+   * such as for a field (see the checks below)
+   */
 
   /* dont duplicate the code for actually updating the value */
 #define update_str_val(vp)                                                                         \
@@ -507,7 +507,7 @@ get_str_val(Cell *vp, char **fmt) /* get string val of a cell */
       xfree(vp->sval);                                                                             \
     if ((p = get_inf_nan(vp->fval)) != NULL)                                                       \
       strcpy(s, p);                                                                                \
-    else if (modf(vp->fval, &dtemp) == 0) /* its integral */                                      \
+    else if (modf(vp->fval, &dtemp) == 0) /* its integral */                                       \
       snprintf(s, sizeof(s), "%.30g", vp->fval);                                                   \
     else                                                                                           \
       snprintf(s, sizeof(s), *fmt, vp->fval);                                                      \

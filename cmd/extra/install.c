@@ -173,7 +173,7 @@ static char **
 options_first(int *argcp, char **argv)
 {
   int    argc = *argcp;
-  char **out = ecalloc(argc + 2, sizeof(*out));
+  char **out  = ecalloc(argc + 2, sizeof(*out));
   int    n = 0, i, rest = 0;
 
   out[n++] = argv[0];

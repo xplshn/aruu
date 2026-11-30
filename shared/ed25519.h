@@ -12,22 +12,25 @@
  */
 
 enum {
-  ED25519_SEED = 32,
+  ED25519_SEED   = 32,
   ED25519_PUBLIC = 32,
   ED25519_SECRET = 64,
-  ED25519_SIG = 64,
+  ED25519_SIG    = 64,
 };
 
 /* the key pair of seed: sk is seed then pk */
-void ed25519_keypair(uint8_t pk[ED25519_PUBLIC], uint8_t sk[ED25519_SECRET],
-                     const uint8_t seed[ED25519_SEED]);
+void ed25519_keypair(
+    uint8_t pk[ED25519_PUBLIC], uint8_t sk[ED25519_SECRET], const uint8_t seed[ED25519_SEED]
+);
 
 /* sig over the n bytes of m */
-void ed25519_sign(uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n,
-                  const uint8_t sk[ED25519_SECRET]);
+void ed25519_sign(
+    uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n, const uint8_t sk[ED25519_SECRET]
+);
 
 /* 0 when sig is pk's over m, -1 otherwise */
-int ed25519_verify(const uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n,
-                   const uint8_t pk[ED25519_PUBLIC]);
+int ed25519_verify(
+    const uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n, const uint8_t pk[ED25519_PUBLIC]
+);
 
 #endif

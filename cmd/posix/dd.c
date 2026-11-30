@@ -99,7 +99,7 @@ main(int argc, char *argv[])
     NOERROR = 1 << 3,
     NOTRUNC = 1 << 4,
     SYNC    = 1 << 5,
-  } conv = 0;
+  } conv                = 0;
   enum Status    status = STATUS_DEFAULT;
   char          *arg, *val, *end;
   const char    *iname = "-", *oname = "-";

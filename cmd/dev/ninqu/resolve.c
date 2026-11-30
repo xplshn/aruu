@@ -140,8 +140,8 @@ resolve_wanted(const char *w)
   }
 
   /* a rule that declared (member ...) does not resolve by bare name
- * from the command line, only through GROUP/ALIAS or transitively
- * via its owning group ref list */
+   * from the command line, only through GROUP/ALIAS or transitively
+   * via its owning group ref list */
   {
     struct Rule *br = rule_find(w);
     if (br && br->member_of[0])

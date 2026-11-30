@@ -21,8 +21,8 @@ addtomach(char *s, int cnt, struct state **list)
     l = *list;
     if (!l) {
       /*
- * create new list element
- */
+       * create new list element
+       */
       *list = l     = (struct state *)alloc(sizeof(*l));
       l->s_char     = *s;
       l->s_endstate = 0;
@@ -31,21 +31,21 @@ addtomach(char *s, int cnt, struct state **list)
     }
     if (l->s_char == *s) {
       /*
- * continue with next character
- */
+       * continue with next character
+       */
       if (!*++s) {
         /*
- * no next character
- */
+         * no next character
+         */
         j             = l->s_endstate;
         l->s_endstate = 1;
         if (l->s_match || j) {
           /*
- * if the state already was an endstate,
- * or has a successor, the currently
- * added string is a prefix of an
- * already recognized string
- */
+           * if the state already was an endstate,
+           * or has a successor, the currently
+           * added string is a prefix of an
+           * already recognized string
+           */
           return FSM_ISPREFIX;
         }
         l->s_cnt = cnt;
@@ -53,10 +53,10 @@ addtomach(char *s, int cnt, struct state **list)
       }
       if (l->s_endstate) {
         /*
- * in this case, the currently added string has
- * a prefix that is an already recognized
- * string
- */
+         * in this case, the currently added string has
+         * a prefix that is an already recognized
+         * string
+         */
         i = FSM_HASPREFIX;
       }
       list = &(l->s_match);
@@ -98,9 +98,9 @@ match(char *s, int *i, struct state *mach)
   while (mach && *s1) {
     if (mach->s_char == *s1) {
       /*
- * current character matches. carry on with next
- * character and next state
- */
+       * current character matches. carry on with next
+       * character and next state
+       */
       mach1 = mach;
       mach  = mach->s_match;
       s1++;
@@ -110,21 +110,21 @@ match(char *s, int *i, struct state *mach)
   }
   if (!mach1) {
     /*
- * no characters matched
- */
+     * no characters matched
+     */
     return 0;
   }
   if (mach1->s_endstate) {
     /*
- * the string matched
- */
+     * the string matched
+     */
     *i = mach1->s_cnt;
     return s1 - s;
   }
   if (!*s1) {
     /*
- * the string matched a prefix
- */
+     * the string matched a prefix
+     */
     return FSM_ISPREFIX;
   }
   return 0;

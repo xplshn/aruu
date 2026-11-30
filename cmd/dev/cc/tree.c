@@ -20,14 +20,14 @@ rot(void **p, struct treenode *x, int dir /* deeper side */)
   int              hz = height(z);
   if (hz > height(y->child[dir])) {
     /*
- * x
- * / \ dir z
- * a y / \
- * / \ --> x y
- * z d /| |\
- * / \ a b c d
- * b c
- */
+     * x
+     * / \ dir z
+     * a y / \
+     * / \ --> x y
+     * z d /| |\
+     * / \ a b c d
+     * b c
+     */
     x->child[dir]  = z->child[!dir];
     y->child[!dir] = z->child[dir];
     z->child[!dir] = x;
@@ -37,12 +37,12 @@ rot(void **p, struct treenode *x, int dir /* deeper side */)
     z->height      = hz + 1;
   } else {
     /*
- * x y
- * / \ / \
- * a y --> x d
- * / \ / \
- * z d a z
- */
+     * x y
+     * / \ / \
+     * a y --> x d
+     * / \ / \
+     * z d a z
+     */
     x->child[dir]  = z;
     y->child[!dir] = x;
     x->height      = hz + 1;

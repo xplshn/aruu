@@ -58,7 +58,7 @@ print_custom(const char *file, struct stat *st, const char *fmt)
         case 'n':
           putchar('\n');
           break;
-          case 't':
+        case 't':
           putchar('\t');
           break;
         case 'r':
@@ -184,7 +184,7 @@ print_custom(const char *file, struct stat *st, const char *fmt)
         fmt_spec[fmt_len]   = '\0';
         printf(fmt_spec, (long long)st->st_size);
         break;
-        case 't':
+      case 't':
         fmt_spec[fmt_len++] = 'x';
         fmt_spec[fmt_len]   = '\0';
         printf(fmt_spec, fs_devmajor(st->st_rdev));
@@ -243,12 +243,7 @@ static void
 show_statfs(const char *file, struct FilesystemInfo *st)
 {
   printf("  File: \"%s\"\n", file);
-  printf(
-      "    ID: %llx Namelen: %ld Type: %s\n",
-      st->id,
-      (long)st->namelen,
-      fs_type_name(st->type)
-  );
+  printf("    ID: %llx Namelen: %ld Type: %s\n", st->id, (long)st->namelen, fs_type_name(st->type));
   printf(
       "Block size: %-10ld Fundamental block size: %ld\n",
       (long)st->bsize,
@@ -278,7 +273,7 @@ print_fs_custom(const char *file, struct FilesystemInfo *st, const char *fmt)
         case 'n':
           putchar('\n');
           break;
-          case 't':
+        case 't':
           putchar('\t');
           break;
         case 'r':
@@ -340,7 +335,7 @@ print_fs_custom(const char *file, struct FilesystemInfo *st, const char *fmt)
         fmt_spec[fmt_len]   = '\0';
         printf(fmt_spec, (long long)st->blocks);
         break;
-        case 'c':
+      case 'c':
         fmt_spec[fmt_len++] = 'l';
         fmt_spec[fmt_len++] = 'l';
         fmt_spec[fmt_len++] = 'd';
@@ -366,10 +361,7 @@ print_fs_custom(const char *file, struct FilesystemInfo *st, const char *fmt)
         fmt_spec[fmt_len++] = 'l';
         fmt_spec[fmt_len++] = 'x';
         fmt_spec[fmt_len]   = '\0';
-        printf(
-            fmt_spec,
-            st->id
-        );
+        printf(fmt_spec, st->id);
         break;
       case 'l':
         fmt_spec[fmt_len++] = 'l';
@@ -394,7 +386,7 @@ print_fs_custom(const char *file, struct FilesystemInfo *st, const char *fmt)
         fmt_spec[fmt_len]   = '\0';
         printf(fmt_spec, (long)st->frsize ? (long)st->frsize : (long)st->bsize);
         break;
-        case 't':
+      case 't':
         fmt_spec[fmt_len++] = 'l';
         fmt_spec[fmt_len++] = 'x';
         fmt_spec[fmt_len]   = '\0';
@@ -503,11 +495,11 @@ main(int argc, char *argv[])
       fn     = stat;
       fnname = "stat";
       break;
-          case 't':
+    case 't':
       showstat = show_stat_terse;
       break;
 #if FEATURE_STAT_FILESYSTEM
-      case 'f':
+    case 'f':
       fflag = 1;
       break;
 #endif

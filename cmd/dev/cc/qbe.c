@@ -1006,10 +1006,10 @@ funcjnz(struct func *f, struct value *v, struct type *t, struct block *l1, struc
   if (t) {
     assert(t->prop & PROPSCALAR);
     /*
- * ideally we would just do this conversion unconditionally,
- * but QBE is not currently able to optimize the conversion
- * away for int
- */
+     * ideally we would just do this conversion unconditionally,
+     * but QBE is not currently able to optimize the conversion
+     * away for int
+     */
     if (t->prop & PROPINT && t->size < 4)
       v = convert(f, &typeint, t, v);
     else if (t->prop & PROPFLOAT || t->size > 4)
@@ -1702,8 +1702,12 @@ funcexpr(struct func *f, struct expr *e)
             case BUILTINATOMICFETCHAND:
               fn = mkatomicfn(t, "__atomic_fetch_and");
               break;
-            case BUILTINATOMICFETCHOR: fn = mkatomicfn(t, "__atomic_fetch_or"); break;
-            default: fn = mkatomicfn(t, "__atomic_fetch_xor"); break;
+            case BUILTINATOMICFETCHOR:
+              fn = mkatomicfn(t, "__atomic_fetch_or");
+              break;
+            default:
+              fn = mkatomicfn(t, "__atomic_fetch_xor");
+              break;
           }
           v = funcinst(f, ICALL, qbetype(t).base, fn, NULL);
           funcinst(f, IARG, ptrclass, l, NULL);
@@ -1799,9 +1803,9 @@ funcinit(struct func *func, struct decl *d, struct init *init, bool hasinit)
         zero(func, d->value, d->type->align, offset, init->end);
       dst.addr = d->value;
       /*
- * qbe's memopt does not eliminate the store for ptr + 0,
- * so only emit the add if the offset is non-zero
- */
+       * qbe's memopt does not eliminate the store for ptr + 0,
+       * so only emit the add if the offset is non-zero
+       */
       if (init->start > 0)
         dst.addr = funcinst(func, IADD, ptrclass, dst.addr, mkintconst(init->start));
       src = funcexpr(func, init->expr);
@@ -1955,7 +1959,7 @@ emittype(struct type *t)
 
   if (t->value
       || (t->kind != TYPESTRUCT && t->kind != TYPEUNION && t->kind != TYPEINT128
-             && t->kind != TYPECOMPLEX))
+          && t->kind != TYPECOMPLEX))
     return;
   if (t->kind == TYPEINT128) {
     emitpairtype(t, t->u.arith.issigned ? "i128" : "u128", 'l');
@@ -1984,7 +1988,7 @@ emittype(struct type *t)
   for (m = t->u.structunion.members, off = 0; m;) {
     if (t->kind == TYPESTRUCT) {
       /* look for a subsequent member with a larger storage
- * unit */
+       * unit */
       for (other = m->next; other; other = other->next) {
         if (other->offset >= ALIGNUP(m->offset + 1, 8))
           break;
@@ -2003,7 +2007,7 @@ emittype(struct type *t)
     if (t->kind == TYPESTRUCT) {
       fputs(", ", stdout);
       /* skip subsequent members contained within the same
- * storage unit */
+       * storage unit */
       do
         m = m->next;
       while (m && m->offset < off);
@@ -2112,7 +2116,7 @@ emitfunc(struct func *f, bool global)
   if (f->end->jump.kind == JUMP_NONE) {
     v = NULL;
     /* implicitly return 0 from main if we reach the end of the
- * function */
+     * function */
     if (strcmp(f->name, "main") == 0 && f->type->base == &typeint)
       v = mkintconst(0);
     funcret(f, v);
@@ -2278,7 +2282,7 @@ emitdata(struct decl *d, struct init *init)
     end   = cur->end - (cur->bits.after + 7) / 8;
     if (offset < start && bits) {
       printf("b %u, ", (unsigned)bits); /* unfinished byte from previous
- * bit-field */
+                                         * bit-field */
       ++offset;
       bits = 0;
     }
@@ -2292,10 +2296,10 @@ emitdata(struct decl *d, struct init *init)
       for (offset = start; offset < end; ++offset, bits >>= 8)
         printf("b %u, ", (unsigned)bits & 0xff);
       /*
- * clear the upper `after` bits in the last byte,
- * or all bits when `after` is 0 (we ended on a
- * byte boundary)
- */
+       * clear the upper `after` bits in the last byte,
+       * or all bits when `after` is 0 (we ended on a
+       * byte boundary)
+       */
       bits &= 0x7f >> (cur->bits.after + 7) % 8;
     } else {
       t = cur->expr->type;

@@ -47,7 +47,7 @@ timer_set(int i, const struct timespec *ts)
   }
   if (clock_gettime(CLOCK_MONOTONIC, &now) < 0)
     return -1;
-  t                    = nsec(&now) + nsec(ts);
+  t                   = nsec(&now) + nsec(ts);
   deadline[i].tv_sec  = t / 1000000000LL;
   deadline[i].tv_nsec = t % 1000000000LL;
   return 0;

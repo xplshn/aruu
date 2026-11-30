@@ -369,8 +369,8 @@ letcmd(int argc, char **argv)
     p = argv[1];
     if (argc > 2) {
       /*
- * concatenate arguments
- */
+       * concatenate arguments
+       */
       STARTSTACKSTR(concat);
       ap = argv + 2;
       for (;;) {

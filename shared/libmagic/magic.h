@@ -98,7 +98,9 @@ int magic_prepare(struct Magic *m);
  * bytes already read and as many more as the tests with a known reach
  * look at. without magic_prepare it reads as magic_fd does
  */
-int magic_fd_hint(struct Magic *m, int fd, const char *hint, char *desc, size_t dn, char *mime, size_t mn);
+int magic_fd_hint(
+    struct Magic *m, int fd, const char *hint, char *desc, size_t dn, char *mime, size_t mn
+);
 /*
  * whether a test can give mime: when one can and the file did not come
  * out so, its name was wrong to say it. 0 without magic_prepare

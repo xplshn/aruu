@@ -70,10 +70,10 @@ struct kmap_modmap {
 };
 
 struct kmap {
-  char id[64], layout[32], variant[64], name[256];
-  int  level3_ralt;
-  struct kmap_modmap modmaps[8];
-  int  nmodmaps;
+  char                 id[64], layout[32], variant[64], name[256];
+  int                  level3_ralt;
+  struct kmap_modmap   modmaps[8];
+  int                  nmodmaps;
   struct kmap_key     *keys;
   size_t               nkeys;
   struct kmap_compose *compose;
@@ -86,7 +86,7 @@ void kmap_path(char *buf, size_t sz, const char *dir, const char *layout, const 
 /* reads path into k, adding to what k has: a layout, then compose.kmap, whose
    own id and name do not replace the layout's. k starts zeroed. 0, or -1
    with the reason said */
-int kmap_read(const char *path, struct kmap *k);
+int  kmap_read(const char *path, struct kmap *k);
 void kmap_free(struct kmap *k);
 
 /* the unicode character sym is, -1 when it is a name */
@@ -126,7 +126,14 @@ int kmap_load_console(const struct kmap *k);
    compatibility in dir/xkb, the pc keyboard pc, the n layouts of maps as a
    group each over it, then the nopts options over every group. 0, or -1
    said */
-int kmap_write_xkb(FILE *fp, const char *dir, const struct kmap *pc, const struct kmap *maps,
-                   int n, const struct kmap *opts, int nopts);
+int kmap_write_xkb(
+    FILE              *fp,
+    const char        *dir,
+    const struct kmap *pc,
+    const struct kmap *maps,
+    int                n,
+    const struct kmap *opts,
+    int                nopts
+);
 
 #endif

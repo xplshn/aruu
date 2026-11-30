@@ -323,7 +323,7 @@ decomp(int fd, const char *tool, const char *flags)
 static ssize_t
 eread(int fd, void *buf, size_t n)
 {
-  size_t got = 0;
+  size_t  got = 0;
   ssize_t r;
 
   while (got < n) {
@@ -653,8 +653,8 @@ sanitize(struct header *h)
   };
 
   /* numeric fields can be terminated with spaces instead of
- * nuls as per the ustar specification. patch all of them to
- * use nuls so we can perform string operations on them */
+   * nuls as per the ustar specification. patch all of them to
+   * use nuls so we can perform string operations on them */
   for (i = 0; i < LEN(fields); i++) {
     j = 0, l = fields[i].l - 1;
     for (; j < l && fields[i].f[j] == ' '; j++)
@@ -738,7 +738,7 @@ xt(int argc, char *argv[], int mode)
       }
 
       /* convert pax x header with 'path=' field into l header
- */
+       */
       if (h->type == 'x')
         for (q = fname; q < fname + size - 16; q += n) {
           if ((n = strtol(q, &p, 10)) < 0 || *p != ' ')
@@ -757,14 +757,14 @@ xt(int argc, char *argv[], int mode)
       fname[size] = '\0';
 
       /* non l-like header (eg. pax 'g') is skipped by setting
- * q=null */
+       * q=null */
       if (h->type != 'L')
         q = NULL;
       continue;
     }
 
     /* ustar path is copied into fname if no l header (ie: q is
- * NULL) */
+     * NULL) */
     if (!q) {
       m = sizeof h->prefix, n = sizeof h->name;
       p = h->prefix[0] ? "/" : "";
@@ -773,7 +773,7 @@ xt(int argc, char *argv[], int mode)
     q = NULL;
 
     /* if argc > 0 or files_from_cnt > 0 then only extract the
- * matching files/dirs */
+     * matching files/dirs */
     if (argc || files_from_cnt) {
       match = 0;
       for (i = 0; i < argc; i++) {

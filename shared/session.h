@@ -21,10 +21,10 @@ typedef int session_fn(const struct SessionEntry *e, void *arg);
 void session_record(const char *user);
 /* fn for every record of a utmp or wtmp file, until it returns non zero.
  * -1 with errno set when the file cannot be read */
-int  session_each(const char *path, session_fn *fn, void *arg);
+int session_each(const char *path, session_fn *fn, void *arg);
 /* a getty starting on line forgets every record of it */
 void session_clear(const char *line);
 /* the last login of uid, from a lastlog file the caller opened */
-int  session_lastlog(FILE *fp, uid_t uid, struct SessionEntry *e);
+int session_lastlog(FILE *fp, uid_t uid, struct SessionEntry *e);
 
 #endif
