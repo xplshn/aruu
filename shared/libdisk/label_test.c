@@ -16,10 +16,10 @@
 static void
 roundtrip(const char *path, enum label_kind kind)
 {
-  struct BlockDev dev;
-  struct label    a, b;
+  struct BlockDev  dev;
+  struct label     a, b;
   struct label_gap gaps[8];
-  int             esp, root, n;
+  int              esp, root, n;
 
   assert(blockdev_open(&dev, path, 1) == 0);
   assert(label_init(&a, &dev, kind) == 0);
@@ -43,7 +43,10 @@ roundtrip(const char *path, enum label_kind kind)
   assert(b.kind == kind);
   assert(b.part[0].used && b.part[1].used && !b.part[2].used);
   assert(b.part[0].start == a.part[0].start && b.part[0].end == a.part[0].end);
-  assert(!strcmp(b.part[0].type, "8200") && !strcmp(b.part[1].type, kind == LABEL_GPT ? "8302" : "8300"));
+  assert(
+      !strcmp(b.part[0].type, "8200")
+      && !strcmp(b.part[1].type, kind == LABEL_GPT ? "8302" : "8300")
+  );
   if (kind == LABEL_GPT)
     assert(!strcmp(b.part[0].name, "SWAP") && !strcmp(b.part[1].name, "ROOT"));
   blockdev_close(&dev);
@@ -53,7 +56,7 @@ int
 main(void)
 {
   char path[] = "/tmp/label_test.XXXXXX";
-  int  fd = mkstemp(path);
+  int  fd     = mkstemp(path);
 
   assert(fd >= 0 && ftruncate(fd, (off_t)IMAGE_MIB << 20) == 0);
   close(fd);

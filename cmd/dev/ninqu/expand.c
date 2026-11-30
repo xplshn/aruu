@@ -270,11 +270,11 @@ expand_rule(const char *name)
     int            r_literal = rule_is_literal(r);
 
     /* run a codegen producer before globbing only when its output feeds
- * this rule's glob, so POSIX_BC_C (produces cmd/posix/bc.c) finishes
- * before glob_all() looks for it. other extra_deps (libraries,
- * headers) just get registered by expand_rule() so finalize_inst()
- * can wire up dep_rule_names. skipped in summary mode: -S must not
- * execute */
+     * this rule's glob, so POSIX_BC_C (produces cmd/posix/bc.c) finishes
+     * before glob_all() looks for it. other extra_deps (libraries,
+     * headers) just get registered by expand_rule() so finalize_inst()
+     * can wire up dep_rule_names. skipped in summary mode: -S must not
+     * execute */
     if (!summary_mode) {
       for (j = 0; j < r->extra_deps.n; j++) {
         char *tok = kv_expand(r->extra_deps.v[j]);
@@ -365,7 +365,7 @@ expand_rule(const char *name)
     struct KvStore ov;
 
     /* non-glob rules have no MATCH/DIR/BASE to expose, so the
- * overlay only carries IN/OUT for build_cmd */
+     * overlay only carries IN/OUT for build_cmd */
     setup_inst(inst, r);
     memset(&ov, 0, sizeof ov);
     local_overlay = &ov;

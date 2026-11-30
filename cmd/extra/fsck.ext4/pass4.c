@@ -75,89 +75,87 @@ __RCSID("$NetBSD: pass4.c,v 1.10 2009/10/19 18:41:08 bouyer Exp $");
 void
 pass4(void)
 {
-	ino_t inumber;
-	struct zlncnt *zlnp;
-	struct ext2fs_dinode *dp;
-	struct inodesc idesc;
-	int n;
+  ino_t                 inumber;
+  struct zlncnt        *zlnp;
+  struct ext2fs_dinode *dp;
+  struct inodesc        idesc;
+  int                   n;
 
-	memset(&idesc, 0, sizeof(struct inodesc));
-	idesc.id_type = ADDR;
-	idesc.id_func = pass4check;
-	for (inumber = EXT2_ROOTINO; inumber <= lastino; inumber++) {
-		if (inumber < EXT2_FIRSTINO && inumber > EXT2_ROOTINO)
-			continue;
-		idesc.id_number = inumber;
-		switch (statemap[inumber]) {
+  memset(&idesc, 0, sizeof(struct inodesc));
+  idesc.id_type = ADDR;
+  idesc.id_func = pass4check;
+  for (inumber = EXT2_ROOTINO; inumber <= lastino; inumber++) {
+    if (inumber < EXT2_FIRSTINO && inumber > EXT2_ROOTINO)
+      continue;
+    idesc.id_number = inumber;
+    switch (statemap[inumber]) {
+      case FSTATE:
+      case DFOUND:
+        n = lncntp[inumber];
+        if (n)
+          adjust(&idesc, (short)n);
+        else {
+          for (zlnp = zlnhead; zlnp; zlnp = zlnp->next)
+            if (zlnp->zlncnt == inumber) {
+              zlnp->zlncnt = zlnhead->zlncnt;
+              zlnp         = zlnhead;
+              zlnhead      = zlnhead->next;
+              free((char *)zlnp);
+              clri(&idesc, "UNREF", 1);
+              break;
+            }
+        }
+        break;
 
-		case FSTATE:
-		case DFOUND:
-			n = lncntp[inumber];
-			if (n)
-				adjust(&idesc, (short)n);
-			else {
-				for (zlnp = zlnhead; zlnp; zlnp = zlnp->next)
-					if (zlnp->zlncnt == inumber) {
-						zlnp->zlncnt = zlnhead->zlncnt;
-						zlnp = zlnhead;
-						zlnhead = zlnhead->next;
-						free((char *)zlnp);
-						clri(&idesc, "UNREF", 1);
-						break;
-					}
-			}
-			break;
+      case DSTATE:
+        clri(&idesc, "UNREF", 1);
+        break;
 
-		case DSTATE:
-			clri(&idesc, "UNREF", 1);
-			break;
+      case DCLEAR:
+        dp = ginode(inumber);
+        if (inosize(dp) == 0) {
+          clri(&idesc, "ZERO LENGTH", 1);
+          break;
+        }
+        /* fall through */
+      case FCLEAR:
+        clri(&idesc, "BAD/DUP", 1);
+        break;
 
-		case DCLEAR:
-			dp = ginode(inumber);
-			if (inosize(dp) == 0) {
-				clri(&idesc, "ZERO LENGTH", 1);
-				break;
-			}
-			/* fall through */
-		case FCLEAR:
-			clri(&idesc, "BAD/DUP", 1);
-			break;
+      case USTATE:
+        break;
 
-		case USTATE:
-			break;
-
-		default:
-			errexit("BAD STATE %d FOR INODE I=%llu",
-			    statemap[inumber], (unsigned long long)inumber);
-		}
-	}
+      default:
+        errexit("BAD STATE %d FOR INODE I=%llu", statemap[inumber], (unsigned long long)inumber);
+    }
+  }
 }
 
 int
 pass4check(struct inodesc *idesc)
 {
-	struct dups *dlp;
-	int nfrags, res = KEEPON;
-	daddr_t blkno = idesc->id_blkno;
+  struct dups *dlp;
+  int          nfrags, res = KEEPON;
+  daddr_t      blkno = idesc->id_blkno;
 
-	for (nfrags = idesc->id_numfrags; nfrags > 0; blkno++, nfrags--) {
-		if (chkrange(blkno, 1)) {
-			res = SKIP;
-		} else if (testbmap(blkno)) {
-			for (dlp = duplist; dlp; dlp = dlp->next) {
-				if (dlp->dup != blkno)
-					continue;
-				dlp->dup = duplist->dup;
-				dlp = duplist;
-				duplist = duplist->next;
-				free((char *)dlp);
-				break;
-			}
-			if (dlp == 0) {
-				clrbmap(blkno);
-				n_blks--;
-			}
-		}
-	}
-	return (res);
+  for (nfrags = idesc->id_numfrags; nfrags > 0; blkno++, nfrags--) {
+    if (chkrange(blkno, 1)) {
+      res = SKIP;
+    } else if (testbmap(blkno)) {
+      for (dlp = duplist; dlp; dlp = dlp->next) {
+        if (dlp->dup != blkno)
+          continue;
+        dlp->dup = duplist->dup;
+        dlp      = duplist;
+        duplist  = duplist->next;
+        free((char *)dlp);
+        break;
+      }
+      if (dlp == 0) {
+        clrbmap(blkno);
+        n_blks--;
+      }
+    }
+  }
+  return (res);
 }

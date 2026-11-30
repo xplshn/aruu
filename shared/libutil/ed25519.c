@@ -10,25 +10,105 @@ typedef int64_t gf[16];
 
 static const gf gf0;
 static const gf gf1 = {1};
-static const gf D = {0x78a3, 0x1359, 0x4dca, 0x75eb, 0xd8ab, 0x4141, 0x0a4d, 0x0070,
-                     0xe898, 0x7779, 0x4079, 0x8cc7, 0xfe73, 0x2b6f, 0x6cee, 0x5203};
-static const gf D2 = {0xf159, 0x26b2, 0x9b94, 0xebd6, 0xb156, 0x8283, 0x149a, 0x00e0,
-                      0xd130, 0xeef3, 0x80f2, 0x198e, 0xfce7, 0x56df, 0xd9dc, 0x2406};
-static const gf X = {0xd51a, 0x8f25, 0x2d60, 0xc956, 0xa7b2, 0x9525, 0xc760, 0x692c,
-                     0xdc5c, 0xfdd6, 0xe231, 0xc0a4, 0x53fe, 0xcd6e, 0x36d3, 0x2169};
-static const gf Y = {0x6658, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666,
-                     0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666, 0x6666};
-static const gf I = {0xa0b0, 0x4a0e, 0x1b27, 0xc4ee, 0xe478, 0xad2f, 0x1806, 0x2f43,
-                     0xd7a7, 0x3dfb, 0x0099, 0x2b4d, 0xdf0b, 0x4fc1, 0x2480, 0x2b83};
-static const uint64_t L[32] = {0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58,
-                               0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14,
-                               0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10};
+static const gf D   = {
+    0x78a3,
+    0x1359,
+    0x4dca,
+    0x75eb,
+    0xd8ab,
+    0x4141,
+    0x0a4d,
+    0x0070,
+    0xe898,
+    0x7779,
+    0x4079,
+    0x8cc7,
+    0xfe73,
+    0x2b6f,
+    0x6cee,
+    0x5203
+};
+static const gf D2 = {
+    0xf159,
+    0x26b2,
+    0x9b94,
+    0xebd6,
+    0xb156,
+    0x8283,
+    0x149a,
+    0x00e0,
+    0xd130,
+    0xeef3,
+    0x80f2,
+    0x198e,
+    0xfce7,
+    0x56df,
+    0xd9dc,
+    0x2406
+};
+static const gf X = {
+    0xd51a,
+    0x8f25,
+    0x2d60,
+    0xc956,
+    0xa7b2,
+    0x9525,
+    0xc760,
+    0x692c,
+    0xdc5c,
+    0xfdd6,
+    0xe231,
+    0xc0a4,
+    0x53fe,
+    0xcd6e,
+    0x36d3,
+    0x2169
+};
+static const gf Y = {
+    0x6658,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666,
+    0x6666
+};
+static const gf I = {
+    0xa0b0,
+    0x4a0e,
+    0x1b27,
+    0xc4ee,
+    0xe478,
+    0xad2f,
+    0x1806,
+    0x2f43,
+    0xd7a7,
+    0x3dfb,
+    0x0099,
+    0x2b4d,
+    0xdf0b,
+    0x4fc1,
+    0x2480,
+    0x2b83
+};
+static const uint64_t L[32] = {0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7,
+                               0xa2, 0xde, 0xf9, 0xde, 0x14, 0,    0,    0,    0,    0,    0,
+                               0,    0,    0,    0,    0,    0,    0,    0,    0,    0x10};
 
 static int
 verify32(const uint8_t *x, const uint8_t *y)
 {
   uint32_t d = 0;
-  int i;
+  int      i;
 
   for (i = 0; i < 32; i++)
     d |= x[i] ^ y[i];
@@ -48,7 +128,7 @@ static void
 car25519(gf o)
 {
   int64_t c;
-  int i;
+  int     i;
 
   for (i = 0; i < 16; i++) {
     o[i] += (int64_t)1 << 16;
@@ -62,7 +142,7 @@ static void
 sel25519(gf p, gf q, int b)
 {
   int64_t t, c = ~(b - 1);
-  int i;
+  int     i;
 
   for (i = 0; i < 16; i++) {
     t = c & (p[i] ^ q[i]);
@@ -75,7 +155,7 @@ static void
 pack25519(uint8_t *o, const gf n)
 {
   int i, j, b;
-  gf m, t;
+  gf  m, t;
 
   for (i = 0; i < 16; i++)
     t[i] = n[i];
@@ -89,12 +169,12 @@ pack25519(uint8_t *o, const gf n)
       m[i - 1] &= 0xffff;
     }
     m[15] = t[15] - 0x7fff - ((m[14] >> 16) & 1);
-    b = (m[15] >> 16) & 1;
+    b     = (m[15] >> 16) & 1;
     m[14] &= 0xffff;
     sel25519(t, m, 1 - b);
   }
   for (i = 0; i < 16; i++) {
-    o[2 * i] = t[i] & 0xff;
+    o[2 * i]     = t[i] & 0xff;
     o[2 * i + 1] = t[i] >> 8;
   }
 }
@@ -150,7 +230,7 @@ static void
 M(gf o, const gf a, const gf b)
 {
   int64_t t[31];
-  int i, j;
+  int     i, j;
 
   for (i = 0; i < 31; i++)
     t[i] = 0;
@@ -174,7 +254,7 @@ S(gf o, const gf a)
 static void
 inv25519(gf o, const gf i)
 {
-  gf c;
+  gf  c;
   int a;
 
   for (a = 0; a < 16; a++)
@@ -191,7 +271,7 @@ inv25519(gf o, const gf i)
 static void
 pow2523(gf o, const gf i)
 {
-  gf c;
+  gf  c;
   int a;
 
   for (a = 0; a < 16; a++)
@@ -286,7 +366,7 @@ static void
 modL(uint8_t *r, int64_t x[64])
 {
   int64_t carry;
-  int i, j;
+  int     i, j;
 
   for (i = 63; i >= 32; --i) {
     carry = 0;
@@ -316,7 +396,7 @@ static void
 reduce(uint8_t *r)
 {
   int64_t x[64];
-  int i;
+  int     i;
 
   for (i = 0; i < 64; i++)
     x[i] = (uint64_t)r[i];
@@ -375,11 +455,12 @@ expand(uint8_t d[64], const uint8_t seed[ED25519_SEED])
 }
 
 void
-ed25519_keypair(uint8_t pk[ED25519_PUBLIC], uint8_t sk[ED25519_SECRET],
-                const uint8_t seed[ED25519_SEED])
+ed25519_keypair(
+    uint8_t pk[ED25519_PUBLIC], uint8_t sk[ED25519_SECRET], const uint8_t seed[ED25519_SEED]
+)
 {
   uint8_t d[64];
-  gf p[4];
+  gf      p[4];
 
   expand(d, seed);
   scalarbase(p, d);
@@ -391,8 +472,15 @@ ed25519_keypair(uint8_t pk[ED25519_PUBLIC], uint8_t sk[ED25519_SECRET],
 
 /* sha512 of a, b and m, reduced mod L */
 static void
-hram(uint8_t out[64], const uint8_t *a, size_t na, const uint8_t *b, size_t nb,
-     const uint8_t *m, size_t n)
+hram(
+    uint8_t        out[64],
+    const uint8_t *a,
+    size_t         na,
+    const uint8_t *b,
+    size_t         nb,
+    const uint8_t *m,
+    size_t         n
+)
 {
   struct sha512 h;
 
@@ -406,13 +494,12 @@ hram(uint8_t out[64], const uint8_t *a, size_t na, const uint8_t *b, size_t nb,
 }
 
 void
-ed25519_sign(uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n,
-             const uint8_t sk[ED25519_SECRET])
+ed25519_sign(uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n, const uint8_t sk[ED25519_SECRET])
 {
   uint8_t d[64], r[64], h[64];
   int64_t x[64];
-  gf p[4];
-  int i, j;
+  gf      p[4];
+  int     i, j;
 
   expand(d, sk);
   hram(r, d + 32, 32, NULL, 0, m, n);
@@ -432,12 +519,13 @@ ed25519_sign(uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n,
 }
 
 int
-ed25519_verify(const uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n,
-               const uint8_t pk[ED25519_PUBLIC])
+ed25519_verify(
+    const uint8_t sig[ED25519_SIG], const uint8_t *m, size_t n, const uint8_t pk[ED25519_PUBLIC]
+)
 {
   uint8_t h[64], t[32];
-  gf p[4], q[4];
-  int i;
+  gf      p[4], q[4];
+  int     i;
 
   /* s must be below L, or the signature is malleable */
   for (i = 31; i >= 0; i--) {

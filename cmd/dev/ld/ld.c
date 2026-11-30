@@ -211,8 +211,7 @@ symval(struct outelf *oe, struct obj *obj, Elf_Sym *sym)
        * defines it locally (st_shndx != SHN_UNDEF). musl libc.a has the weak
        * default and the strong definition in different members, and every
        * reference must bind to the strong one */
-      if (name && *name
-          && (sym->st_shndx == SHN_UNDEF || ELF_ST_BIND(sym->st_info) == STB_WEAK)) {
+      if (name && *name && (sym->st_shndx == SHN_UNDEF || ELF_ST_BIND(sym->st_info) == STB_WEAK)) {
         if (outelf_find(oe, name, &obj, &sym)) {
           if (is_ldsym(name))
             return ldsym_val(oe, name);
@@ -292,14 +291,14 @@ outelf_got_prescan(struct outelf *oe)
 static void
 outelf_reloc_sec(struct outelf *oe, int o_idx, int s_idx)
 {
-  struct obj     *obj        = &oe->objs[o_idx];
-  Elf_Shdr       *rel_shdr   = &obj->shdr[s_idx];
-  Elf_Rela       *rels       = (Elf_Rela *)(obj->mem + obj->shdr[s_idx].sh_offset);
-  Elf_Shdr       *other_shdr = &obj->shdr[rel_shdr->sh_info];
-  char           *other      = obj->mem + other_shdr->sh_offset;
-  int             nrels      = rel_shdr->sh_size / sizeof(*rels);
-  struct secmap  *other_sec  = outelf_mapping(oe, other_shdr);
-  int             i;
+  struct obj    *obj        = &oe->objs[o_idx];
+  Elf_Shdr      *rel_shdr   = &obj->shdr[s_idx];
+  Elf_Rela      *rels       = (Elf_Rela *)(obj->mem + obj->shdr[s_idx].sh_offset);
+  Elf_Shdr      *other_shdr = &obj->shdr[rel_shdr->sh_info];
+  char          *other      = obj->mem + other_shdr->sh_offset;
+  int            nrels      = rel_shdr->sh_size / sizeof(*rels);
+  struct secmap *other_sec  = outelf_mapping(oe, other_shdr);
+  int            i;
 
   /* relocations against a section dropped from the output (eh_frame,
    * notes, debug info) have nothing to apply to */
@@ -629,8 +628,7 @@ link_cs(
       name    = sec->obj->shstr + sec->o_shdr->sh_name;
       is_init = !strcmp(name, ".init");
       is_fini = !strcmp(name, ".fini");
-      if ((pass == 0 && !is_init) || (pass == 1 && !is_fini)
-          || (pass == 2 && (is_init || is_fini)))
+      if ((pass == 0 && !is_init) || (pass == 1 && !is_fini) || (pass == 2 && (is_init || is_fini)))
         continue;
       alignment  = pass < 2 ? 1 : MAX(sec->o_shdr->sh_addralign, 4);
       len        = ALIGN(vaddr + len, alignment) - vaddr;
@@ -792,7 +790,7 @@ outelf_link(struct outelf *oe)
 
   /* tls template follows the got inside the data segment. its tbss tail
    * has no file bytes, like bss, so it grows p_memsz but not p_filesz */
-  has_tls = link_tls(oe, &oe->phdr[3], faddr + len, vaddr + len) != 0;
+  has_tls              = link_tls(oe, &oe->phdr[3], faddr + len, vaddr + len) != 0;
   oe->phdr[1].p_filesz = ALIGN(len + oe->tls_filesz, 4);
   len                  = ALIGN(len + oe->tls_size, 4);
   oe->phdr[1].p_memsz  = len;
@@ -972,9 +970,9 @@ filesize(int fd)
 static char *
 fileread(char *path)
 {
-  int    fd   = open(path, O_RDONLY);
-  long   size;
-  char  *buf;
+  int     fd = open(path, O_RDONLY);
+  long    size;
+  char   *buf;
   ssize_t nread;
 
   if (fd < 0)

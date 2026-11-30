@@ -675,7 +675,7 @@ main(int argc, char *argv[])
   read_configs();
 
   /* traverse all provided or default base directories for symbol, alias,
- * and dependency tracking */
+   * and dependency tracking */
   for (pn = moddirs; pn; pn = pn->next) {
     if (chdir(pn->str) < 0) {
       pr_warn("chdir %s:", pn->str);

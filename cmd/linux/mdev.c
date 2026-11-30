@@ -48,9 +48,9 @@ struct rule {
   uid_t   uid;
   gid_t   gid;
   mode_t  mode;
-  char    place;   /* 0, '=' to move the node, '>' to move it and link it back, '!' for none */
+  char    place; /* 0, '=' to move the node, '>' to move it and link it back, '!' for none */
   char    path[PATH_MAX];
-  char    when;    /* 0, '@' after it is added, '$' before it goes, '*' both */
+  char    when; /* 0, '@' after it is added, '$' before it goes, '*' both */
   char    cmd[512];
 };
 
@@ -211,7 +211,7 @@ matches(const struct rule *r, const struct event *e, const char *name)
 static void
 parents(const char *path)
 {
-  char  d[PATH_MAX], *s;
+  char d[PATH_MAX], *s;
 
   estrlcpy(d, path, sizeof d);
   for (s = d + 1; (s = strchr(s, '/')); s++) {
@@ -260,7 +260,9 @@ node(const struct rule *r, const char *name, int adding)
   } else {
     /* a path ending in / keeps the name under it */
     if (r->path[strlen(r->path) - 1] == '/')
-      snprintf(to, sizeof to, "/dev/%s%s", r->path, strrchr(name, '/') ? strrchr(name, '/') + 1 : name);
+      snprintf(
+          to, sizeof to, "/dev/%s%s", r->path, strrchr(name, '/') ? strrchr(name, '/') + 1 : name
+      );
     else
       snprintf(to, sizeof to, "/dev/%s", r->path);
     if (adding) {
@@ -303,8 +305,8 @@ handle(const struct event *e)
       continue;
     if (name)
       node(r, name, adding);
-    if ((r->when == '@' && !strcmp(action, "add")) || (r->when == '$' && removing) ||
-        (r->when == '*' && (!strcmp(action, "add") || removing)))
+    if ((r->when == '@' && !strcmp(action, "add")) || (r->when == '$' && removing)
+        || (r->when == '*' && (!strcmp(action, "add") || removing)))
       command(r, e, name);
     if (!r->cont)
       break;

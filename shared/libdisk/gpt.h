@@ -73,9 +73,9 @@ void     format_guid(const uint8_t guid[16], char out[37]);
 void gpt_type_guid(const char *type, uint8_t out[16]);
 /* the type of a GUID: its table entry, NULL when it is none of them */
 const struct GptType *gpt_type_of(const uint8_t guid[16]);
-int  gpt_random_guid(uint8_t out[16]);
-void gpt_set_name(uint16_t name[36], const char *s);
-int  gpt_read(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *parts);
-int  gpt_write(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *parts);
+int                   gpt_random_guid(uint8_t out[16]);
+void                  gpt_set_name(uint16_t name[36], const char *s);
+int gpt_read(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *parts);
+int gpt_write(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *parts);
 
 #endif

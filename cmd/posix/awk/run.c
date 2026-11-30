@@ -175,7 +175,7 @@ execute(Node *u) /* execute a node of the parse tree */
       return (x);
     }
     if (notlegal(a->nobj)) /* probably a cell* but too risky to
- * print */
+                            * print */
       FATAL("illegal statement");
     proc = proctab[a->nobj - FIRSTTOKEN];
     x    = (*proc)(a->narg, a->nobj);
@@ -253,7 +253,7 @@ call(Node **a, int n) /* function call. very kludgy and fragile */
   static const Cell newcopycell = {OCELL, CCOPY, 0, EMPTY, 0.0, NUM | STR | DONTFREE, NULL, NULL};
   int               i, ncall, ndef;
   int               freed = 0; /* handles potential double freeing when fcn & param
- * share a tempcell */
+                                * share a tempcell */
   Node *x;
   Cell *args[NARGS], *oargs[NARGS]; /* BUG: fixed size arrays */
   Cell *y, *z, *fcn;
@@ -1130,7 +1130,7 @@ sindex(Node **a, int nnn) /* index(a[0], a[1]) */
 
 int
 has_utf8(char *s) /* return 1 if s contains any utf-8 (2 bytes or more)
- * character */
+                   * character */
 {
   int n;
 
@@ -1296,7 +1296,7 @@ format(char **pbuf, int *pbufsize, const char *s, Node *a) /* printf-like conver
         t = getsval(x);
         n = strlen(t);
         /* if simple format or no utf-8 in the string, sprintf
- * works */
+         * works */
         if (!has_utf8(t) || strcmp(fmt, "%s") == 0) {
           if (fmtwd > n)
             n = fmtwd;
@@ -1313,7 +1313,7 @@ format(char **pbuf, int *pbufsize, const char *s, Node *a) /* printf-like conver
         }
 
         /* get here if string has utf-8 chars and fmt is not
- * plain %s */
+         * plain %s */
         /* "%-w.ps", where -, w and .p are all optional */
         /* '0' before the w is a flag character */
         /* fmt points at % */
@@ -1372,17 +1372,17 @@ format(char **pbuf, int *pbufsize, const char *s, Node *a) /* printf-like conver
 
       case 'c': {
         /*
- * if a numeric value is given, awk should just turn
- * it into a character and print it:
- * BEGIN { printf("%c\n", 65) }
- * prints "a"
- *
- * but what if the numeric value is > 128 and
- * represents a valid unicode code point?!? we do
- * our best to convert it back into UTF-8. if we
- * cant, we output the encoding of the unicode
- * "invalid character", 0xfffd
- */
+         * if a numeric value is given, awk should just turn
+         * it into a character and print it:
+         * BEGIN { printf("%c\n", 65) }
+         * prints "a"
+         *
+         * but what if the numeric value is > 128 and
+         * represents a valid unicode code point?!? we do
+         * our best to convert it back into UTF-8. if we
+         * cant, we output the encoding of the unicode
+         * "invalid character", 0xfffd
+         */
         if (isnum(x)) {
           int charval = (int)getfval(x);
 
@@ -1409,7 +1409,7 @@ format(char **pbuf, int *pbufsize, const char *s, Node *a) /* printf-like conver
           } else {
             *p++ = '\0'; /* explicit null byte */
             *p   = '\0'; /* next output will start
- * here */
+                          * here */
           }
           break;
         }
@@ -1645,7 +1645,7 @@ assign(Node **a, int n) /* a[0] = a[1], a[0] += a[1], etc */
   if (n == ASSIGN) { /* ordinary assignment */
     if (x == y && !(x->tval & (FLD | REC)) && x != nfloc)
       ; /* self-assignment: leave alone unless its a field or
- * NF */
+         * NF */
     else if ((y->tval & (STR | NUM)) == (STR | NUM)) {
       yf = getfval(y);
       setsval(x, getsval(y));
@@ -1871,7 +1871,7 @@ split(Node **a, int nnn) /* split(a[0], a[1], a[2]); a[3] is type */
             *fr++ = '"';
           } else if (*s == '"' && (s[1] == '\0' || s[1] == ',')) {
             s++; /* skip over closing quote
- */
+                  */
             break;
           } else {
             *fr++ = *s++;
@@ -2224,12 +2224,12 @@ bltin(Node **a, int n) /* builtin functions. a[0] is type, a[1] is arg list */
     case FSYSTEM:
       fflush(stdout); /* in case something is buffered already */
       estatus = wsystem(getsval(x));
-      u = estatus;
+      u       = estatus;
       break;
     case FRAND:
       /* random() returns numbers in [0..2^31-1]
- * in order to get a number in [0, 1), divide it by 2^31
- */
+       * in order to get a number in [0, 1), divide it by 2^31
+       */
       do {
         /* exact if awkfloat wide enough */
         u = (Awkfloat)random();

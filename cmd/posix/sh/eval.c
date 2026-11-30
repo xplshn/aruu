@@ -717,11 +717,11 @@ isdeclarationcmd(struct narg *arg)
     if (arg == NULL)
       return (0);
     /*
- * to also allow "command -p" and "command --" as part of
- * a declaration command, add code here
- * we do not do this, as ksh does not do it either and it
- * is not required by POSIX
- */
+     * to also allow "command -p" and "command --" as part of
+     * a declaration command, add code here
+     * we do not do this, as ksh does not do it either and it
+     * is not required by POSIX
+     */
   }
   return (
       mustexpandto(arg->text, "export") || mustexpandto(arg->text, "readonly")
@@ -907,30 +907,30 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
     int               cmd_flags = 0, bltinonly = 0;
 
     /*
- * modify the command lookup path, if a PATH= assignment
- * is present
- */
+     * modify the command lookup path, if a PATH= assignment
+     * is present
+     */
     for (i = 0; i < varlist.count; i++)
       if (strncmp(varlist.args[i], PATH, sizeof(PATH) - 1) == 0) {
         path = varlist.args[i] + sizeof(PATH) - 1;
         /*
- * on `PATH=... command`, we need to make
- * sure that the command isnt using the
- * non-updated hash table of the outer PATH
- * setting and we need to make sure that
- * the hash table isnt filled with items
- * from the temporary setting
- *
- * it would be better to forbid using and
- * updating the table while this command
- * runs, by the command finding mechanism
- * is heavily integrated with hash handling,
- * so we just delete the hash before and after
- * the command runs. partly deleting like
- * changepatch() does doesnt seem worth the
- * booking effort, since most such runs add
- * directories in front of the new PATH
- */
+         * on `PATH=... command`, we need to make
+         * sure that the command isnt using the
+         * non-updated hash table of the outer PATH
+         * setting and we need to make sure that
+         * the hash table isnt filled with items
+         * from the temporary setting
+         *
+         * it would be better to forbid using and
+         * updating the table while this command
+         * runs, by the command finding mechanism
+         * is heavily integrated with hash handling,
+         * so we just delete the hash before and after
+         * the command runs. partly deleting like
+         * changepatch() does doesnt seem worth the
+         * booking effort, since most such runs add
+         * directories in front of the new PATH
+         */
         clearcmdentry();
         do_clearcmdentry = 1;
       }
@@ -992,9 +992,9 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
         break;
     }
     /*
- * special builtins lose their special properties when
- * called via 'command'
- */
+     * special builtins lose their special properties when
+     * called via 'command'
+     */
     if (cmd_flags & DO_NOFUNC)
       cmdentry.special = 0;
   }
@@ -1167,9 +1167,9 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
     redirect(cmd->ncmd.redirect, mode);
     outclearerror(out1);
     /*
- * if there is no command word, redirection errors should
- * not be fatal but assignment errors should
- */
+     * if there is no command word, redirection errors should
+     * not be fatal but assignment errors should
+     */
     if (argc == 0)
       cmdentry.special = 1;
     listsetvar(cmdenviron, cmdentry.special ? 0 : VNOSET);
@@ -1285,9 +1285,9 @@ bltincmd(int argc, char **argv)
     return 127;
   }
   /*
- * preserve exitstatus of a previous possible command substitution
- * as POSIX mandates
- */
+   * preserve exitstatus of a previous possible command substitution
+   * as POSIX mandates
+   */
   return exitstatus;
 }
 
@@ -1359,9 +1359,9 @@ commandcmd(int argc __unused, char **argv __unused)
     error("commandcmd bad call");
 
   /*
- * do nothing successfully if no command was specified;
- * ksh also does this
- */
+   * do nothing successfully if no command was specified;
+   * ksh also does this
+   */
   return 0;
 }
 
@@ -1397,9 +1397,9 @@ execcmd(int argc, char **argv)
   int i;
 
   /*
- * because we have historically not supported any options,
- * only treat "--" specially
- */
+   * because we have historically not supported any options,
+   * only treat "--" specially
+   */
   if (argc > 1 && strcmp(argv[1], "--") == 0)
     argc--, argv++;
   if (argc > 1) {

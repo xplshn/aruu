@@ -209,10 +209,17 @@ resolve_source(const char *src, char *buf, size_t bufsz)
     for (part = cur->parts; part; part = part->next) {
       if (blockdev_open(&dev, part->path, 0) != 0)
         continue;
-      if (blockdev_detect_fs(&dev, dev_type, sizeof(dev_type), dev_label,
-                             sizeof(dev_label), dev_uuid, sizeof(dev_uuid)) == 0 &&
-          ((is_label && strcmp(dev_label, target_val) == 0) ||
-           (!is_label && strcasecmp(dev_uuid, target_val) == 0))) {
+      if (blockdev_detect_fs(
+              &dev,
+              dev_type,
+              sizeof(dev_type),
+              dev_label,
+              sizeof(dev_label),
+              dev_uuid,
+              sizeof(dev_uuid)
+          ) == 0
+          && ((is_label && strcmp(dev_label, target_val) == 0)
+              || (!is_label && strcasecmp(dev_uuid, target_val) == 0))) {
         blockdev_close(&dev);
         estrlcpy(buf, part->path, bufsz);
         blockdev_free_list(list);
@@ -221,8 +228,16 @@ resolve_source(const char *src, char *buf, size_t bufsz)
       blockdev_close(&dev);
     }
     if (blockdev_open(&dev, cur->path, 0) == 0) {
-      if (blockdev_detect_fs(&dev, dev_type, sizeof(dev_type), dev_label,
-                             sizeof(dev_label), dev_uuid, sizeof(dev_uuid)) == 0) {
+      if (blockdev_detect_fs(
+              &dev,
+              dev_type,
+              sizeof(dev_type),
+              dev_label,
+              sizeof(dev_label),
+              dev_uuid,
+              sizeof(dev_uuid)
+          )
+          == 0) {
         if (is_label && strcmp(dev_label, target_val) == 0) {
           blockdev_close(&dev);
           estrlcpy(buf, cur->path, bufsz);
@@ -466,8 +481,8 @@ mountall:
     }
     parseopts(fsopts, &flags, data, sizeof(data));
     /* if -t types specified:
- * if non-match, skip
- * if match and prefixed with "no", skip */
+     * if non-match, skip
+     * if match and prefixed with "no", skip */
     if (types
         && ((types[0] == 'n' && types[1] == 'o' && findtype(types + 2, me->mnt_type))
             || (!findtype(types, me->mnt_type))))

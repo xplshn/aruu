@@ -36,8 +36,8 @@ pr_comm(void)
     c = p->s_char & 0177;
     if (c < ' ' || c == 0177) {
       /*
- * will take an extra position
- */
+       * will take an extra position
+       */
       i++;
     }
     *pb++ = c;
@@ -73,8 +73,8 @@ pr_mach(struct state *currstate, struct state *back)
     }
     if (!currstate->s_match) {
       /*
- * end state, print command
- */
+       * end state, print command
+       */
       pr_comm();
       putline(commands[currstate->s_cnt].c_descr);
       putline("\r\n");

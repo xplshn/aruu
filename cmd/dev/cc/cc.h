@@ -88,9 +88,9 @@ enum typeprop {
 
 struct bitfield {
   short before; /* number of bits in the storage unit before the bit-field
- */
+                 */
   short after;  /* number of bits in the storage unit after the bit-field
- */
+                 */
 };
 
 struct member {
@@ -195,13 +195,13 @@ struct decl {
   union {
     struct {
       /* alignment of object storage (may be stricter than
- * type requires) */
+       * type requires) */
       int                  align;
       enum storageduration storage;
     } obj;
     struct {
       /* the function might have an "inline definition"
- * (C11 6.7.4p7) */
+       * (C11 6.7.4p7) */
       bool inlinedefn;
       bool isnoreturn;
     } func;
@@ -228,7 +228,7 @@ enum exprkind {
   /* postfix expression */
   EXPRCALL,
   /* member E.M gets transformed to *(typeof(e.m) *)((char *)e +
- * offsetof(typeof(e), m)) */
+   * offsetof(typeof(e), m)) */
   EXPRBITFIELD,
   EXPRINCDEC,
   EXPRCOMPOUND,
@@ -256,12 +256,12 @@ struct expr {
   /* whether this expression is an lvalue */
   bool lvalue;
   /* whether this expression is a pointer decayed from an array or
- * function designator */
+   * function designator */
   bool decayed;
   /* the unqualified type of the expression */
   struct type *type;
   /* the type qualifiers of the object this expression refers to (ignored
- * for non-lvalues) */
+   * for non-lvalues) */
   enum typequal  qual;
   enum tokenkind op;
   struct expr   *base;

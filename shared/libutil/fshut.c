@@ -10,10 +10,10 @@ fshut(FILE *fp, const char *fname)
   int ret = 0;
 
   /* fflush() is undefined for input streams by ISO c,
- * but not POSIX 2008 if you ignore ISO c overrides
- * leave it unchecked and rely on the following
- * functions to detect errors
- */
+   * but not POSIX 2008 if you ignore ISO c overrides
+   * leave it unchecked and rely on the following
+   * functions to detect errors
+   */
   fflush(fp);
 
   if (ferror(fp) && !ret) {

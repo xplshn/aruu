@@ -114,7 +114,7 @@ parsestatus(pid_t pid, struct procstatus *pstatus)
   if (n <= 0)
     return -1;
   buf[n] = '\0';
-  off = strstr(buf, "Uid:");
+  off    = strstr(buf, "Uid:");
   if (!off)
     return -1;
   sscanf(off, "Uid: %u %u", &pstatus->uid, &pstatus->euid);
@@ -179,7 +179,7 @@ proc_info(pid_t pid, struct procinfo *p)
 {
   struct procstat   ps;
   struct procstatus st;
-  long              hz = sysconf(_SC_CLK_TCK);
+  long              hz   = sysconf(_SC_CLK_TCK);
   long              page = sysconf(_SC_PAGESIZE);
 
   if (parsestat(pid, &ps) < 0)
@@ -214,9 +214,9 @@ proc_info(pid_t pid, struct procinfo *p)
 int
 proc_each(proc_fn *fn, void *arg)
 {
-  struct dirent *e;
+  struct dirent  *e;
   struct procinfo p;
-  DIR           *d = opendir(ARUU_LINUX_PATH_PROC);
+  DIR            *d = opendir(ARUU_LINUX_PATH_PROC);
 
   if (!d)
     return -1;

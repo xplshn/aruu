@@ -126,13 +126,13 @@ main(int argc, char *argv[])
   INTOFF;
 #endif
   /*
- * basic algorithm is to scan the format string for conversion
- * specifications, once one is found, find out if the field
- * width or precision is a '*'; if it is, gather up value. note,
- * format strings are reused as necessary to use up the provided
- * arguments, arguments of zero/null string are provided to use
- * up the format string
- */
+   * basic algorithm is to scan the format string for conversion
+   * specifications, once one is found, find out if the field
+   * width or precision is a '*'; if it is, gather up value. note,
+   * format strings are reused as necessary to use up the provided
+   * arguments, arguments of zero/null string are provided to use
+   * up the format string
+   */
   fmt = format = *argv;
   escape(fmt, 1, &len); /* backslash interpretation */
   rval = end = 0;
@@ -322,15 +322,15 @@ printf_doformat(char *fmt, int *rval)
   *dptr   = 0;
 
   /*
- * look for a length modifier. POSIX doesnt have these, so
- * we only support them for floating-point conversions, which
- * are extensions. this is useful because the l modifier can
- * be used to gain extra range and precision, while omitting
- * it is more likely to produce consistent results on different
- * architectures. this is not so important for integers
- * because overflow is the only bad thing that can happen to
- * them, but consider the command printf %a 1.1
- */
+   * look for a length modifier. POSIX doesnt have these, so
+   * we only support them for floating-point conversions, which
+   * are extensions. this is useful because the l modifier can
+   * be used to gain extra range and precision, while omitting
+   * it is more likely to produce consistent results on different
+   * architectures. this is not so important for integers
+   * because overflow is the only bad thing that can happen to
+   * them, but consider the command printf %a 1.1
+   */
   if (*fmt == 'L') {
     mod_ldbl = 1;
     fmt++;

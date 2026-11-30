@@ -101,8 +101,8 @@ onint(void)
   sigprocmask(SIG_SETMASK, &sigs, NULL);
 
   /*
- * this doesnt seem to be needed, since main() emits a newline
- */
+   * this doesnt seem to be needed, since main() emits a newline
+   */
 #if 0
 	if (tcgetpgrp(0) == getpid())
 		write(STDERR_FILENO, "\n", 1);
@@ -145,13 +145,13 @@ static void
 verrorwithstatus(int status, const char *msg, va_list ap)
 {
   /*
- * an interrupt trumps an error. certain places catch error
- * exceptions or transform them to a plain nonzero exit code
- * in child processes, and if an error exception can be handled,
- * an interrupt can be handled as well
- *
- * exraise() will disable interrupts for the exception handler
- */
+   * an interrupt trumps an error. certain places catch error
+   * exceptions or transform them to a plain nonzero exit code
+   * in child processes, and if an error exception can be handled,
+   * an interrupt can be handled as well
+   *
+   * exraise() will disable interrupts for the exception handler
+   */
   FORCEINTON;
 
 #ifdef DEBUG

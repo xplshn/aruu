@@ -358,14 +358,15 @@ static void
 exfat_label(struct BlockDev *dev, const unsigned char *boot, char *label, size_t label_sz)
 {
   unsigned char *dir, *e;
-  uint32_t       heap  = le32(boot + 88);
-  uint32_t       root  = le32(boot + 96);
+  uint32_t       heap   = le32(boot + 88);
+  uint32_t       root   = le32(boot + 96);
   unsigned       sshift = boot[108], cshift = boot[109];
   size_t         csize, i, used = 0;
   uint64_t       sector;
 
   label[0] = '\0';
-  if (sshift < 9 || sshift > 12 || cshift > 25 - sshift || root < 2 || (1u << sshift) != dev->sec_size)
+  if (sshift < 9 || sshift > 12 || cshift > 25 - sshift || root < 2
+      || (1u << sshift) != dev->sec_size)
     return;
   csize  = (size_t)1 << (sshift + cshift);
   sector = (uint64_t)heap + ((uint64_t)(root - 2) << cshift);
@@ -426,14 +427,17 @@ ntfs_label(struct BlockDev *dev, const unsigned char *boot, char *label, size_t 
     rec[k * 512 - 1] = rec[usa + 2 * k + 1];
   }
   for (a = rec[20] | rec[21] << 8; a + 24 <= rsize;) {
-    uint32_t type = rec[a] | rec[a + 1] << 8 | (uint32_t)rec[a + 2] << 16 | (uint32_t)rec[a + 3] << 24;
-    uint32_t len  = rec[a + 4] | rec[a + 5] << 8 | (uint32_t)rec[a + 6] << 16 | (uint32_t)rec[a + 7] << 24;
+    uint32_t type =
+        rec[a] | rec[a + 1] << 8 | (uint32_t)rec[a + 2] << 16 | (uint32_t)rec[a + 3] << 24;
+    uint32_t len =
+        rec[a + 4] | rec[a + 5] << 8 | (uint32_t)rec[a + 6] << 16 | (uint32_t)rec[a + 7] << 24;
 
     if (type == NTFS_ATTR_END || len < 24 || a + len > rsize)
       break;
     /* resident: its value's length and where it starts in the attribute */
     if (type == NTFS_ATTR_VOLNAME && !rec[a + 8]) {
-      uint32_t vlen = rec[a + 16] | rec[a + 17] << 8 | (uint32_t)rec[a + 18] << 16 | (uint32_t)rec[a + 19] << 24;
+      uint32_t vlen = rec[a + 16] | rec[a + 17] << 8 | (uint32_t)rec[a + 18] << 16
+                      | (uint32_t)rec[a + 19] << 24;
       unsigned voff = rec[a + 20] | rec[a + 21] << 8;
 
       if (voff + vlen <= len)

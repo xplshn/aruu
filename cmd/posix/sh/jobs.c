@@ -193,9 +193,9 @@ setjobctl(int on)
     }
     if (ttyfd < 10) {
       /*
- * keep our TTY file descriptor out of the way of
- * the user's redirections
- */
+       * keep our TTY file descriptor out of the way of
+       * the user's redirections
+       */
       if ((i = fcntl(ttyfd, F_DUPFD_CLOEXEC, 10)) < 0) {
         jobctl_notty();
         return;
@@ -489,8 +489,8 @@ showjobs(int change, int mode)
     if (mode == SHOWJOBS_DEFAULT || mode == SHOWJOBS_VERBOSE) {
       jp->changed = 0;
       /* hack: discard jobs for which $! has not been
- * referenced in interactive mode when they terminate
- */
+       * referenced in interactive mode when they terminate
+       */
       if (jp->state == JOBDONE && !jp->remembered && (iflag || jp != bgjob)) {
         freejob(jp);
       }
@@ -553,9 +553,9 @@ waitcmdloop(struct job *job)
   struct job *jp;
 
   /*
- * loop until a process is terminated or stopped, or a SIGINT is
- * received
- */
+   * loop until a process is terminated or stopped, or a SIGINT is
+   * received
+   */
 
   do {
     if (job != NULL) {
@@ -903,11 +903,11 @@ forkshell(struct job *jp, union node *n, int mode)
         pgrp = jp->ps[0].pid;
       if (setpgid(0, pgrp) == 0 && mode == FORK_FG && ttyfd >= 0) {
         /*
- * each process in a pipeline must have the tty
- * pgrp set before running its code
- * only for pipelines of three or more processes
- * could this be reduced to two calls
- */
+         * each process in a pipeline must have the tty
+         * pgrp set before running its code
+         * only for pipelines of three or more processes
+         * could this be reduced to two calls
+         */
         if (tcsetpgrp(ttyfd, pgrp) < 0)
           error("tcsetpgrp failed, errno=%d", errno);
       }

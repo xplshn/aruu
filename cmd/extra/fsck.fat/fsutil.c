@@ -49,8 +49,8 @@ __RCSID("$NetBSD: fsutil.c,v 1.15 2006/06/05 16:52:05 christos Exp $");
 #include "fsutil.h"
 #include "util.h"
 
-static const char *dev = NULL;
-static int preen = 0;
+static const char *dev   = NULL;
+static int         preen = 0;
 
 static void vmsg(int, const char *, va_list) __printflike(2, 0);
 
@@ -75,120 +75,118 @@ static void vmsg(int, const char *, va_list) __printflike(2, 0);
 int
 getfsopt(struct fstab *fs, const char *option)
 {
-	int negative, found;
-	char *opt, *optbuf;
+  int   negative, found;
+  char *opt, *optbuf;
 
-	if (option[0] == 'n' && option[1] == 'o') {
-		negative = 1;
-		option += 2;
-	} else
-		negative = 0;
-	optbuf = strdup(fs->fs_mntops);
-	found = 0;
-	for (opt = optbuf; (opt = strtok(opt, ",")) != NULL; opt = NULL) {
-		if (opt[0] == 'n' && opt[1] == 'o') {
-			if (!strcasecmp(opt + 2, option))
-				found = negative;
-		} else if (!strcasecmp(opt, option))
-			found = !negative;
-	}
-	free(optbuf);
-	return (found);
+  if (option[0] == 'n' && option[1] == 'o') {
+    negative = 1;
+    option += 2;
+  } else
+    negative = 0;
+  optbuf = strdup(fs->fs_mntops);
+  found  = 0;
+  for (opt = optbuf; (opt = strtok(opt, ",")) != NULL; opt = NULL) {
+    if (opt[0] == 'n' && opt[1] == 'o') {
+      if (!strcasecmp(opt + 2, option))
+        found = negative;
+    } else if (!strcasecmp(opt, option))
+      found = !negative;
+  }
+  free(optbuf);
+  return (found);
 }
 #endif
 
 void
 setcdevname(const char *cd, int pr)
 {
-	dev = cd;
-	preen = pr;
+  dev   = cd;
+  preen = pr;
 }
 
 const char *
 cdevname(void)
 {
-	return dev;
+  return dev;
 }
 
 static void
 vmsg(int fatal, const char *fmt, va_list ap)
 {
-	if (!fatal && preen)
-		(void) printf("%s: ", dev);
+  if (!fatal && preen)
+    (void)printf("%s: ", dev);
 
-	(void) vprintf(fmt, ap);
+  (void)vprintf(fmt, ap);
 
-	if (fatal && preen)
-		(void) printf("\n");
+  if (fatal && preen)
+    (void)printf("\n");
 
-	if (fatal && preen) {
-		(void) printf(
-		    "%s: UNEXPECTED INCONSISTENCY; RUN %s MANUALLY.\n",
-		    dev, argv0);
-		exit(8);
-	}
+  if (fatal && preen) {
+    (void)printf("%s: UNEXPECTED INCONSISTENCY; RUN %s MANUALLY.\n", dev, argv0);
+    exit(8);
+  }
 }
 
 /*VARARGS*/
 void
 pfatal(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	vmsg(1, fmt, ap);
-	va_end(ap);
+  va_start(ap, fmt);
+  vmsg(1, fmt, ap);
+  va_end(ap);
 }
 
 /*VARARGS*/
 void
 pwarn(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	vmsg(0, fmt, ap);
-	va_end(ap);
+  va_start(ap, fmt);
+  vmsg(0, fmt, ap);
+  va_end(ap);
 }
 
 void
 perr(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	vmsg(1, fmt, ap);
-	va_end(ap);
+  va_start(ap, fmt);
+  vmsg(1, fmt, ap);
+  va_end(ap);
 }
 
 void
 panic(const char *fmt, ...)
 {
-	va_list ap;
+  va_list ap;
 
-	va_start(ap, fmt);
-	vmsg(1, fmt, ap);
-	va_end(ap);
-	exit(8);
+  va_start(ap, fmt);
+  vmsg(1, fmt, ap);
+  va_end(ap);
+  exit(8);
 }
 
 const char *
 devcheck(const char *origname)
 {
-	struct stat stslash, stchar;
+  struct stat stslash, stchar;
 
-	if (stat("/", &stslash) < 0) {
-		perr("Can't stat `/'");
-		return (origname);
-	}
-	if (stat(origname, &stchar) < 0) {
-		perr("Can't stat %s\n", origname);
-		return (origname);
-	}
-	if (!S_ISCHR(stchar.st_mode)) {
-		perr("%s is not a char device\n", origname);
-	}
-	return (origname);
+  if (stat("/", &stslash) < 0) {
+    perr("Can't stat `/'");
+    return (origname);
+  }
+  if (stat(origname, &stchar) < 0) {
+    perr("Can't stat %s\n", origname);
+    return (origname);
+  }
+  if (!S_ISCHR(stchar.st_mode)) {
+    perr("%s is not a char device\n", origname);
+  }
+  return (origname);
 }
 
 #ifdef HAVE_GETMNTINFO
@@ -198,74 +196,70 @@ devcheck(const char *origname)
 struct statfs *
 getmntpt(const char *name)
 {
-	struct stat devstat, mntdevstat;
-	char device[sizeof(_PATH_DEV) - 1 + MNAMELEN];
-	char *dev_name;
-	struct statfs *mntbuf, *statfsp;
-	int i, mntsize, isdev;
-	if (stat(name, &devstat) != 0)
-		return (NULL);
-	if (S_ISCHR(devstat.st_mode) || S_ISBLK(devstat.st_mode))
-		isdev = 1;
-	else
-		isdev = 0;
-	mntsize = getmntinfo(&mntbuf, MNT_NOWAIT);
-	for (i = 0; i < mntsize; i++) {
-		statfsp = &mntbuf[i];
-		dev_name = statfsp->f_mntfromname;
-		if (*dev_name != '/') {
-			if (strlen(_PATH_DEV) + strlen(dev_name) + 1 >
-			    sizeof(statfsp->f_mntfromname))
-				continue;
-			strcpy(device, _PATH_DEV);
-			strcat(device, dev_name);
-			strcpy(statfsp->f_mntfromname, device);
-		}
-		if (isdev == 0) {
-			if (strcmp(name, statfsp->f_mntonname))
-				continue;
-			return (statfsp);
-		}
-		if (stat(dev_name, &mntdevstat) == 0 &&
-		    mntdevstat.st_rdev == devstat.st_rdev)
-			return (statfsp);
-	}
-	statfsp = NULL;
-	return (statfsp);
+  struct stat    devstat, mntdevstat;
+  char           device[sizeof(_PATH_DEV) - 1 + MNAMELEN];
+  char          *dev_name;
+  struct statfs *mntbuf, *statfsp;
+  int            i, mntsize, isdev;
+  if (stat(name, &devstat) != 0)
+    return (NULL);
+  if (S_ISCHR(devstat.st_mode) || S_ISBLK(devstat.st_mode))
+    isdev = 1;
+  else
+    isdev = 0;
+  mntsize = getmntinfo(&mntbuf, MNT_NOWAIT);
+  for (i = 0; i < mntsize; i++) {
+    statfsp  = &mntbuf[i];
+    dev_name = statfsp->f_mntfromname;
+    if (*dev_name != '/') {
+      if (strlen(_PATH_DEV) + strlen(dev_name) + 1 > sizeof(statfsp->f_mntfromname))
+        continue;
+      strcpy(device, _PATH_DEV);
+      strcat(device, dev_name);
+      strcpy(statfsp->f_mntfromname, device);
+    }
+    if (isdev == 0) {
+      if (strcmp(name, statfsp->f_mntonname))
+        continue;
+      return (statfsp);
+    }
+    if (stat(dev_name, &mntdevstat) == 0 && mntdevstat.st_rdev == devstat.st_rdev)
+      return (statfsp);
+  }
+  statfsp = NULL;
+  return (statfsp);
 }
 #endif
 
 void *
 emalloc(size_t s)
 {
-	void *p;
+  void *p;
 
-	p = malloc(s);
-	if (p == NULL)
-		err(1, "malloc failed");
-	return (p);
+  p = malloc(s);
+  if (p == NULL)
+    err(1, "malloc failed");
+  return (p);
 }
-
 
 void *
 erealloc(void *p, size_t s)
 {
-	void *q;
+  void *q;
 
-	q = realloc(p, s);
-	if (q == NULL)
-		err(1, "realloc failed");
-	return (q);
+  q = realloc(p, s);
+  if (q == NULL)
+    err(1, "realloc failed");
+  return (q);
 }
-
 
 char *
 estrdup(const char *s)
 {
-	char *p;
+  char *p;
 
-	p = strdup(s);
-	if (p == NULL)
-		err(1, "strdup failed");
-	return (p);
+  p = strdup(s);
+  if (p == NULL)
+    err(1, "strdup failed");
+  return (p);
 }

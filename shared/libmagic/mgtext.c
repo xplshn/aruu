@@ -500,8 +500,10 @@ mg_encoding(
       *code      = "ASCII";
       *code_mime = "us-ascii";
     }
-  } else if (n > 3 && buf[0] == 0xef && buf[1] == 0xbb && buf[2] == 0xbf
-             && mg_looks_utf8(buf + 3, n - 3, ubuf, &ulen) > 0) {
+  } else if (
+      n > 3 && buf[0] == 0xef && buf[1] == 0xbb && buf[2] == 0xbf
+      && mg_looks_utf8(buf + 3, n - 3, ubuf, &ulen) > 0
+  ) {
     *code      = "Unicode text, UTF-8 (with BOM)";
     *code_mime = "utf-8";
   } else if (mg_looks_utf8(buf, n, ubuf, &ulen) > 1) {

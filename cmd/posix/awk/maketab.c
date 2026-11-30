@@ -160,7 +160,7 @@ main(int argc, char *argv[])
     if (tok < FIRSTTOKEN || tok > LASTTOKEN) {
       tokentype = TOK_UNKNOWN;
       /* fprintf(stderr, "maketab funny token %d %s
- * ignored\n", tok, buf); */
+       * ignored\n", tok, buf); */
       continue;
     }
     names[tok - FIRSTTOKEN] = strdup(name);

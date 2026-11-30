@@ -57,14 +57,14 @@ delexpr(struct expr *e)
       delexpr(e->u.cond.f);
       break;
     /*
- * XXX: compound assignment causes some reuse of expressions,
- * so we cant free them without risk of a double-free
- *
- * case EXPRASSIGN:
- * delexpr(e->assign.l);
- * delexpr(e->assign.r);
- * break;
- */
+     * XXX: compound assignment causes some reuse of expressions,
+     * so we cant free them without risk of a double-free
+     *
+     * case EXPRASSIGN:
+     * delexpr(e->assign.l);
+     * delexpr(e->assign.r);
+     * break;
+     */
     case EXPRCOMMA:
       while ((sub = e->base)) {
         e->base = sub->next;
@@ -103,11 +103,11 @@ decay(struct expr *e)
   switch (t->kind) {
     case TYPEARRAY:
       /*
- * XXX: qualifiers should be applied to the element
- * type of array types, not the array type itself
- *
- * assert(tq == QUALNONE);
- */
+       * XXX: qualifiers should be applied to the element
+       * type of array types, not the array type itself
+       *
+       * assert(tq == QUALNONE);
+       */
       e          = mkunaryexpr(TBAND, e);
       e->type    = mkpointertype(t->base, t->qual | tq);
       e->decayed = true;
@@ -137,9 +137,9 @@ mkunaryexpr(enum tokenkind op, struct expr *base)
         free(expr);
       }
       /*
- * allow struct and union types even if they are not lvalues,
- * since we take their address when compiling member access
- */
+       * allow struct and union types even if they are not lvalues,
+       * since we take their address when compiling member access
+       */
       if (!base->lvalue && base->type->kind != TYPEFUNC && base->type->kind != TYPESTRUCT
           && base->type->kind != TYPEUNION)
         error(
@@ -471,7 +471,11 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
     case TDIV:
       if (iscomplexop(l, r)) {
         if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(loc, "'%s' between complex operands requires the same complex type on both sides", tokenstr(op));
+          error(
+              loc,
+              "'%s' between complex operands requires the same complex type on both sides",
+              tokenstr(op)
+          );
         t = l->type;
         break;
       }
@@ -1198,7 +1202,7 @@ builtinfunc(struct scope *s, enum builtinkind kind)
     case BUILTINEXPECT:
       /* just a no-op for now */
       /* TODO: check that the expression and the expected value have
- * type 'long' */
+       * type 'long' */
       e = assignexpr(s);
       expect(TCOMMA, "after expression");
       delexpr(assignexpr(s));
@@ -1552,10 +1556,10 @@ unaryexpr(struct scope *s)
         e->u.szof.type = t;
       } else {
         /*
- * XXX: __alignof__ is not the same as alignof on 32-bit
- * archs this needs to be considered if we gain support for
- * those archs
- */
+         * XXX: __alignof__ is not the same as alignof on 32-bit
+         * archs this needs to be considered if we gain support for
+         * those archs
+         */
         e = mkconstexpr(&typeulong, op == TSIZEOF ? t->size : t->align);
       }
       break;
@@ -1810,7 +1814,7 @@ assignexpr(struct scope *s)
   if (!op)
     return mkassignexpr(l, r);
   /* rewrite `E1 OP= E2` as `t = &E1, *t = *t OP E2`, where t is a
- * temporary slot */
+   * temporary slot */
   if (l->kind == EXPRBITFIELD) {
     bit = l;
     l   = l->base;

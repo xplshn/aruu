@@ -212,8 +212,8 @@ parsecmd(int interact)
   int t;
 
   /* this assumes the parser is not re-entered,
- * which could happen if we add command substitution on PS1/PS2
- */
+   * which could happen if we add command substitution on PS1/PS2
+   */
   parser_temp_free_all();
   heredoclist = NULL;
 
@@ -245,8 +245,8 @@ parsewordexp(void)
   int         t;
 
   /* this assumes the parser is not re-entered,
- * which could happen if we add command substitution on PS1/PS2
- */
+   * which could happen if we add command substitution on PS1/PS2
+   */
   parser_temp_free_all();
   heredoclist = NULL;
 
@@ -493,9 +493,9 @@ command(void)
         n2->narg.next          = NULL;
         n1->nfor.args          = n2;
         /*
- * newline or semicolon here is optional (but note
- * that the original bourne shell only allowed NL)
- */
+         * newline or semicolon here is optional (but note
+         * that the original bourne shell only allowed NL)
+         */
         if (lasttoken != TSEMI)
           tokpushback++;
       }
@@ -628,10 +628,10 @@ simplecmd(union node **rpp, union node *redir)
   args = NULL;
   app  = &args;
   /*
- * we save the incoming value, because we need this for shell
- * functions. there can not be a redirect or an argument between
- * the function name and the open parenthesis
- */
+   * we save the incoming value, because we need this for shell
+   * functions. there can not be a redirect or an argument between
+   * the function name and the open parenthesis
+   */
   orig_rpp = rpp;
 
   savecheckkwd = CHKALIAS;
@@ -653,11 +653,11 @@ simplecmd(union node **rpp, union node *redir)
       consumetoken(TRP);
       funclinno = plinno;
       /*
- * - require plain text
- * - functions with '/' cannot be called
- * - reject name=()
- * - reject ksh extended glob patterns
- */
+       * - require plain text
+       * - functions with '/' cannot be called
+       * - reject name=()
+       * - reject ksh extended glob patterns
+       */
       if (!noexpand(n->narg.text) || quoteflag || strchr(n->narg.text, '/')
           || strchr("!%*+-=?@}~", n->narg.text[strlen(n->narg.text) - 1]))
         synerror("Bad function name");
@@ -819,8 +819,8 @@ top:
   t = xxreadtoken();
 
   /*
- * eat newlines
- */
+   * eat newlines
+   */
   if (checkkwd & CHKNL) {
     while (t == TNL) {
       parseheredoc();
@@ -829,8 +829,8 @@ top:
   }
 
   /*
- * check for keywords and aliases
- */
+   * check for keywords and aliases
+   */
   if (t == TWORD && !quoteflag) {
     const char *const *pp;
 
@@ -1104,8 +1104,8 @@ parsebackq(char *out, struct nodelist **pbqlist, int oldstyle, int dblquote, int
   INTON;
   if (oldstyle) {
     /* we must read until the closing backquote, giving special
- * treatment to some slashes, and then push the string and
- * reread it as input, interpreting it normally */
+     * treatment to some slashes, and then push the string and
+     * reread it as input, interpreting it normally */
     char *oout;
     int   c;
     int   olen;
@@ -1173,9 +1173,9 @@ parsebackq(char *out, struct nodelist **pbqlist, int oldstyle, int dblquote, int
   (*nlpp)->n = n;
   if (oldstyle) {
     /*
- * start reading from old file again, ignoring any pushed back
- * tokens left from the backquote parsing
- */
+     * start reading from old file again, ignoring any pushed back
+     * tokens left from the backquote parsing
+     */
     popfile();
     tokpushback = 0;
   }
@@ -1327,9 +1327,9 @@ readcstyleesc(char *out)
       if (initial_localeisutf8 && v > 127) {
         CHECKSTRSPACE(4, out);
         /*
- * we cannot use wctomb() as the locale may have
- * changed
- */
+         * we cannot use wctomb() as the locale may have
+         * changed
+         */
         if (v <= 0x7ff) {
           USTPUTC(0xc0 | v >> 6, out);
           USTPUTC(0x80 | (v & 0x3f), out);
@@ -1355,9 +1355,9 @@ readcstyleesc(char *out)
   }
   vc = (char)v;
   /*
- * we cant handle NUL bytes
- * POSIX says we should skip till the closing quote
- */
+   * we cant handle NUL bytes
+   * POSIX says we should skip till the closing quote
+   */
   if (vc == '\0') {
     while ((c = pgetc()) != '\'') {
       if (c == '\\')
@@ -1430,152 +1430,153 @@ readtoken1(int firstc, char const *initialsyntax, const char *eofmark, int strip
   state[level].category   = TSTATE_TOP;
 
   STARTSTACKSTR(out);
-loop: { /* for each line, until end of word */
-  if (eofmark && eofmark != NOEOFMARK)
-    /* set c to PEOF if at end of here document */
-    c = checkend(c, eofmark, striptabs);
-  for (;;) {               /* until end of line or end of word */
-    CHECKSTRSPACE(4, out); /* permit 4 calls to USTPUTC */
+loop:
+  { /* for each line, until end of word */
+    if (eofmark && eofmark != NOEOFMARK)
+      /* set c to PEOF if at end of here document */
+      c = checkend(c, eofmark, striptabs);
+    for (;;) {               /* until end of line or end of word */
+      CHECKSTRSPACE(4, out); /* permit 4 calls to USTPUTC */
 
-    synentry = state[level].syntax[c];
+      synentry = state[level].syntax[c];
 
-    switch (synentry) {
-      case CNL: /* '\n' */
-        if (level == 0)
-          goto endword; /* exit outer loop */
-                        /* FALLTHROUGH */
-      case CQNL:
-        USTPUTC(c, out);
-        plinno++;
-        if (doprompt)
-          setprompt(2);
-        else
-          setprompt(0);
-        c = pgetc();
-        goto loop; /* continue outer loop */
-      case CSBACK:
-        if (sqiscstyle) {
-          out = readcstyleesc(out);
-          break;
-        }
-        /* FALLTHROUGH */
-      case CWORD:
-        USTPUTC(c, out);
-        break;
-      case CCTL:
-        if (eofmark == NULL || initialsyntax != SQSYNTAX)
-          USTPUTC(CTLESC, out);
-        USTPUTC(c, out);
-        break;
-      case CBACK: /* backslash */
-        c = pgetc();
-        if (c == PEOF) {
-          USTPUTC('\\', out);
-          pungetc();
-        } else if (c == '\n') {
+      switch (synentry) {
+        case CNL: /* '\n' */
+          if (level == 0)
+            goto endword; /* exit outer loop */
+                          /* FALLTHROUGH */
+        case CQNL:
+          USTPUTC(c, out);
           plinno++;
           if (doprompt)
             setprompt(2);
           else
             setprompt(0);
-        } else {
-          if (state[level].syntax == DQSYNTAX && c != '\\' && c != '`' && c != '$'
-              && (c != '"' || (eofmark != NULL && newvarnest == 0))
-              && (c != '}' || state[level].category != TSTATE_VAR_OLD))
-            USTPUTC('\\', out);
-          if ((eofmark == NULL || newvarnest > 0) && state[level].syntax == BASESYNTAX)
-            USTPUTC(CTLQUOTEMARK, out);
-          if (SQSYNTAX[c] == CCTL)
+          c = pgetc();
+          goto loop; /* continue outer loop */
+        case CSBACK:
+          if (sqiscstyle) {
+            out = readcstyleesc(out);
+            break;
+          }
+          /* FALLTHROUGH */
+        case CWORD:
+          USTPUTC(c, out);
+          break;
+        case CCTL:
+          if (eofmark == NULL || initialsyntax != SQSYNTAX)
             USTPUTC(CTLESC, out);
           USTPUTC(c, out);
-          if ((eofmark == NULL || newvarnest > 0) && state[level].syntax == BASESYNTAX
-              && state[level].category == TSTATE_VAR_OLD)
-            USTPUTC(CTLQUOTEEND, out);
-          quotef++;
-        }
-        break;
-      case CSQUOTE:
-        USTPUTC(CTLQUOTEMARK, out);
-        state[level].syntax = SQSYNTAX;
-        sqiscstyle          = 0;
-        break;
-      case CDQUOTE:
-        USTPUTC(CTLQUOTEMARK, out);
-        state[level].syntax = DQSYNTAX;
-        break;
-      case CENDQUOTE:
-        if (eofmark != NULL && newvarnest == 0)
-          USTPUTC(c, out);
-        else {
-          if (state[level].category == TSTATE_VAR_OLD)
-            USTPUTC(CTLQUOTEEND, out);
-          state[level].syntax = BASESYNTAX;
-          quotef++;
-        }
-        break;
-      case CVAR:    /* '$' */
-        PARSESUB(); /* parse substitution */
-        break;
-      case CENDVAR: /* '}' */
-        if (level > 0
-            && ((state[level].category == TSTATE_VAR_OLD
-                 && state[level].syntax == state[level - 1].syntax)
-                || (state[level].category == TSTATE_VAR_NEW
-                    && state[level].syntax == BASESYNTAX))) {
-          if (state[level].category == TSTATE_VAR_NEW)
-            newvarnest--;
-          level--;
-          USTPUTC(CTLENDVAR, out);
-        } else {
-          USTPUTC(c, out);
-        }
-        break;
-      case CLP: /* '(' in arithmetic */
-        state[level].parenlevel++;
-        USTPUTC(c, out);
-        break;
-      case CRP: /* ')' in arithmetic */
-        if (state[level].parenlevel > 0) {
-          USTPUTC(c, out);
-          --state[level].parenlevel;
-        } else {
-          if (pgetc_linecont() == ')') {
-            if (level > 0 && state[level].category == TSTATE_ARITH) {
-              level--;
-              USTPUTC(CTLENDARI, out);
-            } else
-              USTPUTC(')', out);
-          } else {
-            /*
- * unbalanced parens
- * (dont 2nd guess - no error)
- */
+          break;
+        case CBACK: /* backslash */
+          c = pgetc();
+          if (c == PEOF) {
+            USTPUTC('\\', out);
             pungetc();
-            USTPUTC(')', out);
+          } else if (c == '\n') {
+            plinno++;
+            if (doprompt)
+              setprompt(2);
+            else
+              setprompt(0);
+          } else {
+            if (state[level].syntax == DQSYNTAX && c != '\\' && c != '`' && c != '$'
+                && (c != '"' || (eofmark != NULL && newvarnest == 0))
+                && (c != '}' || state[level].category != TSTATE_VAR_OLD))
+              USTPUTC('\\', out);
+            if ((eofmark == NULL || newvarnest > 0) && state[level].syntax == BASESYNTAX)
+              USTPUTC(CTLQUOTEMARK, out);
+            if (SQSYNTAX[c] == CCTL)
+              USTPUTC(CTLESC, out);
+            USTPUTC(c, out);
+            if ((eofmark == NULL || newvarnest > 0) && state[level].syntax == BASESYNTAX
+                && state[level].category == TSTATE_VAR_OLD)
+              USTPUTC(CTLQUOTEEND, out);
+            quotef++;
           }
-        }
-        break;
-      case CBQUOTE: /* '`' */
-        out = parsebackq(
-            out,
-            &bqlist,
-            1,
-            state[level].syntax == DQSYNTAX && (eofmark == NULL || newvarnest > 0),
-            state[level].syntax == DQSYNTAX || state[level].syntax == ARISYNTAX
-        );
-        break;
-      case CEOF:
-        goto endword; /* exit outer loop */
-      case CIGN:
-        break;
-      default:
-        if (level == 0)
+          break;
+        case CSQUOTE:
+          USTPUTC(CTLQUOTEMARK, out);
+          state[level].syntax = SQSYNTAX;
+          sqiscstyle          = 0;
+          break;
+        case CDQUOTE:
+          USTPUTC(CTLQUOTEMARK, out);
+          state[level].syntax = DQSYNTAX;
+          break;
+        case CENDQUOTE:
+          if (eofmark != NULL && newvarnest == 0)
+            USTPUTC(c, out);
+          else {
+            if (state[level].category == TSTATE_VAR_OLD)
+              USTPUTC(CTLQUOTEEND, out);
+            state[level].syntax = BASESYNTAX;
+            quotef++;
+          }
+          break;
+        case CVAR:    /* '$' */
+          PARSESUB(); /* parse substitution */
+          break;
+        case CENDVAR: /* '}' */
+          if (level > 0
+              && ((state[level].category == TSTATE_VAR_OLD
+                   && state[level].syntax == state[level - 1].syntax)
+                  || (state[level].category == TSTATE_VAR_NEW
+                      && state[level].syntax == BASESYNTAX))) {
+            if (state[level].category == TSTATE_VAR_NEW)
+              newvarnest--;
+            level--;
+            USTPUTC(CTLENDVAR, out);
+          } else {
+            USTPUTC(c, out);
+          }
+          break;
+        case CLP: /* '(' in arithmetic */
+          state[level].parenlevel++;
+          USTPUTC(c, out);
+          break;
+        case CRP: /* ')' in arithmetic */
+          if (state[level].parenlevel > 0) {
+            USTPUTC(c, out);
+            --state[level].parenlevel;
+          } else {
+            if (pgetc_linecont() == ')') {
+              if (level > 0 && state[level].category == TSTATE_ARITH) {
+                level--;
+                USTPUTC(CTLENDARI, out);
+              } else
+                USTPUTC(')', out);
+            } else {
+              /*
+               * unbalanced parens
+               * (dont 2nd guess - no error)
+               */
+              pungetc();
+              USTPUTC(')', out);
+            }
+          }
+          break;
+        case CBQUOTE: /* '`' */
+          out = parsebackq(
+              out,
+              &bqlist,
+              1,
+              state[level].syntax == DQSYNTAX && (eofmark == NULL || newvarnest > 0),
+              state[level].syntax == DQSYNTAX || state[level].syntax == ARISYNTAX
+          );
+          break;
+        case CEOF:
           goto endword; /* exit outer loop */
-        USTPUTC(c, out);
+        case CIGN:
+          break;
+        default:
+          if (level == 0)
+            goto endword; /* exit outer loop */
+          USTPUTC(c, out);
+      }
+      c = pgetc_macro();
     }
-    c = pgetc_macro();
   }
-}
 endword:
   if (state[level].syntax == ARISYNTAX)
     synerror("Missing '))'");
@@ -1606,216 +1607,219 @@ endword:
   /* end of readtoken routine */
 
   /*
- * parse a substitution. at this point, we have read the dollar sign
- * and nothing else
- */
+   * parse a substitution. at this point, we have read the dollar sign
+   * and nothing else
+   */
 
-parsesub: {
-  int               subtype;
-  int               typeloc;
-  int               flags;
-  char             *p;
-  static const char types[] = "}-+?=";
-  int               linno;
-  int               length;
-  int               c1;
+parsesub:
+  {
+    int               subtype;
+    int               typeloc;
+    int               flags;
+    char             *p;
+    static const char types[] = "}-+?=";
+    int               linno;
+    int               length;
+    int               c1;
 
-  c = pgetc_linecont();
-  if (c == '(') { /* $(command) or $((arith)) */
-    if (pgetc_linecont() == '(') {
-      PARSEARITH();
-    } else {
-      pungetc();
-      out = parsebackq(
-          out,
-          &bqlist,
-          0,
-          state[level].syntax == DQSYNTAX && (eofmark == NULL || newvarnest > 0),
-          state[level].syntax == DQSYNTAX || state[level].syntax == ARISYNTAX
-      );
-    }
-  } else if (c == '{' || is_name(c) || is_special(c)) {
-    USTPUTC(CTLVAR, out);
-    typeloc = out - stackblock();
-    USTPUTC(VSNORMAL, out);
-    subtype = VSNORMAL;
-    flags   = 0;
-    if (c == '{') {
-      c       = pgetc_linecont();
-      subtype = 0;
-    }
-  varname:
-    if (!is_eof(c) && is_name(c)) {
-      length = 0;
-      do {
-        STPUTC(c, out);
-        c = pgetc_linecont();
-        length++;
-      } while (!is_eof(c) && is_in_name(c));
-      if (length == 6 && strncmp(out - length, "LINENO", length) == 0) {
-        /* replace the variable name with the
- * current line number */
-        STADJUST(-6, out);
-        CHECKSTRSPACE(11, out);
-        linno = plinno;
-        if (funclinno != 0)
-          linno -= funclinno - 1;
-        length = snprintf(out, 11, "%d", linno);
-        if (length > 10)
-          length = 10;
-        out += length;
-        flags |= VSLINENO;
+    c = pgetc_linecont();
+    if (c == '(') { /* $(command) or $((arith)) */
+      if (pgetc_linecont() == '(') {
+        PARSEARITH();
+      } else {
+        pungetc();
+        out = parsebackq(
+            out,
+            &bqlist,
+            0,
+            state[level].syntax == DQSYNTAX && (eofmark == NULL || newvarnest > 0),
+            state[level].syntax == DQSYNTAX || state[level].syntax == ARISYNTAX
+        );
       }
-    } else if (is_digit(c)) {
-      if (subtype != VSNORMAL) {
+    } else if (c == '{' || is_name(c) || is_special(c)) {
+      USTPUTC(CTLVAR, out);
+      typeloc = out - stackblock();
+      USTPUTC(VSNORMAL, out);
+      subtype = VSNORMAL;
+      flags   = 0;
+      if (c == '{') {
+        c       = pgetc_linecont();
+        subtype = 0;
+      }
+    varname:
+      if (!is_eof(c) && is_name(c)) {
+        length = 0;
         do {
           STPUTC(c, out);
           c = pgetc_linecont();
-        } while (is_digit(c));
-      } else {
-        USTPUTC(c, out);
-        c = pgetc_linecont();
-      }
-    } else if (is_special(c)) {
-      c1 = c;
-      c  = pgetc_linecont();
-      if (subtype == 0 && c1 == '#') {
-        subtype = VSLENGTH;
-        if (strchr(types, c) == NULL && c != ':' && c != '#' && c != '%')
-          goto varname;
+          length++;
+        } while (!is_eof(c) && is_in_name(c));
+        if (length == 6 && strncmp(out - length, "LINENO", length) == 0) {
+          /* replace the variable name with the
+           * current line number */
+          STADJUST(-6, out);
+          CHECKSTRSPACE(11, out);
+          linno = plinno;
+          if (funclinno != 0)
+            linno -= funclinno - 1;
+          length = snprintf(out, 11, "%d", linno);
+          if (length > 10)
+            length = 10;
+          out += length;
+          flags |= VSLINENO;
+        }
+      } else if (is_digit(c)) {
+        if (subtype != VSNORMAL) {
+          do {
+            STPUTC(c, out);
+            c = pgetc_linecont();
+          } while (is_digit(c));
+        } else {
+          USTPUTC(c, out);
+          c = pgetc_linecont();
+        }
+      } else if (is_special(c)) {
         c1 = c;
         c  = pgetc_linecont();
-        if (c1 != '}' && c == '}') {
-          pungetc();
-          c = c1;
-          goto varname;
-        }
-        pungetc();
-        c       = c1;
-        c1      = '#';
-        subtype = 0;
-      }
-      USTPUTC(c1, out);
-    } else {
-      subtype = VSERROR;
-      if (c == '}')
-        pungetc();
-      else if (c == '\n' || c == PEOF)
-        synerror(
-            "Unexpected end of line in "
-            "substitution"
-        );
-      else if (BASESYNTAX[c] != CCTL)
-        USTPUTC(c, out);
-    }
-    if (subtype == 0) {
-      switch (c) {
-        case ':':
-          flags |= VSNUL;
-          c = pgetc_linecont();
-          /* FALLTHROUGH */
-        default:
-          p = strchr(types, c);
-          if (p == NULL) {
-            if (c == '\n' || c == PEOF)
-              synerror(
-                  "Unexpected end of "
-                  "line in substitution"
-              );
-            if (flags == VSNUL)
-              STPUTC(':', out);
-            if (BASESYNTAX[c] != CCTL)
-              STPUTC(c, out);
-            subtype = VSERROR;
-          } else
-            subtype = p - types + VSNORMAL;
-          break;
-        case '%':
-        case '#': {
-          int cc  = c;
-          subtype = c == '#' ? VSTRIMLEFT : VSTRIMRIGHT;
-          c       = pgetc_linecont();
-          if (c == cc)
-            subtype++;
-          else
+        if (subtype == 0 && c1 == '#') {
+          subtype = VSLENGTH;
+          if (strchr(types, c) == NULL && c != ':' && c != '#' && c != '%')
+            goto varname;
+          c1 = c;
+          c  = pgetc_linecont();
+          if (c1 != '}' && c == '}') {
             pungetc();
-          break;
+            c = c1;
+            goto varname;
+          }
+          pungetc();
+          c       = c1;
+          c1      = '#';
+          subtype = 0;
+        }
+        USTPUTC(c1, out);
+      } else {
+        subtype = VSERROR;
+        if (c == '}')
+          pungetc();
+        else if (c == '\n' || c == PEOF)
+          synerror(
+              "Unexpected end of line in "
+              "substitution"
+          );
+        else if (BASESYNTAX[c] != CCTL)
+          USTPUTC(c, out);
+      }
+      if (subtype == 0) {
+        switch (c) {
+          case ':':
+            flags |= VSNUL;
+            c = pgetc_linecont();
+            /* FALLTHROUGH */
+          default:
+            p = strchr(types, c);
+            if (p == NULL) {
+              if (c == '\n' || c == PEOF)
+                synerror(
+                    "Unexpected end of "
+                    "line in substitution"
+                );
+              if (flags == VSNUL)
+                STPUTC(':', out);
+              if (BASESYNTAX[c] != CCTL)
+                STPUTC(c, out);
+              subtype = VSERROR;
+            } else
+              subtype = p - types + VSNORMAL;
+            break;
+          case '%':
+          case '#': {
+            int cc  = c;
+            subtype = c == '#' ? VSTRIMLEFT : VSTRIMRIGHT;
+            c       = pgetc_linecont();
+            if (c == cc)
+              subtype++;
+            else
+              pungetc();
+            break;
+          }
+        }
+      } else if (subtype != VSERROR) {
+        if (subtype == VSLENGTH && c != '}')
+          subtype = VSERROR;
+        pungetc();
+      }
+      STPUTC('=', out);
+      if (state[level].syntax == DQSYNTAX || state[level].syntax == ARISYNTAX)
+        flags |= VSQUOTE;
+      *(stackblock() + typeloc) = subtype | flags;
+      if (subtype != VSNORMAL) {
+        if (level + 1 >= maxnest) {
+          maxnest *= 2;
+          if (state == state_static) {
+            state = parser_temp_alloc(maxnest * sizeof(*state));
+            memcpy(state, state_static, MAXNEST_static * sizeof(*state));
+          } else
+            state = parser_temp_realloc(state, maxnest * sizeof(*state));
+        }
+        level++;
+        state[level].parenlevel = 0;
+        if (subtype == VSMINUS || subtype == VSPLUS || subtype == VSQUESTION
+            || subtype == VSASSIGN) {
+          /*
+           * for operators that were in the bourne shell,
+           * inherit the double-quote state
+           */
+          state[level].syntax   = state[level - 1].syntax;
+          state[level].category = TSTATE_VAR_OLD;
+        } else {
+          /*
+           * the other operators take a pattern,
+           * so go to BASESYNTAX
+           * also, ' and " are now special, even
+           * in here documents
+           */
+          state[level].syntax   = BASESYNTAX;
+          state[level].category = TSTATE_VAR_NEW;
+          newvarnest++;
         }
       }
-    } else if (subtype != VSERROR) {
-      if (subtype == VSLENGTH && c != '}')
-        subtype = VSERROR;
+    } else if (c == '\'' && state[level].syntax == BASESYNTAX) {
+      /* $'cstylequotes' */
+      USTPUTC(CTLQUOTEMARK, out);
+      state[level].syntax = SQSYNTAX;
+      sqiscstyle          = 1;
+    } else {
+      USTPUTC('$', out);
       pungetc();
     }
-    STPUTC('=', out);
-    if (state[level].syntax == DQSYNTAX || state[level].syntax == ARISYNTAX)
-      flags |= VSQUOTE;
-    *(stackblock() + typeloc) = subtype | flags;
-    if (subtype != VSNORMAL) {
-      if (level + 1 >= maxnest) {
-        maxnest *= 2;
-        if (state == state_static) {
-          state = parser_temp_alloc(maxnest * sizeof(*state));
-          memcpy(state, state_static, MAXNEST_static * sizeof(*state));
-        } else
-          state = parser_temp_realloc(state, maxnest * sizeof(*state));
-      }
-      level++;
-      state[level].parenlevel = 0;
-      if (subtype == VSMINUS || subtype == VSPLUS || subtype == VSQUESTION || subtype == VSASSIGN) {
-        /*
- * for operators that were in the bourne shell,
- * inherit the double-quote state
- */
-        state[level].syntax   = state[level - 1].syntax;
-        state[level].category = TSTATE_VAR_OLD;
-      } else {
-        /*
- * the other operators take a pattern,
- * so go to BASESYNTAX
- * also, ' and " are now special, even
- * in here documents
- */
-        state[level].syntax   = BASESYNTAX;
-        state[level].category = TSTATE_VAR_NEW;
-        newvarnest++;
-      }
-    }
-  } else if (c == '\'' && state[level].syntax == BASESYNTAX) {
-    /* $'cstylequotes' */
-    USTPUTC(CTLQUOTEMARK, out);
-    state[level].syntax = SQSYNTAX;
-    sqiscstyle          = 1;
-  } else {
-    USTPUTC('$', out);
-    pungetc();
+    goto parsesub_return;
   }
-  goto parsesub_return;
-}
 
 /*
  * parse an arithmetic expansion (indicate start of one and set state)
  */
-parsearith: {
-  if (level + 1 >= maxnest) {
-    maxnest *= 2;
-    if (state == state_static) {
-      state = parser_temp_alloc(maxnest * sizeof(*state));
-      memcpy(state, state_static, MAXNEST_static * sizeof(*state));
-    } else
-      state = parser_temp_realloc(state, maxnest * sizeof(*state));
+parsearith:
+  {
+    if (level + 1 >= maxnest) {
+      maxnest *= 2;
+      if (state == state_static) {
+        state = parser_temp_alloc(maxnest * sizeof(*state));
+        memcpy(state, state_static, MAXNEST_static * sizeof(*state));
+      } else
+        state = parser_temp_realloc(state, maxnest * sizeof(*state));
+    }
+    level++;
+    state[level].syntax     = ARISYNTAX;
+    state[level].parenlevel = 0;
+    state[level].category   = TSTATE_ARITH;
+    USTPUTC(CTLARI, out);
+    if (state[level - 1].syntax == DQSYNTAX)
+      USTPUTC('"', out);
+    else
+      USTPUTC(' ', out);
+    goto parsearith_return;
   }
-  level++;
-  state[level].syntax     = ARISYNTAX;
-  state[level].parenlevel = 0;
-  state[level].category   = TSTATE_ARITH;
-  USTPUTC(CTLARI, out);
-  if (state[level - 1].syntax == DQSYNTAX)
-    USTPUTC('"', out);
-  else
-    USTPUTC(' ', out);
-  goto parsearith_return;
-}
 
 } /* end of readtoken */
 
@@ -1976,11 +1980,11 @@ getusername(char *name, size_t namelen)
     euid = geteuid();
 
     /*
- * handle the case when there is more than one
- * login with the same UID, or when the login
- * returned by getlogin(2) does no longer match
- * the current UID
- */
+     * handle the case when there is more than one
+     * login with the same UID, or when the login
+     * returned by getlogin(2) does no longer match
+     * the current UID
+     */
     pw = getpwlogin();
     if (pw == NULL || pw->pw_uid != euid)
       pw = getpwuid(euid);
@@ -2011,8 +2015,8 @@ getprompt(void *unused __unused)
   static char internal_error[] = "??";
 
   /*
- * select prompt format
- */
+   * select prompt format
+   */
   switch (whichprompt) {
     case 0:
       fmt = "";
@@ -2030,8 +2034,8 @@ getprompt(void *unused __unused)
   }
 
   /*
- * format prompt string
- */
+   * format prompt string
+   */
   for (i = 0; (i < PROMPTLEN - 1) && (*fmt != '\0'); i++, fmt++) {
     if (*fmt == '$') {
       const char *varname_start, *varname_end, *value;
@@ -2065,9 +2069,9 @@ getprompt(void *unused __unused)
         varname_end = fmt;
       } else {
         /*
- * not a valid variable reference
- * output literal '$'
- */
+         * not a valid variable reference
+         * output literal '$'
+         */
         ps[i] = '$';
         if (braced && i < PROMPTLEN - 2)
           ps[++i] = '{';
@@ -2093,7 +2097,7 @@ getprompt(void *unused __unused)
           fmt++;
         } else {
           /* missing closing brace, treat as
- * literal */
+           * literal */
           ps[i] = '$';
           if (i < PROMPTLEN - 2)
             ps[++i] = '{';
@@ -2149,10 +2153,10 @@ getprompt(void *unused __unused)
       }
 
       /*
- * adjust fmt and i for the loop increment
- * fmt will be incremented by the for loop,
- * so position it one before where we want
- */
+       * adjust fmt and i for the loop increment
+       * fmt will be incremented by the for loop,
+       * so position it one before where we want
+       */
       fmt--;
       i--;
       continue;
@@ -2163,19 +2167,19 @@ getprompt(void *unused __unused)
 
     switch (*++fmt) {
       /*
- * non-printing sequence begin and end
- */
+       * non-printing sequence begin and end
+       */
       case '[':
       case ']':
         ps[i] = '\001';
         break;
 
       /*
- * literal \ and some ASCII characters:
- * \a bel
- * \e esc
- * \r cr
- */
+       * literal \ and some ASCII characters:
+       * \a bel
+       * \e esc
+       * \r cr
+       */
       case '\\':
       case 'a':
       case 'e':
@@ -2191,8 +2195,8 @@ getprompt(void *unused __unused)
         break;
 
       /*
- * CRLF sequence
- */
+       * CRLF sequence
+       */
       case 'n':
         if (i < PROMPTLEN - 3) {
           ps[i++] = '\r';
@@ -2201,18 +2205,18 @@ getprompt(void *unused __unused)
         break;
 
       /*
- * print the current time as per provided strftime format
- */
+       * print the current time as per provided strftime format
+       */
       case 'D': {
         char       tfmt[128] = "%X"; /* \d{} means %x */
         struct tm *now;
 
         if (fmt[1] != '{') {
           /*
- * "\d" but not "\d{", so treat the '\'
- * literally and rewind fmt to treat 'd'
- * literally next iteration
- */
+           * "\d" but not "\d{", so treat the '\'
+           * literally and rewind fmt to treat 'd'
+           * literally next iteration
+           */
           ps[i] = '\\';
           fmt--;
           break;
@@ -2224,12 +2228,12 @@ getprompt(void *unused __unused)
           end = memccpy(tfmt, fmt, '}', sizeof(tfmt));
           if (end == NULL) {
             /*
- * format too long or no '}', so
- * ignore "\d{" altogether
- * the loop will do i++, but nothing
- * was written to ps, so do i-- here
- * rewind fmt for similar reason
- */
+             * format too long or no '}', so
+             * ignore "\d{" altogether
+             * the loop will do i++, but nothing
+             * was written to ps, so do i-- here
+             * rewind fmt for similar reason
+             */
             i--;
             fmt--;
             break;
@@ -2244,11 +2248,11 @@ getprompt(void *unused __unused)
       }
 
       /*
- * hostname
- *
- * \h specifies just the local hostname,
- * \h specifies fully-qualified hostname
- */
+       * hostname
+       *
+       * \h specifies just the local hostname,
+       * \h specifies fully-qualified hostname
+       */
       case 'h':
       case 'H':
         ps[i] = '\0';
@@ -2262,8 +2266,8 @@ getprompt(void *unused __unused)
         break;
 
       /*
- * user name
- */
+       * user name
+       */
       case 'u':
         ps[i] = '\0';
         getusername(&ps[i], PROMPTLEN - i);
@@ -2273,11 +2277,11 @@ getprompt(void *unused __unused)
         break;
 
       /*
- * working directory
- *
- * \w specifies just the final component,
- * \w specifies the entire path
- */
+       * working directory
+       *
+       * \w specifies just the final component,
+       * \w specifies the entire path
+       */
       case 'W':
       case 'w':
         pwd = lookupvar("PWD");
@@ -2303,17 +2307,17 @@ getprompt(void *unused __unused)
         break;
 
       /*
- * superuser status
- *
- * '$' for normal users, '#' for root
- */
+       * superuser status
+       *
+       * '$' for normal users, '#' for root
+       */
       case '$':
         ps[i] = (geteuid() != 0) ? '$' : '#';
         break;
 
       /*
- * emit unrecognized formats verbatim
- */
+       * emit unrecognized formats verbatim
+       */
       default:
         ps[i] = '\\';
         if (i < PROMPTLEN - 2)

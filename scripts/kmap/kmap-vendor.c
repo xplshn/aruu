@@ -27,17 +27,17 @@
 // and z, and the keypad's decimal key. their evdev codes, xkb's minus 8
 static const struct {
   const char *name;
-  int evdev;
+  int         evdev;
 } keys[] = {
-  {"TLDE", 41}, {"AE01", 2},  {"AE02", 3},  {"AE03", 4},  {"AE04", 5},  {"AE05", 6},
-  {"AE06", 7},  {"AE07", 8},  {"AE08", 9},  {"AE09", 10}, {"AE10", 11}, {"AE11", 12},
-  {"AE12", 13}, {"AE13", 124}, {"AD01", 16}, {"AD02", 17}, {"AD03", 18}, {"AD04", 19},
-  {"AD05", 20}, {"AD06", 21}, {"AD07", 22}, {"AD08", 23}, {"AD09", 24}, {"AD10", 25},
-  {"AD11", 26}, {"AD12", 27}, {"BKSL", 43}, {"AC01", 30}, {"AC02", 31}, {"AC03", 32},
-  {"AC04", 33}, {"AC05", 34}, {"AC06", 35}, {"AC07", 36}, {"AC08", 37}, {"AC09", 38},
-  {"AC10", 39}, {"AC11", 40}, {"LSGT", 86}, {"AB01", 44}, {"AB02", 45}, {"AB03", 46},
-  {"AB04", 47}, {"AB05", 48}, {"AB06", 49}, {"AB07", 50}, {"AB08", 51}, {"AB09", 52},
-  {"AB10", 53}, {"AB11", 89}, {"SPCE", 57}, {"KPDL", 83},
+    {"TLDE", 41}, {"AE01", 2},   {"AE02", 3},  {"AE03", 4},  {"AE04", 5},  {"AE05", 6},
+    {"AE06", 7},  {"AE07", 8},   {"AE08", 9},  {"AE09", 10}, {"AE10", 11}, {"AE11", 12},
+    {"AE12", 13}, {"AE13", 124}, {"AD01", 16}, {"AD02", 17}, {"AD03", 18}, {"AD04", 19},
+    {"AD05", 20}, {"AD06", 21},  {"AD07", 22}, {"AD08", 23}, {"AD09", 24}, {"AD10", 25},
+    {"AD11", 26}, {"AD12", 27},  {"BKSL", 43}, {"AC01", 30}, {"AC02", 31}, {"AC03", 32},
+    {"AC04", 33}, {"AC05", 34},  {"AC06", 35}, {"AC07", 36}, {"AC08", 37}, {"AC09", 38},
+    {"AC10", 39}, {"AC11", 40},  {"LSGT", 86}, {"AB01", 44}, {"AB02", 45}, {"AB03", 46},
+    {"AB04", 47}, {"AB05", 48},  {"AB06", 49}, {"AB07", 50}, {"AB08", 51}, {"AB09", 52},
+    {"AB10", 53}, {"AB11", 89},  {"SPCE", 57}, {"KPDL", 83},
 };
 
 static void
@@ -50,8 +50,14 @@ put_utf8(FILE *fp, unsigned c)
   else if (c < 0x10000)
     fprintf(fp, "%c%c%c", 0xe0 | c >> 12, 0x80 | (c >> 6 & 0x3f), 0x80 | (c & 0x3f));
   else
-    fprintf(fp, "%c%c%c%c", 0xf0 | c >> 18, 0x80 | (c >> 12 & 0x3f), 0x80 | (c >> 6 & 0x3f),
-            0x80 | (c & 0x3f));
+    fprintf(
+        fp,
+        "%c%c%c%c",
+        0xf0 | c >> 18,
+        0x80 | (c >> 12 & 0x3f),
+        0x80 | (c >> 6 & 0x3f),
+        0x80 | (c & 0x3f)
+    );
 }
 
 // a symbol as a word: the character it types when it types one that reads as
@@ -59,7 +65,7 @@ put_utf8(FILE *fp, unsigned c)
 // every keysym written by name, which the vendored compatibility must know:
 // the dead keys, the modifiers, the group switches
 static xkb_keysym_t named[4096];
-static int nnamed;
+static int          nnamed;
 
 static void
 add_named(xkb_keysym_t ks)
@@ -74,7 +80,7 @@ add_named(xkb_keysym_t ks)
 static void
 put_sym(FILE *fp, xkb_keysym_t ks)
 {
-  char name[64];
+  char     name[64];
   unsigned c;
 
   if (ks == XKB_KEY_NoSymbol) {
@@ -85,8 +91,8 @@ put_sym(FILE *fp, xkb_keysym_t ks)
   fputc(' ', fp);
   // the character only when it is that character's own keysym: KP_1 types
   // 1 but is the keypad's, and xkb tells them apart
-  if (xkb_utf32_to_keysym(c) == ks && c > 0x20 && c != 0x7f && !(c >= 0x80 && c < 0xa0) && c != 0xa0 &&
-      !(c >= 0x300 && c < 0x370) && !(c >= 0x200b && c <= 0x200f)) {
+  if (xkb_utf32_to_keysym(c) == ks && c > 0x20 && c != 0x7f && !(c >= 0x80 && c < 0xa0) && c != 0xa0
+      && !(c >= 0x300 && c < 0x370) && !(c >= 0x200b && c <= 0x200f)) {
     if (c == '\'')
       fputs("''''", fp);
     else if (c == '#')
@@ -111,19 +117,38 @@ is_main(int evdev)
   return 0;
 }
 
-static struct xkb_keymap *us;
+static struct xkb_keymap  *us;
 static struct xkb_context *ctx;
 
 // the xkb types a key may have, from the complete set xkeyboard-config
 // compiles every keymap with
 static const char *types[] = {
-  "ONE_LEVEL", "TWO_LEVEL", "ALPHABETIC", "KEYPAD", "SHIFT+ALT", "CTRL+ALT",
-  "THREE_LEVEL", "FOUR_LEVEL", "FOUR_LEVEL_ALPHABETIC", "FOUR_LEVEL_SEMIALPHABETIC",
-  "FOUR_LEVEL_MIXED_KEYPAD", "FOUR_LEVEL_X", "FOUR_LEVEL_KEYPAD", "FOUR_LEVEL_PLUS_LOCK",
-  "FOUR_LEVEL_LOCKABLE_LEVEL2", "SEPARATE_CAPS_AND_SHIFT_ALPHABETIC", "EIGHT_LEVEL",
-  "EIGHT_LEVEL_ALPHABETIC", "EIGHT_LEVEL_SEMIALPHABETIC", "EIGHT_LEVEL_WITH_LEVEL5_LOCK",
-  "EIGHT_LEVEL_ALPHABETIC_WITH_LEVEL5_LOCK", "PC_ALT_LEVEL2", "PC_CONTROL_LEVEL2",
-  "PC_SUPER_LEVEL2", "PC_SHIFT_SUPER_LEVEL2", "PC_CONTROL_SUPER_LEVEL2",
+    "ONE_LEVEL",
+    "TWO_LEVEL",
+    "ALPHABETIC",
+    "KEYPAD",
+    "SHIFT+ALT",
+    "CTRL+ALT",
+    "THREE_LEVEL",
+    "FOUR_LEVEL",
+    "FOUR_LEVEL_ALPHABETIC",
+    "FOUR_LEVEL_SEMIALPHABETIC",
+    "FOUR_LEVEL_MIXED_KEYPAD",
+    "FOUR_LEVEL_X",
+    "FOUR_LEVEL_KEYPAD",
+    "FOUR_LEVEL_PLUS_LOCK",
+    "FOUR_LEVEL_LOCKABLE_LEVEL2",
+    "SEPARATE_CAPS_AND_SHIFT_ALPHABETIC",
+    "EIGHT_LEVEL",
+    "EIGHT_LEVEL_ALPHABETIC",
+    "EIGHT_LEVEL_SEMIALPHABETIC",
+    "EIGHT_LEVEL_WITH_LEVEL5_LOCK",
+    "EIGHT_LEVEL_ALPHABETIC_WITH_LEVEL5_LOCK",
+    "PC_ALT_LEVEL2",
+    "PC_CONTROL_LEVEL2",
+    "PC_SUPER_LEVEL2",
+    "PC_SHIFT_SUPER_LEVEL2",
+    "PC_CONTROL_SUPER_LEVEL2",
 };
 #define NTYPES (sizeof(types) / sizeof(types[0]))
 
@@ -156,8 +181,8 @@ signature(struct xkb_keymap *km, xkb_keycode_t kc, struct sig *s)
     for (i = 1; i < s->cnt[l]; i++)
       for (j = i; j > 0 && s->m[l][j - 1] > s->m[l][j]; j--) {
         xkb_mod_mask_t t = s->m[l][j];
-        s->m[l][j] = s->m[l][j - 1];
-        s->m[l][j - 1] = t;
+        s->m[l][j]       = s->m[l][j - 1];
+        s->m[l][j - 1]   = t;
       }
   }
 }
@@ -167,15 +192,18 @@ signature(struct xkb_keymap *km, xkb_keycode_t kc, struct sig *s)
 static struct xkb_keymap *
 probe(const struct key *k, int nkeys, const char *type)
 {
-  char *buf;
-  size_t len;
-  FILE *fp = open_memstream(&buf, &len);
+  char              *buf;
+  size_t             len;
+  FILE              *fp = open_memstream(&buf, &len);
   struct xkb_keymap *km;
-  int i, l;
+  int                i, l;
 
-  fputs("xkb_keymap { xkb_keycodes { include \"evdev+aliases(qwerty)\" };"
-        " xkb_types { include \"complete\" }; xkb_compat { include \"complete\" };"
-        " xkb_symbols { include \"pc+inet(evdev)\"\n", fp);
+  fputs(
+      "xkb_keymap { xkb_keycodes { include \"evdev+aliases(qwerty)\" };"
+      " xkb_types { include \"complete\" }; xkb_compat { include \"complete\" };"
+      " xkb_symbols { include \"pc+inet(evdev)\"\n",
+      fp
+  );
   for (i = 0; i < nkeys; i++) {
     fprintf(fp, "replace key <%s> { ", k[i].name);
     if (type)
@@ -196,7 +224,7 @@ static int
 collect(struct xkb_keymap *km, xkb_keycode_t kc, const char *name, struct key *k)
 {
   const xkb_keysym_t *syms;
-  unsigned l;
+  unsigned            l;
 
   memset(k, 0, sizeof(*k));
   snprintf(k->name, sizeof(k->name), "%s", name);
@@ -204,11 +232,11 @@ collect(struct xkb_keymap *km, xkb_keycode_t kc, const char *name, struct key *k
   for (l = 0; l < 8; l++)
     if (xkb_keymap_key_get_syms_by_level(km, kc, 0, l, &syms) >= 1) {
       k->lv[l] = syms[0];
-      k->n = l + 1;
+      k->n     = l + 1;
     }
   // caps lock shifts it when its second level is the first's capital
-  k->caps = k->lv[0] && k->lv[1] && k->lv[0] != k->lv[1] &&
-            xkb_keysym_to_upper(k->lv[0]) == k->lv[1];
+  k->caps =
+      k->lv[0] && k->lv[1] && k->lv[0] != k->lv[1] && xkb_keysym_to_upper(k->lv[0]) == k->lv[1];
   // a key the layout leaves without symbols where the pc keyboard has some
   // is written as none, else the pc keyboard's would show through
   if (!k->n && km != us && xkb_keymap_num_levels_for_key(us, kc, 0) > 0) {
@@ -225,7 +253,7 @@ static int
 differs(struct xkb_keymap *km, xkb_keycode_t kc)
 {
   const xkb_keysym_t *a, *b;
-  unsigned l;
+  unsigned            l;
 
   for (l = 0; l < 8; l++) {
     int na = xkb_keymap_key_get_syms_by_level(km, kc, 0, l, &a);
@@ -243,9 +271,9 @@ static void
 find_types(struct xkb_keymap *ref, struct key *k, int n)
 {
   struct xkb_keymap *auto_km = probe(k, n, NULL);
-  struct sig want, got;
-  int i, left = 0;
-  unsigned t;
+  struct sig         want, got;
+  int                i, left = 0;
+  unsigned           t;
 
   if (!auto_km)
     return;
@@ -303,16 +331,17 @@ static int
 write_layout(const char *dir, const char *layout, const char *variant, const char *desc)
 {
   struct xkb_rule_names names = {"evdev", "pc105", layout, variant, NULL};
-  struct xkb_keymap *km = xkb_keymap_new_from_names(ctx, &names, 0);
-  static struct key k[1024];
-  char path[1024], id[256];
-  const xkb_keysym_t *syms;
-  int n = 0, i;
-  FILE *fp;
+  struct xkb_keymap    *km    = xkb_keymap_new_from_names(ctx, &names, 0);
+  static struct key     k[1024];
+  char                  path[1024], id[256];
+  const xkb_keysym_t   *syms;
+  int                   n = 0, i;
+  FILE                 *fp;
 
   if (!km) {
-    fprintf(stderr, "kmap-vendor: %s %s does not compile, left out\n", layout,
-            variant ? variant : "");
+    fprintf(
+        stderr, "kmap-vendor: %s %s does not compile, left out\n", layout, variant ? variant : ""
+    );
     return -1;
   }
   for (i = 0; i < (int)(sizeof(keys) / sizeof(keys[0])); i++)
@@ -326,9 +355,9 @@ write_layout(const char *dir, const char *layout, const char *variant, const cha
       continue;
     // right alt as a bare level 3 switch is the level3 line; anything more
     // (a second level, another modifier) is written as the key
-    if (kc == 100 + 8 && xkb_keymap_num_levels_for_key(km, kc, 0) == 1 &&
-        xkb_keymap_key_get_syms_by_level(km, kc, 0, 0, &syms) == 1 &&
-        syms[0] == XKB_KEY_ISO_Level3_Shift)
+    if (kc == 100 + 8 && xkb_keymap_num_levels_for_key(km, kc, 0) == 1
+        && xkb_keymap_key_get_syms_by_level(km, kc, 0, 0, &syms) == 1
+        && syms[0] == XKB_KEY_ISO_Level3_Shift)
       continue;
     if (!strcmp(kn, "LVL3") || !strcmp(kn, "MDSW"))
       continue;
@@ -357,8 +386,8 @@ write_layout(const char *dir, const char *layout, const char *variant, const cha
   } else
     fputs(desc, fp);
   fputc('\n', fp);
-  if (xkb_keymap_key_get_syms_by_level(km, 100 + 8, 0, 0, &syms) == 1 &&
-      syms[0] == XKB_KEY_ISO_Level3_Shift)
+  if (xkb_keymap_key_get_syms_by_level(km, 100 + 8, 0, 0, &syms) == 1
+      && syms[0] == XKB_KEY_ISO_Level3_Shift)
     fputs("level3 ralt\n", fp);
   put_keys(fp, k, n);
   fclose(fp);
@@ -372,8 +401,8 @@ static int
 write_section(const char *dir, const char *text, const char *head, const char *file)
 {
   const char *a = strstr(text, head), *b;
-  char path[1024];
-  FILE *fp;
+  char        path[1024];
+  FILE       *fp;
 
   if (!a || !(b = strstr(a, "\n};\n")))
     return -1;
@@ -391,7 +420,8 @@ all_keys(struct xkb_keymap *km, struct key *k, int max)
 {
   int n = 0;
 
-  for (xkb_keycode_t kc = xkb_keymap_min_keycode(km); kc <= xkb_keymap_max_keycode(km) && n < max; kc++) {
+  for (xkb_keycode_t kc = xkb_keymap_min_keycode(km); kc <= xkb_keymap_max_keycode(km) && n < max;
+       kc++) {
     const char *kn = xkb_keymap_key_get_name(km, kc);
 
     if (kn)
@@ -409,10 +439,10 @@ put_modmaps(FILE *fp, struct xkb_keymap *km, const char *text)
   const char *p = text;
 
   while ((p = strstr(p, "modifier_map "))) {
-    char mod[16], name[64];
-    const char *q = p + strlen("modifier_map "), *end = strchr(p, ';');
+    char         mod[16], name[64];
+    const char  *q = p + strlen("modifier_map "), *end = strchr(p, ';');
     xkb_keysym_t seen[64];
-    int nseen = 0;
+    int          nseen = 0;
 
     if (!end || sscanf(q, "%15s", mod) != 1)
       break;
@@ -420,14 +450,16 @@ put_modmaps(FILE *fp, struct xkb_keymap *km, const char *text)
     for (q = strchr(q, '<'); q && q < end; q = strchr(q + 1, '<')) {
       xkb_keycode_t kc;
 
-      if (sscanf(q, "<%63[^>]>", name) != 1 || (kc = xkb_keymap_key_by_name(km, name)) == XKB_KEYCODE_INVALID)
+      if (sscanf(q, "<%63[^>]>", name) != 1
+          || (kc = xkb_keymap_key_by_name(km, name)) == XKB_KEYCODE_INVALID)
         continue;
       for (int l = 0; l < 8; l++) {
         const xkb_keysym_t *syms;
-        char ks[64];
-        int dup = 0;
+        char                ks[64];
+        int                 dup = 0;
 
-        if (xkb_keymap_key_get_syms_by_level(km, kc, 0, l, &syms) < 1 || syms[0] == XKB_KEY_NoSymbol)
+        if (xkb_keymap_key_get_syms_by_level(km, kc, 0, l, &syms) < 1
+            || syms[0] == XKB_KEY_NoSymbol)
           continue;
         for (int i = 0; i < nseen; i++)
           dup |= seen[i] == syms[0];
@@ -450,20 +482,23 @@ put_modmaps(FILE *fp, struct xkb_keymap *km, const char *text)
 static char *
 full_base(void)
 {
-  char *buf;
-  size_t len;
-  FILE *fp = open_memstream(&buf, &len);
+  char              *buf;
+  size_t             len;
+  FILE              *fp = open_memstream(&buf, &len);
   struct xkb_keymap *km;
-  unsigned t;
-  int i, nkeys = (int)NTYPES + (nnamed + 7) / 8;
+  unsigned           t;
+  int                i, nkeys = (int)NTYPES + (nnamed + 7) / 8;
 
   // key codes of its own, past every real one: only this keymap has them,
   // and only its types and compatibility are kept
   fputs("xkb_keymap { xkb_keycodes { include \"evdev+aliases(qwerty)\"\n", fp);
   for (i = 0; i < nkeys; i++)
     fprintf(fp, "<Z%03d> = %d;\n", i, 2000 + i);
-  fputs("}; xkb_types { include \"complete\" }; xkb_compat { include \"complete\" };"
-        " xkb_symbols { include \"pc+us+inet(evdev)\"\n", fp);
+  fputs(
+      "}; xkb_types { include \"complete\" }; xkb_compat { include \"complete\" };"
+      " xkb_symbols { include \"pc+us+inet(evdev)\"\n",
+      fp
+  );
   for (t = 0; t < NTYPES; t++)
     fprintf(fp, "key <Z%03u> { type = \"%s\", [ a ] };\n", t, types[t]);
   for (i = 0; i < nnamed; i += 8) {
@@ -491,16 +526,17 @@ static int
 write_pc(const char *dir, const char *full)
 {
   static struct key k[1024];
-  char *text = xkb_keymap_get_as_string(us, XKB_KEYMAP_FORMAT_TEXT_V1);
-  char path[1024];
-  FILE *fp;
-  int n;
+  char             *text = xkb_keymap_get_as_string(us, XKB_KEYMAP_FORMAT_TEXT_V1);
+  char              path[1024];
+  FILE             *fp;
+  int               n;
 
   snprintf(path, sizeof(path), "%s/xkb", dir);
   if (!text || (mkdir(path, 0755) != 0 && errno != EEXIST))
     return -1;
-  if (write_section(dir, text, "xkb_keycodes", "keycodes.xkb") || write_section(dir, full, "xkb_types", "types.xkb") ||
-      write_section(dir, full, "xkb_compatibility", "compat.xkb"))
+  if (write_section(dir, text, "xkb_keycodes", "keycodes.xkb")
+      || write_section(dir, full, "xkb_types", "types.xkb")
+      || write_section(dir, full, "xkb_compatibility", "compat.xkb"))
     return -1;
   n = all_keys(us, k, 1024);
   find_types(us, k, n);
@@ -521,9 +557,9 @@ lines_within(const char *a, const char *ae, const char *b, const char *be)
   if (!a || !ae || !b || !be)
     return 0;
   while (a < ae) {
-    const char *nl = memchr(a, '\n', (size_t)(ae - a)), *p;
-    size_t len = nl ? (size_t)(nl - a) : (size_t)(ae - a);
-    int found = 0;
+    const char *nl    = memchr(a, '\n', (size_t)(ae - a)), *p;
+    size_t      len   = nl ? (size_t)(nl - a) : (size_t)(ae - a);
+    int         found = 0;
 
     // the virtual modifiers declared are listed whole, and differ by which
     // a keymap's parts use: not a part of their own
@@ -533,11 +569,11 @@ lines_within(const char *a, const char *ae, const char *b, const char *be)
     }
 
     for (p = b; p < be && !found;) {
-      const char *q = memchr(p, '\n', (size_t)(be - p));
-      size_t l2 = q ? (size_t)(q - p) : (size_t)(be - p);
+      const char *q  = memchr(p, '\n', (size_t)(be - p));
+      size_t      l2 = q ? (size_t)(q - p) : (size_t)(be - p);
 
       found = l2 == len && !memcmp(p, a, len);
-      p = q ? q + 1 : be;
+      p     = q ? q + 1 : be;
     }
     if (!found)
       return 0;
@@ -553,12 +589,12 @@ static int
 write_option(const char *dir, const char *name, const char *base_text, int dry)
 {
   struct xkb_rule_names names = {"evdev", "pc105", "us", NULL, name};
-  struct xkb_keymap *km = xkb_keymap_new_from_names(ctx, &names, 0);
-  static struct key k[1024];
-  char *mine, *base, path[1024], group[64];
-  const char *colon = strchr(name, ':');
-  int n = 0, rc = 0;
-  FILE *fp;
+  struct xkb_keymap    *km    = xkb_keymap_new_from_names(ctx, &names, 0);
+  static struct key     k[1024];
+  char                 *mine, *base, path[1024], group[64];
+  const char           *colon = strchr(name, ':');
+  int                   n = 0, rc = 0;
+  FILE                 *fp;
 
   if (!km || !colon)
     return km ? (xkb_keymap_unref(km), 0) : 0;
@@ -572,19 +608,25 @@ write_option(const char *dir, const char *name, const char *base_text, int dry)
       if (!xkb_keymap_key_get_name(km, kc) || !differs(km, kc))
         continue;
       for (int l = 0; l < 8; l++)
-        if (xkb_keymap_key_get_syms_by_level(km, kc, 0, l, &syms) >= 1 && !xkb_keysym_to_utf32(syms[0]))
+        if (xkb_keymap_key_get_syms_by_level(km, kc, 0, l, &syms) >= 1
+            && !xkb_keysym_to_utf32(syms[0]))
           add_named(syms[0]);
     }
     goto done;
   }
   // xkb writes only the compatibility its keys use, so an option that takes
   // a key away has less of it: what matters is that it adds none
-  if (!lines_within(strstr(mine, "xkb_types"), strstr(mine, "xkb_symbols"), strstr(base, "xkb_types"),
-                    strstr(base, "xkb_symbols"))) {
+  if (!lines_within(
+          strstr(mine, "xkb_types"),
+          strstr(mine, "xkb_symbols"),
+          strstr(base, "xkb_types"),
+          strstr(base, "xkb_symbols")
+      )) {
     fprintf(stderr, "kmap-vendor: option %s changes more than keys, left out\n", name);
     goto done;
   }
-  for (xkb_keycode_t kc = xkb_keymap_min_keycode(km); kc <= xkb_keymap_max_keycode(km) && n < 1024; kc++) {
+  for (xkb_keycode_t kc = xkb_keymap_min_keycode(km); kc <= xkb_keymap_max_keycode(km) && n < 1024;
+       kc++) {
     const char *kn = xkb_keymap_key_get_name(km, kc);
 
     if (kn && differs(km, kc))
@@ -615,8 +657,8 @@ int
 main(int argc, char *argv[])
 {
   struct rxkb_context *rx;
-  struct rxkb_layout *lay;
-  int n = 0, bad = 0;
+  struct rxkb_layout  *lay;
+  int                  n = 0, bad = 0;
 
   if (argc != 2) {
     fprintf(stderr, "usage: kmap-vendor dir\n");
@@ -626,7 +668,7 @@ main(int argc, char *argv[])
     perror(argv[1]);
     return 1;
   }
-  rx = rxkb_context_new(RXKB_CONTEXT_NO_FLAGS);
+  rx  = rxkb_context_new(RXKB_CONTEXT_NO_FLAGS);
   ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
   {
     struct xkb_rule_names un = {"evdev", "pc105", "us", NULL, NULL};
@@ -638,8 +680,13 @@ main(int argc, char *argv[])
     return 1;
   }
   for (lay = rxkb_layout_first(rx); lay; lay = rxkb_layout_next(lay)) {
-    if (write_layout(argv[1], rxkb_layout_get_name(lay), rxkb_layout_get_variant(lay),
-                     rxkb_layout_get_description(lay)) == 0)
+    if (write_layout(
+            argv[1],
+            rxkb_layout_get_name(lay),
+            rxkb_layout_get_variant(lay),
+            rxkb_layout_get_description(lay)
+        )
+        == 0)
       n++;
     else
       bad++;
@@ -647,11 +694,12 @@ main(int argc, char *argv[])
   fprintf(stderr, "kmap-vendor: %d layouts, %d left out\n", n, bad);
   {
     char path[1024], *full;
-    int nopt = 0;
+    int  nopt = 0;
 
     // the options' keysyms join the layouts' before the base is made,
     // then each option is checked against that base and written
-    for (struct rxkb_option_group *g = rxkb_option_group_first(rx); g; g = rxkb_option_group_next(g))
+    for (struct rxkb_option_group *g = rxkb_option_group_first(rx); g;
+         g                           = rxkb_option_group_next(g))
       for (struct rxkb_option *o = rxkb_option_first(g); o; o = rxkb_option_next(o))
         write_option(argv[1], rxkb_option_get_name(o), NULL, 1);
     if (!(full = full_base()) || write_pc(argv[1], full) != 0) {
@@ -660,7 +708,8 @@ main(int argc, char *argv[])
     }
     snprintf(path, sizeof(path), "%s/options", argv[1]);
     mkdir(path, 0755);
-    for (struct rxkb_option_group *g = rxkb_option_group_first(rx); g; g = rxkb_option_group_next(g))
+    for (struct rxkb_option_group *g = rxkb_option_group_first(rx); g;
+         g                           = rxkb_option_group_next(g))
       for (struct rxkb_option *o = rxkb_option_first(g); o; o = rxkb_option_next(o))
         nopt += write_option(argv[1], rxkb_option_get_name(o), full, 0);
     fprintf(stderr, "kmap-vendor: %d options that change keys\n", nopt);

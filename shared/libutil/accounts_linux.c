@@ -39,7 +39,8 @@ rewrite(const char *path, edit_fn *fn, void *arg, const char *add)
 
   if (!(in = fopen(path, "r")))
     return -1;
-  if (fstat(fileno(in), &st) < 0 || snprintf(tmp, sizeof(tmp), "%s.acct", path) >= (int)sizeof(tmp)) {
+  if (fstat(fileno(in), &st) < 0
+      || snprintf(tmp, sizeof(tmp), "%s.acct", path) >= (int)sizeof(tmp)) {
     fclose(in);
     return -1;
   }
@@ -60,7 +61,7 @@ rewrite(const char *path, edit_fn *fn, void *arg, const char *add)
   }
   while (ok && fgets(line, sizeof(line), in)) {
     line[strcspn(line, "\n")] = '\0';
-    r = fn ? fn(line, buf, sizeof(buf), arg) : line;
+    r                         = fn ? fn(line, buf, sizeof(buf), arg) : line;
     if (r && fprintf(out, "%s\n", r) < 0)
       ok = 0;
   }
@@ -90,7 +91,7 @@ static int
 has(const char *path, const char *name)
 {
   char  line[LINE_MAX_ACCT];
-  FILE *f = fopen(path, "r");
+  FILE *f     = fopen(path, "r");
   int   found = 0;
 
   if (!f)
@@ -105,7 +106,7 @@ has(const char *path, const char *name)
 static long
 free_id(void)
 {
-  const char *paths[] = { ARUU_PATH_PASSWD, ARUU_PATH_GROUP };
+  const char *paths[] = {ARUU_PATH_PASSWD, ARUU_PATH_GROUP};
   char        line[LINE_MAX_ACCT], *f;
   long        top = UID_FIRST - 1, id;
   FILE       *fp;
@@ -145,10 +146,10 @@ static const char *
 members(const char *line, char *buf, size_t n, void *arg)
 {
   const struct membership *m = arg;
-  char        list[LINE_MAX_ACCT], *tok, *save;
-  const char *at = line;
-  size_t      len = 0;
-  int         put = 0;
+  char                     list[LINE_MAX_ACCT], *tok, *save;
+  const char              *at  = line;
+  size_t                   len = 0;
+  int                      put = 0;
 
   /* name:x:gid: then the members */
   for (int colons = 0; colons < 3; colons++)
@@ -210,16 +211,16 @@ acct_add(const char *name, const char *home, const char *shell, const char *hash
 int
 acct_remove(const char *name)
 {
-  struct membership m = { NULL, name, 0 };
+  struct membership m = {NULL, name, 0};
 
   if (!acct_valid_name(name) || !has(ARUU_PATH_PASSWD, name)) {
     errno = ENOENT;
     return -1;
   }
   /* passwd first: a person is gone once passwd says so */
-  if (rewrite(ARUU_PATH_PASSWD, drop, (void *)name, NULL) < 0 ||
-      rewrite(ARUU_PATH_SHADOW, drop, (void *)name, NULL) < 0 ||
-      rewrite(ARUU_PATH_GROUP, drop, (void *)name, NULL) < 0)
+  if (rewrite(ARUU_PATH_PASSWD, drop, (void *)name, NULL) < 0
+      || rewrite(ARUU_PATH_SHADOW, drop, (void *)name, NULL) < 0
+      || rewrite(ARUU_PATH_GROUP, drop, (void *)name, NULL) < 0)
     return -1;
   return rewrite(ARUU_PATH_GROUP, members, &m, NULL);
 }
@@ -227,7 +228,7 @@ acct_remove(const char *name)
 int
 acct_member(const char *group, const char *name, int in)
 {
-  struct membership m = { group, name, in };
+  struct membership m = {group, name, in};
 
   if (!has(ARUU_PATH_GROUP, group) || !has(ARUU_PATH_PASSWD, name)) {
     errno = ENOENT;

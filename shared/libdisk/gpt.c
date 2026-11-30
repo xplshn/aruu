@@ -43,14 +43,14 @@ const struct GptType gpt_types[] = {
     /* short two-byte codes match gdisk/sgdisk's own convention, since
      * every caller already writing "-t ef00" etc against those tools
      * expects the same codes here. the last is the default */
-    {"ef00", "EFI system",         "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", 0xef},
-    {"ef02", "BIOS boot",          "21686148-6449-6e6f-744e-656564454649", 0x00},
-    {"8200", "Linux swap",         "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f", 0x82},
-    {"0700", "Basic data",         "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7", 0x07},
-    {"8e00", "Linux LVM",          "e6d6d379-f507-44c2-a23c-238f2a3df928", 0x8e},
-    {"fd00", "Linux RAID",         "a19d880f-05fc-4d3b-a006-743f0f84911e", 0xfd},
-    {"8302", "Linux home",         "933ac7e1-2eb4-4f13-b844-0e14e2aef915", 0x83},
-    {"8300", "Linux filesystem",   "0fc63daf-8483-4772-8e79-3d69d8477de4", 0x83},
+    {"ef00", "EFI system", "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", 0xef},
+    {"ef02", "BIOS boot", "21686148-6449-6e6f-744e-656564454649", 0x00},
+    {"8200", "Linux swap", "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f", 0x82},
+    {"0700", "Basic data", "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7", 0x07},
+    {"8e00", "Linux LVM", "e6d6d379-f507-44c2-a23c-238f2a3df928", 0x8e},
+    {"fd00", "Linux RAID", "a19d880f-05fc-4d3b-a006-743f0f84911e", 0xfd},
+    {"8302", "Linux home", "933ac7e1-2eb4-4f13-b844-0e14e2aef915", 0x83},
+    {"8300", "Linux filesystem", "0fc63daf-8483-4772-8e79-3d69d8477de4", 0x83},
 };
 const int gpt_ntypes = (int)(sizeof(gpt_types) / sizeof(gpt_types[0]));
 
@@ -60,10 +60,10 @@ const int gpt_ntypes = (int)(sizeof(gpt_types) / sizeof(gpt_types[0]));
 int
 parse_guid_string(const char *s, uint8_t out[16])
 {
-  static const int  group_len[5] = {8, 4, 4, 4, 12};
-  static const int  group_le[5]  = {1, 1, 1, 0, 0};
-  int               g, i, hi, lo, byte_idx = 0;
-  const char       *p = s;
+  static const int group_len[5] = {8, 4, 4, 4, 12};
+  static const int group_le[5]  = {1, 1, 1, 0, 0};
+  int              g, i, hi, lo, byte_idx = 0;
+  const char      *p = s;
 
   for (g = 0; g < 5; g++) {
     uint8_t bytes[6];
@@ -96,8 +96,27 @@ parse_guid_string(const char *s, uint8_t out[16])
 void
 format_guid(const uint8_t g[16], char out[37])
 {
-  snprintf(out, 37, "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", g[3], g[2], g[1], g[0], g[5],
-           g[4], g[7], g[6], g[8], g[9], g[10], g[11], g[12], g[13], g[14], g[15]);
+  snprintf(
+      out,
+      37,
+      "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+      g[3],
+      g[2],
+      g[1],
+      g[0],
+      g[5],
+      g[4],
+      g[7],
+      g[6],
+      g[8],
+      g[9],
+      g[10],
+      g[11],
+      g[12],
+      g[13],
+      g[14],
+      g[15]
+  );
 }
 
 const struct GptType *
@@ -240,4 +259,3 @@ gpt_write(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *part
 
   return 0;
 }
-

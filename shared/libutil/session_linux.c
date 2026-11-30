@@ -35,7 +35,7 @@ session_record(const char *user)
   usr.ut_time = time(NULL);
 
   /* utmp: a live table, so this overwrites/appends the one entry for
- * this session */
+   * this session */
   fp = fopen(UTMP_PATH, "r+");
   if (fp) {
     fseek(fp, 0, SEEK_END);
@@ -44,7 +44,7 @@ session_record(const char *user)
   }
 
   /* wtmp: an ever-growing append-only log of the same record, just
- * opened differently */
+   * opened differently */
   fp = fopen(WTMP_PATH, "a");
   if (fp) {
     fwrite(&usr, sizeof(usr), 1, fp);

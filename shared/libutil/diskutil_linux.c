@@ -41,12 +41,12 @@ void
 blockdev_check_loop(const struct stat *target, const char *name)
 {
   struct dirent *de;
-  struct stat st;
-  char entry[PATH_MAX], *path = NULL;
-  size_t cap = 0;
-  ssize_t n;
-  DIR *dir;
-  FILE *f;
+  struct stat    st;
+  char           entry[PATH_MAX], *path = NULL;
+  size_t         cap = 0;
+  ssize_t        n;
+  DIR           *dir;
+  FILE          *f;
 
   dir = opendir(ARUU_LINUX_PATH_SYS_BLOCK);
   if (!dir) {
@@ -63,8 +63,10 @@ blockdev_check_loop(const struct stat *target, const char *name)
     }
     if (strncmp(de->d_name, "loop", 4))
       continue;
-    if (snprintf(entry, sizeof entry, "%s/%s/loop/backing_file",
-                 ARUU_LINUX_PATH_SYS_BLOCK, de->d_name) >= (int)sizeof entry)
+    if (snprintf(
+            entry, sizeof entry, "%s/%s/loop/backing_file", ARUU_LINUX_PATH_SYS_BLOCK, de->d_name
+        )
+        >= (int)sizeof entry)
       eprintf("%s: loop path too long\n", name);
     if (!(f = fopen(entry, "r"))) {
       if (errno == ENOENT)
@@ -77,8 +79,7 @@ blockdev_check_loop(const struct stat *target, const char *name)
     fclose(f);
     if (n > 0 && path[n - 1] == '\n')
       path[n - 1] = '\0';
-    if (n > 0 && stat(path, &st) == 0 && st.st_dev == target->st_dev &&
-        st.st_ino == target->st_ino)
+    if (n > 0 && stat(path, &st) == 0 && st.st_dev == target->st_dev && st.st_ino == target->st_ino)
       eprintf("%s: attached to a loop device\n", name);
   }
   free(path);
@@ -101,8 +102,8 @@ blockdev_sys_reread(struct BlockDev *dev)
 static void
 disk_model(const char *name, char *out, size_t n)
 {
-  char  path[128];
-  FILE *f;
+  char   path[128];
+  FILE  *f;
   size_t len;
 
   out[0] = '\0';
@@ -149,7 +150,8 @@ unescape_mount(char *s)
   char *w = s;
 
   for (; *s; s++) {
-    if (s[0] == '\\' && s[1] >= '0' && s[1] <= '3' && s[2] >= '0' && s[2] <= '7' && s[3] >= '0' && s[3] <= '7') {
+    if (s[0] == '\\' && s[1] >= '0' && s[1] <= '3' && s[2] >= '0' && s[2] <= '7' && s[3] >= '0'
+        && s[3] <= '7') {
       *w++ = (char)((s[1] - '0') << 6 | (s[2] - '0') << 3 | (s[3] - '0'));
       s += 3;
     } else {
@@ -195,7 +197,7 @@ blockdev_get_list(void)
     info->minor = minor;
 
     /* search tree topology to link partition node under proper
- * target parent disk */
+     * target parent disk */
     is_part = 0;
     for (curr = head; curr; curr = curr->next) {
       size_t len = strlen(curr->name);
@@ -210,7 +212,7 @@ blockdev_get_list(void)
         }
         if (is_part) {
           strlcpy(info->type, "part", sizeof(info->type));
-          info->removable = curr->removable;
+          info->removable        = curr->removable;
           struct BlockDevInfo *p = curr->parts;
           if (!p) {
             curr->parts = info;

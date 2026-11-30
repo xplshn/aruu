@@ -12,10 +12,10 @@ extern const char                 *kRawOpTable[];
 extern const struct ParseInstTable kParseInstTable[];
 extern unsigned int
 parse_operand(struct ParseInfo *info, unsigned int opr_flag, struct Operand *operand);
-extern void assemble_inst(struct Inst *inst, struct ParseInfo *info, struct Code *code);
-extern void make_code(struct Inst *inst, struct Code *code, unsigned char *buf, int len);
+extern void          assemble_inst(struct Inst *inst, struct ParseInfo *info, struct Code *code);
+extern void          make_code(struct Inst *inst, struct Code *code, unsigned char *buf, int len);
 extern unsigned char x64_scan_prefix(struct ParseInfo *info);
-extern void x64_resolve_code_reloc(
+extern void          x64_resolve_code_reloc(
     struct IR          *ir,
     struct SectionInfo *section,
     uint64_t            address,

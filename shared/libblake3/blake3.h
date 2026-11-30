@@ -30,12 +30,14 @@ struct Blake3Hasher {
 void blake3_hasher_init(struct Blake3Hasher *self);
 void blake3_hasher_init_keyed(struct Blake3Hasher *self, const uint8_t key[BLAKE3_KEY_LEN]);
 void blake3_hasher_init_derive_key(struct Blake3Hasher *self, const char *context);
-void blake3_hasher_init_derive_key_raw(struct Blake3Hasher *self, const void *context,
-                                        size_t context_len);
+void blake3_hasher_init_derive_key_raw(
+    struct Blake3Hasher *self, const void *context, size_t context_len
+);
 void blake3_hasher_update(struct Blake3Hasher *self, const void *input, size_t input_len);
 void blake3_hasher_finalize(const struct Blake3Hasher *self, uint8_t *out, size_t out_len);
-void blake3_hasher_finalize_seek(const struct Blake3Hasher *self, uint64_t seek, uint8_t *out,
-                                  size_t out_len);
+void blake3_hasher_finalize_seek(
+    const struct Blake3Hasher *self, uint64_t seek, uint8_t *out, size_t out_len
+);
 void blake3_hasher_reset(struct Blake3Hasher *self);
 
 const char *blake3_version(void);

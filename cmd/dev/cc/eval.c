@@ -260,11 +260,11 @@ eval(struct expr *expr)
         cast(expr);
       } else if (l->type->kind == TYPEPOINTER) {
         /*
- * a cast from a pointer to integer is not a valid constant
- * expression, but C11 allows implementations to recognize
- * other forms of constant expressions (6.6p10), and some
- * programs expect this functionality
- */
+         * a cast from a pointer to integer is not a valid constant
+         * expression, but C11 allows implementations to recognize
+         * other forms of constant expressions (6.6p10), and some
+         * programs expect this functionality
+         */
         if (t->kind == TYPEPOINTER || (t->prop & PROPINT && t->size == typelong.size))
           expr = l;
       }

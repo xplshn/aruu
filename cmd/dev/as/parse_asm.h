@@ -37,16 +37,16 @@ enum DirectiveType {
   DT_WEAK,
   DT_EXTERN,
   /* gas integer-data directives. .int/.word and the explicit .nbyte forms
- * are aliases of the sized data emitters but need their own table slots
- * because the directive dispatch is table-indexed */
+   * are aliases of the sized data emitters but need their own table slots
+   * because the directive dispatch is table-indexed */
   DT_INT,
   DT_WORD,
   DT_2BYTE,
   DT_4BYTE,
   DT_8BYTE,
   /* space-filling directives: .fill repeats a sized unit, .space/.skip
- * reserve a byte run. in a nobits section a zero fill reserves address
- * space instead of emitting file bytes */
+   * reserve a byte run. in a nobits section a zero fill reserves address
+   * space instead of emitting file bytes */
   DT_FILL,
   DT_SPACE,
   DT_SKIP,
@@ -179,7 +179,7 @@ int  parse_error(struct ParseInfo *info, const char *message);
 
 struct ParseOpArray {
   /* enum opcode */ int op;
-  int                 opr_flags[4 + 1];
+  int                   opr_flags[4 + 1];
 };
 
 struct ParseInstTable {

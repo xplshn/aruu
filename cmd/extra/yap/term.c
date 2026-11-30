@@ -228,8 +228,8 @@ ini_terminal(void)
   hardcopy = getflag("hc"); /* hard copy terminal? */
   if (*(s = getcap("cub1"))) {
     /*
- * backspace if not ^h
- */
+     * backspace if not ^h
+     */
     BC = s;
   }
   UP = getcap("cuu1");  /* move up a line */
@@ -260,8 +260,8 @@ ini_terminal(void)
   mr = getcap("rev");   /* reversed video attribute */
   if (!nflag) {
     /*
- * recognize special strings
- */
+     * recognize special strings
+     */
     (void)addstring(SO, SG, &sppat);
     (void)addstring(SE, SG, &sppat);
     (void)addstring(US, UG, &sppat);
@@ -297,14 +297,14 @@ ini_terminal(void)
   }
   if (*(s = getcap("ht"))) {
     /*
- * tab (other than ^i or padding)
- */
+     * tab (other than ^i or padding)
+     */
     TA = s;
   }
   if (!*(ll = getcap("ll")) && *CM && i > 0) {
     /*
- * lower left hand corner
- */
+     * lower left hand corner
+     */
     BO = tiparm(CM, i - 1, 0);
   } else
     BO = ll;
@@ -331,16 +331,16 @@ ini_terminal(void)
   }
 
   /*
- * the next part does not really belong here, but there it is ...
- * initialize a circular list for the screenlines
- */
+   * the next part does not really belong here, but there it is ...
+   * initialize a circular list for the screenlines
+   */
 
   scr_info.tail = lp = _X;
   lp1                = lp + (100 - 1);
   for (; lp <= lp1; lp++) {
     /*
- * circular doubly linked list
- */
+     * circular doubly linked list
+     */
     lp->next = lp + 1;
     lp->prev = lp - 1;
   }
@@ -366,13 +366,13 @@ mgoto(int n)
     bottom();
   else if (*CM) {
     /*
- * cursor addressing
- */
+     * cursor addressing
+     */
     tputs(tiparm(CM, n, 0), 1, fputch);
   } else if (*BO && *UP && n >= (maxpagesize >> 1)) {
     /*
- * bottom and then up
- */
+     * bottom and then up
+     */
     bottom();
     while (n++ < maxpagesize)
       putline(UP);
@@ -397,8 +397,8 @@ clrbline(void)
   bottom();
   if (*CE) {
     /*
- * we can clear to end of line
- */
+     * we can clear to end of line
+     */
     clrtoeol();
     return;
   }

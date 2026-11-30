@@ -47,8 +47,8 @@ dropinit(int fd, const char *fname, size_t count)
           nr = charntorune(&r, p, n);
           if (!nr) {
             /* we dont have a full rune, move
- * remaining data to beginning and read
- * again */
+             * remaining data to beginning and read
+             * again */
             memmove(buf, p, n);
             break;
           }
@@ -105,7 +105,7 @@ taketail(int fd, const char *fname, size_t count)
     switch (mode) {
       case 'n': /* lines */
         /* ignore the last character; if it is a newline, it
- * ends the last line */
+         * ends the last line */
         for (p = buf + len - 2, left = count; p >= buf; p--) {
           if (*p != '\n')
             continue;

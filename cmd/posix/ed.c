@@ -45,9 +45,9 @@ struct undo {
   } *vec;
 };
 
-static char      *prompt = "*";
-static regex_t   *pattern;
-static regmatch_t matchs[10];
+static char         *prompt = "*";
+static regex_t      *pattern;
+static regmatch_t    matchs[10];
 static struct String lastre;
 
 static int           optverbose, optprompt, exstatus, optdiag = 1;
@@ -779,8 +779,8 @@ static const char *
 expandcmd(void)
 {
   static struct String cmd;
-  char         *p;
-  int           c, repl = 0;
+  char                *p;
+  int                  c, repl = 0;
 
   skipblank();
   if ((c = input()) != '!') {
@@ -1026,7 +1026,7 @@ getfname(int comm)
 static void
 append(int num)
 {
-  int           ch;
+  int                  ch;
   static struct String line;
 
   curln = num;
@@ -1087,8 +1087,8 @@ move(int where)
 static void
 join(void)
 {
-  int           i;
-  char         *t, c;
+  int                  i;
+  char                *t, c;
   static struct String s;
 
   string(&s);
@@ -1155,7 +1155,7 @@ execsh(void)
 static void
 getrhs(int delim)
 {
-  int           c;
+  int                  c;
   static struct String s;
 
   string(&s);
@@ -1257,7 +1257,7 @@ addsub(struct String *s, int nth, int nmatch)
 static void
 subline(int num, int nth)
 {
-  int           i, m, changed;
+  int                  i, m, changed;
   static struct String s;
 
   string(&s);
@@ -1288,10 +1288,10 @@ subst(int nth)
     subline(line, nth);
 
     /*
- * the substitution command can add lines, so
- * we have to skip lines until we find the
- * index that we saved before the substitution
- */
+     * the substitution command can add lines, so
+     * we have to skip lines until we find the
+     * index that we saved before the substitution
+     */
     do
       line = nextln(line);
     while (getindex(line) != next);

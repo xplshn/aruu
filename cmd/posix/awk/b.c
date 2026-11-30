@@ -75,7 +75,7 @@ static const uschar *lastre;   /* origin of last re */
 static const uschar *lastatom; /* origin of last atom */
 static const uschar *starttok;
 static const uschar *basestr; /* starts with original, replaced during
- * repetition processing */
+                               * repetition processing */
 static const uschar *firstbasestr;
 
 static int setcnt;
@@ -452,7 +452,7 @@ cclenter(const char *argp) /* add a character class */
         p += n;
         if (c2 == '\\')
           c2 = quoted(&p); /* BUG: sets p, has to
- * be u8 size */
+                            * be u8 size */
         if (c > c2) {      /* empty; ignore */
           bp--;
           i--;
@@ -494,7 +494,7 @@ cclenter(const char *argp) /* add a character class */
   }
   *bp = 0;
   /* dprintf("cclenter: in = |%s|, out = |%s|\n", op, buf); BUG: cant
- * print array of int */
+   * print array of int */
   /* xfree(op); BUG: what are we freeing here? */
   retp = (int *)calloc(bp - buf + 1, sizeof(int));
   for (i = 0; i < bp - buf + 1; i++)
@@ -510,7 +510,7 @@ overflo(const char *s)
 
 void
 cfoll(fa *f, Node *v) /* enter follow set of each leaf of vertex v into
- * lfollow[leaf] */
+                       * lfollow[leaf] */
 {
   int  i;
   int *p;
@@ -911,20 +911,20 @@ fnematch(fa *pfa, FILE *f, char **pbuf, int *pbufsize, int quantum)
   patlen = 0;
 
   /*
- * buf <= i <= j <= k <= buf+bufsize
- *
- * i: origin of active substring
- * j: current character
- * k: destination of the next getc
- */
+   * buf <= i <= j <= k <= buf+bufsize
+   *
+   * i: origin of active substring
+   * j: current character
+   * k: destination of the next getc
+   */
 
   i = j = k = buf;
 
   do {
     /*
- * call u8_rune with at least awk_mb_cur_max ahead in
- * the buffer until EOF interferes
- */
+     * call u8_rune with at least awk_mb_cur_max ahead in
+     * the buffer until EOF interferes
+     */
     if (k - j < (int)awk_mb_cur_max) {
       if (k + awk_mb_cur_max > buf + bufsize) {
         char *obuf = buf;
@@ -980,16 +980,16 @@ fnematch(fa *pfa, FILE *f, char **pbuf, int *pbufsize, int quantum)
 
   if (patlen) {
     /*
- * under no circumstances is the last character fed to
- * the automaton part of the match. it is eof's nullbyte,
- * or it sent the automaton into a state with no further
- * transitions available (s==1), or both. room for a
- * terminating nullbyte is guaranteed
- *
- * ungetc any chars after the end of matching text
- * (except for eof's nullbyte, if present) and null
- * terminate the buffer
- */
+     * under no circumstances is the last character fed to
+     * the automaton part of the match. it is eof's nullbyte,
+     * or it sent the automaton into a state with no further
+     * transitions available (s==1), or both. room for a
+     * terminating nullbyte is guaranteed
+     *
+     * ungetc any chars after the end of matching text
+     * (except for eof's nullbyte, if present) and null
+     * terminate the buffer
+     */
     do
       if (*--k && ungetc(*k, f) == EOF)
         FATAL("unable to ungetc '%c'", *k);
@@ -1212,7 +1212,7 @@ replace_repeat(
   int     init_q        = (firstnum == 0);      /* first added char will be ? */
   int     n_q_reps      = secondnum - firstnum; /* m>n, so reduce until {1,m-n} left */
   int     prefix_length = reptok - basestr;     /* prefix includes first rep
- */
+                                                 */
   int suffix_length = strlen((const char *)reptok) - reptoklen; /* string after rep specifier */
   int size          = prefix_length + suffix_length;
 
@@ -1283,12 +1283,12 @@ repeat(
     return 0;
 
   /*
- * in general, the repetition specifier or "bound" is replaced here
- * by an equivalent ERE string, repeating the immediately previous atom
- * and appending ? and + as needed. note that the first copy of the
- * atom is left in place, except in the special_case of a zero-repeat
- * (i.e., {0})
- */
+   * in general, the repetition specifier or "bound" is replaced here
+   * by an equivalent ERE string, repeating the immediately previous atom
+   * and appending ? and + as needed. note that the first copy of the
+   * atom is left in place, except in the special_case of a zero-repeat
+   * (i.e., {0})
+   */
   if (secondnum < 0) { /* means {n,} -> repeat n-1 times followed by PLUS */
     if (firstnum < 2) {
       /* 0 or 1: should be handled before you get here */
@@ -1301,8 +1301,8 @@ repeat(
   } else if (firstnum == secondnum) { /* {n} or {n,n} -> simply repeat n-1 times */
     if (firstnum == 0) {              /* {0} or {0,0} */
       /* this case is unusual because the resulting
- * replacement string might actually be SMALLER than
- * the original ERE */
+       * replacement string might actually be SMALLER than
+       * the original ERE */
       return replace_repeat(reptok, reptoklen, atom, atomlen, firstnum, secondnum, REPEAT_ZERO);
     } else { /* (firstnum >= 1) */
       return replace_repeat(reptok, reptoklen, atom, atomlen, firstnum, secondnum, REPEAT_SIMPLE);
@@ -1403,10 +1403,10 @@ rescan:
           *bp++ = c;
           /* } else if (c == '\n') { */
           /* fatal("newline in character class
- * %.20s...", lastre); */
+           * %.20s...", lastre); */
         } else if (c == '[' && *prestr == ':') {
           /* POSIX char class names, dag-erling smorgrav,
- * des@ofug.org */
+           * des@ofug.org */
           for (cc = charclasses; cc->cc_name; cc++)
             if (strncmp((const char *)prestr + 1, (const char *)cc->cc_name, cc->cc_namelen) == 0)
               break;
@@ -1414,14 +1414,14 @@ rescan:
               && prestr[2 + cc->cc_namelen] == ']') {
             prestr += cc->cc_namelen + 3;
             /*
- * BUG: we begin at 1, instead of 0,
- * since we would otherwise prematurely
- * terminate the string for classes like
- * [[:cntrl:]]. this means that we cant
- * match the NUL character, not without
- * first adapting the entire program to
- * track each string's length
- */
+             * BUG: we begin at 1, instead of 0,
+             * since we would otherwise prematurely
+             * terminate the string for classes like
+             * [[:cntrl:]]. this means that we cant
+             * match the NUL character, not without
+             * first adapting the entire program to
+             * track each string's length
+             */
             for (i = 1; i <= UCHAR_MAX; i++) {
               if (!adjbuf((char **)&buf, &bufsz, bp - buf + 2, 100, (char **)&bp, "relex2"))
                 FATAL(
@@ -1450,10 +1450,10 @@ rescan:
           if (*prestr == '.' && prestr[1] == ']') {
             prestr += 2;
             /* found it: map via locale TBD: for
- * now, simply return this char. this
- * is sufficient to pass conformance
- * test awk.ex 156
- */
+             * now, simply return this char. this
+             * is sufficient to pass conformance
+             * test awk.ex 156
+             */
             if (*prestr == ']') {
               prestr++;
               rlxval = collate_char;
@@ -1467,10 +1467,10 @@ rescan:
           if (*prestr == '=' && prestr[1] == ']') {
             prestr += 2;
             /* found it: map via locale TBD: for now
- * simply return this char. this is
- * sufficient to pass conformance test
- * awk.ex 156
- */
+             * simply return this char. this is
+             * sufficient to pass conformance test
+             * awk.ex 156
+             */
             if (*prestr == ']') {
               prestr++;
               rlxval = equiv_char;
@@ -1529,7 +1529,7 @@ rescan:
             }
           } else {
             if (digitfound) { /* {n} same as {n,n}
- */
+                               */
               n = num;
               m = num;
             } else { /* {} */
@@ -1548,7 +1548,7 @@ rescan:
             goto rescan;
           }
           /* failed to replace: eat up {...} characters
- * and treat like just PLUS */
+           * and treat like just PLUS */
           return PLUS;
         } else if (c == '\0') {
           FATAL("nonterminated character class %.20s", lastre);

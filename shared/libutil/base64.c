@@ -4,8 +4,7 @@
 
 #include "../base64.h"
 
-static const char alphabet[] =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 size_t
 base64_encode(char *out, const uint8_t *in, size_t n)
@@ -53,8 +52,8 @@ long
 base64_decode(uint8_t *out, size_t cap, const char *in, size_t n)
 {
   uint32_t acc = 0;
-  size_t i, o = 0;
-  int bits = 0, pad = 0, v;
+  size_t   i, o = 0;
+  int      bits = 0, pad = 0, v;
 
   for (i = 0; i < n; i++) {
     if (in[i] == ' ' || in[i] == '\t' || in[i] == '\r' || in[i] == '\n')
