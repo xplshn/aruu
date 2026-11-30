@@ -78,6 +78,9 @@ for category in $categories; do
                 if [ "$tool" = "pgrep" ]; then
                         printf '\t{ "pkill", %s, "%s" },\n' "$sym" "$category"
                 fi
+                if [ "$tool" = "fsck.fat" ]; then
+                        printf '\t{ "fsck.vfat", %s, "%s" },\n' "$sym" "$category"
+                fi
                 if [ "$tool" = "grep" ]; then
                         printf '\t{ "egrep", %s, "%s" },\n' "$sym" "$category"
                         printf '\t{ "fgrep", %s, "%s" },\n' "$sym" "$category"
