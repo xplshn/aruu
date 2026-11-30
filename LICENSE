@@ -70,4 +70,5 @@ based on code written by Rob Landley
 mkfs.fat is a port of OpenBSD's newfs_msdos (BSD 2-Clause).
 mkfs.ext4 is based on lwext4's formatter (BSD 3-Clause).
 fsck.fat is from Android's BSD fsck_msdos. See cmd/extra/fsck.fat/NOTICE for its license notices.
+fsck.ext4 adapts checks from NetBSD's fsck_ext2fs. See cmd/extra/fsck.ext4/NOTICE.
 The rest are based on SBASE/UBASE source code
