@@ -123,7 +123,8 @@ posix:
 	false, find, fold, getconf, grep, head, id, join, kill, link, ln,
 	logger, logname, ls, make, mesg, mkdir, mkfifo, mv, nice, nl, nohup,
 	od, paste, patch, pathchk, pax, printf, ps, pwd, readlink, renice, rm,
-	rmdir, sed, sh, sleep, sort, split, tail, tee, test, time, touch, tr,
+	rmdir, sed, sh, sleep, sort, split, tail, tee, test, time, timeout, touch,
+	tr,
 	true, tsort, tty, uname, unexpand, uniq, unlink, uudecode, uuencode,
 	wc, who, xargs
 

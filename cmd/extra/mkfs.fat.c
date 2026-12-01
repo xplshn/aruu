@@ -228,7 +228,8 @@ main(int argc, char *argv[])
   unsigned int   opt_F = 0, opt_I = 0, opt_S = 0, opt_a = 0, opt_b = 0, opt_c = 0, opt_e = 0;
   unsigned int   opt_h = 0, opt_i = 0, opt_k = 0, opt_m = 0, opt_n = 0, opt_o = 0, opt_r = 0;
   unsigned int   opt_s = 0, opt_u = 0;
-  int            opt_N = 0, Iflag = 0, mflag = 0, oflag = 0;
+  int            opt_C = 0, opt_N = 0, Iflag = 0, mflag = 0, oflag = 0;
+  off_t          create_size = 0;
   char           buf[PATH_MAX];
   struct stat    sb;
   struct timeval tv;
@@ -256,6 +257,9 @@ main(int argc, char *argv[])
   {
     case 'N':
       opt_N = 1;
+      break;
+    case 'C': /* mkfs.fat of dosfstools: make the image file too */
+      opt_C = 1;
       break;
     case 'B':
       opt_B = EARGF(usage());
@@ -341,17 +345,26 @@ main(int argc, char *argv[])
       usage();
   }
   ARGEND
-  if (argc != 1)
+  if (argc != 1 + opt_C)
     usage();
   fname = argv[0];
   flags = opt_N ? O_RDONLY : O_RDWR;
+  if (opt_C) {
+    if (opt_N)
+      usage();
+    /* the size follows the name, in kilobytes */
+    create_size = (off_t)estrtonum(argv[1], 1, LLONG_MAX / 1024) * 1024;
+    flags |= O_CREAT | O_EXCL;
+  }
 #if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
   /* The kernel refuses a writable claim on a mounted block device. */
-  if (!opt_N)
+  if (!opt_N && !opt_C)
     flags |= O_EXCL;
 #endif
-  fd = open(fname, flags | O_NONBLOCK);
+  fd = open(fname, flags | O_NONBLOCK, 0666);
   if (fd < 0)
+    eprintf("%s:", fname);
+  if (opt_C && ftruncate(fd, create_size) < 0)
     eprintf("%s:", fname);
   memset(&bpb, 0, sizeof(bpb));
   if (opt_f) {
@@ -883,11 +896,13 @@ usage(void)
 {
   eprintf(
       "usage: %s "
-      "[-N] [-a FAT-size] [-B boot] [-b block-size]\n"
+      "[-CN] [-a FAT-size] [-B boot] [-b block-size]\n"
       "\t[-c cluster-size] [-e dirents] [-F FAT-type] [-f format]\n"
       "\t[-h heads] [-I volid] [-i info] [-k backup] [-L label]\n"
       "\t[-m media] [-n label] [-A FATs] [-O OEM] [-o hidden] [-r reserved]\n"
-      "\t[-S sector-size] [-s total] [-u track-size] device-or-image\n",
+      "\t[-S sector-size] [-s total] [-u track-size] device-or-image\n"
+      "       %s -C [options] image kilobytes\n",
+      argv0,
       argv0
   );
 }
