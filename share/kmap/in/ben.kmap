@@ -4,7 +4,6 @@ layout in
 variant ben
 name Bangla (India)
 level3 ralt
-key TLDE none
 key AE01 ১
 key AE02 ২
 key AE03 ৩
@@ -29,7 +28,6 @@ key AD09 দ ধ
 key AD10 জ ঝ
 key AD11 ড ঢ
 key AD12 ় ঞ
-key BKSL \ |
 key AC01 ো ও
 key AC02 ে এ
 key AC03 ্ অ
@@ -41,7 +39,7 @@ key AC08 ক খ
 key AC09 ত থ
 key AC10 চ ছ
 key AC11 ট ঠ
-key LSGT < > | ¦
+key TLDE none
 key AB01 z Z caps
 key AB02 ং ঁ
 key AB03 ম ণ
@@ -52,5 +50,3 @@ key AB07 স শ
 key AB08 , ষ
 key AB09 . ।
 key AB10 য় য
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -3,7 +3,6 @@ id sy-syc_phonetic
 layout sy
 variant syc_phonetic
 name Syriac (phonetic)
-key TLDE ܏ U032E ّ
 key AE01 1 ! ܁
 key AE02 2 U030A ܂
 key AE03 3 U0325 ܃
@@ -28,7 +27,6 @@ key AD09 ܧ U0304 ݅
 key AD10 ܦ U0307 U032D
 key AD11 ] combining_tilde
 key AD12 [ ݊
-key BKSL ܆ :
 key AC01 ܐ ܱ ِ
 key AC02 ܣ ܴ ٍ
 key AC03 ܕ ܷ
@@ -40,7 +38,8 @@ key AC08 ܟ U0324 ݄
 key AC09 ܠ U0331 ݆
 key AC10 ܚ combining_belowdot
 key AC11 ܞ U0330
-key LSGT < > | ¦
+key TLDE ܏ U032E ّ
+key BKSL ܆ :
 key AB01 ܙ ܲ ْ
 key AB02 ܨ ܵ
 key AB03 ܤ ܸ U200D
@@ -51,5 +50,4 @@ key AB07 ܡ ݂
 key AB08 ܀ ،
 key AB09 . ؛
 key AB10 ܇ ؟
-key SPCE space U200C
-key KPDL KP_Delete KP_Decimal
+key SPCE space U200C type=TWO_LEVEL

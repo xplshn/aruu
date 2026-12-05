@@ -4,7 +4,6 @@ layout ie
 variant CloGaelach
 name CloGaelach
 level3 ralt
-key TLDE ` ¬ ¦ ß
 key AE01 1 ! ¡ ¹
 key AE02 2 " ™ ²
 key AE03 3 £ © ³
@@ -29,7 +28,6 @@ key AD09 o O ó Ó caps
 key AD10 p P ṗ Ṗ caps
 key AD11 [ { “ ”
 key AD12 ] } ‘ ’
-key BKSL '#' ~ « »
 key AC01 a A á Á caps
 key AC02 s S ṡ Ṡ caps
 key AC03 d D ḋ Ḋ caps
@@ -41,7 +39,8 @@ key AC08 k K dead_abovering ½ caps
 key AC09 l L ´ ¾ caps
 key AC10 ; : … ‡
 key AC11 '''' @ æ Æ
-key LSGT \ | dead_grave dead_cedilla
+key TLDE ` ¬ ¦ ß
+key BKSL '#' ~ « »
 key AB01 z Z ſ ẛ caps
 key AB02 x X × ∼ caps
 key AB03 c C ċ Ċ caps
@@ -53,5 +52,5 @@ key AB08 , < ≤ „
 key AB09 . > ≥ ‚
 key AB10 / ? ÷ ¿
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal
-key RWIN Multi_key Multi_key
+key LSGT \ | dead_grave dead_cedilla
+key RWIN Multi_key Multi_key type=TWO_LEVEL

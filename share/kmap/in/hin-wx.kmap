@@ -4,7 +4,6 @@ layout in
 variant hin-wx
 name Hindi (Wx)
 level3 ralt
-key TLDE ` ~ 2 3
 key AE01 १ !
 key AE02 २ @
 key AE03 ३ '#'
@@ -29,7 +28,6 @@ key AD09 ो ौ ओ औ
 key AD10 प फ
 key AD11 [ {
 key AD12 ] }
-key BKSL \ | । ॥
 key AC01 ् ा अ आ
 key AC02 स श
 key AC03 ड ढ
@@ -41,7 +39,8 @@ key AC08 क ख
 key AC09 ल ॢ ळ ऌ
 key AC10 ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~ 2 3
+key BKSL \ | । ॥
 key AB01 ँ ़ ऽ ॐ
 key AB02 द ध
 key AB03 च छ
@@ -52,5 +51,3 @@ key AB07 म ं
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

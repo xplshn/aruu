@@ -3,7 +3,6 @@ id kh
 layout kh
 name Khmer (Cambodia)
 level3 ralt
-key TLDE « » U200D VoidSymbol
 key AE01 ១ ! U200C ៱
 key AE02 ២ ៗ @ ៲
 key AE03 ៣ " ៑ ៳
@@ -28,7 +27,6 @@ key AD09 ោ ៅ ឱ ᧨
 key AD10 ផ ភ ឰ ᧩
 key AD11 ៀ ឿ ឩ ᧪
 key AD12 ឪ ឧ ឳ ᧫
-key BKSL ឮ ឭ \ VoidSymbol
 key AC01 ា ៿ VoidSymbol ᧬
 key AC02 ស ៃ VoidSymbol ᧭
 key AC03 ដ ឌ VoidSymbol ᧮
@@ -40,7 +38,8 @@ key AC08 ក គ ឝ ᧳
 key AC09 ល ឡ VoidSymbol ᧴
 key AC10 ើ ៾ ៖ ᧵
 key AC11 ់ ៉ ៈ ᧶
-key LSGT < > | ¦
+key TLDE « » U200D VoidSymbol
+key BKSL ឮ ឭ \ VoidSymbol
 key AB01 ឋ ឍ VoidSymbol ᧷
 key AB02 ខ ឃ VoidSymbol ᧸
 key AB03 ច ជ VoidSymbol ᧹
@@ -52,4 +51,3 @@ key AB08 ៼ ៻ , ᧾
 key AB09 ។ ៕ . ᧿
 key AB10 ៊ ? / VoidSymbol
 key SPCE U200B space nobreakspace VoidSymbol
-key KPDL KP_Delete KP_Decimal

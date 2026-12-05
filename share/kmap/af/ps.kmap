@@ -4,7 +4,6 @@ layout af
 variant ps
 name Pashto
 level3 ralt
-key TLDE U200D 0x010000f7 dead_tilde
 key AE01 ۱ ! 0x01000060
 key AE02 ۲ ٬ 0x01000040
 key AE03 ۳ ٫ '#'
@@ -29,7 +28,6 @@ key AD09 خ ځ 0x01000027
 key AD10 ح څ 0x01000022
 key AD11 ج 0x0100005d 0x0100007d
 key AD12 چ 0x0100005b 0x0100007b
-key BKSL \ 0x0100002a 0x0100007c
 key AC01 ش ښ
 key AC02 س ئ ے
 key AC03 ی ي U0649
@@ -41,7 +39,8 @@ key AC08 ن ڼ 0x0100003e
 key AC09 م U0629 0x0100003c
 key AC10 ک : U0643
 key AC11 ګ ؛ گ
-key LSGT < > | ¦
+key TLDE U200D 0x010000f7 dead_tilde
+key BKSL \ 0x0100002a 0x0100007c
 key AB01 ۍ U0638 0x0100003f
 key AB02 ې U0637 0x0100003b
 key AB03 ز ژ ٕ
@@ -52,5 +51,4 @@ key AB07 ړ U0624 ڑ
 key AB08 و U060C 0x0100002c
 key AB09 ږ 0x0100002e ۇ
 key AB10 / ؟ ۉ
-key SPCE space U200C nobreakspace
-key KPDL KP_Delete KP_Decimal
+key SPCE space U200C nobreakspace type=FOUR_LEVEL

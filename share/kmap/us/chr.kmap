@@ -3,7 +3,6 @@ id us-chr
 layout us
 variant chr
 name Cherokee
-key TLDE ` Ꮚ type=ALPHABETIC
 key AE01 1 Ꮁ type=ALPHABETIC
 key AE02 2 Ꮗ type=ALPHABETIC
 key AE03 3 Ꮷ type=ALPHABETIC
@@ -28,7 +27,6 @@ key AD09 Ꭳ Ꮼ type=ALPHABETIC
 key AD10 Ꮑ Ꮺ type=ALPHABETIC
 key AD11 Ꮥ Ꮡ type=ALPHABETIC
 key AD12 Ꮆ Ꮴ type=ALPHABETIC
-key BKSL Ꮹ Ꮾ type=ALPHABETIC
 key AC01 Ꭰ Ꮜ type=ALPHABETIC
 key AC02 Ꮝ Ꮞ type=ALPHABETIC
 key AC03 Ꮧ Ꮠ type=ALPHABETIC
@@ -40,7 +38,8 @@ key AC08 Ꮈ Ꭷ type=ALPHABETIC
 key AC09 Ꮅ Ꭾ type=ALPHABETIC
 key AC10 Ꮸ Ꮰ type=ALPHABETIC
 key AC11 '''' " type=ALPHABETIC
-key LSGT < > | ¦
+key TLDE ` Ꮚ type=ALPHABETIC
+key BKSL Ꮹ Ꮾ type=ALPHABETIC
 key AB01 Ꭼ Ꮓ type=ALPHABETIC
 key AB02 Ᏼ Ꮽ type=ALPHABETIC
 key AB03 Ꮣ Ꮯ type=ALPHABETIC
@@ -51,5 +50,3 @@ key AB07 Ꮕ Ꮇ type=ALPHABETIC
 key AB08 , Ꮲ type=ALPHABETIC
 key AB09 . Ꮄ type=ALPHABETIC
 key AB10 Ꮒ Ꮙ type=ALPHABETIC
-key SPCE space
-key KPDL KP_Delete KP_Decimal

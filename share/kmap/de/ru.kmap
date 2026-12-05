@@ -4,7 +4,6 @@ layout de
 variant ru
 name Russian (Germany, phonetic)
 level3 ralt
-key TLDE ё Ё ~ U2033 caps
 key AE01 1 ! ¹ ¡
 key AE02 2 " ² ⅛
 key AE03 3 § ³ £
@@ -29,7 +28,6 @@ key AD09 о О ø Ø caps
 key AD10 п П þ Þ caps
 key AD11 ш Ш dead_diaeresis dead_abovering caps
 key AD12 щ Щ + * caps
-key BKSL ю Ю '#' '''' caps
 key AC01 а А æ Æ caps
 key AC02 с С ſ ẞ caps
 key AC03 д Д ð Ð caps
@@ -41,7 +39,8 @@ key AC08 к К ĸ & caps
 key AC09 л Л ł Ł caps
 key AC10 ч Ч dead_doubleacute dead_belowdot caps
 key AC11 э Э dead_circumflex dead_caron caps
-key LSGT < > | dead_belowmacron
+key TLDE ё Ё ~ U2033 caps
+key BKSL ю Ю '#' '''' caps
 key AB01 ы Ы » › caps
 key AB02 ж Ж « ‹ caps
 key AB03 ц Ц ¢ © caps
@@ -52,5 +51,5 @@ key AB07 м М µ º caps
 key AB08 , ; · ×
 key AB09 . : U2026 ÷
 key AB10 - _ – —
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT < > | dead_belowmacron

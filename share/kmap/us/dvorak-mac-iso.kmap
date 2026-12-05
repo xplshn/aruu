@@ -4,7 +4,6 @@ layout us
 variant dvorak-mac-iso
 name English (Dvorak, Macintosh, ISO)
 level3 ralt
-key TLDE § ± § ±
 key AE01 1 ! ¡ ⁄
 key AE02 2 @ ™ €
 key AE03 3 '#' £ ‹
@@ -29,7 +28,6 @@ key AD09 r R ® ‰ caps
 key AD10 l L ¬ Ò caps
 key AD11 / ? ÷ ¿
 key AD12 = + ≠ ±
-key BKSL \ | « »
 key AC01 a A å Å caps
 key AC02 o O ø Ø caps
 key AC03 e E dead_acute ´ caps
@@ -41,7 +39,8 @@ key AC08 t T † ˇ caps
 key AC09 n N dead_tilde ~ caps
 key AC10 s S ß Í caps
 key AC11 - _ – —
-key LSGT ` ~ dead_grave dead_horn
+key TLDE § ± § ±
+key BKSL \ | « »
 key AB01 ; : … Ú
 key AB02 q Q œ Œ caps
 key AB03 j J ∆ Ô caps
@@ -52,5 +51,4 @@ key AB07 m M µ Â caps
 key AB08 w W ∑ „ caps
 key AB09 v V squareroot ◊ caps
 key AB10 z Z Ω ¸ caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT ` ~ dead_grave dead_horn

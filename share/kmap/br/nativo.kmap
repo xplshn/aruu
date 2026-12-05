@@ -4,7 +4,6 @@ layout br
 variant nativo
 name Portuguese (Brazil, Nativo)
 level3 ralt
-key TLDE = + § ±
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ½
 key AE03 3 '#' ³ ¾
@@ -29,7 +28,6 @@ key AD09 c C © © caps
 key AD10 p P þ Þ caps
 key AD11 dead_tilde dead_circumflex ~ ^
 key AD12 - _ U2015 U0336
-key BKSL '''' " dead_caron dead_doubleacute
 key AC01 i I ı İ caps
 key AC02 e E € € caps
 key AC03 a A æ Æ caps
@@ -41,7 +39,8 @@ key AC08 s S ß ẞ caps
 key AC09 r R ® ® caps
 key AC10 n N ŋ Ŋ caps
 key AC11 dead_acute dead_grave ´ `
-key LSGT ; : U0331 U032D
+key TLDE = + § ±
+key BKSL '''' " dead_caron dead_doubleacute
 key AB01 y Y ¥ ¥ caps
 key AB02 ç Ç \ | caps
 key AB03 j J ʒ Ʒ caps
@@ -52,6 +51,7 @@ key AB07 v V „ ‚ caps
 key AB08 g G “ ‘ caps
 key AB09 f F ” ’ caps
 key AB10 z Z ‟ ‛ caps
-key AB11 \ | ¤ ¦
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT ; : U0331 U032D
+key AB11 \ | ¤ ¦

@@ -4,7 +4,6 @@ layout us
 variant dvorak-intl
 name English (Dvorak, intl., with dead keys)
 level3 ralt
-key TLDE dead_grave dead_tilde ` ~
 key AE01 1 ! ¡ ¹
 key AE02 2 @ ² dead_doubleacute
 key AE03 3 '#' ³ dead_macron
@@ -29,7 +28,6 @@ key AD09 r R ® ™ caps
 key AD10 l L ø Ø caps
 key AD11 / ? ¿ dead_hook
 key AD12 = + × ÷
-key BKSL \ | ¬ ¦
 key AC01 a A á Á caps
 key AC02 o O ó Ó caps
 key AC03 e E é É caps
@@ -41,7 +39,8 @@ key AC08 t T þ Þ caps
 key AC09 n N ñ Ñ caps
 key AC10 s S ß § caps
 key AC11 - _ ¥ dead_belowdot
-key LSGT \ | \ |
+key TLDE dead_grave dead_tilde ` ~
+key BKSL \ | ¬ ¦
 key AB01 ; : ¶ °
 key AB02 q Q ä Ä caps
 key AB03 j J ï Ï caps
@@ -52,5 +51,4 @@ key AB07 m M µ ± caps
 key AB08 w W å Å caps
 key AB09 v V v V caps
 key AB10 z Z æ Æ caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT \ | \ |

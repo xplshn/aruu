@@ -3,53 +3,51 @@ id iq
 layout iq
 name Arabic (Iraq)
 level3 ralt
-key TLDE ذ ّ ٪ ؉
-key AE01 1 ! ١
-key AE02 2 @ ٢
-key AE03 3 '#' ٣
-key AE04 4 $ ٤
-key AE05 5 % ٥ U2030
-key AE06 6 ^ ٦
-key AE07 7 & ٧
-key AE08 8 * ٨
-key AE09 9 ) ٩
-key AE10 0 ( ٠
-key AE11 - _ – ‑
-key AE12 = + ≠ ≈
-key AD01 ض َ none ⁦
-key AD02 ص ً none ⁧
-key AD03 ث ُ none ⁨
-key AD04 ق ٌ none ⁩
-key AD05 ف ﻹ ڤ
-key AD06 غ إ none ‪
-key AD07 ع ` none ‫
-key AD08 ه ÷ none ‬
+key AE01 1 ! ١ type=FOUR_LEVEL
+key AE02 2 @ ٢ type=FOUR_LEVEL
+key AE03 3 '#' ٣ type=FOUR_LEVEL
+key AE04 4 $ ٤ type=FOUR_LEVEL
+key AE05 5 % ٥ U2030 type=FOUR_LEVEL
+key AE06 6 ^ ٦ type=FOUR_LEVEL
+key AE07 7 & ٧ type=FOUR_LEVEL
+key AE08 8 * ٨ type=FOUR_LEVEL
+key AE09 9 ) ٩ type=FOUR_LEVEL
+key AE10 0 ( ٠ type=FOUR_LEVEL
+key AE11 - _ – ‑ type=FOUR_LEVEL
+key AE12 = + ≠ ≈ type=FOUR_LEVEL
+key AD01 ض َ none ⁦ type=FOUR_LEVEL
+key AD02 ص ً none ⁧ type=FOUR_LEVEL
+key AD03 ث ُ none ⁨ type=FOUR_LEVEL
+key AD04 ق ٌ none ⁩ type=FOUR_LEVEL
+key AD05 ف ﻹ ڤ type=FOUR_LEVEL
+key AD06 غ إ none ‪ type=FOUR_LEVEL
+key AD07 ع ` none ‫ type=FOUR_LEVEL
+key AD08 ه ÷ none ‬ type=FOUR_LEVEL
 key AD09 خ × type=FOUR_LEVEL
-key AD10 ح ؛ none U200E
-key AD11 ج < چ U200F
-key AD12 د > none ؜
-key BKSL \ | ⟨  
+key AD10 ح ؛ none U200E type=FOUR_LEVEL
+key AD11 ج < چ U200F type=FOUR_LEVEL
+key AD12 د > none ؜ type=FOUR_LEVEL
 key AC01 ش ِ type=FOUR_LEVEL
 key AC02 س ٍ type=FOUR_LEVEL
 key AC03 ي ] type=FOUR_LEVEL
-key AC04 ب [ پ
+key AC04 ب [ پ type=FOUR_LEVEL
 key AC05 ل ﻷ type=FOUR_LEVEL
-key AC06 ا أ ٱ
+key AC06 ا أ ٱ type=FOUR_LEVEL
 key AC07 ت ـ type=FOUR_LEVEL
-key AC08 ن ، ٫
+key AC08 ن ، ٫ type=FOUR_LEVEL
 key AC09 م / type=FOUR_LEVEL
-key AC10 ك : گ
-key AC11 ط " ⟩ U200D
-key LSGT | … ¦ ¦
-key AB01 ئ ~ » ›
-key AB02 ء ْ « ‹
+key AC10 ك : گ type=FOUR_LEVEL
+key AC11 ط " ⟩ U200D type=FOUR_LEVEL
+key TLDE ذ ّ ٪ ؉ type=FOUR_LEVEL
+key BKSL \ | ⟨   type=FOUR_LEVEL
+key AB01 ئ ~ » › type=FOUR_LEVEL
+key AB02 ء ْ « ‹ type=FOUR_LEVEL
 key AB03 ؤ } type=FOUR_LEVEL
 key AB04 ر { type=FOUR_LEVEL
 key AB05 ﻻ ﻵ type=FOUR_LEVEL
-key AB06 ى آ ٰ
+key AB06 ى آ ٰ type=FOUR_LEVEL
 key AB07 ة '''' type=FOUR_LEVEL
-key AB08 و , ٬
-key AB09 ز . ژ
-key AB10 ظ ؟ ٭ U200C
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key AB08 و , ٬ type=FOUR_LEVEL
+key AB09 ز . ژ type=FOUR_LEVEL
+key AB10 ظ ؟ ٭ U200C type=FOUR_LEVEL
+key LSGT | … ¦ ¦ type=FOUR_LEVEL

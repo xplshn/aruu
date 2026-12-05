@@ -10,3 +10,4 @@ key KP1 KP_End KP_1 & type=FOUR_LEVEL_MIXED_KEYPAD
 key KP2 KP_Down KP_2 @ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP3 KP_Next KP_3 '#' type=FOUR_LEVEL_MIXED_KEYPAD
 key KP0 KP_Insert KP_0 '''' type=FOUR_LEVEL_MIXED_KEYPAD
+key KPDL KP_Delete KP_Decimal type=KEYPAD

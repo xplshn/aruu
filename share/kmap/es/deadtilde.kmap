@@ -4,7 +4,6 @@ layout es
 variant deadtilde
 name Spanish (dead tilde)
 level3 ralt
-key TLDE º ª \ \
 key AE01 1 ! | ¡
 key AE02 2 " @ ⅛
 key AE03 3 · '#' £
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P þ Þ caps
 key AD11 dead_grave dead_circumflex [ dead_caron
 key AD12 + * ] dead_macron
-key BKSL ç Ç } dead_breve caps
 key AC01 a A æ Æ caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ł Ł caps
 key AC10 ñ Ñ ~ dead_abovering caps
 key AC11 dead_acute dead_diaeresis { dead_doubleacute
-key LSGT < > | ¦
+key TLDE º ª \ \
+key BKSL ç Ç } dead_breve caps
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C ¢ © caps
@@ -52,5 +51,3 @@ key AB07 m M µ º caps
 key AB08 , ; • ×
 key AB09 . : · ÷
 key AB10 - _ dead_belowdot dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Decimal

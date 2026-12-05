@@ -4,7 +4,6 @@ layout in
 variant kan
 name Kannada
 level3 ralt
-key TLDE ೊ ಒ
 key AE01 ೧
 key AE02 ೨
 key AE03 ೩
@@ -29,7 +28,6 @@ key AD09 ದ ಧ
 key AD10 ಜ ಝ
 key AD11 ಡ ಢ
 key AD12 ಼ ಞ
-key BKSL \ |
 key AC01 ೋ ಓ
 key AC02 ೇ ಏ
 key AC03 ್ ಅ
@@ -41,7 +39,7 @@ key AC08 ಕ ಖ
 key AC09 ತ ಥ
 key AC10 ಚ ಛ
 key AC11 ಟ ಠ
-key LSGT < > | ¦
+key TLDE ೊ ಒ
 key AB01 ೆ ಎ
 key AB02 ಂ
 key AB03 ಮ ಣ
@@ -52,5 +50,3 @@ key AB07 ಸ ಶ
 key AB08 , ಷ
 key AB09 .
 key AB10 ಯ @
-key SPCE space
-key KPDL KP_Delete KP_Decimal

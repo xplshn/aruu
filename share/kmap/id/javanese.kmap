@@ -3,7 +3,6 @@ id id-javanese
 layout id
 variant javanese
 name Javanese
-key TLDE ꧞ ꧟
 key AE01 ꧑ ꧆
 key AE02 ꧒ ꧏ
 key AE03 ꧓ ꧃
@@ -28,7 +27,6 @@ key AD09 ꦺ ꦴ
 key AD10 ꦥ ꦦ
 key AD11 ꧊ ꧋
 key AD12 ꧌ ꧍
-key BKSL ꧀ ꦅ
 key AC01 ꦻ ꦄ
 key AC02 ꦱ ꦯ
 key AC03 ꦢ ꦣ
@@ -40,7 +38,8 @@ key AC08 ꦏ ꦑ
 key AC09 ꦭ ꦊ
 key AC10 ꧇ ꦈ
 key AC11 ꦵ "
-key LSGT | ¦ | ¦
+key TLDE ꧞ ꧟
+key BKSL ꧀ ꦅ
 key AB01 ꦔ ꦁ
 key AB02 ꦚ ꦘ
 key AB03 ꦕ ꦖ
@@ -51,5 +50,4 @@ key AB07 ꦩ ꦀ
 key AB08 ꧈ ꦆ
 key AB09 ꧉ ꦇ
 key AB10 ꦂ ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ | ¦

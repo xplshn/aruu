@@ -3,7 +3,6 @@ id in-tamilnet_TSCII
 layout in
 variant tamilnet_TSCII
 name 'Tamil (TamilNet ''99, TSCII encoding)'
-key TLDE none
 key AE01 0x010000b7 0x010000a4
 key AE02 0x01000082 0x010000a5
 key AE03 0x01000083 0x01000088
@@ -28,7 +27,6 @@ key AD09 0x010000ca 0x010000cb
 key AD10 0x010000a2 0x010000a3
 key AD11 dead_acute 0x010000a3
 key AD12 none
-key BKSL \ |
 key AC01 0x010000c2 0x010000d4
 key AC02 0x010000c7 0x010000d9
 key AC03 0x010000c9 0x010000db
@@ -40,7 +38,7 @@ key AC08 0x010000c1 0x010000d3
 key AC09 0x010000bc 0x010000ce
 key AC10 0x010000c6 0x010000d8
 key AC11 0x010000b9 0x01000099
-key LSGT < > | ¦
+key TLDE none
 key AB01 0x010000bd 0x010000cf
 key AB02 0x010000b4 0x010000b5
 key AB03 0x010000af 0x010000b0
@@ -51,5 +49,3 @@ key AB07 0x010000ab 0x010000ac
 key AB08 0x010000fe 0x010000ae
 key AB09 none
 key AB10 none
-key SPCE space
-key KPDL KP_Delete KP_Decimal

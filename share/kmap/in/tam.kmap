@@ -3,7 +3,6 @@ id in-tam
 layout in
 variant tam
 name Tamil (InScript, with Arabic numerals)
-key TLDE ொ ஒ
 key AE01 1
 key AE02 2
 key AE03 3
@@ -28,7 +27,6 @@ key AD09 none
 key AD10 ஜ
 key AD11 none
 key AD12 ஞ
-key BKSL \ |
 key AC01 ோ ஓ
 key AC02 ே ஏ
 key AC03 ் அ
@@ -40,7 +38,7 @@ key AC08 க
 key AC09 த
 key AC10 ச
 key AC11 ட
-key LSGT < > | ¦
+key TLDE ொ ஒ
 key AB01 ெ எ
 key AB02 ஂ
 key AB03 ம ண
@@ -51,5 +49,3 @@ key AB07 ஸ ஶ
 key AB08 , ஷ
 key AB09 . ।
 key AB10 ய ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

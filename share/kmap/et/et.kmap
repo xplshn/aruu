@@ -2,7 +2,6 @@ kmap 1
 id et
 layout et
 name Amharic
-key TLDE none
 key AE01 ፩ ፲
 key AE02 ፪ ፳
 key AE03 ፫ ፴
@@ -27,7 +26,6 @@ key AD09 dead_o dead_O
 key AD10 ፐ ጰ
 key AD11 ፀ ጸ
 key AD12 ጨ ኀ
-key BKSL VoidSymbol ‐
 key AC01 dead_a dead_A
 key AC02 ሰ ሠ
 key AC03 ደ ዸ
@@ -39,7 +37,8 @@ key AC08 ከ ኸ
 key AC09 ለ VoidSymbol
 key AC10 ። ፡
 key AC11 ፦ ፥
-key LSGT < > | ¦
+key TLDE none
+key BKSL VoidSymbol ‐
 key AB01 ዘ ዠ
 key AB02 አ ዐ
 key AB03 ቸ dead_capital_schwa
@@ -50,6 +49,4 @@ key AB07 መ VoidSymbol
 key AB08 ፣ VoidSymbol
 key AB09 ፤ VoidSymbol
 key AB10 ፧ ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal
 key I219 ISO_Next_Group ISO_Prev_Group

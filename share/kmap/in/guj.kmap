@@ -4,7 +4,6 @@ layout in
 variant guj
 name Gujarati
 level3 ralt
-key TLDE none
 key AE01 ૧ ઍ
 key AE02 ૨ ૅ
 key AE03 ૩
@@ -29,7 +28,6 @@ key AD09 દ ધ
 key AD10 જ ઝ
 key AD11 ડ ઢ
 key AD12 ઼ ઞ
-key BKSL ૉ ઑ
 key AC01 ો ઓ
 key AC02 ે એ
 key AC03 ્ અ
@@ -41,7 +39,8 @@ key AC08 ક ખ
 key AC09 ત થ
 key AC10 ચ છ
 key AC11 ટ ઠ
-key LSGT < > | ¦
+key TLDE none
+key BKSL ૉ ઑ
 key AB01 z Z caps
 key AB02 ં ઁ
 key AB03 મ ણ
@@ -52,5 +51,3 @@ key AB07 સ શ
 key AB08 , ષ
 key AB09 . ।
 key AB10 ય ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

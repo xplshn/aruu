@@ -4,7 +4,6 @@ layout us
 variant colemak_dh_wide
 name English (Colemak-DH Wide)
 level3 ralt
-key TLDE ` ~ dead_tilde ~
 key AE01 1 ! ¡ ¹
 key AE02 2 @ º ²
 key AE03 3 '#' ª ³
@@ -29,7 +28,6 @@ key AD09 u U ú Ú caps
 key AD10 y Y ü Ü caps
 key AD11 ; : ö Ö
 key AD12 '''' " õ Õ
-key BKSL \ | ~ ~
 key AC01 a A á Á caps
 key AC02 r R dead_grave ~ caps
 key AC03 s S ß ẞ caps
@@ -41,7 +39,8 @@ key AC08 n N ñ Ñ caps
 key AC09 e E é É caps
 key AC10 i I í Í caps
 key AC11 o O ó Ó caps
-key LSGT z Z æ Æ caps
+key TLDE ` ~ dead_tilde ~
+key BKSL \ | ~ ~
 key AB01 x X dead_circumflex ~ caps
 key AB02 c C ç Ç caps
 key AB03 d D dead_diaeresis ~ caps
@@ -52,6 +51,6 @@ key AB07 k K dead_abovering ~ caps
 key AB08 h H dead_caron ~ caps
 key AB09 , < dead_cedilla ~
 key AB10 . > dead_abovedot ~
-key AB11 / ? ¿ ~
 key SPCE space space space nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT z Z æ Æ caps
+key AB11 / ? ¿ ~

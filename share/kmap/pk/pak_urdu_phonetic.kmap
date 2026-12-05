@@ -4,7 +4,6 @@ layout pk
 variant pak_urdu_phonetic
 name Urdu (Pak Urdu Phonetic)
 level3 ralt
-key TLDE U064D U064B ۤ .
 key AE01 1 ! ۱ ٱ
 key AE02 2 @ ۲ VoidSymbol
 key AE03 3 '#' ۳ VoidSymbol
@@ -29,7 +28,6 @@ key AD09 ہ ۃ U0647 U0629
 key AD10 پ U064F VoidSymbol ۗ
 key AD11 U064C ٗ ۩ ۖ
 key AD12 U0652 U0651 ٘ VoidSymbol
-key BKSL ؎ ؔ ؏ ؃
 key AC01 U0627 U0622 U0623 U0625
 key AC02 U0633 U0635 ۜ ۪
 key AC03 U062F ڈ VoidSymbol VoidSymbol
@@ -41,7 +39,8 @@ key AC08 ک U062E U0643 VoidSymbol
 key AC09 U0644 ؒ ۙ VoidSymbol
 key AC10 U061B : U201C U2018
 key AC11 '''' " U201D U2019
-key LSGT < > | ¦
+key TLDE U064D U064B ۤ .
+key BKSL ؎ ؔ ؏ ؃
 key AB01 U0632 U0630 ۡ VoidSymbol
 key AB02 U0634 ژ VoidSymbol ﷻ
 key AB03 چ U062B ۣ VoidSymbol
@@ -53,4 +52,3 @@ key AB08 U060C U0650 ۫ ؍
 key AB09 ۔ U064E ۯ ۝
 key AB10 / U061F VoidSymbol ۛ
 key SPCE space VoidSymbol VoidSymbol VoidSymbol
-key KPDL KP_Delete KP_Decimal

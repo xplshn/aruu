@@ -3,7 +3,6 @@ id ge-ru
 layout ge
 variant ru
 name Russian (Georgia)
-key TLDE ^ ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -28,7 +27,6 @@ key AD09 წ o
 key AD10 ზ p
 key AD11 ხ [
 key AD12 ჯ ]
-key BKSL \ |
 key AC01 ფ a
 key AC02 თ s
 key AC03 ვ d
@@ -40,7 +38,7 @@ key AC08 ლ k
 key AC09 დ l
 key AC10 ჟ ;
 key AC11 ძ %
-key LSGT « » | ¦
+key TLDE ^ ~
 key AB01 ჭ z
 key AB02 ჩ x
 key AB03 ს c
@@ -51,5 +49,4 @@ key AB07 ქ m
 key AB08 ბ <
 key AB09 ყ >
 key AB10 ჰ ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT « » | ¦

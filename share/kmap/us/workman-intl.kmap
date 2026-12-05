@@ -4,7 +4,6 @@ layout us
 variant workman-intl
 name English (Workman, intl., with dead keys)
 level3 ralt
-key TLDE dead_grave dead_tilde ` ~
 key AE01 1 ! ¡ ¹
 key AE02 2 @ ² dead_doubleacute
 key AE03 3 '#' ³ dead_macron
@@ -29,7 +28,6 @@ key AD09 p P ö Ö caps
 key AD10 ; : ¶ °
 key AD11 [ { « “
 key AD12 ] } » ”
-key BKSL \ | ¬ ¦
 key AC01 a A á Á caps
 key AC02 s S ß § caps
 key AC03 h H h H caps
@@ -41,7 +39,8 @@ key AC08 e E é É caps
 key AC09 o O ó Ó caps
 key AC10 i I í Í caps
 key AC11 dead_acute dead_diaeresis '''' "
-key LSGT \ | \ |
+key TLDE dead_grave dead_tilde ` ~
+key BKSL \ | ¬ ¦
 key AB01 z Z æ Æ caps
 key AB02 x X · dead_stroke caps
 key AB03 m M µ ± caps
@@ -52,6 +51,5 @@ key AB07 l L ø Ø caps
 key AB08 , < ç Ç
 key AB09 . > dead_abovedot dead_caron
 key AB10 / ? ¿ dead_hook
-key SPCE space
-key KPDL KP_Delete KP_Decimal
 key CAPS BackSpace Escape BackSpace BackSpace
+key LSGT \ | \ |

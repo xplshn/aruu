@@ -4,7 +4,6 @@ layout it
 variant geo
 name Georgian (Italy)
 level3 ralt
-key TLDE \ | ¬ ¦
 key AE01 1 ! ¹ ¡
 key AE02 2 " ² dead_doubleacute
 key AE03 3 £ ³ dead_tilde
@@ -29,7 +28,6 @@ key AD09 ო O ø Ø
 key AD10 პ P þ Þ
 key AD11 è é [ {
 key AD12 + * ] }
-key BKSL ù § dead_grave dead_breve
 key AC01 ა A ჺ Æ
 key AC02 ს შ ß ẞ
 key AC03 დ D ð Ð
@@ -41,7 +39,8 @@ key AC08 კ K ĸ &
 key AC09 ლ L ł Ł
 key AC10 ò ç @ dead_cedilla
 key AC11 à ° '#' °
-key LSGT < > « »
+key TLDE \ | ¬ ¦
+key BKSL ù § dead_grave dead_breve
 key AB01 ზ ძ « <
 key AB02 ხ X ჴ >
 key AB03 ც ჩ © ©
@@ -52,5 +51,4 @@ key AB07 მ M µ º
 key AB08 , ; « ×
 key AB09 . : » dead_diaeresis
 key AB10 - _ ჻ ÷
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT < > « »

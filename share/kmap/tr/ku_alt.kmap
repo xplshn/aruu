@@ -4,7 +4,6 @@ layout tr
 variant ku_alt
 name Kurdish (Turkey, Latin Alt-Q)
 level3 ralt
-key TLDE ` ~ ¬ ¬
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ⅛
 key AE03 3 '#' ³ £
@@ -24,12 +23,11 @@ key AD04 r R ¶ ® caps
 key AD05 t T ŧ Ŧ caps
 key AD06 y Y ← ¥ caps
 key AD07 u U û Û caps
-key AD08 i I î Î caps
+key AD08 i I î Î caps type=FOUR_LEVEL_ALPHABETIC
 key AD09 o O ö Ö caps
 key AD10 p P þ Þ caps
 key AD11 [ { dead_diaeresis dead_abovering
 key AD12 ] } dead_tilde dead_macron
-key BKSL \ | dead_grave dead_breve
 key AC01 a A â Â caps
 key AC02 s S ş Ş caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ł Ł caps
 key AC10 ; : dead_acute dead_doubleacute
 key AC11 '''' " dead_circumflex dead_caron
-key LSGT < > | ¦
+key TLDE ` ~ ¬ ¬
+key BKSL \ | dead_grave dead_breve
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C ç Ç caps
@@ -52,5 +51,3 @@ key AB07 m M µ º caps
 key AB08 , < • ×
 key AB09 . > · ÷
 key AB10 / ? dead_belowdot dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Decimal

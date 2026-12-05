@@ -4,17 +4,16 @@ layout ru
 variant xal
 name Kalmyk
 level3 ralt
-key TLDE ( ) ё Ё
-key AE01 ? ! 1
-key AE02 № " 2
+key AE01 ? ! 1 type=FOUR_LEVEL
+key AE02 № " 2 type=FOUR_LEVEL
 key AE03 ү Ү 3 caps type=FOUR_LEVEL
 key AE04 ә Ә 4 caps type=FOUR_LEVEL
-key AE05 * % 5
+key AE05 * % 5 type=FOUR_LEVEL
 key AE06 ң Ң 6 caps type=FOUR_LEVEL
 key AE07 ө Ө 7 caps type=FOUR_LEVEL
 key AE08 һ Һ 8 caps type=FOUR_LEVEL
 key AE09 җ Җ 9 caps type=FOUR_LEVEL
-key AE10 ; : 0
+key AE10 ; : 0 type=FOUR_LEVEL
 key AE11 - _
 key AE12 = +
 key AD01 й Й caps
@@ -29,7 +28,6 @@ key AD09 щ Щ caps
 key AD10 з З caps
 key AD11 х Х [ caps type=FOUR_LEVEL
 key AD12 ъ Ъ ] caps type=FOUR_LEVEL
-key BKSL \ /
 key AC01 ф Ф caps
 key AC02 ы Ы caps
 key AC03 в В caps
@@ -41,7 +39,8 @@ key AC08 л Л caps
 key AC09 д Д caps
 key AC10 ж Ж caps
 key AC11 э Э '''' caps type=FOUR_LEVEL
-key LSGT / | | ¦
+key TLDE ( ) ё Ё type=FOUR_LEVEL
+key BKSL \ /
 key AB01 я Я caps
 key AB02 ч Ч caps
 key AB03 с С © caps type=FOUR_LEVEL
@@ -52,5 +51,5 @@ key AB07 ь Ь caps
 key AB08 б Б < caps type=FOUR_LEVEL
 key AB09 ю Ю > caps type=FOUR_LEVEL
 key AB10 . ,
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT / | | ¦

@@ -4,7 +4,6 @@ layout by
 variant typographic
 name Belarusian (typo.)
 level3 ralt
-key TLDE ё Ё ` ~ caps
 key AE01 1 ! ÷ ‡
 key AE02 2 " ² @
 key AE03 3 № ³ '#'
@@ -29,7 +28,6 @@ key AD09 ў Ў щ Щ caps
 key AD10 з З § caps
 key AD11 х Х × Ї caps
 key AD12 '''' ’ ъ Ъ
-key BKSL \ | / ≈
 key AC01 ф Ф ← caps
 key AC02 ы Ы ↓ caps
 key AC03 в В → ⅛ caps
@@ -41,7 +39,8 @@ key AC08 л Л caps
 key AC09 д Д £ ½ caps
 key AC10 ж Ж caps
 key AC11 э Э є Є caps
-key LSGT / | | ¦
+key TLDE ё Ё ` ~ caps
+key BKSL \ | / ≈
 key AB01 я Я caps
 key AB02 ч Ч caps
 key AB03 с С © caps
@@ -53,4 +52,5 @@ key AB08 б Б « “ caps
 key AB09 ю Ю » ” caps
 key AB10 . , …
 key SPCE space space nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT / | | ¦

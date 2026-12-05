@@ -3,7 +3,6 @@ id gr
 layout gr
 name Greek
 level3 ralt
-key TLDE ` ~ U2015
 key AE01 1 ! • ¹
 key AE02 2 @ ½ ²
 key AE03 3 '#' £ ³
@@ -28,7 +27,6 @@ key AD09 ο Ο ϙ Ϙ caps
 key AD10 π Π ϡ Ϡ caps
 key AD11 [ { dead_tilde dead_macron
 key AD12 ] } dead_iota dead_breve
-key BKSL \ | ¬
 key AC01 α Α caps
 key AC02 σ Σ § caps
 key AC03 δ Δ ↓ ↑ caps
@@ -40,7 +38,8 @@ key AC08 κ Κ ϟ Ϟ caps
 key AC09 λ Λ ϲ Ϲ caps
 key AC10 dead_acute dead_diaeresis dead_acute dead_abovecomma
 key AC11 '''' " dead_grave dead_abovereversedcomma
-key LSGT « » | ¦
+key TLDE ` ~ U2015
+key BKSL \ | ¬
 key AB01 ζ Ζ ͽ Ͽ caps
 key AB02 χ Χ → ← caps
 key AB03 ψ Ψ © caps
@@ -51,5 +50,5 @@ key AB07 μ Μ ϻ Ϻ caps
 key AB08 , < « …
 key AB09 . > » ·
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT « » | ¦

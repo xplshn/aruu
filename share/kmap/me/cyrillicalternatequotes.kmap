@@ -4,7 +4,6 @@ layout me
 variant cyrillicalternatequotes
 name Montenegrin (Cyrillic, with guillemets)
 level3 ralt
-key TLDE ` ~ ° ¬
 key AE01 1 !
 key AE02 2 "
 key AE03 3 '#' dead_circumflex
@@ -29,7 +28,6 @@ key AD09 о О § caps
 key AD10 п П caps
 key AD11 ш Ш ÷ caps
 key AD12 ђ Ђ × caps
-key BKSL ж Ж ¤ caps
 key AC01 а А caps
 key AC02 с С » » caps
 key AC03 д Д « « caps
@@ -41,7 +39,8 @@ key AC08 к К caps
 key AC09 л Л caps
 key AC10 ч Ч caps
 key AC11 ћ Ћ caps
-key LSGT < > | ¦
+key TLDE ` ~ ° ¬
+key BKSL ж Ж ¤ caps
 key AB01 ж Ж ‘ caps
 key AB02 џ Џ ’ caps
 key AB03 ц Ц ¢ © caps
@@ -52,5 +51,4 @@ key AB07 м М ^ caps
 key AB08 , ; <
 key AB09 . : >
 key AB10 - _ — –
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

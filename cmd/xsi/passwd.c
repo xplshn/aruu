@@ -111,7 +111,7 @@ main(int argc, char *argv[])
   if (!target)
     eprintf("passwd: unknown user: %s\n", name);
 
-  pw_init();
+  pw_nocore();
 
   if (lflag || uflag || dflag) {
     if (pwdb_lookup(&ent, name) < 0)

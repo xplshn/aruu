@@ -1,0 +1,3 @@
+kmap 1
+id caps:ctrl_modifier
+key CAPS Caps_Lock type=ONE_LEVEL actions=SetMods(modifiers=Control) modmap=Control norepeat

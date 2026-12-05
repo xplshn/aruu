@@ -1,0 +1,13 @@
+kmap 1
+id keypad:legacy
+key KP7 KP_Home KP_7 type=KEYPAD
+key KP8 KP_Up KP_8 type=KEYPAD
+key KP9 KP_Prior KP_9 type=KEYPAD
+key KP4 KP_Left KP_4 type=KEYPAD
+key KP5 KP_Begin KP_5 type=KEYPAD
+key KP6 KP_Right KP_6 type=KEYPAD
+key KP1 KP_End KP_1 type=KEYPAD
+key KP2 KP_Down KP_2 type=KEYPAD
+key KP3 KP_Next KP_3 type=KEYPAD
+key KP0 KP_Insert KP_0 type=KEYPAD
+key KPDL KP_Delete KP_Decimal type=KEYPAD

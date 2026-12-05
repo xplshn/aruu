@@ -16,6 +16,8 @@
 #define KDSKBENT     0x4B47
 #define KDSKBDIACRUC 0x4BFB
 #define KDGKBTYPE    0x4B33
+#define KDGKBMODE    0x4B44
+#define K_OFF        4
 
 #define K(t, v)   (((t) << 8) | (v))
 #define KT_LATIN  0
@@ -147,11 +149,19 @@ kmap_load_console(const struct kmap *k)
   // the console has four of a key's levels
   static const int  tables[4] = {0, T_SHIFT, T_ALTGR, T_SHIFT | T_ALTGR};
   struct kbdiacrsuc acc;
-  int               fd = console(), rc = 0, l, code;
+  int               fd = console(), rc = 0, l, code, mode;
   size_t            i, j;
 
   if (fd < 0)
     return -1;
+  // a graphical session turns the keyboard off, and the kernel then refuses
+  // key after key: said once
+  if (ioctl(fd, KDGKBMODE, &mode) == 0 && mode == K_OFF) {
+    weprintf("this console's keyboard is off, a graphical session has it: "
+             "run kmap on a text console\n");
+    close(fd);
+    return -1;
+  }
   for (i = 0; i < k->nkeys; i++) {
     const struct kmap_key *key = &k->keys[i];
     long                   c0;

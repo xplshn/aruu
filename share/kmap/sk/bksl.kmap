@@ -4,7 +4,6 @@ layout sk
 variant bksl
 name Slovak (extra backslash)
 level3 ralt
-key TLDE ; dead_abovering ` ~
 key AE01 + 1 ! dead_tilde
 key AE02 ľ 2 @ dead_caron
 key AE03 š 3 '#' dead_circumflex
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P þ Þ caps
 key AD11 ú / [ ÷
 key AD12 ä ( ] ×
-key BKSL \ | / )
 key AC01 a A ~ Æ caps
 key AC02 s S đ ẞ caps
 key AC03 d D Đ Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ł & caps
 key AC09 l L Ł Ł caps
 key AC10 ô " $ dead_doubleacute
 key AC11 § ! '''' ß
-key LSGT \ ( / ¦
+key TLDE ; dead_abovering ` ~
+key BKSL \ | / )
 key AB01 y Y ° < caps
 key AB02 x X '#' > caps
 key AB03 c C & © caps
@@ -53,4 +52,4 @@ key AB08 , ? < ×
 key AB09 . : > ÷
 key AB10 - _ * dead_abovedot
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT \ ( / ¦

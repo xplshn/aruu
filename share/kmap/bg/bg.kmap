@@ -2,7 +2,6 @@ kmap 1
 id bg
 layout bg
 name Bulgarian
-key TLDE ( ) [ ]
 key AE01 1 !
 key AE02 2 ?
 key AE03 3 + † †
@@ -27,7 +26,6 @@ key AD09 д Д caps
 key AD10 з З caps
 key AD11 ц Ц caps
 key AD12 ; §
-key BKSL „ “ « »
 key AC01 ь ѝ ы Ы
 key AC02 я Я ѣ Ѣ caps
 key AC03 а А caps
@@ -39,7 +37,8 @@ key AC08 н Н caps
 key AC09 в В caps
 key AC10 м М caps
 key AC11 ч Ч caps
-key LSGT ѝ Ѝ | ¦ caps
+key TLDE ( ) [ ]
+key BKSL „ “ « »
 key AB01 ю Ю caps
 key AB02 й Й ѭ Ѭ caps
 key AB03 ъ Ъ ѫ Ѫ caps
@@ -51,4 +50,5 @@ key AB08 р Р ® ® caps
 key AB09 л Л caps
 key AB10 б Б caps
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT ѝ Ѝ | ¦ caps

@@ -3,7 +3,6 @@ id mn
 layout mn
 name Mongolian
 level3 ralt
-key TLDE = + °
 key AE01 1 № ×
 key AE02 2 - ÷
 key AE03 3 " ±
@@ -28,7 +27,6 @@ key AD09 ү Ү ” caps
 key AD10 з З caps
 key AD11 к К { caps
 key AD12 ъ Ъ } caps
-key BKSL ! | |
 key AC01 й Й µ caps
 key AC02 ы Ы £ caps
 key AC03 б Б $ caps
@@ -40,7 +38,8 @@ key AC08 о О Э caps
 key AC09 л Л № caps
 key AC10 д Д § caps
 key AC11 п П … caps
-key LSGT ( ) | ¦
+key TLDE = + °
+key BKSL ! | |
 key AB01 я Я — caps
 key AB02 ч Ч – caps
 key AB03 ё Ё © caps
@@ -52,4 +51,4 @@ key AB08 ь Ь « caps
 key AB09 в В » caps
 key AB10 ю Ю \ caps
 key SPCE space space nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT ( ) | ¦

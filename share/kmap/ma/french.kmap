@@ -4,7 +4,6 @@ layout ma
 variant french
 name French (Morocco)
 level3 ralt
-key TLDE ² ~ ¬ ¬
 key AE01 & 1 ¹ ¡
 key AE02 é 2 ~ ⅛
 key AE03 " 3 '#' £
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P þ Þ caps
 key AD11 dead_circumflex dead_diaeresis dead_diaeresis dead_abovering
 key AD12 $ £ ¤ dead_macron
-key BKSL * µ dead_grave dead_breve
 key AC01 q Q @ Ω caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ł Ł caps
 key AC10 m M µ º caps
 key AC11 ù % dead_circumflex dead_caron
-key LSGT < > | ¦
+key TLDE ² ~ ¬ ¬
+key BKSL * µ dead_grave dead_breve
 key AB01 w W ł Ł caps
 key AB02 x X » > caps
 key AB03 c C ¢ © caps
@@ -52,5 +51,3 @@ key AB07 , ? dead_acute dead_doubleacute
 key AB08 ; . • ×
 key AB09 : / · ÷
 key AB10 ! § dead_belowdot dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -26,6 +26,8 @@
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/types.h>
+#include <sys/wait.h>
+#include <signal.h>
 #include <unistd.h>
 
 #if FEATURE_TAR_TTY_SAFE
@@ -100,6 +102,7 @@ static struct dirtime {
 static size_t dirtimeslen;
 
 static int   tarfd;
+static pid_t filterpid;
 static ino_t tarinode;
 static dev_t tardev;
 
@@ -261,7 +264,7 @@ comp(int fd, const char *tool, const char *flags)
   if (pipe(fds) < 0)
     eprintf("pipe:");
 
-  switch (fork()) {
+  switch ((filterpid = fork())) {
     case -1:
       eprintf("fork:");
       /* fallthrough */
@@ -293,7 +296,7 @@ decomp(int fd, const char *tool, const char *flags)
   if (pipe(fds) < 0)
     eprintf("pipe:");
 
-  switch (fork()) {
+  switch ((filterpid = fork())) {
     case -1:
       eprintf("fork:");
       /* fallthrough */
@@ -315,6 +318,27 @@ decomp(int fd, const char *tool, const char *flags)
   }
   close(fds[1]);
   return fds[0];
+}
+
+/* the filter failing is tar failing: an xz that is not there leaves no files
+ * and would leave a zero status. one killed by a broken pipe after the
+ * archive's end was read did its part */
+static int
+filterwait(int fd)
+{
+  int status;
+
+  close(fd);
+  if (waitpid(filterpid, &status, 0) < 0) {
+    weprintf("waitpid %s:", filtertool);
+    return -1;
+  }
+  if (WIFEXITED(status) && WEXITSTATUS(status) == 0)
+    return 0;
+  if (WIFSIGNALED(status) && WTERMSIG(status) == SIGPIPE)
+    return 0;
+  weprintf("%s failed\n", filtertool);
+  return -1;
 }
 
 /* fills buf unless the input ends first: a pipe from a decompressor hands
@@ -1097,6 +1121,9 @@ main(int argc, char *argv[])
     default:
       usage();
   }
+
+  if (filterpid > 0 && filterwait(tarfd) < 0)
+    recurse_status = 1;
 
 #if FEATURE_TAR_EXCLUDE
   if (excludes) {

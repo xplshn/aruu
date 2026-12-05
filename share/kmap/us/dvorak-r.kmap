@@ -3,7 +3,6 @@ id us-dvorak-r
 layout us
 variant dvorak-r
 name English (Dvorak, one-handed, right)
-key TLDE ` ~ dead_grave dead_tilde
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -28,7 +27,6 @@ key AD09 y Y caps
 key AD10 b B caps
 key AD11 ; :
 key AD12 = +
-key BKSL \ |
 key AC01 7 &
 key AC02 8 *
 key AC03 z Z caps
@@ -40,7 +38,7 @@ key AC08 d D caps
 key AC09 c C caps
 key AC10 k K caps
 key AC11 - _
-key LSGT < > | ¦
+key TLDE ` ~ dead_grave dead_tilde
 key AB01 9 ( dead_ogonek dead_doubleacute
 key AB02 0 )
 key AB03 x X caps
@@ -51,5 +49,3 @@ key AB07 w W caps
 key AB08 v V caps
 key AB09 g G caps
 key AB10 '''' "
-key SPCE space
-key KPDL KP_Delete KP_Decimal

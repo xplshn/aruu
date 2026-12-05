@@ -12,7 +12,7 @@ struct pwdb_entry {
   gid_t gid;
 };
 
-int pw_init(void);
+int pw_nocore(void);
 int pw_check(const struct passwd *pw, const char *pass);
 int pwdb_lookup(struct pwdb_entry *ent, const char *name);
 

@@ -1,0 +1,4 @@
+kmap 1
+id shift:both_shiftlock
+key LFSH Shift_L Shift_Lock type=TWO_LEVEL
+key RTSH Shift_R Shift_Lock type=TWO_LEVEL

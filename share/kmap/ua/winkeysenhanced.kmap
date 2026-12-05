@@ -4,7 +4,6 @@ layout ua
 variant winkeysenhanced
 name Ukrainian (Windows Enhanced)
 level3 ralt
-key TLDE '''' ₴ type=ALPHABETIC
 key AE01 1 !
 key AE02 2 "
 key AE03 3 №
@@ -23,13 +22,12 @@ key AD03 у У caps
 key AD04 к К caps
 key AD05 е Е caps
 key AD06 н Н caps
-key AD07 г Г ґ Ґ caps
+key AD07 г Г ґ Ґ caps type=FOUR_LEVEL_ALPHABETIC
 key AD08 ш Ш caps
 key AD09 щ Щ caps
 key AD10 з З caps
 key AD11 х Х caps
 key AD12 ї Ї caps
-key BKSL \ /
 key AC01 ф Ф caps
 key AC02 і І caps
 key AC03 в В caps
@@ -41,7 +39,8 @@ key AC08 л Л caps
 key AC09 д Д caps
 key AC10 ж Ж caps
 key AC11 є Є caps
-key LSGT ґ Ґ caps
+key TLDE '''' ₴ type=ALPHABETIC
+key BKSL \ /
 key AB01 я Я caps
 key AB02 ч Ч caps
 key AB03 с С caps
@@ -52,5 +51,4 @@ key AB07 ь Ь caps
 key AB08 б Б caps
 key AB09 ю Ю caps
 key AB10 . ,
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT ґ Ґ caps type=ALPHABETIC

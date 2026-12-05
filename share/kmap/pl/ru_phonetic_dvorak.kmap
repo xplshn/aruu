@@ -4,7 +4,6 @@ layout pl
 variant ru_phonetic_dvorak
 name Russian (Poland, phonetic Dvorak)
 level3 ralt
-key TLDE ` ~ dead_grave dead_tilde
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 р Р ь Ь caps
 key AD10 л Л ь Ь caps
 key AD11 / ?
 key AD12 = +
-key BKSL \ |
 key AC01 а А я Я caps
 key AC02 о О ё Ё caps
 key AC03 е Е э Э caps
@@ -41,7 +39,7 @@ key AC08 т Т ь Ь caps
 key AC09 н Н ь Ь caps
 key AC10 с С ш Ш caps
 key AC11 - _
-key LSGT < > | ¦
+key TLDE ` ~ dead_grave dead_tilde
 key AB01 ; : dead_ogonek dead_doubleacute
 key AB02 я Я caps
 key AB03 й Й caps
@@ -52,5 +50,4 @@ key AB07 м М caps
 key AB08 в В щ Щ caps
 key AB09 в В щ Щ caps
 key AB10 з З ж Ж caps
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

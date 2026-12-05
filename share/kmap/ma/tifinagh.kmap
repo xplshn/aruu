@@ -4,7 +4,6 @@ layout ma
 variant tifinagh
 name Berber (Morocco, Tifinagh)
 level3 ralt
-key TLDE ²
 key AE01 & 1
 key AE02 none 2 ~
 key AE03 " 3 '#'
@@ -29,7 +28,6 @@ key AD09 ⵄ
 key AD10 ⵃ
 key AD11 ⵯ
 key AD12 $ £ ¤
-key BKSL * µ
 key AC01 ⵇ
 key AC02 ⵙ ⵚ
 key AC03 ⴷ ⴹ
@@ -41,7 +39,8 @@ key AC08 ⴽ ⴽ
 key AC09 ⵍ
 key AC10 ⵎ
 key AC11 none %
-key LSGT < > | ¦
+key TLDE ²
+key BKSL * µ
 key AB01 ⵡ
 key AB02 ⵅ
 key AB03 ⵛ
@@ -52,5 +51,3 @@ key AB07 , ?
 key AB08 ; .
 key AB09 : /
 key AB10 ! §
-key SPCE space
-key KPDL KP_Delete KP_Decimal

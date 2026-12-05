@@ -4,7 +4,6 @@ layout ca
 variant multix
 name Canadian (CSA)
 level3 ralt
-key TLDE / \ | none none ­ type=EIGHT_LEVEL
 key AE01 1 ! ± none ¹ ¡ type=EIGHT_LEVEL
 key AE02 2 @ @ none ² ⅛ type=EIGHT_LEVEL
 key AE03 3 '#' £ none ³ £ type=EIGHT_LEVEL
@@ -29,7 +28,6 @@ key AD09 o O § none ø Ø caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AD10 p P ¶ none þ Þ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AD11 dead_circumflex dead_diaeresis dead_grave none none dead_abovering type=EIGHT_LEVEL
 key AD12 ç Ç ~ none dead_tilde dead_macron caps type=EIGHT_LEVEL_SEMIALPHABETIC
-key BKSL à À } none none dead_breve caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC01 a A none none æ Æ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC02 s S none none ß § caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC03 d D none none ð Ð caps type=EIGHT_LEVEL_SEMIALPHABETIC
@@ -41,7 +39,8 @@ key AC08 k K none none ĸ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC09 l L none none ŀ Ŀ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC10 ; : ° none dead_acute dead_doubleacute type=EIGHT_LEVEL
 key AC11 è È { none none dead_caron caps type=EIGHT_LEVEL_SEMIALPHABETIC
-key LSGT ù Ù ° ¦ none ¦ caps type=EIGHT_LEVEL_SEMIALPHABETIC
+key TLDE / \ | none none ­ type=EIGHT_LEVEL
+key BKSL à À } none none dead_breve caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AB01 z Z « caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AB02 x X » caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AB03 c C none none ¢ © caps type=EIGHT_LEVEL_SEMIALPHABETIC
@@ -52,6 +51,6 @@ key AB07 m M µ none µ º caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AB08 , '''' < none ― × type=EIGHT_LEVEL
 key AB09 . " > none · ÷ type=EIGHT_LEVEL
 key AB10 é É dead_acute none none dead_abovedot caps type=EIGHT_LEVEL_SEMIALPHABETIC
-key SPCE space space nobreakspace
-key KPDL KP_Delete KP_Decimal
-key RCTL ISO_Level5_Shift
+key SPCE space space nobreakspace type=FOUR_LEVEL
+key LSGT ù Ù ° ¦ none ¦ caps type=EIGHT_LEVEL_SEMIALPHABETIC
+key RCTL ISO_Level5_Shift type=ONE_LEVEL

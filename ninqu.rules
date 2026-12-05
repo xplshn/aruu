@@ -603,6 +603,9 @@
     printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
     mkdir -p \"$d/share\"
     cp -R share/kmap \"$d/share/kmap\"
+    # what file knows files by
+    mkdir -p \"$d/share/misc\"
+    cp -R share/magic \"$d/share/misc/magic\"
 
     if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
       ln -sf fsck.fat \"$d/bin/fsck.vfat\"
@@ -664,6 +667,9 @@
     printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
     mkdir -p \"$d/share\"
     cp -R share/kmap \"$d/share/kmap\"
+    # what file knows files by
+    mkdir -p \"$d/share/misc\"
+    cp -R share/magic \"$d/share/misc/magic\"
 
     if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
       ln -sf fsck.fat \"$d/bin/fsck.vfat\"

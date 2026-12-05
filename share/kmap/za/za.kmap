@@ -3,7 +3,6 @@ id za
 layout za
 name English (South Africa)
 level3 ralt
-key TLDE ` ~ dead_grave ¬
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ¥ ⅛
 key AE03 3 '#' £ £
@@ -28,7 +27,6 @@ key AD09 o O ö Ö caps
 key AD10 p P ô Ô caps
 key AD11 [ { dead_diaeresis dead_abovering
 key AD12 ] } dead_tilde dead_macron
-key BKSL \ | dead_grave dead_breve
 key AC01 a A ä Ä caps
 key AC02 s S š Š caps
 key AC03 d D ḓ Ḓ caps
@@ -40,7 +38,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ḽ Ḽ caps
 key AC10 ; : dead_diaeresis dead_doubleacute
 key AC11 '''' " dead_acute dead_caron
-key LSGT < > | ¦
+key TLDE ` ~ dead_grave ¬
+key BKSL \ | dead_grave dead_breve
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C ¢ © caps
@@ -51,5 +50,3 @@ key AB07 m M ṅ Ṅ caps
 key AB08 , < • ×
 key AB09 . > dead_abovedot ÷
 key AB10 / ? dead_belowdot dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -25,7 +25,9 @@
  * eight for the layouts that reach level 5. type=NAME, on the keys that
  * need it, is the xkb type that says which modifiers reach which level (a
  * keypad's second level is num lock's: type=KEYPAD); without it the levels
- * are xkb's own choice for them. a symbol
+ * are xkb's own choice for them. actions=, vmods=, modmap= and norepeat are
+ * the xkb actions, virtual and real modifiers and repeat of a key whose keysyms do not imply
+ * them (de neo's level 5 lock); only kmap -x writes them out. a symbol
  * is the one character it types, or a keysym name for what is not one
  * (space, dead_acute, KP_Delete), none for nothing. caps marks a key caps
  * lock shifts. level3 ralt says right alt reaches level 3.
@@ -54,6 +56,9 @@ struct kmap_key {
   int  nsym;
   int  caps;
   char type[48]; // the xkb type, "" when xkb's own choice is the layout's
+  // what xkb is told of a key whose keysyms do not say it all, for -x alone
+  char actions[192], vmods[32], modmap[16];
+  int  norepeat;
 };
 
 struct kmap_compose {

@@ -4,7 +4,6 @@ layout se
 variant swl
 name Swedish Sign Language
 level3 ralt
-key TLDE § ½ ¶ ¾
 key AE01 􌥓 􌤶 􌦈 􌥢
 key AE02 􌥔 􌥗 􌥽 􌥣
 key AE03 􌤴 􌤷 􌥾 􌦃
@@ -29,7 +28,6 @@ key AD09 􌤎 􌥆 􌤆 􌦠
 key AD10 􌤟 􌥡 􌤜 VoidSymbol
 key AD11 􌤽 􌤯 􌤂 VoidSymbol
 key AD12 dead_diaeresis dead_circumflex dead_tilde dead_caron
-key BKSL '''' * ´ ×
 key AC01 􌥳 􌤤 􌤼 􌦤
 key AC02 􌥲 􌥅 􌤚 􌦜
 key AC03 􌥹 􌤩 􌤖 􌦙
@@ -41,7 +39,8 @@ key AC08 􌦅 􌥎 􌤔 􌥺
 key AC09 􌤨 􌥈 􌤙 􌦥
 key AC10 􌥰 􌤫 􌤅 􌦑
 key AC11 􌤮 􌥄 􌤄 VoidSymbol
-key LSGT < > | ¦
+key TLDE § ½ ¶ ¾
+key BKSL '''' * ´ ×
 key AB01 􌤥 􌥟 􌥀 􌦚
 key AB02 􌥫 􌤳 􌤠 􌦎
 key AB03 􌥉 􌥋 􌤡 􌦟
@@ -53,4 +52,4 @@ key AB08 , ; dead_cedilla dead_ogonek
 key AB09 . : · …
 key AB10 - _ dead_belowdot dead_abovedot
 key SPCE space space space nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

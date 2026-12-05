@@ -4,7 +4,6 @@ layout ie
 variant UnicodeExpert
 name Irish (UnicodeExpert)
 level3 ralt
-key TLDE ` ¬ ¦ ¦
 key AE01 1 !
 key AE02 2 " dead_doubleacute dead_doubleacute
 key AE03 3 £
@@ -29,7 +28,6 @@ key AD09 o O ó Ó caps
 key AD10 p P caps
 key AD11 [ { dead_hook dead_hook
 key AD12 ] } dead_horn dead_horn
-key BKSL '#' ~ dead_tilde dead_tilde
 key AC01 a A á Á caps
 key AC02 s S caps
 key AC03 d D caps
@@ -41,7 +39,8 @@ key AC08 k K caps
 key AC09 l L caps
 key AC10 ; : dead_diaeresis dead_diaeresis
 key AC11 '''' @ dead_acute dead_acute
-key LSGT \ | dead_grave dead_grave
+key TLDE ` ¬ ¦ ¦
+key BKSL '#' ~ dead_tilde dead_tilde
 key AB01 z Z ſ ẛ caps
 key AB02 x X caps
 key AB03 c C caps
@@ -53,5 +52,5 @@ key AB08 , < dead_cedilla dead_cedilla
 key AB09 . > dead_abovedot dead_abovedot
 key AB10 / ? dead_belowdot dead_belowdot
 key SPCE space space space nobreakspace
-key KPDL KP_Delete KP_Decimal
-key RWIN Multi_key Multi_key
+key LSGT \ | dead_grave dead_grave
+key RWIN Multi_key Multi_key type=TWO_LEVEL

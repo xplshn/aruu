@@ -4,7 +4,6 @@ layout fr
 variant us
 name French (US)
 level3 ralt
-key TLDE ` ~ dead_grave
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 o O ô Ô caps
 key AD10 p P œ Œ caps
 key AD11 [ { « “
 key AD12 ] } » ”
-key BKSL \ |
 key AC01 a A à À caps
 key AC02 s S æ Æ caps
 key AC03 d D ê Ê caps
@@ -41,7 +39,7 @@ key AC08 k K î Î caps
 key AC09 l L caps
 key AC10 ; :
 key AC11 '''' " dead_diaeresis °
-key LSGT < > | ¦
+key TLDE ` ~ dead_grave
 key AB01 z Z â Â caps
 key AB02 x X caps
 key AB03 c C ç Ç caps
@@ -52,5 +50,3 @@ key AB07 m M caps
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -4,7 +4,6 @@ layout us
 variant norman
 name English (Norman)
 level3 ralt
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 l L caps
 key AD10 ; :
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 a A caps
 key AC02 s S caps
 key AC03 e E caps
@@ -41,7 +39,7 @@ key AC08 i I caps
 key AC09 o O caps
 key AC10 h H caps
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 z Z caps
 key AB02 x X caps
 key AB03 c C caps
@@ -52,6 +50,4 @@ key AB07 m M caps
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal
 key CAPS BackSpace

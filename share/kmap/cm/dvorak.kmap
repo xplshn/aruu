@@ -4,7 +4,6 @@ layout cm
 variant dvorak
 name Cameroon (Dvorak, intl.)
 level3 ralt
-key TLDE U030D combining_tilde ` ~
 key AE01 1 ! ¼
 key AE02 2 @ ½
 key AE03 3 '#' ¾
@@ -29,7 +28,6 @@ key AD09 r R ◌ ® caps
 key AD10 l L ᷆ ᷄ caps
 key AD11 / ? ÷ ʔ
 key AD12 = + none ±
-key BKSL \ |
 key AC01 a A ɛ Ɛ caps
 key AC02 o O ɔ Ɔ caps
 key AC03 e E ə Ə caps
@@ -41,7 +39,7 @@ key AC08 t T U0153 U0152 caps
 key AC09 n N U014B U014A caps
 key AC10 s S caps
 key AC11 - _ U0304
-key LSGT < > | ¦
+key TLDE U030D combining_tilde ` ~
 key AB01 ISO_Level3_Latch : ; :
 key AB02 q Q U2014 U2013 caps
 key AB03 j J U0330 combining_belowdot caps
@@ -52,5 +50,3 @@ key AB07 m M none U2122 caps
 key AB08 w W ẅ Ẅ caps
 key AB09 v V ꞌ Ꞌ caps
 key AB10 z Z U2026 U2020 caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal

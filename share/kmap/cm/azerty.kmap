@@ -4,7 +4,6 @@ layout cm
 variant azerty
 name Cameroon (AZERTY, intl.)
 level3 ralt
-key TLDE $ U20AC ² ³
 key AE01 & KP_1 ¹ U2018
 key AE02 é KP_2 ~ U2019
 key AE03 " KP_3 %
@@ -29,7 +28,6 @@ key AD09 o O ɔ Ɔ caps
 key AD10 p P ø Ø caps
 key AD11 combining_acute U030C dead_circumflex dead_diaeresis
 key AD12 U0330 combining_tilde U0304 U030D
-key BKSL ᷆ ᷇ * ¤
 key AC01 q Q U2014 U2013 caps
 key AC02 s S U201C U201D caps
 key AC03 d D ɗ Ɗ caps
@@ -41,7 +39,8 @@ key AC08 k K ↓ ↑ caps
 key AC09 l L → £ caps
 key AC10 m M ù µ caps
 key AC11 combining_grave U0302 ᷅ ᷄
-key LSGT < > « »
+key TLDE $ U20AC ² ³
+key BKSL ᷆ ᷇ * ¤
 key AB01 w W ẅ Ẅ caps
 key AB02 x X ‹ › caps
 key AB03 c C U0327 © caps
@@ -52,5 +51,4 @@ key AB07 , ? none ×
 key AB08 ; . dead_acute dead_grave
 key AB09 : / combining_belowdot
 key AB10 ISO_Level3_Latch § ! §
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT < > « »

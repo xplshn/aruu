@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
-#include <unistd.h>
+#include <errno.h>
+#include <time.h>
 
 #include "util.h"
 
@@ -12,11 +13,12 @@ usage(void)
 
 // ?man sleep: delay for a duration
 // ?man arguments: num
-// ?man pause execution for a specified amount of time
+// ?man pause execution for a specified amount of time, which may have a fraction
 int
 main(int argc, char *argv[])
 {
-  unsigned seconds;
+  struct timespec ts;
+  double seconds;
 
   ARGBEGIN
   {
@@ -28,8 +30,13 @@ main(int argc, char *argv[])
   if (argc != 1)
     usage();
 
-  seconds = estrtonum(argv[0], 0, UINT_MAX);
-  while ((seconds = sleep(seconds)) > 0)
+  seconds = estrtod(argv[0]);
+  if (!(seconds >= 0))
+    eprintf("%s: not a duration\n", argv[0]);
+  ts.tv_sec  = (time_t)seconds;
+  ts.tv_nsec = (long)((seconds - (double)ts.tv_sec) * 1e9);
+  // a signal that is handled returns early with what is left
+  while (nanosleep(&ts, &ts) == -1 && errno == EINTR)
     ;
 
   return 0;

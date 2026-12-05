@@ -503,7 +503,12 @@ main(int argc, char *argv[])
         goto ignore;
     }
 
-    if (strcmp(arg, "-nostdlib") == 0) {
+    if (strncmp(arg, "--as-path=", 10) == 0) {
+      /* another assembler or linker than the one beside cc */
+      ((char **)stages[ASSEMBLE].cmd.val)[0] = arg + 10;
+    } else if (strncmp(arg, "--ld-path=", 10) == 0) {
+      ((char **)stages[LINK].cmd.val)[0] = arg + 10;
+    } else if (strcmp(arg, "-nostdlib") == 0) {
       flags.nostdlib = true;
     } else if (strcmp(arg, "-nostdinc") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);

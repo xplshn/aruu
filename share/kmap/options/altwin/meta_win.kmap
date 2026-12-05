@@ -1,0 +1,6 @@
+kmap 1
+id altwin:meta_win
+key LALT Alt_L Alt_L
+key RALT Alt_R Alt_R type=TWO_LEVEL
+key LWIN Meta_L
+key RWIN Meta_R

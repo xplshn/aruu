@@ -72,7 +72,7 @@ main(int argc, char *argv[])
     pass = buf;
   }
 
-  pw_init();
+  pw_nocore();
   if (pw_gensalt(salt, sizeof(salt)) < 0)
     eprintf("mkpasswd: cannot generate salt\n");
 

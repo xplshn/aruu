@@ -4,12 +4,11 @@ layout gr
 variant polytonic
 name Greek (polytonic)
 level3 ralt
-key TLDE ` ~ U2015
 key AE01 1 ! • ¹
 key AE02 2 @ ½ ²
 key AE03 3 '#' £ ³
 key AE04 4 $ ¼ ¾
-key AE05 5 % U2030 ‱
+key AE05 5 % U2030 ‱ type=FOUR_LEVEL
 key AE06 6 ^ ϰ ¶
 key AE07 7 & ϗ Ϗ
 key AE08 8 * ₯ ¤
@@ -29,7 +28,6 @@ key AD09 ο Ο ϙ Ϙ caps
 key AD10 π Π ϖ ϕ caps type=FOUR_LEVEL
 key AD11 dead_tilde dead_diaeresis dead_macron type=THREE_LEVEL
 key AD12 dead_iota VoidSymbol dead_breve type=THREE_LEVEL
-key BKSL \ | ¬
 key AC01 α Α caps
 key AC02 σ Σ ϛ Ϛ caps type=FOUR_LEVEL
 key AC03 δ Δ ↓ ↑ caps
@@ -40,8 +38,9 @@ key AC07 ξ Ξ ϳ Ϳ caps type=FOUR_LEVEL
 key AC08 κ Κ ϗ Ϗ caps type=FOUR_LEVEL
 key AC09 λ Λ ϲ Ϲ caps
 key AC10 dead_acute dead_abovecomma dead_acute type=THREE_LEVEL
-key AC11 dead_grave dead_abovereversedcomma '''' "
-key LSGT « » | ¦
+key AC11 dead_grave dead_abovereversedcomma '''' " type=FOUR_LEVEL
+key TLDE ` ~ U2015
+key BKSL \ | ¬
 key AB01 ζ Ζ ͽ Ͽ caps
 key AB02 χ Χ → ← caps
 key AB03 ψ Ψ © caps
@@ -52,5 +51,5 @@ key AB07 μ Μ ϻ Ϻ caps
 key AB08 , < « …
 key AB09 . > » ·
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT « » | ¦

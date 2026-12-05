@@ -4,7 +4,6 @@ layout ir
 variant pes_keypad
 name Persian (with Persian keypad)
 level3 ralt
-key TLDE U200D ÷ ~
 key AE01 ۱ ! ` 1
 key AE02 ۲ ٬ @ 2
 key AE03 ۳ ٫ '#' 3
@@ -29,7 +28,6 @@ key AD09 خ ] ‮
 key AD10 ح [ ‬
 key AD11 ج } ‪
 key AD12 چ { ‫
-key BKSL \ | ‐
 key AC01 ش ؤ VoidSymbol
 key AC02 س ئ VoidSymbol
 key AC03 ی ي ى
@@ -41,7 +39,8 @@ key AC08 ن » ﴾
 key AC09 م « ﴿
 key AC10 ک : ;
 key AC11 گ ؛ "
-key LSGT < > | ¦
+key TLDE U200D ÷ ~
+key BKSL \ | ‐
 key AB01 ظ ك VoidSymbol
 key AB02 ط ٓ VoidSymbol
 key AB03 ز ژ VoidSymbol
@@ -52,9 +51,8 @@ key AB07 پ ء …
 key AB08 و > ,
 key AB09 . < ''''
 key AB10 / ؟ ?
-key SPCE space U200C nobreakspace  
-key KPDL KP_Delete ٫
 key KPMU × XF86ClearGrab KP_Multiply KP_Multiply XF86ClearGrab type=CTRL+ALT
+key SPCE space U200C nobreakspace   type=FOUR_LEVEL
 key KP7 KP_Home ۷
 key KP8 KP_Up ۸
 key KP9 KP_Prior ۹
@@ -67,5 +65,6 @@ key KP1 KP_End ۱
 key KP2 KP_Down ۲
 key KP3 KP_Next ۳
 key KP0 KP_Insert ۰
+key KPDL KP_Delete ٫
 key KPDV ÷ XF86Ungrab KP_Divide KP_Divide XF86Ungrab type=CTRL+ALT
 key KPEQ =

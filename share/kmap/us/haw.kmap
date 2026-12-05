@@ -4,7 +4,6 @@ layout us
 variant haw
 name Hawaiian
 level3 ralt
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 o O ō Ō caps
 key AD10 p P caps
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 a A ā Ā caps
 key AC02 s S caps
 key AC03 d D caps
@@ -41,7 +39,7 @@ key AC08 k K caps
 key AC09 l L caps
 key AC10 ; :
 key AC11 ʻ " ''''
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 z Z caps
 key AB02 x X caps
 key AB03 c C caps
@@ -52,5 +50,3 @@ key AB07 m M caps
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

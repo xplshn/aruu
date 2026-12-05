@@ -4,7 +4,6 @@ layout de
 variant e1
 name German (E1)
 level3 ralt
-key TLDE dead_circumflex ° × type=EIGHT_LEVEL
 key AE01 1 ! ’ none ¼ ◊ type=EIGHT_LEVEL
 key AE02 2 " ² none ½ ¦ type=EIGHT_LEVEL
 key AE03 3 § ³ none ¾ ¶ type=EIGHT_LEVEL
@@ -29,7 +28,6 @@ key AD09 o O dead_abovering none ø Ø caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AD10 p P dead_hook none → ← caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AD11 ü Ü dead_horn none ↘ ↗ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AD12 + * ~ none ± ⁒ type=EIGHT_LEVEL
-key BKSL '#' '''' − none U2020 U2021 type=EIGHT_LEVEL
 key AC01 a A Multi_key caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC02 s S ″ none ſ ∑ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC03 d D ′ none ð Ð caps type=EIGHT_LEVEL_SEMIALPHABETIC
@@ -41,7 +39,9 @@ key AC08 k K dead_belowcomma caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC09 l L dead_ogonek none ł Ł caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC10 ö Ö dead_belowdot none œ Œ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AC11 ä Ä dead_stroke none æ Æ caps type=EIGHT_LEVEL_SEMIALPHABETIC
-key LSGT < > | ¦ ≤ ≥ type=EIGHT_LEVEL
+key TLDE dead_circumflex ° × type=EIGHT_LEVEL
+key LFSH Shift_L type=ONE_LEVEL
+key BKSL '#' '''' − none U2020 U2021 type=EIGHT_LEVEL
 key AB01 y Y › none ␣ ⏑ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AB02 x X » none „ ‚ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AB03 c C   none ¢ © caps type=EIGHT_LEVEL_SEMIALPHABETIC
@@ -52,5 +52,7 @@ key AB07 m M µ none U200C ∗ caps type=EIGHT_LEVEL_SEMIALPHABETIC
 key AB08 , ; ‑ none ʻ U2665 type=EIGHT_LEVEL
 key AB09 . : · none … U2713 type=EIGHT_LEVEL
 key AB10 - _ ­ none • ◦ type=EIGHT_LEVEL
+key RTSH Shift_R type=ONE_LEVEL
 key SPCE space space nobreakspace none U200A U200A type=EIGHT_LEVEL
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT < > | ¦ ≤ ≥ type=EIGHT_LEVEL

@@ -4,7 +4,6 @@ layout in
 variant urd-winkeys
 name Urdu (Windows)
 level3 ralt
-key TLDE ` ~ U200C
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 U062C چ
 key AD10 U062D U062E
 key AD11 ] }
 key AD12 [ {
-key BKSL \ |
 key AC01 U0645 ژ
 key AC02 U0648 U0632
 key AC03 U0631 ڑ
@@ -41,7 +39,7 @@ key AC08 ک گ
 key AC09 ی U064A
 key AC10 U061B :
 key AC11 '''' "
-key LSGT | ¦ | ¦
+key TLDE ` ~ U200C
 key AB01 U0642 U200D U200E
 key AB02 U0641 U200C ‪
 key AB03 ے ۓ ‭
@@ -52,5 +50,4 @@ key AB07 U0639 U200F U200F
 key AB08 U060C >
 key AB09 ۔ <
 key AB10 / U061F
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ | ¦

@@ -3,7 +3,6 @@ id bt
 layout bt
 name Dzongkha
 level3 ralt
-key TLDE ༉ ༊ ࿑ ࿐
 key AE01 ༡ ༄ 1 ࿓
 key AE02 ༢ ༅ 2 ࿔
 key AE03 ༣ ༆ 3 ༺
@@ -28,7 +27,6 @@ key AD09 ཅ ྕ ༞ ༘
 key AD10 ཆ ྖ ༟ ༙
 key AD11 ཇ ྗ ( ༿
 key AD12 ཉ ྙ ) ༾
-key BKSL ཝ ྭ \ ྺ
 key AC01 ཏ ྟ ཊ ྚ
 key AC02 ཐ ྠ ཋ ྛ
 key AC03 ད ྡ ཌ ྜ
@@ -40,7 +38,8 @@ key AC08 མ ྨ ཾ ྇
 key AC09 ཙ ྩ ༹ ྆
 key AC10 ཚ ྪ ; :
 key AC11 ཛ ྫ '''' "
-key LSGT ། ༑ ༐ ༏
+key TLDE ༉ ༊ ࿑ ࿐
+key BKSL ཝ ྭ \ ྺ
 key AB01 ཞ ྮ ༓ ༶
 key AB02 ཟ ྯ ྾ ྿
 key AB03 འ ཱ ༃ ྰ
@@ -52,4 +51,4 @@ key AB08 ས ྶ , ࿙
 key AB09 ཧ ྷ . ࿚
 key AB10 ཨ ྸ / ?
 key SPCE ་ space ༌ nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT ། ༑ ༐ ༏

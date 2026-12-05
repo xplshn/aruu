@@ -4,7 +4,6 @@ layout ru
 variant ab
 name Abkhazian (Russia)
 level3 ralt
-key TLDE combining_acute ~ U201C U201D
 key AE01 1 ! « »
 key AE02 2 @ " U201E
 key AE03 3 '#' №
@@ -29,7 +28,6 @@ key AD09 ә Ә caps
 key AD10 з З ӡ Ӡ caps
 key AD11 х Х ҳ Ҳ caps
 key AD12 ҿ Ҿ caps
-key BKSL \ | /
 key AC01 ф Ф caps
 key AC02 ы Ы caps
 key AC03 в В caps
@@ -41,7 +39,8 @@ key AC08 л Л caps
 key AC09 д Д caps
 key AC10 ж Ж ; : caps
 key AC11 ҽ Ҽ '''' " caps
-key LSGT / | | ¦
+key TLDE combining_acute ~ U201C U201D
+key BKSL \ | /
 key AB01 U045F U040F caps
 key AB02 ч Ч ҷ Ҷ caps
 key AB03 с С caps
@@ -52,5 +51,5 @@ key AB07 ь Ь caps
 key AB08 б Б , < caps
 key AB09 ҩ Ҩ . > caps
 key AB10 / ? , .
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT / | | ¦

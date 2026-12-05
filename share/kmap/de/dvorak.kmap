@@ -4,7 +4,6 @@ layout de
 variant dvorak
 name German (Dvorak)
 level3 ralt
-key TLDE ^ ° dead_grave dead_tilde
 key AE01 1 ! ¹
 key AE02 2 " ²
 key AE03 3 § ³
@@ -29,7 +28,6 @@ key AD09 t T ™ caps
 key AD10 z Z ż Ż caps
 key AD11 ? ß
 key AD12 / \ dead_acute
-key BKSL - _ ­ ¨
 key AC01 a A @ ą caps
 key AC02 o O ó Ó caps
 key AC03 e E € ę caps
@@ -41,7 +39,8 @@ key AC08 r R ® caps
 key AC09 n N ń Ń caps
 key AC10 s S ś Ś caps
 key AC11 l L ł Ł caps
-key LSGT ä Ä | ¦ caps
+key TLDE ^ ° dead_grave dead_tilde
+key BKSL - _ ­ ¨
 key AB01 ö Ö dead_ogonek dead_doubleacute caps
 key AB02 q Q @ caps
 key AB03 j J caps
@@ -52,5 +51,4 @@ key AB07 m M µ caps
 key AB08 w W caps
 key AB09 v V caps
 key AB10 '#' ''''
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT ä Ä | ¦ caps

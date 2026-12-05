@@ -3,7 +3,6 @@ id af-fa-olpc
 layout af
 variant fa-olpc
 name Dari (Afghanistan, OLPC)
-key TLDE U200D ÷ ~
 key AE01 ۱ ! `
 key AE02 ۲ ٬ @
 key AE03 ۳ ٫ '#'
@@ -28,7 +27,6 @@ key AD09 U062E ] ''''
 key AD10 U062D [ "
 key AD11 U062C } ځ
 key AD12 چ { څ
-key BKSL \ | ?
 key AC01 U0634 U0624 ښ
 key AC02 U0633 U0626 ۍ
 key AC03 ی U064A U0649
@@ -40,7 +38,8 @@ key AC08 U0646 » ڼ
 key AC09 U0645 « ں
 key AC10 ک : ;
 key AC11 گ U061B ګ
-key LSGT < > | ¦
+key TLDE U200D ÷ ~
+key BKSL \ | ?
 key AB01 U0638 U0643 ے
 key AB02 U0637 ٓ ڑ
 key AB03 U0632 ژ ږ
@@ -51,6 +50,5 @@ key AB07 پ U0621 ٹ
 key AB08 U0648 > ,
 key AB09 . < ۇ
 key AB10 / U061F ۉ
-key SPCE space U200C nobreakspace
-key KPDL KP_Delete KP_Decimal
+key SPCE space U200C nobreakspace type=FOUR_LEVEL
 key I219 ISO_Next_Group ISO_Prev_Group

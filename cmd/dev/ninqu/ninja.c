@@ -102,45 +102,6 @@ inst_target(struct Inst *inst, int idx, char *buf, size_t bufsz)
   return buf;
 }
 
-/* does this instance look like "cc ... -c ... -o foo.o"? if so it is a
- * real compile step, and ninja can track header dependencies through
- * a gcc-style depfile instead of only the coarse order-only edges
- * dep_inst gives. the check is on -c and a .o output, not the
- * compiler name, so any CC the manifest resolved works as long as it
- * understands -MMD -MF */
-static int
-is_cc_compile(struct Inst *inst)
-{
-  static const char *const compilers[] = {"cc", "gcc", "clang", "g++", "c++", NULL};
-  const char              *prog, *slash;
-  size_t                   len;
-  int                      k, has_c;
-
-  if (inst->phony || !inst->out[0] || inst->cmd.is_pipe || inst->cmd.argv.n < 2)
-    return 0;
-
-  len = strlen(inst->out);
-  if (len < 2 || strcmp(inst->out + len - 2, ".o") != 0)
-    return 0;
-
-  prog  = inst->cmd.argv.v[0];
-  slash = strrchr(prog, '/');
-  if (slash)
-    prog = slash + 1;
-
-  for (k = 0; compilers[k]; k++)
-    if (strcmp(prog, compilers[k]) == 0)
-      break;
-  if (!compilers[k])
-    return 0;
-
-  for (k = 1, has_c = 0; k < inst->cmd.argv.n; k++)
-    if (strcmp(inst->cmd.argv.v[k], "-c") == 0)
-      has_c = 1;
-
-  return has_c;
-}
-
 /* the command a rule runs: an optional workdir cd, the argv or
  * piped stages shell-quoted word by word, and an optional stdout
  * redirect into (out). mirrors spawn_inst()/spawn_pipe() exactly,

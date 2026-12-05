@@ -3,53 +3,51 @@ id kz-latin
 layout kz
 variant latin
 name Kazakh (Latin)
-key TLDE ( ) type=FOUR_LEVEL
 key AE01 " ! type=FOUR_LEVEL
-key AE02 á Á caps
-key AE03 í Í caps
-key AE04 ń Ń caps
-key AE05 ǵ Ǵ caps
+key AE02 á Á caps type=ALPHABETIC
+key AE03 í Í caps type=ALPHABETIC
+key AE04 ń Ń caps type=ALPHABETIC
+key AE05 ǵ Ǵ caps type=ALPHABETIC
 key AE06 , ; type=FOUR_LEVEL
 key AE07 . : type=FOUR_LEVEL
-key AE08 ú Ú caps
-key AE09 ý Ý caps
-key AE10 ó Ó caps
-key AE11 ś Ś caps
-key AE12 ć Ć caps
-key AD01 q Q caps
-key AD02 w W caps
-key AD03 e E caps
-key AD04 r R caps
-key AD05 t T caps
-key AD06 y Y caps
-key AD07 u U caps
-key AD08 i I caps
-key AD09 o O caps
-key AD10 p P caps
+key AE08 ú Ú caps type=ALPHABETIC
+key AE09 ý Ý caps type=ALPHABETIC
+key AE10 ó Ó caps type=ALPHABETIC
+key AE11 ś Ś caps type=ALPHABETIC
+key AE12 ć Ć caps type=ALPHABETIC
+key AD01 q Q caps type=ALPHABETIC
+key AD02 w W caps type=ALPHABETIC
+key AD03 e E caps type=ALPHABETIC
+key AD04 r R caps type=ALPHABETIC
+key AD05 t T caps type=ALPHABETIC
+key AD06 y Y caps type=ALPHABETIC
+key AD07 u U caps type=ALPHABETIC
+key AD08 i I caps type=ALPHABETIC
+key AD09 o O caps type=ALPHABETIC
+key AD10 p P caps type=ALPHABETIC
 key AD11 none
 key AD12 none
-key BKSL \ / type=FOUR_LEVEL
-key AC01 a A caps
-key AC02 s S caps
-key AC03 d D caps
-key AC04 f F caps
-key AC05 g G caps
-key AC06 h H caps
-key AC07 j J caps
-key AC08 k K caps
-key AC09 l L caps
+key AC01 a A caps type=ALPHABETIC
+key AC02 s S caps type=ALPHABETIC
+key AC03 d D caps type=ALPHABETIC
+key AC04 f F caps type=ALPHABETIC
+key AC05 g G caps type=ALPHABETIC
+key AC06 h H caps type=ALPHABETIC
+key AC07 j J caps type=ALPHABETIC
+key AC08 k K caps type=ALPHABETIC
+key AC09 l L caps type=ALPHABETIC
 key AC10 none
 key AC11 none
-key LSGT < > | ¦
-key AB01 z Z caps
-key AB02 x X caps
-key AB03 c C caps
-key AB04 v M
-key AB05 b B caps
-key AB06 n N caps
-key AB07 m M caps
+key TLDE ( ) type=FOUR_LEVEL
+key BKSL \ / type=FOUR_LEVEL
+key AB01 z Z caps type=ALPHABETIC
+key AB02 x X caps type=ALPHABETIC
+key AB03 c C caps type=ALPHABETIC
+key AB04 v M type=ALPHABETIC
+key AB05 b B caps type=ALPHABETIC
+key AB06 n N caps type=ALPHABETIC
+key AB07 m M caps type=ALPHABETIC
 key AB08 none
 key AB09 none
 key AB10 № ? type=FOUR_LEVEL
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT < > | ¦ type=FOUR_LEVEL

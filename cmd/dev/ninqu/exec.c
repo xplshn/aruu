@@ -2,6 +2,7 @@
 #include "wexec.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <libgen.h>
 #include <limits.h>
 #include <stdio.h>
@@ -14,10 +15,42 @@ int jobs_n = 1;
 int summary_mode;
 int failed_any;
 
+/* whether compiler writes depfiles: asked of it once, as not every cc does */
+static int
+takes_mmd(const char *compiler)
+{
+  static char last[PATH_MAX];
+  static int  takes;
+  pid_t       pid;
+  int         status;
+
+  if (strcmp(last, compiler) == 0)
+    return takes;
+  estrlcpy(last, compiler, sizeof last);
+  if ((pid = fork()) < 0)
+    eprintf("fork:");
+  if (pid == 0) {
+    char *av[] = {(char *)compiler, "-MMD", "-MF", "/dev/null", "-E", "-x", "c",
+                  "-o",             "/dev/null", "/dev/null", NULL};
+    int   null = open("/dev/null", O_WRONLY);
+
+    if (null >= 0)
+      dup2(null, STDERR_FILENO);
+    child_execvp(av);
+  }
+  if (waitpid(pid, &status, 0) < 0)
+    eprintf("waitpid:");
+  takes = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+  return takes;
+}
+
 /* child _exit on error so parent never sees a stale pid */
 pid_t
 spawn_inst(struct Inst *inst, struct StrList *argv)
 {
+  /* asked before the fork, so the answer is kept */
+  int mmd = argv == &inst->cmd.argv && is_cc_compile(inst) && takes_mmd(argv->v[0]);
+
   pid_t pid = fork();
   if (pid < 0)
     eprintf("fork:");
@@ -34,7 +67,24 @@ spawn_inst(struct Inst *inst, struct StrList *argv)
       _exit(127);
     fclose(f);
   }
-  child_execvp(sl_argv(argv));
+  {
+    char **av = sl_argv(argv);
+
+    /* a compile says which headers it read, for inst_stale() */
+    if (mmd) {
+      char **with = emalloc((size_t)(argv->n + 4) * sizeof *with);
+      char  *dep  = emalloc(strlen(inst->out) + 3);
+
+      sprintf(dep, "%s.d", inst->out);
+      with[0] = av[0];
+      with[1] = "-MMD";
+      with[2] = "-MF";
+      with[3] = dep;
+      memcpy(with + 4, av + 1, (size_t)argv->n * sizeof *with);
+      av = with;
+    }
+    child_execvp(av);
+  }
 }
 
 /* parent waits on supervisor so pipeline has one exit status */

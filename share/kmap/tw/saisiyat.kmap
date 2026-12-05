@@ -4,7 +4,6 @@ layout tw
 variant saisiyat
 name Saisiyat (Taiwan)
 level3 ralt
-key TLDE ` ~ dead_grave dead_tilde
 key AE01 1 ! U030D ¡
 key AE02 2 @ U0358 ²
 key AE03 3 '#' § ³
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P caps
 key AD11 [ {
 key AD12 ] }
-key BKSL \ | ¬ ¦
 key AC01 a A caps
 key AC02 s S ß ẞ caps
 key AC03 d D ḏ Ḏ caps
@@ -41,7 +39,8 @@ key AC08 k K caps
 key AC09 l L ḻ Ḻ caps
 key AC10 ː : ; dead_diaeresis
 key AC11 ʼ " '''' dead_doubleacute
-key LSGT < > | ¦
+key TLDE ` ~ dead_grave dead_tilde
+key BKSL \ | ¬ ¦
 key AB01 z Z caps
 key AB02 x X caps
 key AB03 c C ç Ç caps
@@ -52,5 +51,3 @@ key AB07 m M µ µ caps
 key AB08 , < dead_belowcomma «
 key AB09 . > dead_belowdot »
 key AB10 / ? ¿ dead_hook
-key SPCE space
-key KPDL KP_Delete KP_Decimal

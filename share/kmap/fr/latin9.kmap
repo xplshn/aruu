@@ -4,7 +4,6 @@ layout fr
 variant latin9
 name French (legacy, alt.)
 level3 ralt
-key TLDE œ Œ “ ” caps
 key AE01 & 1 dead_acute ·
 key AE02 é 2 ~ É
 key AE03 " 3 '#' ¸
@@ -29,7 +28,6 @@ key AD09 o O ô ö caps
 key AD10 p P ¶ ` caps
 key AD11 dead_circumflex dead_diaeresis dead_tilde ''''
 key AD12 $ £ ê ë
-key BKSL * µ ³ ¥
 key AC01 q Q Â Ä caps
 key AC02 s S ø Ø caps
 key AC03 d D Ê Ë caps
@@ -41,7 +39,8 @@ key AC08 k K Î Ï caps
 key AC09 l L Ô Ö caps
 key AC10 m M ¹ º caps
 key AC11 ù % ² Ù
-key LSGT < > | ¦
+key TLDE œ Œ “ ” caps
+key BKSL * µ ³ ¥
 key AB01 w W « < caps
 key AB02 x X » > caps
 key AB03 c C © © caps
@@ -52,5 +51,5 @@ key AB07 , ? ¿ º
 key AB08 ; . × ×
 key AB09 : / ÷ ÷
 key AB10 ! § ¡ dead_abovedot
-key SPCE space space nobreakspace
+key SPCE space space nobreakspace type=FOUR_LEVEL
 key KPDL KP_Delete KP_Decimal KP_Delete KP_Decimal

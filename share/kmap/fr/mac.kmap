@@ -4,7 +4,6 @@ layout fr
 variant mac
 name French (Macintosh)
 level3 ralt
-key TLDE @ '#' · ÿ
 key AE01 & 1 VoidSymbol dead_acute
 key AE02 é 2 ë É
 key AE03 " 3 “ ”
@@ -29,7 +28,6 @@ key AD09 o O œ Œ caps
 key AD10 p P π Π caps
 key AD11 dead_circumflex dead_diaeresis ô Ô
 key AD12 $ * € ¥
-key BKSL dead_grave £ @ '#'
 key AC01 q Q â À caps
 key AC02 s S Ò VoidSymbol caps
 key AC03 d D δ Δ caps
@@ -41,7 +39,8 @@ key AC08 k K È Ë caps
 key AC09 l L ¬ | caps
 key AC10 m M µ Ó caps
 key AC11 ù % Ù û
-key LSGT < > ≤ ≥
+key TLDE @ '#' · ÿ
+key BKSL dead_grave £ @ '#'
 key AB01 w W ‹ › caps
 key AB02 x X ≃ ⁄ caps
 key AB03 c C © ¢ caps
@@ -54,3 +53,4 @@ key AB09 : / ÷ \
 key AB10 = + ≠ ±
 key SPCE space space nobreakspace nobreakspace
 key KPDL , KP_Decimal
+key LSGT < > ≤ ≥

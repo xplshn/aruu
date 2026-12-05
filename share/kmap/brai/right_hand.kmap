@@ -3,7 +3,6 @@ id brai-right_hand
 layout brai
 variant right_hand
 name Braille (one-handed, right)
-key TLDE none
 key AE01 none
 key AE02 none
 key AE03 none
@@ -28,7 +27,6 @@ key AD09 none
 key AD10 none
 key AD11 none
 key AD12 none
-key BKSL \ |
 key AC01 none
 key AC02 none
 key AC03 none
@@ -40,7 +38,7 @@ key AC08 braille_dot_4
 key AC09 braille_dot_6
 key AC10 braille_dot_5
 key AC11 none
-key LSGT < > | ¦
+key TLDE none
 key AB01 none
 key AB02 none
 key AB03 none
@@ -51,8 +49,6 @@ key AB07 none
 key AB08 none
 key AB09 none
 key AB10 none
-key SPCE space
-key KPDL KP_Delete KP_Decimal
 key KP4 braille_dot_1 KP_4
 key KP5 braille_dot_4 KP_5
 key KP6 braille_dot_5 KP_6

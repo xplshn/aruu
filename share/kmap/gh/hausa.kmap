@@ -4,7 +4,6 @@ layout gh
 variant hausa
 name Hausa (Ghana)
 level3 ralt
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 o O caps
 key AD10 p P caps
 key AD11 ƴ Ƴ [ { caps
 key AD12 ǧ Ǧ ] } caps
-key BKSL \ |
 key AC01 a A caps
 key AC02 s S caps
 key AC03 ɗ Ɗ d D caps
@@ -41,7 +39,7 @@ key AC08 k K caps
 key AC09 l L caps
 key AC10 U0131 U0130 ; :
 key AC11 ǝ Ǝ '''' " caps
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 ɲ Ɲ z Z caps
 key AB02 x X caps
 key AB03 c C caps
@@ -52,5 +50,3 @@ key AB07 ñ Ñ m M caps
 key AB08 , <
 key AB09 ç Ç . > caps
 key AB10 ş Ş / ? caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal

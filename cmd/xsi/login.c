@@ -96,7 +96,7 @@ main(int argc, char *argv[])
   }
   ARGEND
 
-  pw_init();
+  pw_nocore();
 
   if (trusted) {
     pw = getpwnam(trusted);

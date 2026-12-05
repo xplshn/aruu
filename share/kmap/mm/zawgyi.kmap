@@ -4,7 +4,6 @@ layout mm
 variant zawgyi
 name Burmese (Zawgyi)
 level3 ralt
-key TLDE ISO_Level3_Latch ~ `
 key AE01 ၁ ဍ ဎ ၯ
 key AE02 ၂ ႑ ၭ
 key AE03 ၃ ဋ ၬ
@@ -29,7 +28,6 @@ key AD09 သ ဥ ႆ
 key AD10 စ ဏ ၥ ၰ
 key AD11 ဟ ဧ
 key AD12 ၏ ႒
-key BKSL ၏ ႒
 key AC01 ေ ဗ ဈ ၺ
 key AC02 ် ွ
 key AC03 ိ ီ ႎ ႌ
@@ -41,7 +39,8 @@ key AC08 ု ဳ ႉ
 key AC09 ူ ဴ ႍ ႋ
 key AC10 း ၚ
 key AC11 ဒ ဓ ၵ ၶ
-key LSGT < > | ¦
+key TLDE ISO_Level3_Latch ~ `
+key BKSL ၏ ႒
 key AB01 ဖ ဇ ၹ ၨ
 key AB02 ထ ဌ ၳ ၴ
 key AB03 ခ ဃ ၡ ၣ
@@ -52,5 +51,3 @@ key AB07 ာ ၾ ႁ ႂ
 key AB08 ယ ဝ
 key AB09 . ဈ
 key AB10 ။ ၊
-key SPCE space
-key KPDL KP_Delete KP_Decimal

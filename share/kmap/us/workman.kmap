@@ -3,7 +3,6 @@ id us-workman
 layout us
 variant workman
 name English (Workman)
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -28,7 +27,6 @@ key AD09 p P caps
 key AD10 ; :
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 a A caps
 key AC02 s S caps
 key AC03 h H caps
@@ -40,7 +38,7 @@ key AC08 e E caps
 key AC09 o O caps
 key AC10 i I caps
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 z Z caps
 key AB02 x X caps
 key AB03 m M caps
@@ -51,6 +49,4 @@ key AB07 l L caps
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal
 key CAPS BackSpace Escape

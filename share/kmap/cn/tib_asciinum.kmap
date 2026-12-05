@@ -3,7 +3,6 @@ id cn-tib_asciinum
 layout cn
 variant tib_asciinum
 name Tibetan (with ASCII numerals)
-key TLDE ཨ ༁ ྸ ༀ
 key AE01 1 ༡ ༄ ྲྀ
 key AE02 2 ༢ ༅ ཷ
 key AE03 3 ༣ ཾ ླྀ
@@ -28,7 +27,6 @@ key AD09 ོ ༚ ཽ ࿀
 key AD10 ཕ ༛ ྥ ࿁
 key AD11 ཙ ༜ ྩ ࿂
 key AD12 ཚ ༝ ྪ ࿃
-key BKSL ཛ ༞ ྫ ཛྷ
 key AC01 འ ཱ ྰ ࿄
 key AC02 ས ༟ ྶ ࿅
 key AC03 ད ཌ ྡ ྜ
@@ -40,7 +38,8 @@ key AC08 ག ༃ ྒ གྷ
 key AC09 ལ ༆ ླ ࿉
 key AC10 ཞ ༇ ྮ ࿊
 key AC11 ། ༸ ༎ ࿋
-key LSGT < > | ¦
+key TLDE ཨ ༁ ྸ ༀ
+key BKSL ཛ ༞ ྫ ཛྷ
 key AB01 ཟ ༴ ྯ ࿌
 key AB02 ཤ ཥ ྴ ྵ
 key AB03 ཀ ཀྵ ྐ ྐྵ
@@ -51,5 +50,3 @@ key AB07 ISO_Level3_Latch ISO_Level3_Latch ྅ དྷ
 key AB08 ཐ ཋ ྠ ྛ
 key AB09 ཇ ༺ ྗ ྋ
 key AB10 ཉ ༻ ྙ ྊ
-key SPCE space
-key KPDL KP_Delete KP_Decimal

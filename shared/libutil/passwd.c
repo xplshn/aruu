@@ -29,7 +29,7 @@
 #include "../config.h"
 
 int
-pw_init(void)
+pw_nocore(void)
 {
   struct rlimit rlim;
 

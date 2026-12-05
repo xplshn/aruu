@@ -4,7 +4,6 @@ layout ara
 variant mac-phonetic
 name Arabic (Macintosh, phonetic)
 level3 ralt
-key TLDE ـ ـ > <
 key AE01 ١ ! إ ! 1 type=FOUR_LEVEL_PLUS_LOCK
 key AE02 ٢ ء ❊ ❊ 2 type=FOUR_LEVEL_PLUS_LOCK
 key AE03 ٣ أ '#' '#' 3 type=FOUR_LEVEL_PLUS_LOCK
@@ -29,7 +28,6 @@ key AD09 ه ة ْ ە
 key AD10 ة ت ّ پ
 key AD11 ث } ] }
 key AD12 ظ { [ {
-key BKSL dead_hamza إ أ آ
 key AC01 ا آ َ ً
 key AC02 س ش ص ّ
 key AC03 د ذ ض ڈ
@@ -41,7 +39,8 @@ key AC08 ك گ خ ک
 key AC09 ل ❊ VoidSymbol VoidSymbol
 key AC10 ؛ : VoidSymbol VoidSymbol
 key AC11 '''' " ٱ VoidSymbol
-key LSGT ـ ـ > <
+key TLDE ـ ـ > <
+key BKSL dead_hamza إ أ آ
 key AB01 ز ژ ظ ژ
 key AB02 خ ح ح VoidSymbol
 key AB03 ص ض ث چ
@@ -53,4 +52,4 @@ key AB08 ، > » ❊
 key AB09 . < « VoidSymbol
 key AB10 \ ؟ / \
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT ـ ـ > <

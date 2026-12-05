@@ -4,7 +4,6 @@ layout lv
 variant adapted
 name Latvian (adapted)
 level3 ralt
-key TLDE ` ~ ´ ~
 key AE01 1 ! ¹ ¡
 key AE02 2 Č @ ²
 key AE03 3 č '#' ³
@@ -29,7 +28,6 @@ key AD09 o O ō Ō caps
 key AD10 p P p P caps
 key AD11 ū Ū [ { caps
 key AD12 ņ Ņ ] } caps
-key BKSL \ | ` ˘
 key AC01 a A a A caps
 key AC02 s S s S caps
 key AC03 d D d D caps
@@ -41,7 +39,8 @@ key AC08 k K k K caps
 key AC09 l L l L caps
 key AC10 ī Ī ; : caps
 key AC11 '''' " “ „
-key LSGT < > | ¦
+key TLDE ` ~ ´ ~
+key BKSL \ | ` ˘
 key AB01 z Z z Z caps
 key AB02 ķ Ķ x X caps
 key AB03 c C c C caps
@@ -53,4 +52,3 @@ key AB08 , ģ < ×
 key AB09 . Ģ > ÷
 key AB10 ļ Ļ / ? caps
 key SPCE space space space space
-key KPDL KP_Delete KP_Decimal

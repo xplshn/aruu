@@ -4,7 +4,6 @@ layout gb
 variant colemak_dh
 name English (UK, Colemak-DH)
 level3 ralt
-key TLDE ` ¬ | ~
 key AE01 1 ! ¡ ¹
 key AE02 2 " ² ⅛
 key AE03 3 £ ³ £
@@ -29,7 +28,6 @@ key AD09 y Y ü Ü caps
 key AD10 ; : ö Ö
 key AD11 [ { « ‹
 key AD12 ] } » ›
-key BKSL '#' ~ dead_grave dead_breve
 key AC01 a A á Á caps
 key AC02 r R dead_grave ~ caps
 key AC03 s S ß ẞ caps
@@ -41,7 +39,8 @@ key AC08 e E é É caps
 key AC09 i I í Í caps
 key AC10 o O ó Ó caps
 key AC11 '''' @ dead_circumflex dead_caron
-key LSGT z Z æ Æ caps
+key TLDE ` ¬ | ~
+key BKSL '#' ~ dead_grave dead_breve
 key AB01 x X dead_circumflex ~ caps
 key AB02 c C ç Ç caps
 key AB03 d D dead_diaeresis ~ caps
@@ -53,4 +52,4 @@ key AB08 , < dead_cedilla ~
 key AB09 . > dead_abovedot ~
 key AB10 / ? ¿ ~
 key SPCE space space space nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT z Z æ Æ caps

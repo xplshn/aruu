@@ -4,7 +4,6 @@ layout fr
 variant geo
 name Georgian (France, AZERTY Tskapo)
 level3 ralt
-key TLDE ! U201C U201E ~
 key AE01 U201E 1 ''''
 key AE02 U2116 2 U201E
 key AE03 % 3 U201C
@@ -29,7 +28,6 @@ key AD09 ო O
 key AD10 პ P
 key AD11 თ T
 key AD12 ძ Z
-key BKSL ჩ © ~ ~
 key AC01 ქ Q ჺ
 key AC02 ს S
 key AC03 დ D
@@ -41,7 +39,8 @@ key AC08 კ K
 key AC09 ლ L
 key AC10 მ M
 key AC11 ჟ J
-key LSGT « » | ¦
+key TLDE ! U201C U201E ~
+key BKSL ჩ © ~ ~
 key AB01 წ W
 key AB02 ხ ჴ ჴ
 key AB03 ც © ©
@@ -52,5 +51,4 @@ key AB07 , U2014
 key AB08 შ S «
 key AB09 ღ > »
 key AB10 ჭ ? ჻
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT « » | ¦

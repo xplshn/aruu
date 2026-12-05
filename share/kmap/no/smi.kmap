@@ -4,7 +4,6 @@ layout no
 variant smi
 name Northern Saami (Norway)
 level3 ralt
-key TLDE | § ` ~
 key AE01 1 ! • ¡
 key AE02 2 " @ ©
 key AE03 3 '#' £ VoidSymbol
@@ -29,7 +28,6 @@ key AD09 o O õ Õ caps
 key AD10 p P œ Œ caps
 key AD11 å Å dead_diaeresis dead_circumflex caps
 key AD12 ŋ Ŋ dead_tilde dead_caron caps
-key BKSL đ Đ '''' * caps
 key AC01 a A â Â caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ǩ Ǩ caps
 key AC09 l L ° ­ caps
 key AC10 ø Ø ö Ö caps
 key AC11 æ Æ ä Ä caps
-key LSGT ž Ž ǯ Ǯ caps
+key TLDE | § ` ~
+key BKSL đ Đ '''' * caps
 key AB01 z Z ʒ Ʒ caps
 key AB02 č Č x X caps
 key AB03 c C “ ‘ caps
@@ -52,5 +51,4 @@ key AB07 m M µ º caps
 key AB08 , ; < ·
 key AB09 . : > …
 key AB10 - _ – —
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT ž Ž ǯ Ǯ caps

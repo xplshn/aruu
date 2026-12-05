@@ -2,7 +2,6 @@ kmap 1
 id tz
 layout tz
 name Swahili (Tanzania)
-key TLDE ٰ VoidSymbol
 key AE01 ١ VoidSymbol
 key AE02 ٢ VoidSymbol
 key AE03 ٣ VoidSymbol
@@ -27,7 +26,6 @@ key AD09 ْ ٗ
 key AD10 پ ة
 key AD11 none
 key AD12 VoidSymbol VoidSymbol
-key BKSL \ |
 key AC01 َ ا
 key AC02 س ص
 key AC03 د ض
@@ -39,7 +37,7 @@ key AC08 ك ٍ
 key AC09 ل ّ
 key AC10 ؛ VoidSymbol
 key AC11 ء VoidSymbol
-key LSGT < > | ¦
+key TLDE ٰ VoidSymbol
 key AB01 ز ظ
 key AB02 خ VoidSymbol
 key AB03 چ ش
@@ -50,5 +48,3 @@ key AB07 م VoidSymbol
 key AB08 ، إ
 key AB09 ۔ أ
 key AB10 VoidSymbol ؟
-key SPCE space
-key KPDL KP_Delete KP_Decimal

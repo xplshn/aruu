@@ -4,7 +4,6 @@ layout pt
 variant nativo-epo
 name Esperanto (Portugal, Nativo)
 level3 ralt
-key TLDE + * dead_diaeresis ±
 key AE01 1 ! ¹ ¡
 key AE02 2 " @ ²
 key AE03 3 '#' £ ³
@@ -29,7 +28,6 @@ key AD09 c C © © caps
 key AD10 p P þ Þ caps
 key AD11 dead_tilde dead_circumflex dead_caron dead_doubleacute
 key AD12 - _ U2015 U0336
-key BKSL \ | dead_belowdot dead_abovedot
 key AC01 i I ı İ caps
 key AC02 e E € € caps
 key AC03 a A æ Æ caps
@@ -41,7 +39,8 @@ key AC08 s S ß ẞ caps
 key AC09 r R ® ® caps
 key AC10 n N ŋ Ŋ caps
 key AC11 dead_acute dead_grave dead_macron dead_breve
-key LSGT « » ‹ ›
+key TLDE + * dead_diaeresis ±
+key BKSL \ | dead_belowdot dead_abovedot
 key AB01 ĵ Ĵ y Y caps
 key AB02 ŝ Ŝ ç Ç caps
 key AB03 j J ʒ Ʒ caps
@@ -53,4 +52,4 @@ key AB08 g G “ ‘ caps
 key AB09 f F ” ’ caps
 key AB10 z Z ‟ ‛ caps
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT « » ‹ ›

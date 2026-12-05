@@ -200,6 +200,7 @@ struct Inst {
 
 int  inst_new(int rule_idx);
 int  inst_stale(struct Inst *inst);
+int  is_cc_compile(struct Inst *inst);
 void dep_push(struct Inst *inst, int idx);
 void resolve_deps(void);
 

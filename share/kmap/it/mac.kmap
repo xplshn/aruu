@@ -4,7 +4,6 @@ layout it
 variant mac
 name Italian (Macintosh)
 level3 ralt
-key TLDE @ '#' ·
 key AE01 & 1 « »
 key AE02 " 2
 key AE03 '''' 3
@@ -29,7 +28,6 @@ key AD09 o O caps
 key AD10 p P caps
 key AD11 ì ^
 key AD12 $ *
-key BKSL § ° @ '#'
 key AC01 a A å Å caps
 key AC02 s S ß ẞ caps
 key AC03 d D caps
@@ -41,7 +39,8 @@ key AC08 k K È Ë caps
 key AC09 l L ß | caps
 key AC10 m M µ Ó caps
 key AC11 ù % æ Æ
-key LSGT < > | ¦
+key TLDE @ '#' ·
+key BKSL § ° @ '#'
 key AB01 w W caps
 key AB02 x X caps
 key AB03 c C © © caps
@@ -52,5 +51,4 @@ key AB07 , ? ¿
 key AB08 ; .
 key AB09 : / | \
 key AB10 ò ! ¡
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key KPDL KP_Delete KP_Decimal type=KEYPAD

@@ -4,7 +4,6 @@ layout th
 variant mnc
 name Thai (Manoonchai)
 level3 ralt
-key TLDE ` ~ ` VoidSymbol
 key AE01 1 ! ๑ VoidSymbol
 key AE02 2 @ ๒ VoidSymbol
 key AE03 3 '#' ๓ VoidSymbol
@@ -29,7 +28,6 @@ key AD09 ิ ฐ VoidSymbol VoidSymbol
 key AD10 บ ฎ VoidSymbol VoidSymbol
 key AD11 ็ ฆ [ {
 key AD12 ฬ ฑ ] }
-key BKSL ฯ ฌ \ |
 key AC01 ง ษ ◌ VoidSymbol
 key AC02 เ ถ ๏ VoidSymbol
 key AC03 ร แ ๛ VoidSymbol
@@ -41,7 +39,8 @@ key AC08 ่ ข ฃ VoidSymbol
 key AC09 ้ โ VoidSymbol VoidSymbol
 key AC10 ว ภ ; :
 key AC11 ื " '''' "
-key LSGT < > | ¦
+key TLDE ` ~ ` VoidSymbol
+key BKSL ฯ ฌ \ |
 key AB01 ุ ฤ ฦ VoidSymbol
 key AB02 ไ ฝ VoidSymbol VoidSymbol
 key AB03 ท ๆ ๚ VoidSymbol

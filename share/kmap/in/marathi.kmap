@@ -3,7 +3,6 @@ id in-marathi
 layout in
 variant marathi
 name Marathi (enhanced InScript)
-key TLDE ॢ ऌ ` ~
 key AE01 १ ! 1 !
 key AE02 २ ॅ 2 @
 key AE03 ३ ऽ 3 '#'
@@ -28,7 +27,6 @@ key AD09 द ध
 key AD10 ज झ ज़
 key AD11 ड ढ ड़ ढ़
 key AD12 ़ ञ
-key BKSL ॉ ऑ \ |
 key AC01 ो ओ
 key AC02 े ए
 key AC03 ् अ
@@ -40,7 +38,8 @@ key AC08 क ख क़ ख़
 key AC09 त थ
 key AC10 च छ ॒
 key AC11 ट ठ none ॑
-key LSGT < > | ¦
+key TLDE ॢ ऌ ` ~
+key BKSL ॉ ऑ \ |
 key AB01 '''' ॲ ॓
 key AB02 ं ँ none ॐ
 key AB03 म ण ॔
@@ -51,5 +50,3 @@ key AB07 स श
 key AB08 , ष ॰
 key AB09 . । ॥ ऽ
 key AB10 य ? / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

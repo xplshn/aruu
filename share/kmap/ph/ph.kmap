@@ -3,7 +3,6 @@ id ph
 layout ph
 name Filipino
 level3 ralt
-key TLDE ` ~ combining_grave combining_tilde
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ¤
 key AE03 3 '#' ³ £
@@ -28,7 +27,6 @@ key AD09 o O ø Ø caps
 key AD10 p P ₱ VoidSymbol caps
 key AD11 [ { VoidSymbol VoidSymbol
 key AD12 ] } VoidSymbol VoidSymbol
-key BKSL \ | ə Ə
 key AC01 a A æ Æ caps
 key AC02 s S § VoidSymbol caps
 key AC03 d D VoidSymbol VoidSymbol caps
@@ -40,7 +38,8 @@ key AC08 k K VoidSymbol VoidSymbol caps
 key AC09 l L VoidSymbol VoidSymbol caps
 key AC10 ; : VoidSymbol VoidSymbol
 key AC11 '''' " combining_acute U030B
-key LSGT < > | ¦
+key TLDE ` ~ combining_grave combining_tilde
+key BKSL \ | ə Ə
 key AB01 z Z « » caps
 key AB02 x X × · caps
 key AB03 c C © ¢ caps
@@ -51,5 +50,3 @@ key AB07 m M µ º caps
 key AB08 , < U0327 U0328
 key AB09 . > U2026 ␣
 key AB10 / ? ÷ ¿
-key SPCE space
-key KPDL KP_Delete KP_Decimal

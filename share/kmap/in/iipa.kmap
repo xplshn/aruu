@@ -3,7 +3,6 @@ id in-iipa
 layout in
 variant iipa
 name Indic IPA
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -28,7 +27,6 @@ key AD09 d ð
 key AD10 ʤ ʣ
 key AD11 ɖ ɽ
 key AD12 [ ]
-key BKSL \ |
 key AC01 o ɔ
 key AC02 e ɛ
 key AC03 ə U0361
@@ -40,7 +38,7 @@ key AC08 k x
 key AC09 t U03B8
 key AC10 ʧ ʦ
 key AC11 ʈ "
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 U032A combining_tilde
 key AB02 U0306 X
 key AB03 m ɳ
@@ -51,5 +49,3 @@ key AB07 s ʃ
 key AB08 , ʂ
 key AB09 . ː
 key AB10 j /
-key SPCE space
-key KPDL KP_Delete KP_Decimal

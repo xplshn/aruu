@@ -4,7 +4,6 @@ layout pk
 variant snd
 name Sindhi (M.B. Sindhi)
 level3 ralt
-key TLDE U2019 U2018 `
 key AE01 1 ! ۱
 key AE02 2 ٰ ۲
 key AE03 3 U0621 ۳
@@ -29,7 +28,6 @@ key AD09 U0648 U064F ٗ
 key AD10 پ ڦ U064C
 key AD11 ڇ ڃ ]
 key AD12 چ ڄ [
-key BKSL ڍ ٺ \
 key AC01 U0627 U0622 U0649
 key AC02 U0633 U0634 U064D
 key AC03 U062F ڊ '#'
@@ -41,7 +39,8 @@ key AC08 ڪ ۡ &
 key AC09 U0644 : +
 key AC10 ک U061B -
 key AC11 ڱ U0640 ٓ
-key LSGT < > | ¦
+key TLDE U2019 U2018 `
+key BKSL ڍ ٺ \
 key AB01 U0632 U0630 ~
 key AB02 U062E U0651 ٪
 key AB03 U0637 U0638 U2026
@@ -52,5 +51,3 @@ key AB07 U0645 ۾ ﷴ
 key AB08 U060C U201C >
 key AB09 . U201D <
 key AB10 U0626 U061F /
-key SPCE space
-key KPDL KP_Delete KP_Decimal

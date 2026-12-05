@@ -4,7 +4,6 @@ layout se
 variant svdvorak
 name Swedish (Svdvorak)
 level3 ralt
-key TLDE § ½ ¶ ¾
 key AE01 1 ! ¡ ¹
 key AE02 2 " @ ²
 key AE03 3 '#' £ ³
@@ -29,7 +28,6 @@ key AD09 r R œ Œ caps
 key AD10 l L π Π caps
 key AD11 '''' * dead_diaeresis dead_abovering
 key AD12 dead_diaeresis dead_circumflex dead_tilde dead_caron
-key BKSL < > | ×
 key AC01 a A ª º caps
 key AC02 o O ( ẞ caps
 key AC03 e E ) Ð caps
@@ -41,7 +39,8 @@ key AC08 t T ĸ † caps
 key AC09 n N ł Ł caps
 key AC10 s S ß ẞ caps
 key AC11 - _ æ Æ
-key LSGT ö Ö | ¦ caps
+key TLDE § ½ ¶ ¾
+key BKSL < > | ×
 key AB01 ä Ä « < caps
 key AB02 q Q » > caps
 key AB03 j J © 🄯 caps
@@ -53,4 +52,5 @@ key AB08 w W dead_cedilla dead_ogonek caps
 key AB09 v V · … caps
 key AB10 z Z dead_belowdot dead_abovedot caps
 key SPCE space space space nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT ö Ö | ¦ caps
