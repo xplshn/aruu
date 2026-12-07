@@ -14,15 +14,6 @@ net_get_interfaces(struct NetInterface **ifaces, int *count)
 }
 
 int
-net_get_routes(struct NetRoute **routes, int *count)
-{
-  *routes = NULL;
-  *count  = 0;
-  errno   = ENOTSUP;
-  return -1;
-}
-
-int
 net_get_stats(const char *ifname, struct NetStats *stats)
 {
   (void)ifname;
@@ -101,48 +92,6 @@ net_add_addr(const char *name, const char *addr, int prefix)
   (void)name;
   (void)addr;
   (void)prefix;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_del_addr(const char *name, const char *addr, int prefix)
-{
-  (void)name;
-  (void)addr;
-  (void)prefix;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_add_route(const char *dst, const char *gateway, const char *dev, int prefix, int metric)
-{
-  (void)dst;
-  (void)gateway;
-  (void)dev;
-  (void)prefix;
-  (void)metric;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_del_route(const char *dst, const char *gateway, const char *dev, int prefix, int metric)
-{
-  (void)dst;
-  (void)gateway;
-  (void)dev;
-  (void)prefix;
-  (void)metric;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_flush_addrs(const char *dev)
-{
-  (void)dev;
   errno = ENOTSUP;
   return -1;
 }
