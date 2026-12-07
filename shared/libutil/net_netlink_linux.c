@@ -4,7 +4,7 @@
 #include "../net.h"
 #include "../util.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
+#ifdef ARUU_NET_LINUX
 #include <errno.h>
 #include <linux/fib_rules.h>
 #include <linux/if_addr.h>

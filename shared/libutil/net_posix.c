@@ -3,7 +3,8 @@
 #include <errno.h>
 #include <stddef.h>
 
-#if !defined(__linux__) || defined(ARUU_FORCE_POSIX)
+/* a system with no backend of its own: every call says so */
+#if !defined(ARUU_NET_LINUX) && !defined(ARUU_NET_BSD)
 int
 net_get_interfaces(struct NetInterface **ifaces, int *count)
 {
@@ -182,6 +183,110 @@ net_set_lease(
   (void)ip;
   (void)mask;
   (void)gw;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_link_add(const char *name, const char *kind, int under, int id)
+{
+  (void)name;
+  (void)kind;
+  (void)under;
+  (void)id;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_link_del(const char *name)
+{
+  (void)name;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_link_set_master(const char *name, const char *master)
+{
+  (void)name;
+  (void)master;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_link_each(int (*fn)(const struct NetLink *, void *), void *arg)
+{
+  (void)fn;
+  (void)arg;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_addr_each(int family, int (*fn)(const struct NetAddrEntry *, void *), void *arg)
+{
+  (void)family;
+  (void)fn;
+  (void)arg;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_addr_change(enum NetChange op, const struct NetAddrEntry *e)
+{
+  (void)op;
+  (void)e;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_route_each(int family, int table, int (*fn)(const struct NetRouteSpec *, void *), void *arg)
+{
+  (void)family;
+  (void)table;
+  (void)fn;
+  (void)arg;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_route_change(enum NetChange op, const struct NetRouteSpec *r)
+{
+  (void)op;
+  (void)r;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_route_get(const struct NetAddr *to, struct NetRouteSpec *r)
+{
+  (void)to;
+  (void)r;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_rule_each(int family, int (*fn)(const struct NetRuleSpec *, void *), void *arg)
+{
+  (void)family;
+  (void)fn;
+  (void)arg;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
+{
+  (void)op;
+  (void)s;
   errno = ENOTSUP;
   return -1;
 }

@@ -268,7 +268,7 @@ print_link(const struct NetLink *l, const struct links *ls)
   if (master)
     printf("master %s ", master->name);
   printf("state %s ", state_name(l->state));
-  if (want_family == AF_UNSPEC || want_family == AF_PACKET) {
+  if (want_family == AF_UNSPEC || want_family == NET_AF_LINK) {
     printf("%c    link/%s ", sl, l->lltype);
     if (l->has_mac)
       print_mac(l->mac);
@@ -1357,7 +1357,7 @@ main(int argc, char *argv[])
       want_family = AF_INET6;
       break;
     case '0':
-      want_family = AF_PACKET;
+      want_family = NET_AF_LINK;
       break;
     case 'o':
       oneline = 1;
@@ -1371,7 +1371,7 @@ main(int argc, char *argv[])
       else if (!strcmp(f, "inet6"))
         want_family = AF_INET6;
       else if (!strcmp(f, "link"))
-        want_family = AF_PACKET;
+        want_family = NET_AF_LINK;
       else
         bad_arg("family", f);
       break;

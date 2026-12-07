@@ -2,10 +2,21 @@
 #define NET_H
 
 #include <netinet/in.h>
+#include <sys/socket.h>
 #include <stddef.h>
 #include <sys/types.h>
 
 #define NET_IFNAME_MAX       16
+
+/* which backend a system gets: rtnetlink on Linux, routing sockets on the BSDs, none elsewhere.
+ * ARUU_FORCE_POSIX asks for none */
+#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
+#define ARUU_NET_LINUX 1
+#elif (defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__) \
+       || defined(__APPLE__))                                                                       \
+    && !defined(ARUU_FORCE_POSIX)
+#define ARUU_NET_BSD 1
+#endif
 
 enum NetInterfaceFlag {
   NET_IF_UP          = 0x00000001,
@@ -112,6 +123,9 @@ enum NetLinkState {
 
 #define NET_IF_LOWER_UP 0x00001000
 #define NET_FOREVER     0xffffffffu
+
+/* the family of -0 and -f link: no system gives a link layer the same AF_ number */
+#define NET_AF_LINK     (-2)
 
 enum NetScope {
   NET_SCOPE_GLOBAL = 0,
