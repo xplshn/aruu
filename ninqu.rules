@@ -299,6 +299,19 @@
   (out "cmd/extra/yap/yap")
   (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) -ltinfo))
 
+  ; a tool of several objects in the box: a partial link (ld -r) resolves its own references, then main is renamed
+  ; and every other global hidden, so helpers of two tools never collide. each joins boxparts, the box list
+  ;
+  (template BOXPART (RULE OBJ GATE AT SYM)
+    (rule $(RULE)_BOX
+      (gate $(GATE))
+      (dep $(OBJ))
+      (out ".box/$(AT).o")
+      (description "$(SYM): its objects combined into one relocatable object, main renamed for the box dispatch table")
+      (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=$(SYM)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(SYM)_main $(OUT)")
+      (group box))
+    (join boxparts $(RULE)_BOX))
+
   (template FSCK (RULE TOOL KEY FLAGS HEADERS)
     (rule $(RULE)_OBJ
       (glob "cmd/extra/$(TOOL)/*.c")
@@ -314,12 +327,7 @@
       (out "cmd/extra/$(TOOL)/$(TOOL)")
       (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS)))
 
-    (rule $(RULE)_BOX
-      (gate build_extra_$(KEY))
-      (dep $(RULE)_OBJ)
-      (out ".box/cmd/extra/$(TOOL).o")
-      (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=$(KEY)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(KEY)_main $(OUT)")
-      (group box)))
+    (use BOXPART $(RULE) $(RULE)_OBJ build_extra_$(KEY) cmd/extra/$(TOOL) $(KEY)))
 
   (use FSCK EXTRA_FSCK_FAT fsck.fat fsck_fat "-includecmd/extra/fsck.fat/freebsd-compat.h" "shared/queue.h")
   (use FSCK EXTRA_FSCK_EXT4 fsck.ext4 fsck_ext4 "-includecmd/extra/fsck.ext4/compat.h" "shared/diskutil.h")
@@ -487,13 +495,7 @@
   (out ".box/parts/$(STEM).o")
   (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
-  (rule NINQU_BOX
-  (gate build_dev_ninqu)
-  (dep NINQU_BOX_OBJ)
-  (out ".box/cmd/dev/ninqu.o")
-  (description "ninqu's objects combined into one relocatable object, main renamed for the box dispatch table")
-  (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=ninqu_main $(OUT) && $(OBJCOPY) --keep-global-symbol=ninqu_main $(OUT)")
-  (group box))
+  (use BOXPART NINQU NINQU_BOX_OBJ build_dev_ninqu cmd/dev/ninqu ninqu)
 
   (group dev lib DEVCONF AR XELF AS LD CC1 CPP CCDRV)
 
@@ -828,13 +830,7 @@
   (out ".box/parts/$(STEM).o")
   (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
-  (rule POSIX_BC_BOX
-  (gate build_posix_bc)
-  (dep POSIX_BC_BOX_OBJ)
-  (out ".box/cmd/posix/bc.o")
-  (description "bc's objects combined into one relocatable object, main renamed for the box dispatch table")
-  (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=bc_main $(OUT) && $(OBJCOPY) --keep-global-symbol=bc_main $(OUT)")
-  (group box))
+  (use BOXPART POSIX_BC POSIX_BC_BOX_OBJ build_posix_bc cmd/posix/bc bc)
 
   (rule POSIX_AWK_BOX_OBJ
   (glob "cmd/posix/awk/*.c")
@@ -845,13 +841,7 @@
   (out ".box/parts/$(STEM).o")
   (exec $(CC) $(CPPFLAGS) -Icmd/posix/awk $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
-  (rule POSIX_AWK_BOX
-  (gate build_posix_awk)
-  (dep POSIX_AWK_BOX_OBJ)
-  (out ".box/cmd/posix/awk.o")
-  (description "awk's objects combined into one relocatable object, main renamed for the box dispatch table")
-  (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=awk_main $(OUT) && $(OBJCOPY) --keep-global-symbol=awk_main $(OUT)")
-  (group box))
+  (use BOXPART POSIX_AWK POSIX_AWK_BOX_OBJ build_posix_awk cmd/posix/awk awk)
 
   (rule POSIX_SH_BOX_OBJ
   (glob "cmd/posix/sh/*.c")
@@ -862,13 +852,7 @@
   (out ".box/parts/$(STEM).o")
   (exec $(CC) $(CPPFLAGS) -DSHELL -Icmd/posix/sh $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
-  (rule POSIX_SH_BOX
-  (gate build_posix_sh)
-  (dep POSIX_SH_BOX_OBJ)
-  (out ".box/cmd/posix/sh.o")
-  (description "sh's objects combined into one relocatable object, main renamed for the box dispatch table")
-  (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=sh_main $(OUT) && $(OBJCOPY) --keep-global-symbol=sh_main $(OUT)")
-  (group box))
+  (use BOXPART POSIX_SH POSIX_SH_BOX_OBJ build_posix_sh cmd/posix/sh sh)
 
   (rule POSIX_MAKE_BOX_OBJ
   (glob "cmd/posix/make/*.c")
@@ -877,13 +861,7 @@
   (out ".box/parts/$(STEM).o")
   (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
-  (rule POSIX_MAKE_BOX
-  (gate build_posix_make)
-  (dep POSIX_MAKE_BOX_OBJ)
-  (out ".box/cmd/posix/make.o")
-  (description "make's objects combined into one relocatable object, main renamed for the box dispatch table")
-  (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=make_main $(OUT) && $(OBJCOPY) --keep-global-symbol=make_main $(OUT)")
-  (group box))
+  (use BOXPART POSIX_MAKE POSIX_MAKE_BOX_OBJ build_posix_make cmd/posix/make make)
 
   (rule EXTRA_YAP_BOX_OBJ
   (glob "cmd/extra/yap/*.c")
@@ -892,13 +870,7 @@
   (out ".box/parts/$(STEM).o")
   (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
-  (rule EXTRA_YAP_BOX
-  (gate build_extra_yap)
-  (dep EXTRA_YAP_BOX_OBJ)
-  (out ".box/cmd/extra/yap.o")
-  (description "yap's objects combined into one relocatable object, main renamed for the box dispatch table")
-  (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=yap_main $(OUT) && $(OBJCOPY) --keep-global-symbol=yap_main $(OUT)")
-  (group box))
+  (use BOXPART EXTRA_YAP EXTRA_YAP_BOX_OBJ build_extra_yap cmd/extra/yap yap)
 
   ; genbox.sh relies on arguments passed by ninqu, where each argument matches
   ; an output from BOX_OBJ or a custom box rule. the script derives categories
@@ -920,7 +892,7 @@
   (group box))
 
   (rule BOX_DISPATCH
-  (dep "scripts/genbox.sh" BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX EXTRA_FSCK_FAT_BOX EXTRA_FSCK_EXT4_BOX NINQU_BOX)
+  (dep "scripts/genbox.sh" BOX_OBJ boxparts)
   (out ".box/aruu-box.c")
   (description "dispatch table and main() for aruu-box, generated from the enabled tool list")
   (exec sh $(IN))
@@ -940,7 +912,7 @@
   ; instead, same as LIBUTIL/LIBUTF/LIBREDLINE
   ;
   (rule BOX
-  (dep BOX_DISPATCH BOX_OBJ POSIX_BC_BOX POSIX_AWK_BOX POSIX_SH_BOX POSIX_MAKE_BOX EXTRA_YAP_BOX EXTRA_FSCK_FAT_BOX EXTRA_FSCK_EXT4_BOX NINQU_BOX LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
+  (dep BOX_DISPATCH BOX_OBJ boxparts LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
   (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(BOX_EXTRA_LIBS)")
