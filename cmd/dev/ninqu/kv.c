@@ -105,9 +105,15 @@ map_new(const char *name)
   return m;
 }
 
-/* $(NAME) and $(NAME:KEY). KEY is expanded first, the map value is
- * re-expanded once so $(LDLIBS_TLS) inside a map entry resolves. the
- * result is not recursively expanded, matching simply-expanded vars */
+/* how many variables a value may go through before it is taken to name itself */
+#define KV_DEPTH_MAX 32
+static int depth;
+
+/* $(NAME) and $(NAME:KEY). KEY is expanded first, and a value, a variable's or a
+ * map entry's, is expanded in turn: $(LDLIBS_TLS) inside a map entry resolves, and
+ * so does $(CC) inside a (set). a value expanded as it was read, as (list) and a
+ * meta's (set) are, holds no $( left to expand */
+
 char *
 kv_expand(const char *s)
 {
@@ -155,7 +161,16 @@ kv_expand(const char *s)
           free(keypart);
           val = expanded_val;
         } else {
+          /* a value that names other variables is expanded in turn, as a map's is, so a
+           * (set NAME "...") can hold a command line written once */
           val = kv_get(name);
+          if (val && strstr(val, "$(")) {
+            if (++depth > KV_DEPTH_MAX)
+              eprintf("manifest: $(%s) names itself, %d deep\n", name, KV_DEPTH_MAX);
+            expanded_val = kv_expand(val);
+            depth--;
+            val = expanded_val;
+          }
         }
 
         if (!val)
