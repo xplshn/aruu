@@ -206,6 +206,8 @@ void resolve_deps(void);
 
 extern struct Inst *insts;
 extern int          ninsts, instscap;
+/* insts[0, nwanted) are what was asked for and its deps, the rest only described */
+extern int          nwanted;
 
 long mtime_of(const char *path);
 int  file_exists(const char *path);

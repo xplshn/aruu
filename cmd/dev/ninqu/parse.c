@@ -280,15 +280,11 @@ parse_rule(struct SNode *form)
   process_rule_body(r, name, form, 2);
 }
 
+/* the refs of a (group ...) or (join ...) form, from its third word on, added to g */
 static void
-parse_group(struct SNode *form)
+group_refs(struct Group *g, struct SNode *form)
 {
-  struct Group *g;
-  int           i;
-  const char   *name;
-
-  name = first_atom(form, "(group NAME ...) needs a name");
-  g    = group_new(name);
+  int i;
 
   for (i = 2; i < form->nkids; i++) {
     struct SNode *ref = form->kids[i];
@@ -300,14 +296,31 @@ parse_group(struct SNode *form)
     }
     h = s_head(ref);
     if (!h)
-      eprintf("manifest: group %s: empty () ref\n", name);
+      eprintf("manifest: group %s: empty () ref\n", g->name);
     if ((strcmp(h, "rule") == 0 || strcmp(h, "group") == 0) && ref->nkids == 2
         && ref->kids[1]->kind == S_ATOM) {
       sl_push(&g->refs, ref->kids[1]->atom);
       continue;
     }
-    eprintf("manifest: group %s: unknown ref '%s'\n", name, h);
+    eprintf("manifest: group %s: unknown ref '%s'\n", g->name, h);
   }
+}
+
+static void
+parse_group(struct SNode *form)
+{
+  group_refs(group_new(first_atom(form, "(group NAME ...) needs a name")), form);
+}
+
+/* (join GROUP REF...): refs added to a group, made when it is not there yet. a template
+ * joins the rules it makes to a group, so the group is not a second list of them */
+static void
+parse_join(struct SNode *form)
+{
+  const char   *name = first_atom(form, "(join GROUP ...) needs a group name");
+  struct Group *g    = group_find(name);
+
+  group_refs(g ? g : group_new(name), form);
 }
 
 /* stores K/V verbatim, unexpanded. expansion happens in meta_apply
@@ -581,6 +594,8 @@ dispatch_top_form(struct SNode *form)
     parse_rule(form);
   else if (strcmp(h, "group") == 0)
     parse_group(form);
+  else if (strcmp(h, "join") == 0)
+    parse_join(form);
   else if (strcmp(h, "meta") == 0)
     parse_meta(form);
   else if (strcmp(h, "import") == 0)

@@ -18,6 +18,18 @@ usage(void)
   );
 }
 
+/* a generated file describes the default group as well as what was asked for. the backend keeps
+ * one log for every set of targets and drops the entries of outputs its file does not describe:
+ * with the default group always there, building one set leaves the log of the others whole, and
+ * outputs two sets share are not built again by each in turn */
+static void
+describe_default(void)
+{
+  if (group_find("default"))
+    build_default_group();
+  resolve_deps();
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -109,13 +121,13 @@ main(int argc, char *argv[])
   else
     for (i = 0; i < wanted.n; i++)
       resolve_wanted(wanted.v[i]);
-
-  resolve_deps();
+  nwanted = ninsts;
 
   if (generator) {
     const struct Backend *be = backend_by_name(generator);
     if (!be)
       eprintf("ninqu: unknown generator '%s'\n", generator);
+    describe_default();
     be->emit(be->file, &wanted);
     return failed_any ? 1 : 0;
   }
@@ -125,6 +137,7 @@ main(int argc, char *argv[])
     char                 *bin;
     const struct Backend *be = backend_resolve(&bin);
     if (be) {
+      describe_default();
       be->emit(be->file, &wanted);
       if (failed_any)
         return 1;
@@ -132,6 +145,7 @@ main(int argc, char *argv[])
     }
   }
 
+  resolve_deps();
   schedule_and_run();
 
   return failed_any ? 1 : 0;

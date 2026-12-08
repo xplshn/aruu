@@ -14,6 +14,7 @@ struct Template *templates;
 int              ntemplates, templatescap;
 struct Inst     *insts;
 int              ninsts, instscap;
+int              nwanted;
 
 struct Rule *
 rule_find(const char *name)
