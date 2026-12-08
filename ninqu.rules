@@ -562,7 +562,7 @@
   printf ' CLEAN misc\n'
   rm -rf man/man1 man/man8
   rm -rf aruu-box .box
-  rm -rf .ninja_log .ninja_deps
+  rm -rf .ninqu build.ninja
 
   printf ' CLEAN done\n'
   "))
