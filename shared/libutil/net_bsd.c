@@ -1,5 +1,6 @@
 #include "../net.h"
 #include "../util.h"
+#include "net_bsd.h"
 
 /* the BSDs and macOS: getifaddrs for what is there, ioctls for the links and addresses, a routing
  * socket (PF_ROUTE) for the routes. tested on FreeBSD; the others share the interfaces used here
@@ -25,13 +26,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-#ifdef __FreeBSD__
-#include <net/if_bridgevar.h>
-#include <net/if_vlan_var.h>
-#include <net/if_var.h>
-#include <netinet6/in6_var.h>
-#endif
 
 #define ROUTE_BUF 2048
 
@@ -62,8 +56,8 @@ sock_dgram(void)
 }
 
 /* run one ioctl on a fresh datagram socket */
-static int
-ctl(unsigned long req, void *arg)
+int
+net_bsd_ctl(unsigned long req, void *arg)
 {
   int s = sock_dgram(), r;
 
@@ -80,8 +74,8 @@ ctl(unsigned long req, void *arg)
 }
 
 /* the inet6 ioctls are taken by an inet6 socket only */
-static int
-ctl6(unsigned long req, void *arg)
+int
+net_bsd_ctl6(unsigned long req, void *arg)
 {
   int s = socket(AF_INET6, SOCK_DGRAM, 0), r, e;
 
@@ -94,8 +88,8 @@ ctl6(unsigned long req, void *arg)
   return r < 0 ? -1 : 0;
 }
 
-static void
-ifr_name(struct ifreq *ifr, const char *name)
+void
+net_bsd_ifr_name(struct ifreq *ifr, const char *name)
 {
   memset(ifr, 0, sizeof *ifr);
   strlcpy(ifr->ifr_name, name, sizeof ifr->ifr_name);
@@ -147,8 +141,8 @@ flags_get(const char *name, unsigned int *flags)
 {
   struct ifreq ifr;
 
-  ifr_name(&ifr, name);
-  if (ctl(SIOCGIFFLAGS, &ifr) < 0)
+  net_bsd_ifr_name(&ifr, name);
+  if (net_bsd_ctl(SIOCGIFFLAGS, &ifr) < 0)
     return -1;
   *flags = (unsigned short)ifr.ifr_flags;
 #ifdef ifr_flagshigh
@@ -166,12 +160,12 @@ net_set_flags(const char *name, unsigned int flags, int set)
   if (flags_get(name, &cur) < 0)
     return -1;
   cur = set ? cur | want : cur & ~want;
-  ifr_name(&ifr, name);
+  net_bsd_ifr_name(&ifr, name);
   ifr.ifr_flags = (short)(cur & 0xffff);
 #ifdef ifr_flagshigh
   ifr.ifr_flagshigh = (short)(cur >> 16);
 #endif
-  return ctl(SIOCSIFFLAGS, &ifr);
+  return net_bsd_ctl(SIOCSIFFLAGS, &ifr);
 }
 
 int
@@ -179,9 +173,9 @@ net_set_mtu(const char *name, int mtu)
 {
   struct ifreq ifr;
 
-  ifr_name(&ifr, name);
+  net_bsd_ifr_name(&ifr, name);
   ifr.ifr_mtu = mtu;
-  return ctl(SIOCSIFMTU, &ifr);
+  return net_bsd_ctl(SIOCSIFMTU, &ifr);
 }
 
 int
@@ -189,9 +183,9 @@ net_set_metric(const char *name, int metric)
 {
   struct ifreq ifr;
 
-  ifr_name(&ifr, name);
+  net_bsd_ifr_name(&ifr, name);
   ifr.ifr_metric = metric;
-  return ctl(SIOCSIFMETRIC, &ifr);
+  return net_bsd_ctl(SIOCSIFMETRIC, &ifr);
 }
 
 int
@@ -200,11 +194,11 @@ net_set_mac(const char *name, const unsigned char *mac)
 #ifdef SIOCSIFLLADDR
   struct ifreq ifr;
 
-  ifr_name(&ifr, name);
+  net_bsd_ifr_name(&ifr, name);
   ifr.ifr_addr.sa_len    = 6;
   ifr.ifr_addr.sa_family = AF_LINK;
   memcpy(ifr.ifr_addr.sa_data, mac, 6);
-  return ctl(SIOCSIFLLADDR, &ifr);
+  return net_bsd_ctl(SIOCSIFLLADDR, &ifr);
 #else
   (void)name;
   (void)mac;
@@ -219,7 +213,7 @@ ifr_inet(struct ifreq *ifr, const char *name, const char *text)
 {
   struct sockaddr_in *sin = (struct sockaddr_in *)&ifr->ifr_addr;
 
-  ifr_name(ifr, name);
+  net_bsd_ifr_name(ifr, name);
   sin->sin_len    = sizeof *sin;
   sin->sin_family = AF_INET;
   if (inet_pton(AF_INET, text, &sin->sin_addr) != 1) {
@@ -236,7 +230,7 @@ set_inet(unsigned long req, const char *name, const char *text)
 
   if (ifr_inet(&ifr, name, text) < 0)
     return -1;
-  return ctl(req, &ifr);
+  return net_bsd_ctl(req, &ifr);
 }
 
 int
@@ -286,7 +280,7 @@ net_add_addr(const char *name, const char *addr, int prefix)
   sin->sin_len    = sizeof *sin;
   sin->sin_family = AF_INET;
   v4_mask(prefix, &sin->sin_addr);
-  return ctl(SIOCAIFADDR, &req);
+  return net_bsd_ctl(SIOCAIFADDR, &req);
 }
 
 /* a queue length is Linux's: the BSDs size theirs themselves */
@@ -306,10 +300,10 @@ net_set_name(const char *name, const char *newname)
   struct ifreq ifr;
   char         buf[IFNAMSIZ];
 
-  ifr_name(&ifr, name);
+  net_bsd_ifr_name(&ifr, name);
   strlcpy(buf, newname, sizeof buf);
   ifr.ifr_data = buf;
-  return ctl(SIOCSIFNAME, &ifr);
+  return net_bsd_ctl(SIOCSIFNAME, &ifr);
 #else
   (void)name;
   (void)newname;
@@ -438,8 +432,8 @@ mask_len(const struct sockaddr *sa, int family)
   return bits;
 }
 
-static size_t
-sa_from_addr(const struct NetAddr *a, void *buf)
+size_t
+net_bsd_sa_from_addr(const struct NetAddr *a, void *buf)
 {
   if (a->family == AF_INET6) {
     struct sockaddr_in6 *s = buf;
@@ -460,8 +454,8 @@ sa_from_addr(const struct NetAddr *a, void *buf)
   }
 }
 
-static void
-sa_mask(int family, int prefix, void *buf)
+void
+net_bsd_sa_mask(int family, int prefix, void *buf)
 {
   struct NetAddr m;
   int            i, max = family == AF_INET6 ? MAX_PREFIX_V6 : MAX_PREFIX_V4;
@@ -470,7 +464,7 @@ sa_mask(int family, int prefix, void *buf)
   m.family = family;
   for (i = 0; i < prefix && i < max; i++)
     m.b[i / 8] |= 0x80 >> (i % 8);
-  sa_from_addr(&m, buf);
+  net_bsd_sa_from_addr(&m, buf);
 }
 
 static int
@@ -651,18 +645,8 @@ net_link_each(int (*fn)(const struct NetLink *, void *), void *arg)
         l.has_brd = 1;
       }
     }
-#ifdef SIOCGETVLAN
-    if (d && d->ifi_type == IFT_L2VLAN) {
-      struct ifreq   ifr;
-      struct vlanreq vr;
-
-      memset(&vr, 0, sizeof vr);
-      ifr_name(&ifr, a->ifa_name);
-      ifr.ifr_data = (void *)&vr;
-      if (ctl(SIOCGETVLAN, &ifr) == 0 && vr.vlr_parent[0])
-        l.link = if_nametoindex(vr.vlr_parent);
-    }
-#endif
+    if (d && d->ifi_type == IFT_L2VLAN)
+      l.link = net_bsd_vlan_parent(a->ifa_name);
     r = fn(&l, arg);
   }
   freeifaddrs(all);
@@ -693,37 +677,17 @@ net_link_add(const char *name, const char *kind, int under, int id)
     errno = ENOTSUP;
     return -1;
   }
-  ifr_name(&ifr, kind);
-  if (ctl(IF_CREATE, &ifr) < 0)
+  net_bsd_ifr_name(&ifr, kind);
+  if (net_bsd_ctl(IF_CREATE, &ifr) < 0)
     return -1;
   strlcpy(made, ifr.ifr_name, sizeof made);
-#ifdef SIOCSETVLAN
-  if (!strcmp(kind, "vlan")) {
-    struct vlanreq vr;
-    char           parent[IFNAMSIZ];
+  if (!strcmp(kind, "vlan") && net_bsd_vlan_set(made, under, id) < 0) {
+    int e = errno;
 
-    memset(&vr, 0, sizeof vr);
-    if (!under || !if_indextoname(under, parent)) {
-      net_link_del(made);
-      errno = EINVAL;
-      return -1;
-    }
-    strlcpy(vr.vlr_parent, parent, sizeof vr.vlr_parent);
-    vr.vlr_tag = id;
-    ifr_name(&ifr, made);
-    ifr.ifr_data = (void *)&vr;
-    if (ctl(SIOCSETVLAN, &ifr) < 0) {
-      int e = errno;
-
-      net_link_del(made);
-      errno = e;
-      return -1;
-    }
+    net_link_del(made);
+    errno = e;
+    return -1;
   }
-#else
-  (void)under;
-  (void)id;
-#endif
   if (strcmp(made, name) && net_set_name(made, name) < 0) {
     int e = errno;
 
@@ -739,67 +703,15 @@ net_link_del(const char *name)
 {
   struct ifreq ifr;
 
-  ifr_name(&ifr, name);
-  return ctl(SIOCIFDESTROY, &ifr);
+  net_bsd_ifr_name(&ifr, name);
+  return net_bsd_ctl(SIOCIFDESTROY, &ifr);
 }
 
-#ifdef BRDGADD
-static int
-bridge_cmd(const char *bridge, unsigned long cmd, const char *member)
-{
-  struct ifdrv  drv;
-  struct ifbreq req;
-
-  memset(&drv, 0, sizeof drv);
-  memset(&req, 0, sizeof req);
-  strlcpy(drv.ifd_name, bridge, sizeof drv.ifd_name);
-  strlcpy(req.ifbr_ifsname, member, sizeof req.ifbr_ifsname);
-  drv.ifd_cmd  = cmd;
-  drv.ifd_len  = sizeof req;
-  drv.ifd_data = &req;
-  return ctl(SIOCSDRVSPEC, &drv);
-}
-
-struct bridge_leave {
-  const char *member;
-  int         done;
-};
-
-static int
-bridge_try_leave(const struct NetLink *l, void *arg)
-{
-  struct bridge_leave *b = arg;
-
-  if (!strcmp(l->kind, "bridge") && bridge_cmd(l->name, BRDGDEL, b->member) == 0)
-    b->done = 1;
-  return 0;
-}
-#endif
-
-/* an empty master leaves whatever bridge holds the link */
+ leaves whatever bridge holds the link */
 int
 net_link_set_master(const char *name, const char *master)
 {
-#ifdef BRDGADD
-  if (master[0])
-    return bridge_cmd(master, BRDGADD, name);
-  {
-    struct bridge_leave b = { name, 0 };
-
-    if (net_link_each(bridge_try_leave, &b) < 0)
-      return -1;
-    if (!b.done) {
-      errno = ENOENT;
-      return -1;
-    }
-    return 0;
-  }
-#else
-  (void)name;
-  (void)master;
-  errno = ENOTSUP;
-  return -1;
-#endif
+  return net_bsd_bridge_set(name, master);
 }
 
 /* addresses */
@@ -845,51 +757,28 @@ addr_v4(enum NetChange op, const struct NetAddrEntry *e, const char *name)
 
   memset(&req, 0, sizeof req);
   strlcpy(req.ifra_name, name, sizeof req.ifra_name);
-  sa_from_addr(&e->local, &req.ifra_addr);
+  net_bsd_sa_from_addr(&e->local, &req.ifra_addr);
   if (op == NET_CHANGE_DEL) {
     struct ifreq ifr;
 
-    ifr_name(&ifr, name);
+    net_bsd_ifr_name(&ifr, name);
     memcpy(&ifr.ifr_addr, &req.ifra_addr, sizeof(struct sockaddr_in));
-    return ctl(SIOCDIFADDR, &ifr);
+    return net_bsd_ctl(SIOCDIFADDR, &ifr);
   }
-  sa_mask(AF_INET, e->prefix, &req.ifra_mask);
+  net_bsd_sa_mask(AF_INET, e->prefix, &req.ifra_mask);
   if (e->peer.family)
-    sa_from_addr(&e->peer, &req.ifra_broadaddr);
+    net_bsd_sa_from_addr(&e->peer, &req.ifra_broadaddr);
   else if (e->brd.family)
-    sa_from_addr(&e->brd, &req.ifra_broadaddr);
+    net_bsd_sa_from_addr(&e->brd, &req.ifra_broadaddr);
   else if (e->brd_auto >= 0 && e->prefix < MAX_PREFIX_V4 - 1) {
     struct NetAddr b = e->local;
     int            i;
 
     for (i = e->prefix; i < MAX_PREFIX_V4; i++)
       b.b[i / 8] |= 0x80 >> (i % 8);
-    sa_from_addr(&b, &req.ifra_broadaddr);
+    net_bsd_sa_from_addr(&b, &req.ifra_broadaddr);
   }
-  return ctl(SIOCAIFADDR, &req);
-}
-
-static int
-addr_v6(enum NetChange op, const struct NetAddrEntry *e, const char *name)
-{
-#if defined(__FreeBSD__)
-  struct in6_aliasreq req;
-
-  memset(&req, 0, sizeof req);
-  strlcpy(req.ifra_name, name, sizeof req.ifra_name);
-  sa_from_addr(&e->local, &req.ifra_addr);
-  if (op == NET_CHANGE_DEL)
-    return ctl6(SIOCDIFADDR_IN6, &req);
-  sa_mask(AF_INET6, e->prefix, &req.ifra_prefixmask);
-  req.ifra_lifetime.ia6t_vltime = req.ifra_lifetime.ia6t_pltime = NET_FOREVER;
-  return ctl6(SIOCAIFADDR_IN6, &req);
-#else
-  (void)op;
-  (void)e;
-  (void)name;
-  errno = ENOTSUP;
-  return -1;
-#endif
+  return net_bsd_ctl(SIOCAIFADDR, &req);
 }
 
 int
@@ -899,7 +788,7 @@ net_addr_change(enum NetChange op, const struct NetAddrEntry *e)
 
   if (!if_indextoname(e->index, name))
     return -1;
-  return e->local.family == AF_INET6 ? addr_v6(op, e, name) : addr_v4(op, e, name);
+  return e->local.family == AF_INET6 ? net_bsd_addr6(op, e, name) : addr_v4(op, e, name);
 }
 
 /* routes: the routing socket holds the table. a FIB number is the Linux table, where there are
@@ -998,14 +887,8 @@ net_route_each(int family, int table, int (*fn)(const struct NetRouteSpec *, voi
   char  *buf, *p;
   int    r = 0;
 
-#ifdef __FreeBSD__
-  mib[5] = fib_of(table);
-#else
-  if (fib_of(table) != 0) {
-    errno = ENOTSUP;
+  if (net_bsd_fib_mib(fib_of(table), mib) < 0)
     return -1;
-  }
-#endif
   if (sysctl(mib, 6, NULL, &len, NULL, 0) < 0)
     return -1;
   buf = malloc(len ? len : 1);
@@ -1045,15 +928,8 @@ route_talk(int fib, struct rt_msghdr *msg, size_t len, size_t cap, int want_repl
 
   if (s < 0)
     return -1;
-#ifdef SO_SETFIB
-  if (setsockopt(s, SOL_SOCKET, SO_SETFIB, &fib, sizeof fib) < 0)
+  if (net_bsd_fib_socket(s, fib) < 0)
     goto out;
-#else
-  if (fib != 0) {
-    errno = ENOTSUP;
-    goto out;
-  }
-#endif
   msg->rtm_version = RTM_VERSION;
   msg->rtm_seq     = ++seq;
   msg->rtm_msglen  = len;
@@ -1133,11 +1009,11 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *r)
     m.h.rtm_inits |= RTV_MTU;
   }
   p = m.raw + sizeof m.h;
-  sa_from_addr(&r->dst, &st);
+  net_bsd_sa_from_addr(&r->dst, &st);
   p = put_sa(p, &st);
   m.h.rtm_addrs |= RTA_DST;
   if (r->gw.family) {
-    sa_from_addr(&r->gw, &st);
+    net_bsd_sa_from_addr(&r->gw, &st);
     p = put_sa(p, &st);
     m.h.rtm_addrs |= RTA_GATEWAY;
   } else if (type != 6 && type != 7) {
@@ -1161,17 +1037,17 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *r)
     lo.b[family == AF_INET6 ? 15 : 0] = family == AF_INET6 ? 1 : 127;
     if (family == AF_INET)
       lo.b[3] = 1;
-    sa_from_addr(&lo, &st);
+    net_bsd_sa_from_addr(&lo, &st);
     p = put_sa(p, &st);
     m.h.rtm_addrs |= RTA_GATEWAY;
   }
   if (prefix != host) {
-    sa_mask(family, prefix, &st);
+    net_bsd_sa_mask(family, prefix, &st);
     p = put_sa(p, &st);
     m.h.rtm_addrs |= RTA_NETMASK;
   }
   if (r->src.family) {
-    sa_from_addr(&r->src, &st);
+    net_bsd_sa_from_addr(&r->src, &st);
     p = put_sa(p, &st);
     m.h.rtm_addrs |= RTA_IFA;
   }
@@ -1201,7 +1077,7 @@ net_route_get(const struct NetAddr *to, struct NetRouteSpec *out)
   m.h.rtm_pid   = getpid();
   m.h.rtm_addrs = RTA_DST | RTA_IFP;
   p = m.raw + sizeof m.h;
-  sa_from_addr(to, &st);
+  net_bsd_sa_from_addr(to, &st);
   p = put_sa(p, &st);
   {
     struct sockaddr_dl dl;
