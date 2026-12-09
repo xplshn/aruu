@@ -1,7 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE /* getdelim */
-#endif
+#include "../source.h" /* getdelim */
 #include "../diskutil.h"
 
 #include "../util.h"

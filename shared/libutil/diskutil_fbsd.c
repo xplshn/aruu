@@ -1,4 +1,5 @@
 /* see LICENSE file for copyright and license details */
+#include "../source.h"
 #include "../diskutil.h"
 #include "../util.h"
 

@@ -4,6 +4,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
+#include "../source.h"
 #include "../passwd.h"
 #include "../paths.h"
 #include "../text.h"

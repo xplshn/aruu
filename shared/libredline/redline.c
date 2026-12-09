@@ -1,5 +1,6 @@
 /* see license file for copyright and license details */
 
+#include "../source.h"
 #include "redline.h"
 #include "../paths.h"
 

@@ -1,6 +1,4 @@
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "../source.h"
 #include "../net.h"
 #include "../util.h"
 

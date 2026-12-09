@@ -1,6 +1,4 @@
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "../source.h"
 #include "../filesystem.h"
 #include "../paths.h"
 #include "../util.h"

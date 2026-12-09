@@ -1,8 +1,10 @@
 /* see LICENSE file for copyright and license details */
+#include "../../source.h"
 #include "net_bsd.h"
 
 #include <errno.h>
 #include <string.h>
+#include <sys/sockio.h>
 #include <net/if_vlan_var.h>
 
 #include "../../util.h"

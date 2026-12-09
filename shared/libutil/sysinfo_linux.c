@@ -1,8 +1,4 @@
-#if FEATURE_SYSINFO_EXT
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#endif
+#include "../source.h"
 #include "../paths.h"
 #include "../sysinfo.h"
 #include "../util.h"

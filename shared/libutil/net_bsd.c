@@ -1,3 +1,4 @@
+#include "../source.h"
 #include "../net.h"
 #include "../util.h"
 #include "net_bsd/net_bsd.h"
@@ -37,12 +38,19 @@
 #endif
 
 /* entries the kernel keeps for neighbours and clones, which are not routes anyone added */
+#ifndef RTF_LLINFO
+#define RTF_LLINFO 0
+#endif
 #ifndef RTF_WASCLONED
 #define RTF_WASCLONED 0
 #endif
 #ifndef RTF_LOCAL
 #define RTF_LOCAL 0
+#endif
+#ifndef RTF_BROADCAST
 #define RTF_BROADCAST 0
+#endif
+#ifndef RTF_MULTICAST
 #define RTF_MULTICAST 0
 #endif
 #define RTF_NOT_A_ROUTE (RTF_LLINFO | RTF_WASCLONED | RTF_LOCAL | RTF_BROADCAST | RTF_MULTICAST)
@@ -707,7 +715,7 @@ net_link_del(const char *name)
   return net_bsd_ctl(SIOCIFDESTROY, &ifr);
 }
 
- leaves whatever bridge holds the link */
+/* an empty master leaves whatever bridge holds the link */
 int
 net_link_set_master(const char *name, const char *master)
 {

@@ -9,7 +9,8 @@ BOOTSTRAP_CC ?= $(CC)
 
 BACKEND  ?= auto
 
-CPPFLAGS ?= -Ishared -D_POSIX_C_SOURCE=200809L \
+# = and not ?=: a BSD make has CPPFLAGS defined and empty, which ?= would keep
+CPPFLAGS = -Ishared -D_POSIX_C_SOURCE=200809L \
             -DFEATURE_NOFORK=0 -DFEATURE_NOEXEC=0
 
 NINQU_LIB_SRC =\

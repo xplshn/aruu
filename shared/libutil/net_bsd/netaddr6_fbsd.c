@@ -1,7 +1,9 @@
 /* see LICENSE file for copyright and license details */
+#include "../../source.h"
 #include "net_bsd.h"
 
 #include <string.h>
+#include <sys/ioctl.h>
 #include <net/if_var.h>
 #include <netinet/in.h>
 #include <netinet6/in6_var.h>

@@ -1,7 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "../source.h"
 #include "../reboot.h"
 
 #include <stddef.h>
