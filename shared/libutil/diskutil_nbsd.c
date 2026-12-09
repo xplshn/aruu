@@ -14,7 +14,7 @@ blockdev_sys_size(struct BlockDev *dev)
   struct disklabel dl;
 
   if (ioctl(dev->fd, DIOCGDINFO, &dl) >= 0) {
-    dev->size     = (uint64_t)dl.d_secsize * DL_GETDSIZE(&dl);
+    dev->size     = (uint64_t)dl.d_secsize * dl.d_secperunit;
     dev->sec_size = dl.d_secsize;
   }
 }
