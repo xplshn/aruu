@@ -316,13 +316,11 @@ run(struct Magic *m, struct MagicRun *r, int xmode, char *desc, size_t dn, char 
   if (mime && mn)
     mime[0] = '\0';
   r->m = m;
-  if (m->cloc)
-    old = uselocale(m->cloc);
+  old = mg_locale_enter(m);
   rv = run_pass(r, 0, xmode, desc, dn);
   if (rv == 0)
     rv = run_pass(r, 1, xmode, mime, mn);
-  if (m->cloc)
-    uselocale(old);
+  mg_locale_leave(m, old);
   if (r->tstate == 1)
     free(r->tail);
   if (rv < 0)
@@ -344,11 +342,9 @@ magic_open(const char *path)
     return NULL;
   }
   m->cloc = newlocale(LC_ALL_MASK, "C", (locale_t)0);
-  if (m->cloc)
-    old = uselocale(m->cloc);
+  old = mg_locale_enter(m);
   e = mg_load(m, path) < 0 ? errno : 0;
-  if (m->cloc)
-    uselocale(old);
+  mg_locale_leave(m, old);
   if (e) {
     magic_close(m);
     errno = e;
@@ -562,8 +558,7 @@ try_hint(
   run_init(&r, m, fd, st, buf, n);
   r.pick  = pick;
   r.npick = npick;
-  if (m->cloc)
-    old = uselocale(m->cloc);
+  old = mg_locale_enter(m);
   got[0] = '\0';
   rv     = hint_pass(&r, 1, got, sizeof(got));
   if (rv > 0 && !strcasecmp(got, hint)) {
@@ -575,8 +570,7 @@ try_hint(
   } else if (rv >= 0) {
     rv = 0;
   }
-  if (m->cloc)
-    uselocale(old);
+  mg_locale_leave(m, old);
   run_free(&r);
   return rv;
 }
@@ -619,14 +613,12 @@ try_far(
   }
   r.pick  = alive;
   r.npick = nalive;
-  if (m->cloc)
-    old = uselocale(m->cloc);
+  old = mg_locale_enter(m);
   got[0] = '\0';
   rv     = hint_pass(&r, 1, got, sizeof(got));
   if (rv == 0)
     rv = hint_pass(&r, 0, got, sizeof(got));
-  if (m->cloc)
-    uselocale(old);
+  mg_locale_leave(m, old);
   run_free(&r);
   free(alive);
   /* what was probed is not the file: the head is read again from have */

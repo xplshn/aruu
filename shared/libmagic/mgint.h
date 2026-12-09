@@ -272,6 +272,12 @@ size_t mg_index_pick(const struct MagicIndex *, const char *, size_t **, long lo
 size_t mg_index_probe(struct MagicRun *, unsigned char *, size_t, size_t, size_t *);
 /* mgload.c */
 int      mg_load(struct Magic *, const char *);
+
+/* the posix locale for the length of a pass: mg_locale_enter returns what mg_locale_leave puts back. where the
+   system has no locale per thread (mglocale_nbsd.c) the process locale is the one used, which is posix until a
+   program sets another */
+locale_t mg_locale_enter(struct Magic *);
+void     mg_locale_leave(struct Magic *, locale_t);
 void     mg_free(struct MagicDb *);
 int      mg_isstring(int);
 size_t   mg_typesize(int);
