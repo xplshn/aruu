@@ -51,7 +51,7 @@ JOBS ?=
 # every goal ninqu.rules exposes, since there is no %: FORCE catch-all
 # here. a new top-level group needs a name added too
 .PHONY: all default clean box dev man install install-base uninstall \
-        remove fmt fmt-all lib posix linux net xsi pseudo extra codegen test
+        remove fmt fmt-all lib posix linux net xsi pseudo extra codegen
 
 $(NINQU): $(NINQU_SRC) cmd/dev/ninqu/ninqu.h scripts/mk/config.set scripts/mk/features.h shared/libutil/nofork_list.h $(NINQU_LIB_SRC)
 	$(BOOTSTRAP_CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
@@ -69,7 +69,7 @@ shared/libutil/nofork_list.h: build.cfg scripts/genconfig.sh
 # again at every start and replaced only when it changed (genconfig.sh publish), so an added noun_tag.c is
 # seen and a run that found the same set rebuilds nothing
 all default box dev man install install-base uninstall remove \
-        fmt fmt-all lib posix linux net xsi pseudo extra codegen test: $(NINQU)
+        fmt fmt-all lib posix linux net xsi pseudo extra codegen: $(NINQU)
 	sh scripts/genconfig.sh config-set
 	$(NINQU) $(JOBS) $@
 
