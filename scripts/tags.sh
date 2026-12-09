@@ -1,7 +1,7 @@
 # tags.sh: which of the files named noun_TAG.c build on this system. sourced by the genconfig of aruu, and by WLDE's,
 # which takes this file with the rest of what it vendors: one resolver for both
 #
-# a file named noun_TAG.c, or noun_OS_ARCH.c, belongs to the interface "noun" and builds when its tags are active.
+# a file named noun_TAG.c (or noun_TAG.flags, the compiler flags a system needs), or noun_OS_ARCH.c, belongs to the interface "noun" and builds when its tags are active.
 # a directory named for a tag (net_bsd/) holds what only that tag needs, and its files build with it. so does a group
 # directory that is only a tag (cmd/linux): genconfig turns its group off where the tag is not active. a family file
 # (noun_bsd.c) is what its systems share and builds beside the rest. of the others, in one directory
@@ -79,7 +79,7 @@ tag_families() {
 # skip_STEM=1 on stdout for each tagged file under TAG_ROOTS that loses. TAG_FEATURES are the features there, best
 # first, TAG_ALL_FEATURES every feature there could be (a name not in it is not a tag), both lower case
 tag_resolve() {
-        find $TAG_ROOTS -name '*_*.c' | sort | awk \
+        find $TAG_ROOTS \( -name '*_*.c' -o -name '*_*.flags' \) | sort | awk \
                 -v os="$OS" -v arch="$ARCH" -v families="$(tag_families "$OS")" -v features="$TAG_FEATURES" \
                 -v known="$tag_known_os $tag_known_arch $tag_known_family $TAG_ALL_FEATURES other" \
                 -v family_names="$tag_known_family" -v plural="$TAG_PLURAL" -v prefix="$TAG_PREFIX" -v out="$TAG_BACKENDS" '
@@ -100,7 +100,7 @@ tag_resolve() {
         }
         {
                 path = $0
-                stem = path; sub(/.*\//, "", stem); sub(/\.c$/, "", stem)
+                stem = path; sub(/.*\//, "", stem); sub(/\.(c|flags)$/, "", stem)
                 dir = path; sub(/\/[^\/]*$/, "", dir)
                 # a directory named for a tag (net_bsd/) holds what only that tag needs: its files build with it
                 dn = dir; sub(/.*\//, "", dn)

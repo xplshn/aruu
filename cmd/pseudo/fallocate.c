@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include "filesystem.h"
 #include "util.h"
 
 static void
@@ -53,10 +54,10 @@ main(int argc, char *argv[])
     if ((fd = open(*argv, O_RDWR | O_CREAT, 0644)) < 0) {
       weprintf("open %s:", *argv);
       ret = 1;
-    } else if ((err = posix_fallocate(fd, offset, size)) != 0) {
+    } else if ((err = prealloc(fd, offset, size)) != 0) {
       /* it returns the error and leaves errno alone */
       errno = err;
-      weprintf("posix_fallocate %s:", *argv);
+      weprintf("prealloc %s:", *argv);
       ret = 1;
     }
 

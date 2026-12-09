@@ -43,4 +43,8 @@ unsigned int fs_devmajor(dev_t);
 unsigned int fs_devminor(dev_t);
 dev_t        fs_makedev(unsigned int, unsigned int);
 
+/* space for len bytes at off of fd, the file's contents kept. 0, or an error number (as posix_fallocate), so that a
+ * system without it has the same call */
+int prealloc(int fd, off_t off, off_t len);
+
 #endif

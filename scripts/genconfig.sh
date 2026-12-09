@@ -222,6 +222,16 @@ config_resolve() {
                 tag_is "$group" && ! tag_active "$group" && eval "${g}=0"
         done
 
+        # flags a system needs are files too: scripts/sys/NOUN_TAG.flags, taken when its tag is active
+        sys_skips=$(TAG_ROOTS=scripts/sys TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX= TAG_BACKENDS= tag_resolve)
+        for f in scripts/sys/*.flags; do
+                [ -f "$f" ] || continue
+                stem=${f##*/}
+                stem=${stem%.flags}
+                case "$sys_skips" in *"skip_${stem}=1"*) continue ;; esac
+                CFLAGS="$CFLAGS $(cat "$f")"
+        done
+
         config_build_tools=""
         for category in posix xsi net pseudo extra linux dev; do
                 [ -d "cmd/$category" ] || continue
