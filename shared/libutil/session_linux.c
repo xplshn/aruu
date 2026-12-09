@@ -6,7 +6,6 @@
 #include "../session.h"
 #include "../util.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -133,4 +132,3 @@ session_lastlog(FILE *fp, uid_t uid, struct SessionEntry *e)
   e->time = ll.ll_time;
   return 0;
 }
-#endif

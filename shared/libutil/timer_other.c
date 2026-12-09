@@ -3,7 +3,6 @@
 
 /* deadlines on the monotonic clock posix has, which may stop while the
  * machine sleeps */
-#if !defined(__linux__) || defined(ARUU_FORCE_POSIX)
 #include <errno.h>
 #include <poll.h>
 #include <string.h>
@@ -101,4 +100,3 @@ timer_wait(int fd)
       return 0;
   }
 }
-#endif

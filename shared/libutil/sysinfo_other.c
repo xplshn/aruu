@@ -3,7 +3,6 @@
 #include <errno.h>
 #include <string.h>
 
-#if !defined(__linux__) || defined(ARUU_FORCE_POSIX)
 int
 get_uptime(long *uptime_secs)
 {
@@ -43,4 +42,3 @@ set_console_level(int level)
   errno = ENOTSUP;
   return -1;
 }
-#endif

@@ -3,7 +3,6 @@
 
 #include <errno.h>
 
-#if !defined(__linux__) || defined(ARUU_FORCE_POSIX)
 int
 machine_reboot(int how)
 {
@@ -11,4 +10,3 @@ machine_reboot(int how)
   errno = ENOTSUP;
   return -1;
 }
-#endif

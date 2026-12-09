@@ -4,7 +4,6 @@
 /* the BSDs and macOS: getifaddrs for what is there, ioctls for the links and addresses, a routing
  * socket (PF_ROUTE) for the routes. tested on FreeBSD; the others share the interfaces used here
  * and leave out what their headers do not have (ENOTSUP) */
-#ifdef ARUU_NET_BSD
 #include <sys/param.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
@@ -1272,4 +1271,3 @@ net_set_lease(const char *name, const unsigned char client[4], const unsigned ch
   strlcpy(r.dev, name, sizeof r.dev);
   return net_route_change(NET_CHANGE_REPLACE, &r);
 }
-#endif

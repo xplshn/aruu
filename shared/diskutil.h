@@ -59,9 +59,7 @@ void                 blockdev_free_list(struct BlockDevInfo *list);
 /* a backend per kernel: the size of a device, rereading a table written
  * to it, and the list of disks. blockdev_probe_list opens the names most
  * systems give disks, for a kernel that has no way to list them */
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 void blockdev_check_loop(const struct stat *, const char *);
-#endif
 void                 blockdev_sys_size(struct BlockDev *dev);
 void                 blockdev_sys_reread(struct BlockDev *dev);
 struct BlockDevInfo *blockdev_probe_list(void);

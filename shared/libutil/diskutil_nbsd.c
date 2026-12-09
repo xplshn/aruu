@@ -1,7 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "../diskutil.h"
 
-#if defined(__NetBSD__) && !defined(ARUU_FORCE_POSIX)
 #include <errno.h>
 #include <sys/types.h>
 #include <sys/disklabel.h>
@@ -58,4 +57,3 @@ blockdev_poweroff(const char *disk)
   errno = ENOSYS;
   return -1;
 }
-#endif

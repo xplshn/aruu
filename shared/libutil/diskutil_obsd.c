@@ -2,7 +2,6 @@
 #include "../diskutil.h"
 #include "../util.h"
 
-#if defined(__OpenBSD__) && !defined(ARUU_FORCE_POSIX)
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -162,4 +161,3 @@ blockdev_poweroff(const char *disk)
   errno = ENOSYS;
   return -1;
 }
-#endif

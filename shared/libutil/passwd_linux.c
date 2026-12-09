@@ -12,7 +12,6 @@
 #include "../text.h"
 #include "../util.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <errno.h>
 #include <shadow.h>
 #include <stdio.h>
@@ -103,4 +102,3 @@ pw_shadow_update(const char *name, const char *newhash)
     return 1;
   return update_shadow(name, newhash);
 }
-#endif

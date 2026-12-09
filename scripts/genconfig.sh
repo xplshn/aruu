@@ -29,6 +29,9 @@ set -e
 
 target=${1:-config}
 
+# which tagged files build on this system: scripts/tags.sh, which WLDE vendors
+. "$(dirname "$0")/tags.sh"
+
 if [ -f build.cfg ]; then
         . ./build.cfg
 else
@@ -348,6 +351,10 @@ config_set() {
                         feature_lower=$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')
                         emit_set "$feature_lower" "$val"
                 done
+                tag_target
+                emit_set OS "${OS}"
+                emit_set ARCH "${ARCH}"
+                TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"

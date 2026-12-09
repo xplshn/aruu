@@ -5,7 +5,6 @@
 #include "../paths.h"
 #include "../util.h"
 
-#ifdef ARUU_NET_LINUX
 #include <arpa/inet.h>
 #include <ctype.h>
 #include <errno.h>
@@ -579,4 +578,3 @@ net_set_lease(
   close(fd);
   return 0;
 }
-#endif

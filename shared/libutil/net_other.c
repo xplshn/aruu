@@ -4,7 +4,6 @@
 #include <stddef.h>
 
 /* a system with no backend of its own: every call says so */
-#if !defined(ARUU_NET_LINUX) && !defined(ARUU_NET_BSD)
 int
 net_get_interfaces(struct NetInterface **ifaces, int *count)
 {
@@ -290,4 +289,3 @@ net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
   errno = ENOTSUP;
   return -1;
 }
-#endif

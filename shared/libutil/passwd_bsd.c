@@ -6,7 +6,6 @@
 
 /* getpwnam already returns the hash to root, master.passwd holds it and
  * pwd_mkdb rebuilds the databases from it */
-#if defined(__FreeBSD__) && !defined(ARUU_FORCE_POSIX)
 char *
 pw_shadow_hash(const char *name)
 {
@@ -20,4 +19,3 @@ pw_shadow_update(const char *name, const char *newhash)
 {
   return pw_update_master(name, newhash);
 }
-#endif

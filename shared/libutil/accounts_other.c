@@ -5,7 +5,6 @@
 
 /* where accounts are kept some other way (a BSD's master.passwd and its
  * database): not here yet */
-#if !defined(__linux__) || defined(ARUU_FORCE_POSIX)
 int
 acct_add(const char *name, const char *home, const char *shell, const char *hash, uid_t *uid)
 {
@@ -35,4 +34,3 @@ acct_member(const char *group, const char *name, int in)
   errno = ENOSYS;
   return -1;
 }
-#endif

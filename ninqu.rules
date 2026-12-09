@@ -38,11 +38,12 @@
   (feature core-lib)
   (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
 
-  ; a file of one system (net_linux.c, passwd_obsd.c) keeps its code under
-  ; that system's #if, so every file is compiled everywhere and the others
-  ; come out empty
+  ; a file of one system (net_linux.c, passwd_obsd.c), of a family of them
+  ; (passwd_bsd.c) or of none (net_other.c) builds when scripts/tags.sh chose it
+  ; for this system: config.set names each that lost
   (rule LIBUTIL_OBJ
   (glob "shared/libutil/*.c")
+  (gate (not skip_$(IDENT)))
   (dep $(MATCH) "shared/accounts.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
        "shared/proc.h" "shared/reboot.h" "shared/session.h" "shared/sysinfo.h"
        "shared/timer.h" "shared/util.h" "shared/kmap.h" FEATURES_H)
@@ -103,6 +104,7 @@
   ; copied verbatim into other MICE components that tell types by bytes
   (rule LIBMAGIC_OBJ
   (glob "shared/libmagic/*.c")
+  (gate (not skip_$(IDENT)))
   (dep $(MATCH) "shared/libmagic/magic.h" "shared/libmagic/mgint.h")
   (out "$(STEM).o")
   (exec $(CC) $(CPPFLAGS) -Ishared/libmagic $(CFLAGS) -c -o $(OUT) $(MATCH)))
@@ -413,6 +415,7 @@
   (rule CCPOOL_OBJ
   (glob "cmd/dev/cc/*.c")
   (gate build_dev_cc)
+  (gate (not skip_$(IDENT)))
   (after DEVCONF)
   (dep $(MATCH) FEATURES_H)
   (out "$(STEM).o")

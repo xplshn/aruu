@@ -3,13 +3,9 @@
 
 #include <unistd.h>
 
-#if defined(__OpenBSD__) && !defined(ARUU_FORCE_POSIX)
-extern int optreset;
-
+/* the one reset posix names */
 void
 getopt_reset(void)
 {
-  optreset = 1;
-  optind   = 1;
+  optind = 1;
 }
-#endif

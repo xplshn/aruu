@@ -1,0 +1,141 @@
+# tags.sh: which of the files named noun_TAG.c build on this system. sourced by the genconfig of aruu, and by WLDE's,
+# which takes this file with the rest of what it vendors: one resolver for both
+#
+# a file named noun_TAG.c, or noun_OS_ARCH.c, belongs to the interface "noun" and builds when its tags are active.
+# a family file (noun_bsd.c) is what its systems share and builds beside the rest. of the others, in one directory
+# one builds, the best ranked with all its tags active: noun_OS_ARCH, noun_OS, noun_ARCH, noun_FEATURE (in the order
+# the caller gives them), then noun_other, which builds only when no family file of the noun does. a file with no tag
+# always builds. a noun the caller lists in TAG_PLURAL builds a file for every feature that is there, and says which
+# in TAG_BACKENDS (a line of TAG_PREFIX_NOUN_BACKENDS(X) X(feature) ...), a noun's _other building when none is
+#
+# the systems are named as aruu names them: linux, fbsd, obsd, nbsd, dbsd (DragonFly), darwin. the families: bsd is
+# every BSD and darwin, wscons is where the console is wscons
+tag_known_os="linux fbsd obsd nbsd dbsd darwin"
+tag_known_arch="amd64 arm64 386 arm riscv64"
+tag_known_family="bsd wscons"
+
+# OS and ARCH, from the compiler's target when the caller has not said: uname would describe the build machine, not
+# the one cross compiled for. tag_why says how they were settled
+tag_target() {
+        triple=$($CC -dumpmachine 2>/dev/null || :)
+        tag_why="OS and ARCH given"
+        [ -n "$OS" ] && [ -n "$ARCH" ] || tag_why="from $CC's target ${triple:-, which it does not say, so uname}"
+        if [ -z "$OS" ]; then
+                case "$triple" in
+                *linux*) OS=linux ;;
+                *freebsd*) OS=fbsd ;;
+                *openbsd*) OS=obsd ;;
+                *netbsd*) OS=nbsd ;;
+                *dragonfly*) OS=dbsd ;;
+                *darwin*) OS=darwin ;;
+                esac
+                if [ -z "$OS" ]; then
+                        case "$(uname -s)" in
+                        Linux) OS=linux ;;
+                        FreeBSD) OS=fbsd ;;
+                        OpenBSD) OS=obsd ;;
+                        NetBSD) OS=nbsd ;;
+                        DragonFly) OS=dbsd ;;
+                        Darwin) OS=darwin ;;
+                        *) OS=unknown ;;
+                        esac
+                fi
+        fi
+        if [ -z "$ARCH" ]; then
+                case "${triple:-$(uname -m)}" in
+                x86_64*|amd64*) ARCH=amd64 ;;
+                aarch64*|arm64*) ARCH=arm64 ;;
+                i?86*) ARCH=386 ;;
+                riscv64*) ARCH=riscv64 ;;
+                arm*) ARCH=arm ;;
+                *) ARCH=unknown ;;
+                esac
+        fi
+}
+
+# the families the system OS is in
+tag_families() {
+        case "$1" in
+        fbsd|obsd|nbsd|dbsd|darwin) printf 'bsd ' ;;
+        esac
+        case "$1" in
+        obsd|nbsd) printf 'wscons ' ;;
+        esac
+}
+
+# skip_STEM=1 on stdout for each tagged file under TAG_ROOTS that loses. TAG_FEATURES are the features there, best
+# first, TAG_ALL_FEATURES every feature there could be (a name not in it is not a tag), both lower case
+tag_resolve() {
+        find $TAG_ROOTS -name '*_*.c' | sort | awk \
+                -v os="$OS" -v arch="$ARCH" -v families="$(tag_families "$OS")" -v features="$TAG_FEATURES" \
+                -v known="$tag_known_os $tag_known_arch $tag_known_family $TAG_ALL_FEATURES other" \
+                -v family_names="$tag_known_family" -v plural="$TAG_PLURAL" -v prefix="$TAG_PREFIX" -v out="$TAG_BACKENDS" '
+        BEGIN {
+                n = split(known, k, " ")
+                for (i = 1; i <= n; i++) is_tag[k[i]] = 1
+                n = split(family_names, f, " ")
+                for (i = 1; i <= n; i++) is_family[f[i]] = 1
+                # lower rank wins: os+arch, os, arch, feature, other. a family is not a rank: it builds beside them
+                rank[os] = 2; rank[arch] = 3
+                n = split(families, f, " ")
+                for (i = 1; i <= n; i++) rank[f[i]] = 2.5
+                n = split(features, f, " ")
+                for (i = 1; i <= n; i++) rank[f[i]] = 3 + i
+                rank["other"] = 100
+                n = split(plural, p, " ")
+                for (i = 1; i <= n; i++) is_plural[p[i]] = 1
+        }
+        {
+                path = $0
+                stem = path; sub(/.*\//, "", stem); sub(/\.c$/, "", stem)
+                dir = path; sub(/\/[^\/]*$/, "", dir)
+                m = split(stem, part, "_")
+                ntags = 0
+                while (m - ntags > 1 && ntags < 2 && (part[m - ntags] in is_tag)) ntags++
+                if (ntags == 0) next
+                noun = dir "/" part[1]
+                for (i = 2; i <= m - ntags; i++) noun = noun "_" part[i]
+                score = 0
+                for (i = m - ntags + 1; i <= m; i++) {
+                        if (!(part[i] in rank)) { score = -1; break }
+                        if (score == 0 || rank[part[i]] < score) score = rank[part[i]]
+                }
+                if (ntags == 2 && score > 0) score = 1
+                total++
+                file_stem[total] = stem; file_noun[total] = noun; file_score[total] = score
+                plain = noun; sub(/.*\//, "", plain)
+                # what the systems of a family share builds on each, beside what is each system own
+                if (ntags == 1 && (part[m] in is_family) && score > 0) {
+                        built[total] = 1; shared[noun] = 1
+                        next
+                }
+                # a plural noun builds every backend whose library was found
+                if ((plain in is_plural) && score > 3 && score < 100) {
+                        built[total] = 1; any[noun] = 1
+                        backend[noun, score] = part[m]
+                        next
+                }
+                if (score > 0 && (!(noun in best) || score < best[noun])) {
+                        best[noun] = score; winner[noun] = total
+                }
+        }
+        END {
+                for (i = 1; i <= total; i++) {
+                        if (built[i]) continue
+                        # with no backend of a plural noun, its _other builds
+                        if (winner[file_noun[i]] == i && !(file_noun[i] in any) \
+                            && !(file_score[i] == 100 && (file_noun[i] in shared))) continue
+                        ident = file_stem[i]; gsub(/[-.]/, "_", ident)
+                        printf "skip_%s=1\n", ident
+                }
+                if (out == "") exit
+                printf "" > out
+                for (noun in any) {
+                        plain = noun; sub(/.*\//, "", plain)
+                        line = "#define " prefix "_" toupper(plain) "_BACKENDS(X)"
+                        for (r = 4; r < 100; r++)
+                                if ((noun, r) in backend) line = line " X(" backend[noun, r] ")"
+                        print line > out
+                }
+        }'
+}

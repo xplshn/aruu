@@ -5,7 +5,6 @@
 #include "../diskutil.h"
 #include "../util.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -350,4 +349,3 @@ blockdev_poweroff(const char *disk)
   snprintf(path, sizeof(path), "%s/remove", usb);
   return sys_write1(path);
 }
-#endif

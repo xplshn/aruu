@@ -4,7 +4,6 @@
 #include "../net.h"
 #include "../util.h"
 
-#ifdef ARUU_NET_LINUX
 #include <errno.h>
 #include <linux/fib_rules.h>
 #include <linux/if_addr.h>
@@ -782,4 +781,3 @@ net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
     return -1;
   return exchange(&r, NULL, NULL);
 }
-#endif

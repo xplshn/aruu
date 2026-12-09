@@ -5,7 +5,6 @@
 
 /* the linux console: a key's meaning in one table per held modifier set
  * (KDSKBENT), and an accent table for the dead keys (KDSKBDIACRUC) */
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <sys/ioctl.h>
 
 #include <fcntl.h>
@@ -216,4 +215,3 @@ kmap_load_console(const struct kmap *k)
   close(fd);
   return rc;
 }
-#endif

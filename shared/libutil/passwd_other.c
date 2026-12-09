@@ -4,9 +4,7 @@
 #include <errno.h>
 #include <stddef.h>
 
-/* getpwnam already returns the hash to root, master.passwd holds it and
- * pwd_mkdb rebuilds the databases from it */
-#if defined(__OpenBSD__) && !defined(ARUU_FORCE_POSIX)
+/* no shadow file: the hash is the one the passwd entry holds */
 char *
 pw_shadow_hash(const char *name)
 {
@@ -18,6 +16,7 @@ pw_shadow_hash(const char *name)
 int
 pw_shadow_update(const char *name, const char *newhash)
 {
-  return pw_update_master(name, newhash);
+  (void)name;
+  (void)newhash;
+  return 1;
 }
-#endif

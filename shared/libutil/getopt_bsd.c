@@ -3,7 +3,6 @@
 
 #include <unistd.h>
 
-#if defined(__APPLE__) && !defined(ARUU_FORCE_POSIX)
 extern int optreset;
 
 void
@@ -12,4 +11,3 @@ getopt_reset(void)
   optreset = 1;
   optind   = 1;
 }
-#endif

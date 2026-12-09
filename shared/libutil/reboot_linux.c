@@ -4,7 +4,6 @@
 #endif
 #include "../reboot.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <stddef.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -27,4 +26,3 @@ machine_reboot(int how)
   }
   return syscall(__NR_reboot, LINUX_REBOOT_MAGIC1, LINUX_REBOOT_MAGIC2, cmd, NULL) < 0 ? -1 : 0;
 }
-#endif

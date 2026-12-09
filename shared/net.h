@@ -8,16 +8,6 @@
 
 #define NET_IFNAME_MAX       16
 
-/* which backend a system gets: rtnetlink on Linux, routing sockets on the BSDs, none elsewhere.
- * ARUU_FORCE_POSIX asks for none */
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-#define ARUU_NET_LINUX 1
-#elif (defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__) \
-       || defined(__APPLE__))                                                                       \
-    && !defined(ARUU_FORCE_POSIX)
-#define ARUU_NET_BSD 1
-#endif
-
 enum NetInterfaceFlag {
   NET_IF_UP          = 0x00000001,
   NET_IF_BROADCAST   = 0x00000002,

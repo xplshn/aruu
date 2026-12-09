@@ -7,7 +7,6 @@
  * accent map made of the layout's dead keys (PIO_DEADKEYMAP). a key has
  * eight states, plain, shift, ctrl, ctrl shift, then the same with alt,
  * which is where these consoles keep level 3 and 4, right alt reaching them */
-#if defined(__FreeBSD__) && !defined(ARUU_FORCE_POSIX)
 #include <sys/ioctl.h>
 #include <sys/kbio.h>
 #include <sys/types.h>
@@ -170,4 +169,3 @@ done:
   free(am);
   return rc;
 }
-#endif

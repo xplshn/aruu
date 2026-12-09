@@ -5,7 +5,6 @@
 #include "../paths.h"
 #include "../util.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <mntent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -142,4 +141,3 @@ fs_type_name(long type)
       return "unknown";
   }
 }
-#endif

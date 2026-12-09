@@ -5,7 +5,6 @@
 #include "../accounts.h"
 #include "../paths.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -236,4 +235,3 @@ acct_member(const char *group, const char *name, int in)
   }
   return rewrite(ARUU_PATH_GROUP, members, &m, NULL);
 }
-#endif
