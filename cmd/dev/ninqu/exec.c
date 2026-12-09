@@ -73,9 +73,10 @@ spawn_inst(struct Inst *inst, struct StrList *argv)
     /* a compile says which headers it read, for inst_stale() */
     if (mmd) {
       char **with = emalloc((size_t)(argv->n + 4) * sizeof *with);
-      char  *dep  = emalloc(strlen(inst->out) + 3);
+      size_t n    = strlen(inst->out) + sizeof ".d";
+      char  *dep  = emalloc(n);
 
-      sprintf(dep, "%s.d", inst->out);
+      snprintf(dep, n, "%s.d", inst->out);
       with[0] = av[0];
       with[1] = "-MMD";
       with[2] = "-MF";
