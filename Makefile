@@ -64,8 +64,12 @@ scripts/mk/features.h: build.cfg scripts/genconfig.sh
 shared/libutil/nofork_list.h: build.cfg scripts/genconfig.sh
 	sh scripts/genconfig.sh nofork-list-h
 
+# the files built for this system are the ones on disk, which no prerequisite can name: config.set is made
+# again at every start and replaced only when it changed (genconfig.sh publish), so an added noun_tag.c is
+# seen and a run that found the same set rebuilds nothing
 all default box dev man install install-base uninstall remove \
         fmt fmt-all lib posix linux net xsi pseudo extra codegen test: $(NINQU)
+	sh scripts/genconfig.sh config-set
 	$(NINQU) $(JOBS) $@
 
 clean: $(NINQU)

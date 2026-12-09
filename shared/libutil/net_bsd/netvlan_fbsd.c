@@ -5,7 +5,7 @@
 #include <string.h>
 #include <net/if_vlan_var.h>
 
-#include "../util.h"
+#include "../../util.h"
 
 unsigned
 net_bsd_vlan_parent(const char *name)

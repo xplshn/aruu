@@ -2,21 +2,25 @@
 ; generators never write through another target's side effects
 
 (rule CONFIG_SET
+  (restat)
   (out "scripts/mk/config.set")
   (dep "build.cfg" "scripts/genconfig.sh" "scripts/tags.sh")
   (exec sh scripts/genconfig.sh config-set))
 
 (rule CONFIG_KV
+  (restat)
   (out "scripts/mk/config.kv")
   (dep "build.cfg" "scripts/genconfig.sh")
   (exec sh scripts/genconfig.sh config-kv))
 
 (rule NOFORK_LIST_H
+  (restat)
   (out "shared/libutil/nofork_list.h")
   (dep "build.cfg" "scripts/genconfig.sh")
   (exec sh scripts/genconfig.sh nofork-list-h))
 
 (rule FEATURES_H
+  (restat)
   (out "scripts/mk/features.h")
   (dep "build.cfg" "scripts/genconfig.sh")
   (exec sh scripts/genconfig.sh features-h))
@@ -42,7 +46,7 @@
   ; (passwd_bsd.c) or of none (net_other.c) builds when scripts/tags.sh chose it
   ; for this system: config.set names each that lost
   (rule LIBUTIL_OBJ
-  (glob "shared/libutil/*.c")
+  (glob "shared/libutil/*.c" "shared/libutil/*/*.c")
   (gate (not skip_$(IDENT)))
   (dep $(MATCH) "shared/accounts.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
        "shared/proc.h" "shared/reboot.h" "shared/session.h" "shared/sysinfo.h"

@@ -59,7 +59,12 @@ FORCE:
 # ninqu generates build.ninja if ninja/samu is available and execs that
 # instead of running its own backend, but you can use make backend=internal
 # to force the internal one to be used anyways
+#
+# the files built for this system are the ones on disk, which no prerequisite can name: config.set is made
+# again at every start and replaced only when it changed (genconfig.sh publish), so an added noun_tag.c is
+# seen and a run that found the same set rebuilds nothing
 %: $(NINQU) FORCE
+	sh scripts/genconfig.sh config-set
 	$(NINQU) $(JOBS) $@
 
 clean: $(NINQU)

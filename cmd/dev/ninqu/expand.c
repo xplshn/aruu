@@ -278,6 +278,7 @@ setup_inst(struct Inst *inst, struct Rule *r)
 {
   inst->phony    = r->phony;
   inst->redirect = r->redirect;
+  inst->restat   = r->restat;
   if (r->workdir[0]) {
     char *w = kv_expand(r->workdir);
     strlcpy(inst->workdir, w, sizeof inst->workdir);

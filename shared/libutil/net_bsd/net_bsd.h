@@ -3,7 +3,7 @@
 #ifndef NET_BSD_H
 #define NET_BSD_H
 
-#include "../net.h"
+#include "../../net.h"
 
 #include <stddef.h>
 #include <sys/socket.h>

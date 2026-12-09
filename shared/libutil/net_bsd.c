@@ -1,6 +1,6 @@
 #include "../net.h"
 #include "../util.h"
-#include "net_bsd.h"
+#include "net_bsd/net_bsd.h"
 
 /* the BSDs and macOS: getifaddrs for what is there, ioctls for the links and addresses, a routing
  * socket (PF_ROUTE) for the routes. tested on FreeBSD; the others share the interfaces used here

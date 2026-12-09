@@ -259,6 +259,16 @@ config_kv_quote() {
         printf '"%s"' "$escaped"
 }
 
+# a generated file is replaced only when its content changed: the mtime is what the build compares, so a run that
+# found the same things leaves everything it feeds alone
+publish() {
+        if cmp -s "$1" "$2" 2>/dev/null; then
+                rm -f "$1"
+        else
+                mv "$1" "$2"
+        fi
+}
+
 config_kv() {
         config_resolve
         mkdir -p scripts/mk
@@ -301,7 +311,7 @@ config_kv() {
                 emit_kv CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_kv CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"
-        mv "${tmp}" scripts/mk/config.kv
+        publish "${tmp}" scripts/mk/config.kv
 }
 
 config_set() {
@@ -358,7 +368,7 @@ config_set() {
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"
-        mv "${tmp}" scripts/mk/config.set
+        publish "${tmp}" scripts/mk/config.set
 }
 
 features_h() {
@@ -372,7 +382,7 @@ features_h() {
                         printf '#define %s %s\n' "$f" "$val"
                 done
         } > "${tmp}"
-        mv "${tmp}" scripts/mk/features.h
+        publish "${tmp}" scripts/mk/features.h
 }
 
 nofork_list_h() {
@@ -387,7 +397,7 @@ nofork_list_h() {
                 printf '  NULL\n'
                 printf '};\n'
         } > "${tmp}"
-        mv "${tmp}" shared/libutil/nofork_list.h
+        publish "${tmp}" shared/libutil/nofork_list.h
 }
 
 config() {

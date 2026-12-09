@@ -237,6 +237,8 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
     r->phony = 1;
   } else if (strcmp(h, "redirect") == 0) {
     r->redirect = 1;
+  } else if (strcmp(h, "restat") == 0) {
+    r->restat = 1;
   } else if (strcmp(h, "produces") == 0) {
     strlcpy(r->produces, sole_atom(clause, "(produces NAME) takes one name"), sizeof r->produces);
   } else if (strcmp(h, "description") == 0) {

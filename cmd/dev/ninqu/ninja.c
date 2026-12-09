@@ -194,6 +194,8 @@ emit_ninja(const char *path, struct StrList *wanted)
       fputs("  deps = gcc\n", f);
       free(esc);
     }
+    if (inst->restat)
+      fputs("  restat = 1\n", f);
     fputs("  command = ", f);
     emit_command(f, inst);
     fputs("\n\n", f);

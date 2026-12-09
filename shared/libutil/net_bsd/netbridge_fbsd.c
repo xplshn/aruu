@@ -6,7 +6,7 @@
 #include <sys/sockio.h>
 #include <net/if_bridgevar.h>
 
-#include "../util.h"
+#include "../../util.h"
 
 static int
 bridge_cmd(const char *bridge, unsigned long cmd, const char *member)

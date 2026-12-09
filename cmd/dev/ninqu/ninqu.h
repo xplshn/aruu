@@ -136,6 +136,7 @@ struct Rule {
   char           workdir[1024];
   int            phony;
   int            redirect;
+  int            restat; /* the producer may leave its output as it was: what builds from it stays */
   char           produces[128];
   char           description[256];
   char           group_name[128];
@@ -194,6 +195,7 @@ struct Inst {
   char           workdir[1024];
   int            phony;
   int            redirect;
+  int            restat; /* the producer may leave its output as it was: what builds from it stays */
 
   struct StrList dep_rule_names;
   int           *dep_inst;

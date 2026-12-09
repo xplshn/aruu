@@ -2,7 +2,8 @@
 # which takes this file with the rest of what it vendors: one resolver for both
 #
 # a file named noun_TAG.c, or noun_OS_ARCH.c, belongs to the interface "noun" and builds when its tags are active.
-# a family file (noun_bsd.c) is what its systems share and builds beside the rest. of the others, in one directory
+# a directory named for a tag (net_bsd/) holds what only that tag needs, and its files build with it. a family file
+# (noun_bsd.c) is what its systems share and builds beside the rest. of the others, in one directory
 # one builds, the best ranked with all its tags active: noun_OS_ARCH, noun_OS, noun_ARCH, noun_FEATURE (in the order
 # the caller gives them), then noun_other, which builds only when no family file of the noun does. a file with no tag
 # always builds. a noun the caller lists in TAG_PLURAL builds a file for every feature that is there, and says which
@@ -89,6 +90,13 @@ tag_resolve() {
                 path = $0
                 stem = path; sub(/.*\//, "", stem); sub(/\.c$/, "", stem)
                 dir = path; sub(/\/[^\/]*$/, "", dir)
+                # a directory named for a tag (net_bsd/) holds what only that tag needs: its files build with it
+                dn = dir; sub(/.*\//, "", dn)
+                nd = split(dn, dp, "_")
+                if (nd > 1 && (dp[nd] in is_tag) && !(dp[nd] in rank)) {
+                        total++; file_stem[total] = stem; scoped_out[total] = 1
+                        next
+                }
                 m = split(stem, part, "_")
                 ntags = 0
                 while (m - ntags > 1 && ntags < 2 && (part[m - ntags] in is_tag)) ntags++
@@ -122,6 +130,7 @@ tag_resolve() {
         END {
                 for (i = 1; i <= total; i++) {
                         if (built[i]) continue
+                        if (scoped_out[i]) { ident = file_stem[i]; gsub(/[-.]/, "_", ident); printf "skip_%s=1\n", ident; continue }
                         # with no backend of a plural noun, its _other builds
                         if (winner[file_noun[i]] == i && !(file_noun[i] in any) \
                             && !(file_score[i] == 100 && (file_noun[i] in shared))) continue

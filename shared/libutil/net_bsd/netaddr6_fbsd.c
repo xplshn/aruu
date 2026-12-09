@@ -6,7 +6,7 @@
 #include <netinet/in.h>
 #include <netinet6/in6_var.h>
 
-#include "../util.h"
+#include "../../util.h"
 
 int
 net_bsd_addr6(enum NetChange op, const struct NetAddrEntry *e, const char *name)
