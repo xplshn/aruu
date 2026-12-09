@@ -2,6 +2,7 @@
 
 #include <sys/stat.h>
 
+#include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <stdint.h>
@@ -23,7 +24,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  int   fd, ret = 0;
+  int   fd, err, ret = 0;
   off_t size = 0, offset = 0;
 
   ARGBEGIN
@@ -52,7 +53,9 @@ main(int argc, char *argv[])
     if ((fd = open(*argv, O_RDWR | O_CREAT, 0644)) < 0) {
       weprintf("open %s:", *argv);
       ret = 1;
-    } else if (posix_fallocate(fd, offset, size) < 0) {
+    } else if ((err = posix_fallocate(fd, offset, size)) != 0) {
+      /* it returns the error and leaves errno alone */
+      errno = err;
       weprintf("posix_fallocate %s:", *argv);
       ret = 1;
     }

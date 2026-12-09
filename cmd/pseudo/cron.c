@@ -1,9 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_LOGGER_SYSLOG || FEATURE_CRON_DAEMON
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 
 #include <sys/types.h>

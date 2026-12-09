@@ -1,12 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_SWITCH_ROOT_EXT
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700
-#endif
+#include "source.h"
 #endif
 #include <sys/mount.h>
 #include <sys/stat.h>

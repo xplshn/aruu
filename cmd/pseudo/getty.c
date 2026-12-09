@@ -1,5 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
+#include "source.h"
+
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -10,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include "config.h"
@@ -31,7 +34,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char             term[128], logname[LOGIN_NAME_MAX], c;
+  char             term[128], logname[LOGIN_NAME_ROOM], c;
   char             hostname[HOST_NAME_MAX + 1];
   struct sigaction sa;
   int              fd;
@@ -109,7 +112,7 @@ main(int argc, char *argv[])
   fflush(stdout);
 
   /* flush pending input */
-  ioctl(0, TCFLSH, (void *)0);
+  tcflush(0, TCIFLUSH);
   memset(logname, 0, sizeof(logname));
   while (1) {
     n = read(0, &c, 1);

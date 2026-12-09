@@ -1,8 +1,6 @@
 /* see LICENSE file for copyright and license details */
 
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 500 /* sync */
-#endif
+#include "source.h"
 
 #include <stdio.h>
 #include <stdlib.h>

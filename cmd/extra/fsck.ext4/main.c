@@ -279,6 +279,6 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
 static void
 usage(void)
 {
-  (void)fprintf(stderr, "usage: %s [-fn] filesystem\n", getprogname());
+  (void)fprintf(stderr, "usage: %s [-fn] filesystem\n", argv0);
   exit(FSCK_EXIT_USAGE);
 }

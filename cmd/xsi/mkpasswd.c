@@ -1,10 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 500
-#endif
+#include "source.h"
 
 #include "passwd.h"
 #include "util.h"

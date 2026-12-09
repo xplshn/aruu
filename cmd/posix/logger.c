@@ -1,9 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_LOGGER_SYSLOG
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 #include <stdio.h>
 #include <stdlib.h>

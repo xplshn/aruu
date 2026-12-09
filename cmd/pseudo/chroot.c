@@ -1,12 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_CHROOT
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 500
-#endif
+#include "source.h"
 #endif
 
 #include <errno.h>

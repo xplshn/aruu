@@ -1,9 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_READLINK_REALPATH
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 #include <limits.h>
 #include <stdio.h>

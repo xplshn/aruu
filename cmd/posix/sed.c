@@ -10,9 +10,7 @@
  */
 
 #if FEATURE_SED_ASCII
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 #include "config.h"
 #include "utf.h"

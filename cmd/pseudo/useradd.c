@@ -1,10 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700
-#endif
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "xsi.h"
 #include <errno.h>
 #include <ftw.h>
 #include <limits.h>

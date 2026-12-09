@@ -1,9 +1,7 @@
 
 
 #if FEATURE_MKNOD
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 
 #include "config.h"

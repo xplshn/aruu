@@ -65,11 +65,8 @@ main(int argc, char *argv[])
     usage();
 
   pagesize = sysconf(_SC_PAGESIZE);
-  if (pagesize <= 0) {
-    pagesize = sysconf(_SC_PAGE_SIZE);
-    if (pagesize <= 0)
-      eprintf("can't determine pagesize\n");
-  }
+  if (pagesize <= 0)
+    eprintf("can't determine pagesize\n");
 
   if (blockdev_open(&dev, argv[0], 1) < 0)
     eprintf("open %s:", argv[0]);

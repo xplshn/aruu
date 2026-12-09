@@ -27,11 +27,8 @@ main(int argc, char *argv[])
   ARGEND;
 
   pagesz = sysconf(_SC_PAGESIZE);
-  if (pagesz <= 0) {
-    pagesz = sysconf(_SC_PAGE_SIZE);
-    if (pagesz <= 0)
-      eprintf("can't determine pagesize\n");
-  }
+  if (pagesz <= 0)
+    eprintf("can't determine pagesize\n");
   printf("%ld\n", pagesz);
   return 0;
 }

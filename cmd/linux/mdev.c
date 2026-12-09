@@ -1,6 +1,6 @@
 /* see LICENSE file for copyright and license details */
 
-#define _DEFAULT_SOURCE /* clearenv, putenv */
+#include "source.h"
 
 #include <sys/socket.h>
 #include <sys/stat.h>

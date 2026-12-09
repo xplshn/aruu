@@ -146,12 +146,14 @@
   (map EXTRA_LIBS
   (diff "-lm")
   (wget $(LDLIBS_TLS))
-  (passwd "-lcrypt")
-  (mkpasswd "-lcrypt")
-  (login "-lcrypt")
-  (su "-lcrypt")
-  (usermod "-lcrypt")
-  (host "-lresolv")
+  ; crypt is -lcrypt where it is a library of its own: LDLIBS_CRYPT= make where libc has it (OpenBSD)
+  (passwd $(LDLIBS_CRYPT))
+  (mkpasswd $(LDLIBS_CRYPT))
+  (login $(LDLIBS_CRYPT))
+  (su $(LDLIBS_CRYPT))
+  (usermod $(LDLIBS_CRYPT))
+  ; the resolver is in libc on current systems: LDLIBS_RESOLV=-lresolv where it is a library of its own
+  (host $(LDLIBS_RESOLV))
   (b3sum "-Lshared/libblake3 -lblake3")
   (file "shared/libmagic/libmagic.a"))
 
@@ -268,7 +270,7 @@
   (dep $(MATCH) FEATURES_H)
   (after POSIX_SH_C)
   (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -DSHELL -Icmd/posix/sh $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (exec $(CC) $(CPPFLAGS) -includeshared/source.h -DSHELL -Icmd/posix/sh $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
   (rule POSIX_SH
   (gate build_posix_sh)
@@ -324,7 +326,7 @@
       (gate build_extra_$(KEY))
       (dep $(MATCH) FEATURES_H "glob:cmd/extra/$(TOOL)/**/*.h" $(HEADERS))
       (out "$(STEM).o")
-      (exec $(CC) $(CPPFLAGS) -U_POSIX_C_SOURCE -D_DEFAULT_SOURCE -Icmd/extra/$(TOOL) $(FLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+      (exec $(CC) $(CPPFLAGS) -includeshared/source.h -Icmd/extra/$(TOOL) $(FLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
     (rule $(RULE)
       (gate build_extra_$(KEY))
@@ -857,7 +859,7 @@
   (dep $(MATCH) FEATURES_H)
   (after POSIX_SH_C)
   (out ".box/parts/$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -DSHELL -Icmd/posix/sh $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (exec $(CC) $(CPPFLAGS) -includeshared/source.h -DSHELL -Icmd/posix/sh $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
   (use BOXPART POSIX_SH POSIX_SH_BOX_OBJ build_posix_sh cmd/posix/sh sh)
 
@@ -922,7 +924,7 @@
   (dep BOX_DISPATCH BOX_OBJ boxparts LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
-  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(BOX_EXTRA_LIBS)")
+  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm $(BOX_EXTRA_LIBS)")
   (group box))
 
   (group box BOX SETUID_BIN)

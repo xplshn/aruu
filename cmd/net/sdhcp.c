@@ -1,9 +1,7 @@
 /* sdhcp: simple DHCP client, ported from git.2f30.org/sdhcp */
 /* see LICENSE file for copyright and license details */
 #if FEATURE_NET_IOCTL
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 
 #include "arg.h"

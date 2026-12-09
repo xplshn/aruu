@@ -2,7 +2,8 @@
 # which takes this file with the rest of what it vendors: one resolver for both
 #
 # a file named noun_TAG.c, or noun_OS_ARCH.c, belongs to the interface "noun" and builds when its tags are active.
-# a directory named for a tag (net_bsd/) holds what only that tag needs, and its files build with it. a family file
+# a directory named for a tag (net_bsd/) holds what only that tag needs, and its files build with it. so does a group
+# directory that is only a tag (cmd/linux): genconfig turns its group off where the tag is not active. a family file
 # (noun_bsd.c) is what its systems share and builds beside the rest. of the others, in one directory
 # one builds, the best ranked with all its tags active: noun_OS_ARCH, noun_OS, noun_ARCH, noun_FEATURE (in the order
 # the caller gives them), then noun_other, which builds only when no family file of the noun does. a file with no tag
@@ -52,6 +53,17 @@ tag_target() {
                 *) ARCH=unknown ;;
                 esac
         fi
+}
+
+# is NAME one of the tags, and is it one of this system
+tag_is() {
+        case " $tag_known_os $tag_known_arch $tag_known_family " in *" $1 "*) return 0 ;; esac
+        return 1
+}
+
+tag_active() {
+        case " $OS $ARCH $(tag_families "$OS")" in *" $1 "*) return 0 ;; esac
+        return 1
 }
 
 # the families the system OS is in

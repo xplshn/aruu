@@ -1,8 +1,6 @@
 /* see license file for copyright and license details */
 
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 500
-#endif
+#include "source.h"
 
 #include "arg.h"
 #include "tls.h"

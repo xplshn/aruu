@@ -1,8 +1,6 @@
 
 
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 500
-#endif
+#include "source.h"
 
 #include "config.h"
 #include "filesystem.h"

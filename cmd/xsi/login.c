@@ -1,8 +1,6 @@
 /* see LICENSE file for copyright and license details */
 
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 
 #include "config.h"
 #include "passwd.h"
@@ -30,7 +28,7 @@ usage(void)
 static char *
 readline(const char *prompt, int echo)
 {
-  static char    buf[LOGIN_NAME_MAX + 1];
+  static char    buf[LOGIN_NAME_ROOM + 1];
   struct termios old, raw;
   int            have_old = 0;
   size_t         n;
@@ -73,7 +71,7 @@ int
 main(int argc, char *argv[])
 {
   struct passwd *pw;
-  char           namebuf[LOGIN_NAME_MAX + 1];
+  char           namebuf[LOGIN_NAME_ROOM + 1];
   char           shellbuf[PATH_MAX];
   char          *preset = NULL, *trusted = NULL;
   char          *name, *pass, *line, *base;

@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #if FEATURE_PATCH_EXT
+#include "source.h"
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif

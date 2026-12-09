@@ -204,6 +204,8 @@ config_resolve() {
         LD=${LD:-ld}
         LDFLAGS_TLS=${LDFLAGS_TLS:-}
         LDLIBS_TLS=${LDLIBS_TLS:-}
+        LDLIBS_CRYPT=${LDLIBS_CRYPT--lcrypt}
+        LDLIBS_RESOLV=${LDLIBS_RESOLV:-}
         CPPFLAGS_TLS=${CPPFLAGS_TLS:-}
         NINJA_TRY=${NINJA_TRY:-samu,ninja}
         LDFLAGS="${LDFLAGS:-} ${LDFLAGS_TLS}"
@@ -211,6 +213,13 @@ config_resolve() {
 
         for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
                 eval "${g}=\${${g}:-0}"
+        done
+
+        # a group directory named for a tag (cmd/linux) builds only where that tag is active, whatever the preset says
+        tag_target
+        for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+                group=$(printf '%s' "${g#BUILD_}" | tr '[:upper:]' '[:lower:]')
+                tag_is "$group" && ! tag_active "$group" && eval "${g}=0"
         done
 
         config_build_tools=""
@@ -295,6 +304,8 @@ config_kv() {
                 emit_kv CPPFLAGS_TLS "${CPPFLAGS_TLS}"
                 emit_kv LDFLAGS_TLS "${LDFLAGS_TLS}"
                 emit_kv LDLIBS_TLS "${LDLIBS_TLS}"
+                emit_kv LDLIBS_CRYPT "${LDLIBS_CRYPT}"
+                emit_kv LDLIBS_RESOLV "${LDLIBS_RESOLV}"
                 emit_kv NINJA_TRY "${NINJA_TRY}"
 
                 for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
@@ -342,6 +353,8 @@ config_set() {
                 emit_set CPPFLAGS_TLS "${CPPFLAGS_TLS}"
                 emit_set LDFLAGS_TLS "${LDFLAGS_TLS}"
                 emit_set LDLIBS_TLS "${LDLIBS_TLS}"
+                emit_set LDLIBS_CRYPT "${LDLIBS_CRYPT}"
+                emit_set LDLIBS_RESOLV "${LDLIBS_RESOLV}"
                 emit_set NINJA_TRY "${NINJA_TRY}"
 
                 for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
