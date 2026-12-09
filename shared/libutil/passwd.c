@@ -1,14 +1,8 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700 /* crypt in unistd.h */
-#endif
-/* pw_update_file reads and writes entries with fgetpwent and putpwent,
- * which musl declares only under _GNU_SOURCE */
+/* crypt and getentropy: the linux libcs show them under _GNU_SOURCE, the
+ * bsds unless told a standard, which would hide getentropy */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
-#endif
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
 #endif
 #include "../passwd.h"
 #include "../paths.h"
@@ -231,12 +225,17 @@ pw_gensalt(char *salt, size_t salt_sz)
   return pw_gensalt_cipher(salt, salt_sz, PW_CIPHER, 16);
 }
 
+/* the hash of name's line replaced, every other line and field kept as it
+ * is written: passwd, shadow and master.passwd all have the name first and
+ * the hash second, whatever fields follow */
 int
 pw_update_file(const char *path, const char *name, const char *newhash)
 {
-  struct passwd *pw, cur;
-  FILE          *fp, *tfp;
-  int            wrote = 0;
+  FILE   *fp, *tfp;
+  char   *line = NULL, *rest;
+  size_t  cap = 0, len = strlen(name);
+  ssize_t n;
+  int     wrote = 0;
 
   fp = fopen(path, "r+");
   if (!fp) {
@@ -249,19 +248,21 @@ pw_update_file(const char *path, const char *name, const char *newhash)
     fclose(fp);
     return -1;
   }
-  while ((pw = fgetpwent(fp))) {
-    cur = *pw;
-    if (strcmp(cur.pw_name, name) == 0) {
-      cur.pw_passwd = (char *)newhash;
-      wrote         = 1;
+  while ((n = getline(&line, &cap, fp)) > 0) {
+    if (!strncmp(line, name, len) && line[len] == ':' &&
+        (rest = strchr(line + len + 1, ':'))) {
+      fprintf(tfp, "%s:%s%s", name, newhash, rest);
+      wrote = 1;
+    } else {
+      fputs(line, tfp);
     }
-    errno = 0;
-    if (putpwent(&cur, tfp) == -1) {
-      weprintf("putpwent:");
-      fclose(tfp);
-      fclose(fp);
-      return -1;
-    }
+  }
+  free(line);
+  if (ferror(fp) || ferror(tfp)) {
+    weprintf("%s:", path);
+    fclose(tfp);
+    fclose(fp);
+    return -1;
   }
   if (!wrote) {
     weprintf("passwd: no matching entry\n");
