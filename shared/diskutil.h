@@ -59,10 +59,24 @@ void                 blockdev_free_list(struct BlockDevInfo *list);
 /* a backend per kernel: the size of a device, rereading a table written
  * to it, and the list of disks. blockdev_probe_list opens the names most
  * systems give disks, for a kernel that has no way to list them */
-void blockdev_check_loop(const struct stat *, const char *);
+void                 blockdev_check_loop(const struct stat *, const char *);
 void                 blockdev_sys_size(struct BlockDev *dev);
 void                 blockdev_sys_reread(struct BlockDev *dev);
 struct BlockDevInfo *blockdev_probe_list(void);
+
+/* what a tool that writes a disk asks of its system, a file each (blockclaim, blockconfine, blockgeom), the
+ * answer of a system with none being no flag, no confinement, no device.
+ * claim_flags: what open(2) takes to claim a device the kernel may hold mounted, OR-ed in.
+ * confine: the tool limited to what a disk tool needs, where the system can.
+ * geometry: st, a device of this system, sized into dev, with where it starts and the geometry it
+ * says; 0 when st is no device here. dry says nothing is written, so a mounted one stays allowed */
+struct BlockGeom {
+  uint64_t start; /* bytes from the start of the disk */
+  unsigned spt, hds; /* sectors per track and heads, 0 when unknown */
+};
+int  blockdev_claim_flags(void);
+void blockdev_confine(void);
+int  blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom);
 
 /* mounting, by backend too. the flags are these whatever a kernel calls
  * them, and data is the filesystem's own options, NULL for none. each is

@@ -34,8 +34,8 @@
  * SUCH DAMAGE.
  */
 
-#ifndef FSCK_FAT_COMPAT_H
-#define FSCK_FAT_COMPAT_H
+#ifndef FSCK_FAT_LITTLEENDIAN_H
+#define FSCK_FAT_LITTLEENDIAN_H
 
 #include <limits.h>
 #include <sys/param.h>
@@ -86,14 +86,11 @@
 
 #include <stdint.h>
 
-#if defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
-#include <sys/endian.h>
-#else
-
-/* From FreeBSD sys/sys/endian.h */
+/* the little endian fields of a FAT volume, the same on every system: the le16put of FreeBSD's
+ * sys/endian.h is on some and not on others, so these are named apart and never clash with it */
 
 static __inline void
-le16enc(void *pp, uint16_t u)
+le16put(void *pp, uint16_t u)
 {
   uint8_t *p = (uint8_t *)pp;
 
@@ -102,7 +99,7 @@ le16enc(void *pp, uint16_t u)
 }
 
 static __inline void
-le32enc(void *pp, uint32_t u)
+le32put(void *pp, uint32_t u)
 {
   uint8_t *p = (uint8_t *)pp;
 
@@ -113,7 +110,7 @@ le32enc(void *pp, uint32_t u)
 }
 
 static __inline uint16_t
-le16dec(const void *pp)
+le16get(const void *pp)
 {
   uint8_t const *p = (uint8_t const *)pp;
 
@@ -121,12 +118,11 @@ le16dec(const void *pp)
 }
 
 static __inline uint32_t
-le32dec(const void *pp)
+le32get(const void *pp)
 {
   uint8_t const *p = (uint8_t const *)pp;
 
   return (((unsigned)p[3] << 24) | (p[2] << 16) | (p[1] << 8) | p[0]);
 }
-#endif
 
 #endif

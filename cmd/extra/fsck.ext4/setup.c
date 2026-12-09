@@ -98,9 +98,7 @@ setup(const char *dev)
   uint64_t        maxfilesize;
   int             flags = O_RDONLY | O_NONBLOCK | O_NOCTTY;
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-  flags |= O_EXCL;
-#endif
+  flags |= blockdev_claim_flags();
   havesb    = 0;
   fswritefd = -1;
   if ((fsreadfd = open(dev, flags)) < 0 || fstat(fsreadfd, &statb) < 0)

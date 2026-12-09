@@ -26,7 +26,7 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "freebsd-compat.h"
+#include "littleendian.h"
 #if defined(__RCSID) && !defined(lint)
 __RCSID("$NetBSD: fat.c,v 1.18 2006/06/05 16:51:18 christos Exp $");
 #endif /* not lint */
@@ -222,7 +222,7 @@ fat_get_fat12_next(struct fat_descriptor *fat, cl_t cl)
   cl_t           retval;
 
   p      = fat_get_fat12_ptr(fat, cl);
-  retval = le16dec(p);
+  retval = le16get(p);
   /* Odd cluster: lower 4 bits belongs to the subsequent cluster */
   if ((cl & 1) == 1)
     retval >>= 4;
@@ -256,7 +256,7 @@ fat_set_fat12_next(struct fat_descriptor *fat, cl_t cl, cl_t nextcl)
     nextcl |= (p[0] & 0x0f);
   }
 
-  le16enc(p, (uint16_t)nextcl);
+  le16put(p, (uint16_t)nextcl);
 
   return (0);
 }
@@ -279,7 +279,7 @@ fat_get_fat16_next(struct fat_descriptor *fat, cl_t cl)
   cl_t           retval;
 
   p      = fat_get_fat16_ptr(fat, cl);
-  retval = le16dec(p) & CLUST16_MASK;
+  retval = le16get(p) & CLUST16_MASK;
 
   if (retval >= (CLUST_BAD & CLUST16_MASK))
     retval |= ~CLUST16_MASK;
@@ -297,7 +297,7 @@ fat_set_fat16_next(struct fat_descriptor *fat, cl_t cl, cl_t nextcl)
 
   p = fat_get_fat16_ptr(fat, cl);
 
-  le16enc(p, (uint16_t)nextcl);
+  le16put(p, (uint16_t)nextcl);
 
   return (0);
 }
@@ -318,7 +318,7 @@ fat_get_fat32_next(struct fat_descriptor *fat, cl_t cl)
   cl_t           retval;
 
   p      = fat_get_fat32_ptr(fat, cl);
-  retval = le32dec(p) & CLUST32_MASK;
+  retval = le32get(p) & CLUST32_MASK;
 
   if (retval >= (CLUST_BAD & CLUST32_MASK))
     retval |= ~CLUST32_MASK;
@@ -336,7 +336,7 @@ fat_set_fat32_next(struct fat_descriptor *fat, cl_t cl, cl_t nextcl)
 
   p = fat_get_fat32_ptr(fat, cl);
 
-  le32enc(p, (uint32_t)nextcl);
+  le32put(p, (uint32_t)nextcl);
 
   return (0);
 }
@@ -457,7 +457,7 @@ fat_get_fat32_cached_next(struct fat_descriptor *fat, cl_t cl)
 
   p = fat_get_fat32_cached_ptr(fat, cl, false);
   if (p != NULL) {
-    retval = le32dec(p) & CLUST32_MASK;
+    retval = le32get(p) & CLUST32_MASK;
     if (retval >= (CLUST_BAD & CLUST32_MASK))
       retval |= ~CLUST32_MASK;
   } else {
@@ -477,7 +477,7 @@ fat_set_fat32_cached_next(struct fat_descriptor *fat, cl_t cl, cl_t nextcl)
 
   p = fat_get_fat32_cached_ptr(fat, cl, true);
   if (p != NULL) {
-    le32enc(p, (uint32_t)nextcl);
+    le32put(p, (uint32_t)nextcl);
     return FSOK;
   } else {
     return FSFATAL;

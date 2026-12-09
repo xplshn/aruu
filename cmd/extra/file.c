@@ -1,4 +1,7 @@
 /* see LICENSE file for copyright and license details */
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700 /* S_ISVTX */
+#endif
 #include "../../shared/libmagic/magic.h"
 #include "arg.h"
 #include "filesystem.h"

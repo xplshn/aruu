@@ -3,7 +3,7 @@
 
 (rule CONFIG_SET
   (out "scripts/mk/config.set")
-  (dep "build.cfg" "scripts/genconfig.sh")
+  (dep "build.cfg" "scripts/genconfig.sh" "scripts/tags.sh")
   (exec sh scripts/genconfig.sh config-set))
 
 (rule CONFIG_KV
@@ -331,7 +331,7 @@
 
     (use BOXPART $(RULE) $(RULE)_OBJ build_extra_$(KEY) cmd/extra/$(TOOL) $(KEY)))
 
-  (use FSCK EXTRA_FSCK_FAT fsck.fat fsck_fat "-includecmd/extra/fsck.fat/freebsd-compat.h" "shared/queue.h")
+  (use FSCK EXTRA_FSCK_FAT fsck.fat fsck_fat "-includecmd/extra/fsck.fat/littleendian.h" "shared/queue.h")
   (use FSCK EXTRA_FSCK_EXT4 fsck.ext4 fsck_ext4 "-includecmd/extra/fsck.ext4/compat.h" "shared/diskutil.h")
 
   ; (member GROUP ALIAS) gives a rule a qualified user-facing name

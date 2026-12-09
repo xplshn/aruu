@@ -25,7 +25,8 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "freebsd-compat.h"
+#include "littleendian.h"
+#include "diskutil.h"
 #if defined(__RCSID) && !defined(lint)
 __RCSID("$NetBSD: check.c,v 1.14 2006/06/05 16:51:18 christos Exp $");
 #endif /* not lint */
@@ -60,10 +61,8 @@ checkfilesys(const char *fname)
   if (!preen)
     printf("** %s", fname);
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-  /* Claim the block device before repairing it. */
-  flags |= O_EXCL;
-#endif
+  /* claim the block device before repairing it */
+  flags |= blockdev_claim_flags();
   dosfs = open(fname, rdonly ? O_RDONLY : flags);
   if (dosfs < 0 && !rdonly && errno == EBUSY) {
     if (!preen)

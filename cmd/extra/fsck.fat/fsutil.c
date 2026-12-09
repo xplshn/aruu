@@ -31,7 +31,7 @@
  * SUCH DAMAGE.
  */
 
-#include "freebsd-compat.h"
+#include "littleendian.h"
 #if defined(__RCSID) && !defined(lint)
 __RCSID("$NetBSD: fsutil.c,v 1.15 2006/06/05 16:52:05 christos Exp $");
 #endif /* not lint */
