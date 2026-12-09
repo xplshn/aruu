@@ -73,7 +73,7 @@ main(int argc, char *argv[])
   }
 
   pw_nocore();
-  if (pw_gensalt(salt, sizeof(salt)) < 0)
+  if (pw_newsalt(salt, sizeof(salt)) < 0)
     eprintf("mkpasswd: cannot generate salt\n");
 
   hash = crypt(pass, salt);

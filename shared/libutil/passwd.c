@@ -220,7 +220,7 @@ pw_gensalt_cipher(char *salt, size_t salt_sz, const char *prefix, size_t rand_le
 }
 
 int
-pw_gensalt(char *salt, size_t salt_sz)
+pw_newsalt(char *salt, size_t salt_sz)
 {
   return pw_gensalt_cipher(salt, salt_sz, PW_CIPHER, 16);
 }

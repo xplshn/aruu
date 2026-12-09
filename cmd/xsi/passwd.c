@@ -162,7 +162,7 @@ main(int argc, char *argv[])
   if (new1[0] == '\0')
     weprintf("passwd: warning: empty password\n");
 
-  if (pw_gensalt(salt, sizeof(salt)) < 0)
+  if (pw_newsalt(salt, sizeof(salt)) < 0)
     eprintf("passwd: cannot generate salt\n");
 
   hash = crypt(new1, salt);
