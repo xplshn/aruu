@@ -504,18 +504,6 @@ net_tun_owner(int fd, uid_t uid)
   return ioctl(fd, TUNSETOWNER, (void *)(long)uid) < 0 ? -1 : 0;
 }
 
-/* only packets that came in on name reach fd */
-int
-net_bind_device(int fd, const char *name)
-{
-  struct ifreq ifr;
-
-  memset(&ifr, 0, sizeof(ifr));
-  strlcpy(ifr.ifr_name, name, IF_NAMESIZE);
-  ioctl(fd, SIOCGIFINDEX, &ifr);
-  return setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, &ifr, sizeof(ifr));
-}
-
 int
 net_get_hwaddr(int fd, const char *name, unsigned char *mac, size_t n)
 {

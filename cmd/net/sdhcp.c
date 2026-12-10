@@ -5,6 +5,7 @@
 #endif
 
 #include "arg.h"
+#include "dhcpsock.h"
 #include "net.h"
 #include "timer.h"
 #include "util.h"
@@ -102,7 +103,7 @@ static time_t        starttime;
 static char         *ifname = "eth0";
 static unsigned char cid[16];
 static char         *program = "";
-static int           sock;
+static struct DhcpSock sock;
 /* negotiated lease values */
 static unsigned char server[4];
 static unsigned char client[4];
@@ -129,48 +130,6 @@ hnput(unsigned char *dst, uint32_t src, size_t n)
 
   for (i = 0; n--; i++)
     dst[i] = (src >> (n * 8)) & 0xff;
-}
-
-static struct sockaddr *
-iptoaddr(struct sockaddr *ifaddr, unsigned char ip[4], int port)
-{
-  struct sockaddr_in *in = (struct sockaddr_in *)ifaddr;
-
-  in->sin_family = AF_INET;
-  in->sin_port   = htons(port);
-  memcpy(&(in->sin_addr), ip, sizeof(in->sin_addr));
-
-  return ifaddr;
-}
-
-/* sendto UDP wrapper: sends n bytes of data to bootp server port on ip */
-static ssize_t
-udpsend(unsigned char ip[4], int fd, void *data, size_t n)
-{
-  struct sockaddr addr;
-  socklen_t       addrlen = sizeof(addr);
-  ssize_t         sent;
-
-  iptoaddr(&addr, ip, 67); /* bootp server */
-  if ((sent = sendto(fd, data, n, 0, &addr, addrlen)) == -1)
-    eprintf("sendto:");
-
-  return sent;
-}
-
-/* recvfrom UDP wrapper: receives into data from bootp client port */
-static ssize_t
-udprecv(unsigned char ip[4], int fd, void *data, size_t n)
-{
-  struct sockaddr addr;
-  socklen_t       addrlen = sizeof(addr);
-  ssize_t         r;
-
-  iptoaddr(&addr, ip, 68); /* bootp client */
-  if ((r = recvfrom(fd, data, n, 0, &addr, &addrlen)) == -1)
-    eprintf("recvfrom:");
-
-  return r;
 }
 
 /* copy contents of src path into dfd; silently skips missing files */
@@ -287,7 +246,8 @@ dhcpsend(int type, int how)
   *p++ = OB_END;
 
   ip = (how == BROADCAST) ? IP(255, 255, 255, 255) : server;
-  udpsend(ip, sock, &bp, p - (unsigned char *)&bp);
+  if (dhcp_send(&sock, ip, &bp, p - (unsigned char *)&bp) < 0)
+    eprintf("send:");
 }
 
 /* block until a message or a timer; return DHCP message type or a
@@ -298,11 +258,12 @@ dhcprecv(void)
   unsigned char type = 0;
   int           fired;
 
-  if ((fired = timer_wait(sock)) == -1)
+  if ((fired = timer_wait(sock.fd)) == -1)
     eprintf("poll:");
   if (!fired) {
     memset(&bp, 0, sizeof(bp));
-    udprecv(IP(255, 255, 255, 255), sock, &bp, sizeof(bp));
+    if (dhcp_recv(&sock, &bp, sizeof(bp)) < 0)
+      eprintf("receive:");
     optget(&bp, &type, OD_TYPE, sizeof(type));
     return type;
   }
@@ -500,9 +461,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  struct sockaddr addr;
-  int             bcast = 1;
-  int             rnd;
+  int rnd;
 
   ARGBEGIN
   {
@@ -534,17 +493,10 @@ main(int argc, char *argv[])
   if (gethostname(hostname, sizeof(hostname)) == -1)
     eprintf("gethostname:");
 
-  if ((sock = socket(AF_INET, SOCK_DGRAM, 0)) == -1)
-    eprintf("socket:");
-  if (setsockopt(sock, SOL_SOCKET, SO_BROADCAST, &bcast, sizeof(bcast)) == -1)
-    eprintf("setsockopt SO_BROADCAST:");
-
-  if (net_bind_device(sock, ifname) == -1)
-    eprintf("setsockopt SO_BINDTODEVICE:");
-  iptoaddr(&addr, IP(255, 255, 255, 255), 68);
-  if (bind(sock, &addr, sizeof(addr)) != 0)
-    eprintf("bind:");
-  net_get_hwaddr(sock, ifname, hwaddr, sizeof(hwaddr));
+  if (dhcp_open(&sock, ifname) < 0)
+    eprintf("%s:", ifname);
+  if (net_get_hwaddr(sock.fd, ifname, hwaddr, sizeof(hwaddr)) < 0)
+    eprintf("%s: no hardware address:", ifname);
   if (!cid[0])
     memcpy(cid, hwaddr, sizeof(cid));
 
