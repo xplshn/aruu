@@ -40,7 +40,7 @@
   (out "shared/libutf/libutf.a")
   (description "utf-8 and rune handling, linked into every aruu tool")
   (feature core-lib)
-  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
 
   ; a file of one system (net_linux.c, passwd_obsd.c), of a family of them
   ; (passwd_bsd.c) or of none (net_other.c) builds when scripts/tags.sh chose it
@@ -60,7 +60,7 @@
   (out "shared/libutil/libutil.a")
   (description "allocation, error reporting, and string helpers shared by every tool")
   (feature core-lib)
-  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
 
   (rule LIBREDLINE_OBJ
   (glob "shared/libredline/*.c")
@@ -73,7 +73,7 @@
   (out "shared/libredline/libredline.a")
   (description "line editing used by sh and any other interactive tool")
   (feature core-lib)
-  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
 
   (rule LIBBLAKE3_OBJ
   (glob "shared/libblake3/*.c")
@@ -86,7 +86,7 @@
   (out "shared/libblake3/libblake3.a")
   (description "the BLAKE3 hash algorithm, linked into b3sum, not embedded in it")
   (feature core-lib)
-  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
 
   (rule LIBDISK_OBJ
   (glob "shared/libdisk/*.c")
@@ -100,7 +100,7 @@
   (out "shared/libdisk/libdisk.a")
   (description "partition tables: the GPT and MBR as a list of partitions, for fdisk and for a partitioner")
   (feature core-lib)
-  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
 
 
   ; file(1) magic: tests read from file's own databases. self contained
@@ -118,7 +118,7 @@
   (out "shared/libmagic/libmagic.a")
   (description "the file(1) magic engine, linked into file, not embedded in it")
   (feature core-lib)
-  (exec $(AR) $(ARFLAGS) $(OUT) $(IN)))
+  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
 
   (group lib LIBUTF LIBUTIL LIBREDLINE LIBBLAKE3 LIBDISK LIBMAGIC)
 
