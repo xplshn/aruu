@@ -84,6 +84,9 @@ main(int argc, char *argv[])
   fd = open(tty, O_RDWR);
   if (fd < 0)
     eprintf("open %s:", tty);
+  // the hangup left no controlling terminal, and only linux hands one back on open
+  if (ioctl(fd, TIOCSCTTY, (void *)1) != 0)
+    weprintf("TIOCSCTTY %s:", tty);
   dup2(fd, 0);
   dup2(fd, 1);
   dup2(fd, 2);
