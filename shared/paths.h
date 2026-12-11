@@ -3,8 +3,9 @@
 #define ARUU_PATHS_H
 
 /*
- * portable paths. override at compile time for non-fhs systems:
- * -daruu_path_etc="/config"
+ * portable paths. a non-fhs system sets them by these names in the
+ * environment of the build (ARUU_PATH_ETC=/config), which genconfig.sh
+ * writes into features.h
  *
  * a path only one kernel has (procfs, sysfs) is prefixed with its name,
  * ARUU_LINUX_PATH_*, and named only by a file tagged for that kernel
@@ -45,6 +46,11 @@
 
 #ifndef ARUU_PATH_USR_BIN
 #define ARUU_PATH_USR_BIN "/usr/bin"
+#endif
+
+/* where the homes of people are */
+#ifndef ARUU_PATH_HOME
+#define ARUU_PATH_HOME "/home"
 #endif
 
 #ifndef ARUU_PATH_USR_SBIN

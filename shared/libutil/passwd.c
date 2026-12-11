@@ -287,22 +287,18 @@ pw_update_file(const char *path, const char *name, const char *newhash)
 }
 
 int
-pw_update_master(const char *name, const char *newhash)
+pw_mkdb(void)
 {
-  int   r;
   pid_t pid, wr;
   int   st;
 
-  r = pw_update_file(ARUU_BSD_PATH_MASTER_PASSWD, name, newhash);
-  if (r != 0)
-    return r;
   pid = fork();
   if (pid < 0) {
     weprintf("fork:");
     return -1;
   }
   if (pid == 0) {
-    execl(ARUU_BSD_PATH_PWD_MKDB, "pwd_mkdb", "-p", NULL);
+    execl(ARUU_BSD_PATH_PWD_MKDB, "pwd_mkdb", "-p", ARUU_BSD_PATH_MASTER_PASSWD, NULL);
     weprintf("exec %s:", ARUU_BSD_PATH_PWD_MKDB);
     _exit(127);
   }
@@ -322,6 +318,14 @@ pw_update_master(const char *name, const char *newhash)
     return -1;
   }
   return 0;
+}
+
+int
+pw_update_master(const char *name, const char *newhash)
+{
+  int r = pw_update_file(ARUU_BSD_PATH_MASTER_PASSWD, name, newhash);
+
+  return r != 0 ? r : pw_mkdb();
 }
 
 int

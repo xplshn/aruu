@@ -3,8 +3,7 @@
 
 #include <errno.h>
 
-/* where accounts are kept some other way (a BSD's master.passwd and its
- * database): not here yet */
+/* where accounts are kept some way not known here */
 int
 acct_add(const char *name, const char *home, const char *shell, const char *hash, uid_t *uid)
 {
@@ -21,16 +20,6 @@ int
 acct_remove(const char *name)
 {
   (void)name;
-  errno = ENOSYS;
-  return -1;
-}
-
-int
-acct_member(const char *group, const char *name, int in)
-{
-  (void)group;
-  (void)name;
-  (void)in;
   errno = ENOSYS;
   return -1;
 }

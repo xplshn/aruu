@@ -404,6 +404,8 @@ features_h() {
                         eval "val=\$$f"
                         printf '#define %s %s\n' "$f" "$val"
                 done
+                # a system with its paths elsewhere sets them in the environment, by the names of paths.h
+                env | sed -n 's/^\(ARUU_PATH_[A-Z_]*\)=\(.*\)$/#define \1 "\2"/p'
         } > "${tmp}"
         publish "${tmp}" scripts/mk/features.h
 }

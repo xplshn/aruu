@@ -48,7 +48,7 @@
   (rule LIBUTIL_OBJ
   (glob "shared/libutil/*.c" "shared/libutil/*/*.c")
   (gate (not skip_$(IDENT)))
-  (dep $(MATCH) "shared/accounts.h" "shared/dhcpsock.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
+  (dep $(MATCH) "shared/accounts.h" "shared/libutil/accounts_file.h" "shared/dhcpsock.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
        "shared/proc.h" "shared/reboot.h" "shared/session.h" "shared/sysinfo.h"
        "shared/timer.h" "shared/util.h" "shared/kmap.h" FEATURES_H)
   (after NOFORK_LIST_H)
