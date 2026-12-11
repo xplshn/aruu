@@ -766,7 +766,7 @@ itemchar(int c)
   if (validchar(c))
     return 1;
 #if MAKE_SHARED
-  if (c == '*' || c == '[' || c == ']' || c == '~' || c == ',')
+  if (c == '*' || c == '[' || c == ']' || c == '~' || c == ',' || c == '%')
     return 1;
   return (c == '+' || c == '?') && ahead() != '=';
 #else
@@ -1498,6 +1498,29 @@ popvars(Target *tp)
 }
 #endif
 
+#if FEATURE_MAKE_GMAKE
+// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern rule of gnu
+// make. there is none here, so it says nothing, and one with commands is refused
+static int
+patternrule(char *targets[], int ntargets)
+{
+  int i, c;
+
+  for (i = 0; i < ntargets && !strchr(targets[i], '%'); i++)
+    ;
+  if (i == ntargets)
+    return 0;
+  free(readmacrodef());
+  while ((c = nextc()) == '\n' || c == '#')
+    if (c == '#')
+      comment();
+  if (c == '\t')
+    error("pattern rules are not supported");
+  back(c);
+  return 1;
+}
+#endif
+
 static void
 rule(char *targets[], int ntargets)
 {
@@ -1511,6 +1534,10 @@ rule(char *targets[], int ntargets)
 #else
   if (ntargets == 0)
     error("missing target");
+#endif
+#if FEATURE_MAKE_GMAKE
+  if (patternrule(targets, ntargets))
+    return;
 #endif
   for (ndeps = 0; next() == ITEM; ++ndeps) {
     deps        = erealloc(deps, (ndeps + 1) * sizeof(char *));
