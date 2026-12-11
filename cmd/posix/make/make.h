@@ -31,6 +31,17 @@ struct action {
   struct loc loc;
 };
 
+#if FEATURE_MAKE_GMAKE
+// a "target: NAME = value" line, in force while the target and what it needs are made
+struct tvar {
+  char *name, *value;
+  int   op;
+  // what it hid, while in force
+  char *saved;
+  int   where;
+};
+#endif
+
 struct target {
   char  *name;
   char  *target;
@@ -45,6 +56,11 @@ struct target {
   struct action *actions;
 
   struct target *next;
+
+#if FEATURE_MAKE_GMAKE
+  int          nvars;
+  struct tvar *vars;
+#endif
 };
 
 void dumprules(void);
@@ -62,6 +78,11 @@ void  warning(char *, ...);
 void  adddep(char *, char *);
 void  addrule(char *, struct action *, int);
 void  freeloc(struct loc *);
+#if FEATURE_MAKE_GMAKE
+Target *gettarget(char *);
+void    pushvars(Target *);
+void    popvars(Target *);
+#endif
 
 char *getmacro(char *);
 void  setmacro(char *, char *, int, int);

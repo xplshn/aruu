@@ -774,12 +774,13 @@ itemchar(int c)
 #endif
 }
 
+// the value is expanded for tp: an automatic variable in it, as $@ in LINK, is the target of the rule using it
 static char *
-expandmacro(char *name)
+expandmacro(char *name, Target *tp)
 {
   char *s;
 
-  s = expandstring(getmacro(name), NULL, getloc());
+  s = expandstring(getmacro(name), tp, getloc());
   debug("macro %s expanded to '%s'", name, s);
 
   return s;
@@ -904,7 +905,7 @@ expandsimple(Target *tp)
     default:
       token[0] = c;
       token[1] = '\0';
-      s        = expandmacro(token);
+      s        = expandmacro(token, tp);
       push(FTEXPAN, s);
       free(s);
       break;
@@ -1016,12 +1017,12 @@ expansion(Target *tp)
         if (c == ':') {
           st          = STREPLACE;
           name[namei] = '\0';
-          s           = expandmacro(name);
+          s           = expandmacro(name, tp);
           break;
         }
         if (c == delim) {
           name[namei] = '\0';
-          s           = expandmacro(name);
+          s           = expandmacro(name, tp);
           goto no_replace;
         }
         if (namei == MAXTOKEN - 1)
@@ -1407,6 +1408,96 @@ globdeps(char ***deps, int n)
 }
 #endif
 
+#if FEATURE_MAKE_GMAKE
+static char *
+joined(char *old, char *more)
+{
+  size_t o = strlen(old), m = strlen(more);
+  char  *s = emalloc(o + m + 2);
+
+  memcpy(s, old, o);
+  if (o > 0)
+    s[o++] = ' ';
+  memcpy(s + o, more, m + 1);
+  return s;
+}
+
+// the rest of "targets: name <op> value", op being the token just read
+static void
+targetassign(char *targets[], int ntargets, char *name, int op)
+{
+  char *value;
+  int   i;
+
+  skipspaces();
+  value = readmacrodef();
+  if (op == IMMED) {
+    char *now = expandstring(value, NULL, getloc());
+
+    free(value);
+    value = now;
+    op    = '=';
+  }
+  for (i = 0; i < ntargets; i++) {
+    Target      *tp = gettarget(targets[i]);
+    struct tvar *v;
+
+    tp->vars = erealloc(tp->vars, (tp->nvars + 1) * sizeof(*tp->vars));
+    v        = &tp->vars[tp->nvars++];
+    v->name  = estrdup(name);
+    v->value = estrdup(value);
+    v->op    = op;
+    v->saved = NULL;
+  }
+  free(value);
+}
+
+void
+pushvars(Target *tp)
+{
+  int i;
+
+  for (i = 0; i < tp->nvars; i++) {
+    struct tvar *v   = &tp->vars[i];
+    Macro       *mp  = lookup(v->name);
+    char        *new = NULL;
+
+    // a target that needs itself is already in force
+    if (v->saved)
+      continue;
+    v->saved = estrdup(mp->value);
+    v->where = mp->where;
+    if (v->op == '+')
+      new = joined(getmacro(v->name), v->value);
+    else if (v->op == '=' || *getmacro(v->name) == '\0')
+      new = estrdup(v->value);
+    // the command line still wins, as it does over the makefile
+    if (new)
+      setmacro(v->name, new, MAKEFILE, NOEXPORT);
+    free(new);
+  }
+}
+
+void
+popvars(Target *tp)
+{
+  int i;
+
+  for (i = tp->nvars - 1; i >= 0; i--) {
+    struct tvar *v = &tp->vars[i];
+    Macro       *mp;
+
+    if (!v->saved)
+      continue;
+    mp = lookup(v->name);
+    free(mp->value);
+    mp->value = v->saved;
+    mp->where = v->where;
+    v->saved  = NULL;
+  }
+}
+#endif
+
 static void
 rule(char *targets[], int ntargets)
 {
@@ -1425,6 +1516,15 @@ rule(char *targets[], int ntargets)
     deps        = erealloc(deps, (ndeps + 1) * sizeof(char *));
     deps[ndeps] = estrdup(token);
   }
+
+#if FEATURE_MAKE_GMAKE
+  if (ndeps == 1 && (tok == '=' || tok == IMMED || tok == '+' || tok == '?')) {
+    targetassign(targets, ntargets, deps[0], tok);
+    free(deps[0]);
+    free(deps);
+    return;
+  }
+#endif
 
   if (tok != '\n' && tok != ';')
     error("garbage at the end of the line");
