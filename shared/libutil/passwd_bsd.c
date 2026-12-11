@@ -6,7 +6,7 @@
 #include <stddef.h>
 
 /* getpwnam already returns the hash to root, master.passwd holds it and
- * pwd_mkdb rebuilds the databases from it */
+ * pw_mkdb rebuilds the databases from it */
 char *
 pw_shadow_hash(const char *name)
 {

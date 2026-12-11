@@ -98,6 +98,7 @@
 #define ARUU_LINUX_PATH_SYS_BUS_USB     ARUU_LINUX_PATH_SYS "/bus/usb/devices"
 
 #define ARUU_BSD_PATH_MASTER_PASSWD ARUU_PATH_ETC "/master.passwd"
-#define ARUU_BSD_PATH_PWD_MKDB      ARUU_PATH_USR_SBIN "/pwd_mkdb"
+#define ARUU_PATH_PWD_DB            ARUU_PATH_ETC "/pwd.db"
+#define ARUU_PATH_SPWD_DB           ARUU_PATH_ETC "/spwd.db"
 
 #endif

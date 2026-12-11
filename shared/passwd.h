@@ -21,7 +21,7 @@ int pw_newsalt(char *salt, size_t salt_sz);
 int pw_gensalt_cipher(char *salt, size_t salt_sz, const char *prefix, size_t rand_len);
 int pwdb_update(const char *name, const char *newhash);
 int pw_update_file(const char *path, const char *name, const char *newhash);
-/* passwd and the databases written again from master.passwd, on a bsd. 0, or -1 said on stderr */
+/* passwd and the databases written again from master.passwd (mkdb_<os>.c). 0, or -1 said on stderr */
 int pw_mkdb(void);
 int pw_update_master(const char *name, const char *newhash);
 

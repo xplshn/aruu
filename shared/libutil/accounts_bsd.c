@@ -1,5 +1,5 @@
 /* see LICENSE file for copyright and license details */
-/* a bsd keeps a person in master.passwd, of which pwd_mkdb writes passwd and the databases the libc reads */
+/* a bsd keeps a person in master.passwd, of which passwd and the databases the libc reads are made */
 #include "../source.h"
 #include "../accounts.h"
 #include "../passwd.h"
