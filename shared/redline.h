@@ -14,8 +14,6 @@ void  redlineSetCompletionCallback(void (*cb)(const char *, struct redlineComple
 void  redlineAddCompletion(struct redlineCompletions *lc, const char *str);
 void  redlineHistoryAdd(const char *line);
 void  redlineHistorySetMaxLen(int len);
-int   redlineHistorySave(const char *filename);
-int   redlineHistoryLoad(const char *filename);
 char *redlineHistoryGet(int idx);
 int   redlineHistoryLen(void);
 void  redlineSetMultiLine(int ml);

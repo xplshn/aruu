@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+#include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <signal.h>
@@ -13,9 +14,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <termios.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "config.h"
+#include "paths.h"
 #include "session.h"
 #include "util.h"
 #include "wexec.h"
@@ -26,6 +29,50 @@ static void
 usage(void)
 {
   eprintf("usage: %s [tty] [term] [cmd] [args...]\n", argv0);
+}
+
+// /etc/issue, shown before the login prompt: \l the terminal, \d the date, \t the time, \\ a backslash.
+// no file, nothing said
+static void
+issue(const char *line)
+{
+  FILE      *fp = fopen(ARUU_PATH_ISSUE, "r");
+  time_t     now = time(NULL);
+  struct tm *tm;
+  char       when[64];
+  int        c;
+
+  if (!fp) {
+    if (errno != ENOENT)
+      weprintf("%s:", ARUU_PATH_ISSUE);
+    return;
+  }
+  if (!(tm = localtime(&now)))
+    eprintf("localtime:");
+  while ((c = getc(fp)) != EOF) {
+    if (c != '\\') {
+      putchar(c);
+      continue;
+    }
+    switch (c = getc(fp)) {
+      case 'l':
+        fputs(line, stdout);
+        break;
+      case 'd':
+      case 't':
+        strftime(when, sizeof(when), c == 'd' ? "%a %b %e %Y" : "%H:%M:%S", tm);
+        fputs(when, stdout);
+        break;
+      case '\\':
+        putchar('\\');
+        break;
+      default:
+        putchar('\\');
+        if (c != EOF)
+          putchar(c);
+    }
+  }
+  fclose(fp);
 }
 
 // ?man getty: set terminal mode
@@ -109,6 +156,7 @@ main(int argc, char *argv[])
     return 0;
   }
 
+  issue(strncmp(tty, ARUU_PATH_DEV "/", sizeof(ARUU_PATH_DEV)) ? tty : tty + sizeof(ARUU_PATH_DEV));
   if (gethostname(hostname, sizeof(hostname)) == 0)
     printf("%s ", hostname);
   printf("login: ");

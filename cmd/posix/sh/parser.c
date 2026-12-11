@@ -2276,11 +2276,13 @@ getprompt(void *unused __unused)
       /*
        * working directory
        *
-       * \w specifies just the final component,
-       * \w specifies the entire path
+       * \W specifies just the final component,
+       * \w specifies the entire path, home written ~,
+       * \~ the same with home written ] and what is under it ]~
        */
       case 'W':
       case 'w':
+      case '~':
         pwd = lookupvar("PWD");
         if (pwd == NULL || *pwd == '\0')
           pwd = "?";
@@ -2292,8 +2294,11 @@ getprompt(void *unused __unused)
             homelen = strlen(home);
           if (home != NULL && strcmp(home, "/") != 0 && strncmp(pwd, home, homelen) == 0
               && (pwd[homelen] == '/' || pwd[homelen] == '\0')) {
-            strlcpy(&ps[i], "~", PROMPTLEN - i);
-            strlcpy(&ps[i + 1], pwd + homelen, PROMPTLEN - i - 1);
+            const char *mark = "~";
+
+            if (*fmt == '~')
+              mark = pwd[homelen] == '/' ? "]~" : "]";
+            snprintf(&ps[i], PROMPTLEN - i, "%s%s", mark, pwd + homelen);
           } else {
             strlcpy(&ps[i], pwd, PROMPTLEN - i);
           }

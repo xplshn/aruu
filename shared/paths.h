@@ -58,6 +58,7 @@
 #endif
 
 #define ARUU_PATH_PASSWD     ARUU_PATH_ETC "/passwd"
+#define ARUU_PATH_ISSUE      ARUU_PATH_ETC "/issue"
 #define ARUU_PATH_SHADOW     ARUU_PATH_ETC "/shadow"
 #define ARUU_PATH_GROUP      ARUU_PATH_ETC "/group"
 #define ARUU_PATH_DEVNULL    ARUU_PATH_DEV "/null"

@@ -262,7 +262,7 @@ again:
       if (nl)
         *nl = '\0';
       INTOFF;
-      redlineHistoryAdd(histline);
+      histrecord(histline);
       INTON;
       free(histline);
     }

@@ -1043,44 +1043,6 @@ redlineHistorySetMaxLen(int len)
     history_len = history_max_len;
 }
 
-int
-redlineHistorySave(const char *filename)
-{
-  mode_t old_umask = umask(S_IXUSR | S_IRWXG | S_IRWXO);
-  FILE  *fp;
-  int    j;
-
-  fp = fopen(filename, "w");
-  umask(old_umask);
-  if (fp == NULL)
-    return -1;
-  chmod(filename, S_IRUSR | S_IWUSR);
-  for (j = 0; j < history_len; j++) {
-    fprintf(fp, "%s\n", history[j]);
-  }
-  fclose(fp);
-  return 0;
-}
-
-int
-redlineHistoryLoad(const char *filename)
-{
-  FILE *fp = fopen(filename, "r");
-  char  buf[REDLINE_INITIAL_BUFLEN];
-  if (fp == NULL)
-    return -1;
-  while (fgets(buf, sizeof(buf), fp) != NULL) {
-    char *p = strchr(buf, '\r');
-    if (!p)
-      p = strchr(buf, '\n');
-    if (p)
-      *p = '\0';
-    redlineHistoryAdd(buf);
-  }
-  fclose(fp);
-  return 0;
-}
-
 char *
 redlineHistoryGet(int idx)
 {
