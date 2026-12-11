@@ -210,12 +210,11 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
   if (strcmp(argv0, eprog) == 0)
     return 1;
 
-  /* no helper for this type: mount(2) does it, and nothing is printed */
-  if (!wexec_is_builtin(eprog)) {
-    if (!(found = wwhich(eprog)))
-      return 1;
-    free(found);
-  }
+  /* no helper for this type: mount(2) does it, and nothing is printed. a mount.type of the box is this
+   * program under another name, which is no helper either */
+  if (wexec_is_builtin(eprog) || !(found = wwhich(eprog)))
+    return 1;
+  free(found);
 
   pid = fork();
   switch (pid) {

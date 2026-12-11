@@ -50,6 +50,10 @@ delete_content(const char *dir, dev_t curdevice)
     if (lstat(path, &st) < 0)
       weprintf("lstat %s:", path);
 
+    /* a mount point stays: it is another filesystem and the new root may be one of them */
+    if (S_ISDIR(st.st_mode) && st.st_dev != curdevice)
+      continue;
+
     if (S_ISDIR(st.st_mode)) {
       delete_content(path, curdevice);
       if (rmdir(path) < 0)
