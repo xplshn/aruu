@@ -397,7 +397,6 @@ usage(void)
 // ?man mount: mount a filesystem
 // ?man arguments: source [target]
 // ?man mount a filesystem to the directory tree
-// ?man -o loop mounts a file through a free loop device, loop=dev through that one
 int
 main(int argc, char *argv[])
 {
@@ -427,7 +426,7 @@ main(int argc, char *argv[])
     case 'a':
       aflag = 1;
       break;
-    // ?man -o:str: specify output file
+    // ?man -o:str: mount options; loop or loop=dev mounts a file through a loop device
     case 'o':
       estrlcat(fsopts, EARGF(usage()), sizeof(fsopts));
       parseopts(fsopts, &flags, data, sizeof(data));
