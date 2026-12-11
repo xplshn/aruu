@@ -97,7 +97,7 @@ preserve_time(const char *src, const char *dst)
 static void
 strip_binary(const char *path)
 {
-  char *args[] = {"strip", "-p", (char *)path, NULL};
+  char *args[] = {"strip", (char *)path, NULL};
 
   if (wexecvp("strip", args) != 0) {
     weprintf("strip %s:", path);
