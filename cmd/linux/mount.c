@@ -3,12 +3,15 @@
 #if FEATURE_LINUX_MOUNT
 #include "source.h"
 #endif
+#include <linux/loop.h>
+#include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <mntent.h>
 #include <stdio.h>
@@ -51,6 +54,8 @@ struct {
 static unsigned long argflags              = 0;
 static char          fsopts[FSOPTS_MAXLEN] = "";
 static int           nofail_opt            = 0;
+static int           loop_opt              = 0;
+static char          loop_dev[PATH_MAX]    = ""; /* loop=: the device asked for */
 
 static char *
 findtype(const char *types, const char *t)
@@ -85,6 +90,14 @@ parseopts(const char *popts, unsigned long *flags, char *data, size_t datasiz)
       nofail_opt = 1;
       validopt   = 1;
     }
+    if (optlen >= 4 && !strncmp(name, "loop", 4) && (optlen == 4 || name[4] == '=')) {
+      loop_opt = 1;
+      validopt = 1;
+      if (optlen > 5 && optlen - 5 < sizeof(loop_dev)) {
+        memcpy(loop_dev, name + 5, optlen - 5);
+        loop_dev[optlen - 5] = '\0';
+      }
+    }
     for (i = 0; !validopt && optnames[i].opt; i++) {
       if (optnames[i].opt && !strncmp(name, optnames[i].opt, optlen)) {
         *flags |= optnames[i].v;
@@ -110,6 +123,75 @@ parseopts(const char *popts, unsigned long *flags, char *data, size_t datasiz)
     }
     name = e + 1;
   } while (e);
+}
+
+/* puts the file on a loop device, dev its path. the device is freed when its last use ends, so a mount
+ * that fails, or the umount, leaves none behind. the descriptor returned holds it until the mount does.
+ * -1, said, when there is none to be had */
+static int
+loop_attach(const char *file, unsigned long *flags, char *dev, size_t devsiz)
+{
+  struct loop_info64 info;
+  int                ffd, lfd = -1, ctl, n, mode = (*flags & MS_RDONLY) ? O_RDONLY : O_RDWR;
+
+  ffd = open(file, mode);
+  if (ffd < 0 && mode == O_RDWR && (errno == EROFS || errno == EACCES || errno == EPERM)) {
+    mode = O_RDONLY;
+    ffd  = open(file, mode);
+  }
+  if (ffd < 0) {
+    weprintf("open %s:", file);
+    return -1;
+  }
+  if (mode == O_RDONLY)
+    *flags |= MS_RDONLY;
+
+  for (;;) {
+    if (loop_dev[0]) {
+      estrlcpy(dev, loop_dev, devsiz);
+    } else {
+      if ((ctl = open(ARUU_LINUX_PATH_LOOP_CONTROL, O_RDWR)) < 0) {
+        weprintf("open %s:", ARUU_LINUX_PATH_LOOP_CONTROL);
+        break;
+      }
+      n = ioctl(ctl, LOOP_CTL_GET_FREE);
+      close(ctl);
+      if (n < 0) {
+        weprintf("no free loop device:");
+        break;
+      }
+      snprintf(dev, devsiz, "%s%d", ARUU_LINUX_PATH_LOOP, n);
+    }
+    if ((lfd = open(dev, mode)) < 0) {
+      weprintf("open %s:", dev);
+      break;
+    }
+    if (ioctl(lfd, LOOP_SET_FD, ffd) == 0)
+      break;
+    /* another process took it between the two */
+    if (errno != EBUSY || loop_dev[0]) {
+      weprintf("%s: attaching %s:", dev, file);
+      close(lfd);
+      lfd = -1;
+      break;
+    }
+    close(lfd);
+    lfd = -1;
+  }
+  close(ffd);
+  if (lfd < 0)
+    return -1;
+
+  memset(&info, 0, sizeof(info));
+  info.lo_flags = LO_FLAGS_AUTOCLEAR;
+  strncpy((char *)info.lo_file_name, file, sizeof(info.lo_file_name) - 1);
+  if (ioctl(lfd, LOOP_SET_STATUS64, &info) < 0) {
+    weprintf("%s: setting it up:", dev);
+    ioctl(lfd, LOOP_CLR_FD);
+    close(lfd);
+    return -1;
+  }
+  return lfd;
 }
 
 static int
@@ -315,6 +397,7 @@ usage(void)
 // ?man mount: mount a filesystem
 // ?man arguments: source [target]
 // ?man mount a filesystem to the directory tree
+// ?man -o loop mounts a file through a free loop device, loop=dev through that one
 int
 main(int argc, char *argv[])
 {
@@ -435,6 +518,19 @@ mountsingle:
     }
     source = realsrc;
 
+    if (loop_opt && !(flags & (MS_REMOUNT | MS_BIND))) {
+      static char dev[PATH_MAX];
+
+      if (loop_attach(source, &flags, dev, sizeof(dev)) < 0) {
+        if (fp)
+          endmntent(fp);
+        free(resolvpath);
+        return nofail_opt ? 0 : 1;
+      }
+      /* the descriptor is left to the exit: until then it holds the device for the mount */
+      source = dev;
+    }
+
     if (!types || strcmp(types, "auto") == 0) {
       const char *det = detect_fstype(source, typebuf, sizeof(typebuf));
       if (det)
@@ -471,7 +567,9 @@ mountall:
       continue;
     flags      = 0;
     fsopts[0]  = '\0';
-    nofail_opt = 0;
+    nofail_opt  = 0;
+    loop_opt    = 0;
+    loop_dev[0] = '\0';
     if (strlcat(fsopts, me->mnt_opts, sizeof(fsopts)) >= sizeof(fsopts)) {
       weprintf("%s: option string too long\n", me->mnt_dir);
       status = 1;
@@ -493,6 +591,17 @@ mountall:
       weprintf("mount: unable to resolve %s\n", me->mnt_fsname);
       status = 1;
       continue;
+    }
+
+    if (loop_opt && !(flags & (MS_REMOUNT | MS_BIND))) {
+      static char dev[PATH_MAX];
+
+      if (loop_attach(realsrc, &flags, dev, sizeof(dev)) < 0) {
+        if (!nofail_opt)
+          status = 1;
+        continue;
+      }
+      realsrc = dev;
     }
 
     if (!mtype || strcmp(mtype, "auto") == 0) {

@@ -85,6 +85,13 @@
 #ifndef ARUU_LINUX_PATH_PROC_MOUNTS
 #define ARUU_LINUX_PATH_PROC_MOUNTS ARUU_LINUX_PATH_PROC "/mounts"
 #endif
+/* a free loop device is asked of the control node, and is the prefix with its number */
+#ifndef ARUU_LINUX_PATH_LOOP_CONTROL
+#define ARUU_LINUX_PATH_LOOP_CONTROL "/dev/loop-control"
+#endif
+#ifndef ARUU_LINUX_PATH_LOOP
+#define ARUU_LINUX_PATH_LOOP "/dev/loop"
+#endif
 #define ARUU_LINUX_PATH_PROC_PARTITIONS ARUU_LINUX_PATH_PROC "/partitions"
 #define ARUU_LINUX_PATH_PROC_MEMINFO    ARUU_LINUX_PATH_PROC "/meminfo"
 #define ARUU_LINUX_PATH_PROC_LOADAVG    ARUU_LINUX_PATH_PROC "/loadavg"
