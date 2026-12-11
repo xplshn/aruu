@@ -986,6 +986,59 @@ nested(char *name, int namei, Target *tp)
 }
 #endif
 
+// what cmd prints, its lines joined by spaces and the last newline gone
+static char *
+output(char *cmd)
+{
+  FILE  *p;
+  char  *out;
+  size_t cap = 64, len = 0;
+  int    c;
+
+  p = wpopen(cmd, NULL, "r");
+  if (!p)
+    error("popen: %s", strerror(errno));
+  out = emalloc(cap);
+  while ((c = getc(p)) != EOF) {
+    if (len + 1 >= cap)
+      out = erealloc(out, cap *= 2);
+    out[len++] = c;
+  }
+  wpclose(p);
+  while (len > 0 && out[len - 1] == '\n')
+    len--;
+  out[len] = '\0';
+  for (c = 0; c < (int)len; c++)
+    if (out[c] == '\n')
+      out[c] = ' ';
+  return out;
+}
+
+#if FEATURE_MAKE_GMAKE
+// the rest of "$(shell command)", up to the bracket that closes it
+static void
+shellref(int delim, Target *tp)
+{
+  char  text[MAXTOKEN], *cmd, *out;
+  int   c, depth = 0, n = 0, open = delim == ')' ? '(' : '{';
+
+  while ((c = nextc()) != EOF && (c != delim || depth > 0)) {
+    depth += (c == open) - (c == delim);
+    if (n == MAXTOKEN - 1)
+      error("expansion text too long");
+    text[n++] = c;
+  }
+  if (c == EOF)
+    error("found eof while parsing expansion");
+  text[n] = '\0';
+  cmd     = expandstring(text, tp, getloc());
+  out     = output(cmd);
+  push(FTEXPAN, out);
+  free(out);
+  free(cmd);
+}
+#endif
+
 static void
 expansion(Target *tp)
 {
@@ -1046,6 +1099,12 @@ expansion(Target *tp)
         if (c == '+') {
           name[namei++] = c;
           break;
+        }
+#endif
+#if FEATURE_MAKE_GMAKE
+        if (c == ' ' && namei == 5 && !memcmp(name, "shell", 5)) {
+          shellref(delim, tp);
+          return;
         }
 #endif
         if (!validchar(c))
@@ -1682,10 +1741,7 @@ assign_default(char *macros[], int where, int n)
 static void
 assign_shell(char *macros[], int where, int n)
 {
-  char  *cmd, *out;
-  FILE  *p;
-  size_t cap, len;
-  int    c;
+  char *cmd, *out;
 
   if (n != 1)
     error("invalid macro definition");
@@ -1697,23 +1753,7 @@ assign_shell(char *macros[], int where, int n)
     free(cmd);
     cmd = expanded;
   }
-  p = wpopen(cmd, NULL, "r");
-  if (!p)
-    error("popen: %s", strerror(errno));
-  cap = 64;
-  out = emalloc(cap);
-  len = 0;
-  while ((c = getc(p)) != EOF) {
-    if (len + 1 >= cap) {
-      cap *= 2;
-      out = erealloc(out, cap);
-    }
-    if (c == '\n')
-      break;
-    out[len++] = c;
-  }
-  out[len] = '\0';
-  wpclose(p);
+  out = output(cmd);
   setmacro(*macros, out, where, NOEXPORT);
   free(out);
   free(cmd);
