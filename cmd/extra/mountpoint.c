@@ -1,15 +1,14 @@
 /* see LICENSE file for copyright and license details */
 
 #include <sys/stat.h>
-#include <sys/sysmacros.h>
 #include <sys/types.h>
 
-#include <mntent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
+#include "filesystem.h"
 #include "paths.h"
 #include "util.h"
 
@@ -25,11 +24,11 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  int            dflag = 0, qflag = 0, xflag = 0;
-  int            ret = 0;
-  struct mntent *me  = NULL;
-  FILE          *fp;
-  struct stat    st1, st2;
+  int                     dflag = 0, qflag = 0, xflag = 0;
+  int                     ret = 0;
+  struct FilesystemMount *mounts;
+  size_t                  count, i;
+  struct stat             st1, st2;
 
   ARGBEGIN
   {
@@ -65,7 +64,7 @@ main(int argc, char *argv[])
         return 1;
       eprintf("stat: %s: not a block device\n", argv[0]);
     }
-    printf("%u:%u\n", major(st1.st_rdev), minor(st1.st_rdev));
+    printf("%u:%u\n", fs_devmajor(st1.st_rdev), fs_devminor(st1.st_rdev));
     return 0;
   }
 
@@ -76,29 +75,26 @@ main(int argc, char *argv[])
   }
 
   if (dflag) {
-    printf("%u:%u\n", major(st1.st_dev), minor(st1.st_dev));
+    printf("%u:%u\n", fs_devmajor(st1.st_dev), fs_devminor(st1.st_dev));
     return 0;
   }
 
-  fp = setmntent(ARUU_LINUX_PATH_PROC_MOUNTS, "r");
-  if (!fp) {
+  if (fs_get_mounts(&mounts, &count) < 0) {
     if (qflag)
       return 1;
-    eprintf("setmntent %s:", ARUU_LINUX_PATH_PROC_MOUNTS);
+    eprintf("the mounts:");
   }
-  while ((me = getmntent(fp)) != NULL) {
-    if (stat(me->mnt_dir, &st2) < 0) {
+  for (i = 0; i < count; i++) {
+    if (stat(mounts[i].path, &st2) < 0) {
       if (qflag)
         return 1;
-      eprintf("stat %s:", me->mnt_dir);
+      eprintf("stat %s:", mounts[i].path);
     }
     if (st1.st_dev == st2.st_dev && st1.st_ino == st2.st_ino)
       break;
   }
-  endmntent(fp);
-
-  if (me == NULL)
-    ret = 1;
+  ret = i == count;
+  fs_free_mounts(mounts, count);
 
   if (!qflag)
     printf("%s %s a mountpoint\n", argv[0], !ret ? "is" : "is not");

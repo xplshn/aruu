@@ -1,18 +1,11 @@
+#include "../source.h"
 #include "../filesystem.h"
+#include "../util.h"
 
 #include <errno.h>
 #include <string.h>
 #include <sys/statvfs.h>
 #include <sys/types.h>
-
-int
-fs_get_status(const char *path, struct FilesystemStatus *status)
-{
-  (void)path;
-  memset(status, 0, sizeof(*status));
-  errno = ENOTSUP;
-  return -1;
-}
 
 int
 fs_get_mounts(struct FilesystemMount **mounts, size_t *count)
@@ -21,45 +14,6 @@ fs_get_mounts(struct FilesystemMount **mounts, size_t *count)
   *count  = 0;
   errno   = ENOTSUP;
   return -1;
-}
-
-void
-fs_free_mounts(struct FilesystemMount *mounts, size_t count)
-{
-  (void)mounts;
-  (void)count;
-}
-
-/* sys/types.h has them on most systems. without them, the split of
- * the first unixes: 8 bits each */
-unsigned int
-fs_devmajor(dev_t dev)
-{
-#if defined(major)
-  return major(dev);
-#else
-  return ((unsigned int)dev >> 8) & 0xff;
-#endif
-}
-
-unsigned int
-fs_devminor(dev_t dev)
-{
-#if defined(minor)
-  return minor(dev);
-#else
-  return (unsigned int)dev & 0xff;
-#endif
-}
-
-dev_t
-fs_makedev(unsigned int ma, unsigned int mi)
-{
-#if defined(makedev)
-  return makedev(ma, mi);
-#else
-  return (dev_t)((ma & 0xff) << 8 | (mi & 0xff));
-#endif
 }
 
 /* statvfs is what posix has: no number for the kind of filesystem */
@@ -73,6 +27,7 @@ fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
   info->id      = st.f_fsid;
   info->namelen = st.f_namemax;
   info->type    = 0;
+  strlcpy(info->type_name, "unknown", sizeof(info->type_name));
   info->bsize   = st.f_bsize;
   info->frsize  = st.f_frsize;
   info->blocks  = st.f_blocks;
@@ -81,11 +36,4 @@ fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
   info->files   = st.f_files;
   info->ffree   = st.f_ffree;
   return 0;
-}
-
-const char *
-fs_type_name(long type)
-{
-  (void)type;
-  return "unknown";
 }

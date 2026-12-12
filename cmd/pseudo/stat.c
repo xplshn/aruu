@@ -241,7 +241,7 @@ static void
 show_statfs(const char *file, struct FilesystemInfo *st)
 {
   printf("  File: \"%s\"\n", file);
-  printf("    ID: %llx Namelen: %ld Type: %s\n", st->id, (long)st->namelen, fs_type_name(st->type));
+  printf("    ID: %llx Namelen: %ld Type: %s\n", st->id, (long)st->namelen, st->type_name);
   printf(
       "Block size: %-10ld Fundamental block size: %ld\n",
       (long)st->bsize,
@@ -393,7 +393,7 @@ print_fs_custom(const char *file, struct FilesystemInfo *st, const char *fmt)
       case 'T':
         fmt_spec[fmt_len++] = 's';
         fmt_spec[fmt_len]   = '\0';
-        printf(fmt_spec, fs_type_name(st->type));
+        printf(fmt_spec, st->type_name);
         break;
       default:
         putchar('%');

@@ -2,11 +2,11 @@
 
 #include <sys/mount.h>
 
-#include <mntent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "filesystem.h"
 #include "paths.h"
 #include "util.h"
 
@@ -83,26 +83,25 @@ umountall(
 #endif
 )
 {
-  FILE          *fp;
-  struct mntent *me;
-  int            ret     = 0;
-  char         **mntdirs = NULL;
-  int            len     = 0;
+  struct FilesystemMount *mounts;
+  size_t                  count, i;
+  int                     ret     = 0;
+  char                  **mntdirs = NULL;
+  int                     len     = 0;
 
-  fp = setmntent(ARUU_LINUX_PATH_PROC_MOUNTS, "r");
-  if (!fp)
-    eprintf("setmntent %s:", ARUU_LINUX_PATH_PROC_MOUNTS);
-  while ((me = getmntent(fp))) {
-    if (strcmp(me->mnt_type, "proc") == 0)
+  if (fs_get_mounts(&mounts, &count) < 0)
+    eprintf("the mounts:");
+  for (i = 0; i < count; i++) {
+    if (strcmp(mounts[i].type, "proc") == 0)
       continue;
 #if FEATURE_UMOUNT_OPTIONS
-    if (oflag && !fsopts_matches(me->mnt_opts, oflag))
+    if (oflag && !fsopts_matches(mounts[i].opts, oflag))
       continue;
 #endif
     mntdirs          = erealloc(mntdirs, ++len * sizeof(*mntdirs));
-    mntdirs[len - 1] = estrdup(me->mnt_dir);
+    mntdirs[len - 1] = estrdup(mounts[i].path);
   }
-  endmntent(fp);
+  fs_free_mounts(mounts, count);
   while (--len >= 0) {
     if (umount2(mntdirs[len], flags) < 0) {
       weprintf("umount2 %s:", mntdirs[len]);

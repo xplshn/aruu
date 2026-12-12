@@ -8,22 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/statfs.h>
-#include <sys/statvfs.h>
-#include <sys/sysmacros.h>
-
-int
-fs_get_status(const char *path, struct FilesystemStatus *status)
-{
-  struct statvfs s;
-
-  memset(status, 0, sizeof(*status));
-  if (statvfs(path, &s) < 0)
-    return -1;
-  status->block_size   = s.f_frsize;
-  status->total_blocks = s.f_blocks;
-  status->free_blocks  = s.f_bfree;
-  return 0;
-}
 
 int
 fs_get_mounts(struct FilesystemMount **mounts, size_t *count)
@@ -44,6 +28,7 @@ fs_get_mounts(struct FilesystemMount **mounts, size_t *count)
     list[n].source = estrdup(me->mnt_fsname);
     list[n].type   = estrdup(me->mnt_type);
     list[n].path   = estrdup(me->mnt_dir);
+    list[n].opts   = estrdup(me->mnt_opts);
     n++;
   }
   endmntent(fp);
@@ -53,60 +38,8 @@ fs_get_mounts(struct FilesystemMount **mounts, size_t *count)
   return 0;
 }
 
-void
-fs_free_mounts(struct FilesystemMount *mounts, size_t count)
-{
-  size_t i;
-
-  for (i = 0; i < count; i++) {
-    free(mounts[i].source);
-    free(mounts[i].type);
-    free(mounts[i].path);
-  }
-  free(mounts);
-}
-
-unsigned int
-fs_devmajor(dev_t dev)
-{
-  return major(dev);
-}
-
-unsigned int
-fs_devminor(dev_t dev)
-{
-  return minor(dev);
-}
-
-dev_t
-fs_makedev(unsigned int ma, unsigned int mi)
-{
-  return makedev(ma, mi);
-}
-
-int
-fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
-{
-  struct statfs st;
-
-  if ((path ? statfs(path, &st) : fstatfs(fd, &st)) < 0)
-    return -1;
-  info->id =
-      (unsigned long long)st.f_fsid.__val[0] | ((unsigned long long)st.f_fsid.__val[1] << 32);
-  info->namelen = st.f_namelen;
-  info->type    = st.f_type;
-  info->bsize   = st.f_bsize;
-  info->frsize  = st.f_frsize;
-  info->blocks  = st.f_blocks;
-  info->bfree   = st.f_bfree;
-  info->bavail  = st.f_bavail;
-  info->files   = st.f_files;
-  info->ffree   = st.f_ffree;
-  return 0;
-}
-
-const char *
-fs_type_name(long type)
+static const char *
+type_name(long type)
 {
   switch (type) {
     case 0x9fa0:
@@ -138,4 +71,26 @@ fs_type_name(long type)
     default:
       return "unknown";
   }
+}
+
+int
+fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
+{
+  struct statfs st;
+
+  if ((path ? statfs(path, &st) : fstatfs(fd, &st)) < 0)
+    return -1;
+  info->id =
+      (unsigned long long)st.f_fsid.__val[0] | ((unsigned long long)st.f_fsid.__val[1] << 32);
+  info->namelen = st.f_namelen;
+  info->type    = st.f_type;
+  strlcpy(info->type_name, type_name(st.f_type), sizeof(info->type_name));
+  info->bsize   = st.f_bsize;
+  info->frsize  = st.f_frsize;
+  info->blocks  = st.f_blocks;
+  info->bfree   = st.f_bfree;
+  info->bavail  = st.f_bavail;
+  info->files   = st.f_files;
+  info->ffree   = st.f_ffree;
+  return 0;
 }

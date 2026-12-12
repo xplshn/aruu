@@ -1,9 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
-#if FEATURE_LINUX_MOUNT
 #include "source.h"
-#endif
-#include <linux/loop.h>
+
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
@@ -21,6 +19,8 @@
 #include <unistd.h>
 
 #include "diskutil.h"
+#include "filesystem.h"
+#include "loopdev.h"
 #include "paths.h"
 #include "text.h"
 #include "util.h"
@@ -125,73 +125,16 @@ parseopts(const char *popts, unsigned long *flags, char *data, size_t datasiz)
   } while (e);
 }
 
-/* puts the file on a loop device, dev its path. the device is freed when its last use ends, so a mount
- * that fails, or the umount, leaves none behind. the descriptor returned holds it until the mount does.
- * -1, said, when there is none to be had */
+/* the flags are mount flags and the device is the kernel's business, so what the backend wants is said here */
 static int
-loop_attach(const char *file, unsigned long *flags, char *dev, size_t devsiz)
+attach(const char *file, unsigned long *flags, char *dev, size_t size)
 {
-  struct loop_info64 info;
-  int                ffd, lfd = -1, ctl, n, mode = (*flags & MS_RDONLY) ? O_RDONLY : O_RDWR;
+  int readonly = (*flags & MS_RDONLY) != 0, fd;
 
-  ffd = open(file, mode);
-  if (ffd < 0 && mode == O_RDWR && (errno == EROFS || errno == EACCES || errno == EPERM)) {
-    mode = O_RDONLY;
-    ffd  = open(file, mode);
-  }
-  if (ffd < 0) {
-    weprintf("open %s:", file);
-    return -1;
-  }
-  if (mode == O_RDONLY)
+  fd = loopdev_attach(file, loop_dev[0] ? loop_dev : NULL, &readonly, dev, size);
+  if (readonly)
     *flags |= MS_RDONLY;
-
-  for (;;) {
-    if (loop_dev[0]) {
-      estrlcpy(dev, loop_dev, devsiz);
-    } else {
-      if ((ctl = open(ARUU_LINUX_PATH_LOOP_CONTROL, O_RDWR)) < 0) {
-        weprintf("open %s:", ARUU_LINUX_PATH_LOOP_CONTROL);
-        break;
-      }
-      n = ioctl(ctl, LOOP_CTL_GET_FREE);
-      close(ctl);
-      if (n < 0) {
-        weprintf("no free loop device:");
-        break;
-      }
-      snprintf(dev, devsiz, "%s%d", ARUU_LINUX_PATH_LOOP, n);
-    }
-    if ((lfd = open(dev, mode)) < 0) {
-      weprintf("open %s:", dev);
-      break;
-    }
-    if (ioctl(lfd, LOOP_SET_FD, ffd) == 0)
-      break;
-    /* another process took it between the two */
-    if (errno != EBUSY || loop_dev[0]) {
-      weprintf("%s: attaching %s:", dev, file);
-      close(lfd);
-      lfd = -1;
-      break;
-    }
-    close(lfd);
-    lfd = -1;
-  }
-  close(ffd);
-  if (lfd < 0)
-    return -1;
-
-  memset(&info, 0, sizeof(info));
-  info.lo_flags = LO_FLAGS_AUTOCLEAR;
-  strncpy((char *)info.lo_file_name, file, sizeof(info.lo_file_name) - 1);
-  if (ioctl(lfd, LOOP_SET_STATUS64, &info) < 0) {
-    weprintf("%s: setting it up:", dev);
-    ioctl(lfd, LOOP_CLR_FD);
-    close(lfd);
-    return -1;
-  }
-  return lfd;
+  return fd;
 }
 
 static int
@@ -355,31 +298,56 @@ detect_fstype(const char *devpath, char *buf, size_t bufsz)
   return NULL;
 }
 
+/* what is mounted now, read once: the entries the lookups hand out stay in it until the program ends */
+static struct FilesystemMount *cur;
+static size_t                  ncur;
+
+static void
+load_mounts(void)
+{
+  if (!cur && fs_get_mounts(&cur, &ncur) < 0)
+    weprintf("the mounts:");
+}
+
+/* the next mount as a line of the fstab is read, so that what is mounted and what is to be are looked at the same way.
+ * fp is the fstab, or null for what is mounted now, and *i says where in that table it is */
+static struct mntent *
+nextent(FILE *fp, size_t *i)
+{
+  static struct mntent me;
+
+  if (fp)
+    return getmntent(fp);
+  if (*i >= ncur)
+    return NULL;
+  me.mnt_fsname = cur[*i].source;
+  me.mnt_type   = cur[*i].type;
+  me.mnt_dir    = cur[*i].path;
+  me.mnt_opts   = cur[*i].opts;
+  me.mnt_freq   = me.mnt_passno = 0;
+  (*i)++;
+  return &me;
+}
+
 static int
 mounted(const char *dir)
 {
-  FILE          *fp;
-  struct mntent *me, mebuf;
-  struct stat    st1, st2;
-  char           linebuf[256];
+  struct stat st1, st2;
+  size_t      i;
 
   if (stat(dir, &st1) < 0) {
     weprintf("stat %s:", dir);
     return 0;
   }
-  if (!(fp = setmntent(ARUU_LINUX_PATH_PROC_MOUNTS, "r")))
-    eprintf("setmntent %s:", ARUU_LINUX_PATH_PROC_MOUNTS);
-
-  while ((me = getmntent_r(fp, &mebuf, linebuf, sizeof(linebuf)))) {
-    if (stat(me->mnt_dir, &st2) < 0) {
-      weprintf("stat %s:", me->mnt_dir);
+  load_mounts();
+  for (i = 0; i < ncur; i++) {
+    if (stat(cur[i].path, &st2) < 0) {
+      weprintf("stat %s:", cur[i].path);
       continue;
     }
     if (st1.st_dev == st2.st_dev && st1.st_ino == st2.st_ino)
       return 1;
   }
-  endmntent(fp);
-
   return 0;
 }
 
@@ -400,12 +368,12 @@ int
 main(int argc, char *argv[])
 {
   char          *types = NULL, data[FSOPTS_MAXLEN] = "", *resolvpath = NULL;
-  char          *files[] = {ARUU_LINUX_PATH_PROC_MOUNTS, "/etc/fstab", NULL};
   const char    *source, *target;
   struct mntent *me    = NULL;
   int            aflag = 0, status = 0, i, r;
   unsigned long  flags = 0;
-  FILE          *fp;
+  FILE          *fp   = NULL;
+  size_t         k;
 
   ARGBEGIN
   {
@@ -446,10 +414,9 @@ main(int argc, char *argv[])
     types = argv0 + 6;
 
   if (argc < 1 && aflag == 0) {
-    if (!(fp = fopen(files[0], "r")))
-      eprintf("fopen %s:", files[0]);
-    fconcat(fp, files[0], stdout, "<stdout>");
-    fclose(fp);
+    load_mounts();
+    for (k = 0; k < ncur; k++)
+      printf("%s on %s type %s (%s)\n", cur[k].source, cur[k].path, cur[k].type, cur[k].opts);
     return 0;
   }
 
@@ -469,13 +436,15 @@ main(int argc, char *argv[])
     }
   }
 
-  for (i = 0; files[i]; i++) {
-    if (!(fp = setmntent(files[i], "r"))) {
-      if (strcmp(files[i], ARUU_LINUX_PATH_PROC_MOUNTS) != 0)
-        weprintf("setmntent %s:", files[i]);
+  load_mounts();
+  for (i = 0; i < 2; i++) {
+    k  = 0;
+    fp = NULL;
+    if (i == 1 && !(fp = setmntent("/etc/fstab", "r"))) {
+      weprintf("setmntent /etc/fstab:");
       continue;
     }
-    while ((me = getmntent(fp))) {
+    while ((me = nextent(fp, &k))) {
       if (strcmp(me->mnt_dir, target) == 0 || strcmp(me->mnt_fsname, target) == 0
           || (source && strcmp(me->mnt_dir, source) == 0)
           || (source && strcmp(me->mnt_fsname, source) == 0)) {
@@ -492,7 +461,8 @@ main(int argc, char *argv[])
         goto mountsingle;
       }
     }
-    endmntent(fp);
+    if (fp)
+      endmntent(fp);
     fp = NULL;
   }
   if (!source)
@@ -519,7 +489,7 @@ mountsingle:
     if (loop_opt && !(flags & (MS_REMOUNT | MS_BIND))) {
       static char dev[PATH_MAX];
 
-      if (loop_attach(source, &flags, dev, sizeof(dev)) < 0) {
+      if (attach(source, &flags, dev, sizeof(dev)) < 0) {
         if (fp)
           endmntent(fp);
         free(resolvpath);
@@ -594,7 +564,7 @@ mountall:
     if (loop_opt && !(flags & (MS_REMOUNT | MS_BIND))) {
       static char dev[PATH_MAX];
 
-      if (loop_attach(realsrc, &flags, dev, sizeof(dev)) < 0) {
+      if (attach(realsrc, &flags, dev, sizeof(dev)) < 0) {
         if (!nofail_opt)
           status = 1;
         continue;
