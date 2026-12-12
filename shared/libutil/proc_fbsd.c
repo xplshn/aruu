@@ -4,10 +4,10 @@
 #include "../util.h"
 
 #include <sys/param.h>
-#include <sys/proc.h>
 #include <sys/sysctl.h>
 #include <sys/stat.h>
-#include <sys/user.h>
+
+#include <freebsd/sys/user.h>
 
 #include <errno.h>
 #include <stdlib.h>

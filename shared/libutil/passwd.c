@@ -227,7 +227,7 @@ pw_newsalt(char *salt, size_t salt_sz)
 }
 
 /* the hash of name's line replaced, every other line and field kept as it
- * is written: passwd, shadow and master.passwd all have the name first and
+ * is written: passwd and shadow both have the name first and
  * the hash second, whatever fields follow */
 int
 pw_update_file(const char *path, const char *name, const char *newhash)
@@ -284,14 +284,6 @@ pw_update_file(const char *path, const char *name, const char *newhash)
   fclose(tfp);
   fclose(fp);
   return 0;
-}
-
-int
-pw_update_master(const char *name, const char *newhash)
-{
-  int r = pw_update_file(ARUU_BSD_PATH_MASTER_PASSWD, name, newhash);
-
-  return r != 0 ? r : pw_mkdb();
 }
 
 int
