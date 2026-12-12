@@ -12,24 +12,29 @@
 static void
 usage(void)
 {
-  eprintf("usage: %s [-pr]\n", argv0);
+  eprintf("usage: %s [-f] [-p | -r]\n", argv0);
 }
 
 // ?man halt: halt or reboot
-// ?man halt, poweroff, or reboot the machine
+// ?man halt, poweroff, or reboot the machine: init stops the services, ends every process and makes the root read-only
+// ?man first, unless -f asks the kernel at once
 int
 main(int argc, char *argv[])
 {
-  int pflag = 0, rflag = 0;
+  int fflag = 0, pflag = 0, rflag = 0;
   int how = REBOOT_HALT;
 
   ARGBEGIN
   {
-    // ?man -p: preserve file attributes
+    // ?man -f: ask the kernel at once, without init: what still runs is not stopped
+    case 'f':
+      fflag = 1;
+      break;
+    // ?man -p: power off
     case 'p':
       pflag = 1;
       break;
-    // ?man -r: operate recursively
+    // ?man -r: restart
     case 'r':
       rflag = 1;
       break;
@@ -41,8 +46,6 @@ main(int argc, char *argv[])
   if (argc > 0)
     usage();
 
-  sync();
-
   if (pflag && rflag)
     usage();
 
@@ -51,6 +54,12 @@ main(int argc, char *argv[])
   if (rflag)
     how = REBOOT_RESTART;
 
+  if (!fflag) {
+    if (init_request(how) < 0)
+      eprintf("telling init:");
+    return 0;
+  }
+  sync();
   if (machine_reboot(how) < 0)
     eprintf("reboot:");
   return 0;
