@@ -1,111 +1,12 @@
 /* see LICENSE file for copyright and license details */
 
-#include <fcntl.h>
-#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
-#include "paths.h"
+#include "kvar.h"
 #include "text.h"
 #include "util.h"
-
-static void
-replacestr(char *s, int a, int b)
-{
-  for (; *s; s++)
-    if (*s == a)
-      *s = b;
-}
-
-static int
-getsysctl(char *variable, char **value)
-{
-  char    path[PATH_MAX];
-  char   *p;
-  char   *buf, *tmp, c;
-  int     fd;
-  ssize_t n;
-  size_t  sz, i;
-
-  replacestr(variable, '.', '/');
-
-  strlcpy(path, ARUU_LINUX_PATH_PROC_SYS "/", sizeof(path));
-  if (strlcat(path, variable, sizeof(path)) >= sizeof(path)) {
-    replacestr(variable, '/', '.');
-    return -1;
-  }
-
-  replacestr(variable, '/', '.');
-
-  fd = open(path, O_RDONLY);
-  if (fd < 0)
-    return -1;
-
-  i   = 0;
-  sz  = 1;
-  buf = NULL;
-  while (1) {
-    n = read(fd, &c, 1);
-    if (n < 0) {
-      close(fd);
-      free(buf);
-      return -1;
-    }
-    if (n == 0)
-      break;
-    if (i == sz - 1) {
-      sz *= 2;
-      tmp = erealloc(buf, sz);
-      buf = tmp;
-    }
-    buf[i++] = c;
-  }
-  buf[i] = '\0';
-
-  p = strrchr(buf, '\n');
-  if (p)
-    *p = '\0';
-
-  *value = buf;
-
-  close(fd);
-
-  return 0;
-}
-
-static int
-setsysctl(char *variable, char *value)
-{
-  char    path[PATH_MAX];
-  int     fd;
-  ssize_t n;
-
-  replacestr(variable, '.', '/');
-
-  strlcpy(path, ARUU_LINUX_PATH_PROC_SYS "/", sizeof(path));
-  if (strlcat(path, variable, sizeof(path)) >= sizeof(path)) {
-    replacestr(variable, '/', '.');
-    return -1;
-  }
-
-  replacestr(variable, '/', '.');
-
-  fd = open(path, O_WRONLY);
-  if (fd < 0)
-    return -1;
-
-  n = write(fd, value, strlen(value));
-  if ((size_t)n != strlen(value)) {
-    close(fd);
-    return -1;
-  }
-
-  close(fd);
-
-  return 0;
-}
 
 static int
 parsepair(char *pair)
@@ -133,13 +34,13 @@ parsepair(char *pair)
   }
   variable = pair;
   if (value) {
-    if (setsysctl(variable, value) < 0) {
-      weprintf("failed to set sysctl for %s\n", variable);
+    if (kvar_set(variable, value) < 0) {
+      weprintf("failed to set %s:", variable);
       return -1;
     }
   } else {
-    if (getsysctl(variable, &value) < 0) {
-      weprintf("failed to get sysctl for %s\n", variable);
+    if (kvar_get(variable, &value) < 0) {
+      weprintf("failed to get %s:", variable);
       return -1;
     }
     printf("%s = %s\n", variable, value);
