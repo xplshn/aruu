@@ -114,6 +114,20 @@ SOURCE LAYOUT
 
       See PRESET_UTILS in build.cfg to understand, en/dis/able the build of a set
 
+TAGS
+====
+
+A file named noun_TAG.c is one backend of the interface noun, and builds
+when its tag is active. scripts/tags.sh holds the tags and picks the files;
+genconfig.sh runs it. A tag is a system (linux fbsd obsd nbsd dbsd darwin), a
+machine (amd64 arm64 386 arm riscv64), a family of systems (bsd, wscons), a
+protocol several kernels speak (evdev, drm, kqueue) or other. A file that
+speaks a protocol is named for it, not for the first kernel it ran on, and a
+system joins a protocol by a line of tag_protocol_table. One file of a noun
+builds, the best ranked: noun_OS_ARCH, noun_OS, noun_PROTOCOL, noun_ARCH,
+noun_other. A family file (noun_bsd.c) builds beside it. WLDE vendors
+tags.sh with scripts/vendor-aruu: change it here.
+
 TOOLS
 =====
 

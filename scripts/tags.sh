@@ -5,16 +5,24 @@
 # a directory named for a tag (net_bsd/) holds what only that tag needs, and its files build with it. so does a group
 # directory that is only a tag (cmd/linux): genconfig turns its group off where the tag is not active. a family file
 # (noun_bsd.c) is what its systems share and builds beside the rest. of the others, in one directory
-# one builds, the best ranked with all its tags active: noun_OS_ARCH, noun_OS, noun_ARCH, noun_FEATURE (in the order
-# the caller gives them), then noun_other, which builds only when no family file of the noun does. a file with no tag
+# one builds, the best ranked with all its tags active: noun_OS_ARCH, noun_OS, noun_PROTOCOL, noun_ARCH, noun_FEATURE
+# (in the order the caller gives them), then noun_other, which builds only when no family file of the noun does. a file with no tag
 # always builds. a noun the caller lists in TAG_PLURAL builds a file for every feature that is there, and says which
 # in TAG_BACKENDS (a line of TAG_PREFIX_NOUN_BACKENDS(X) X(feature) ...), a noun's _other building when none is
 #
 # the systems are named as aruu names them: linux, fbsd, obsd, nbsd, dbsd (DragonFly), darwin. the families: bsd is
-# every BSD and darwin, wscons is where the console is wscons
+# every BSD and darwin, wscons is where the console is wscons. the protocols are what several kernels speak: a file
+# that speaks one is named for it, not for the first kernel it ran on, and every kernel of its line has it. a system
+# joins a protocol by a line of tag_protocol_table, never by a test in code
 tag_known_os="linux fbsd obsd nbsd dbsd darwin"
 tag_known_arch="amd64 arm64 386 arm riscv64"
 tag_known_family="bsd wscons"
+# a protocol, then the systems that speak it, in the order of rank when a noun has a file for two. kqueue is not the
+# bsd family: a family file builds beside the system's own, a protocol file is the one the system uses
+tag_protocol_table="
+evdev linux fbsd
+drm linux fbsd obsd nbsd dbsd
+kqueue fbsd obsd nbsd dbsd darwin"
 
 # OS and ARCH, from the compiler's target when the caller has not said: uname would describe the build machine, not
 # the one cross compiled for. tag_why says how they were settled
@@ -55,14 +63,28 @@ tag_target() {
         fi
 }
 
+# the protocols, in the table's order
+tag_known_protocols() {
+        printf '%s\n' "$tag_protocol_table" | while read -r _p _systems; do
+                [ -z "$_p" ] || printf '%s ' "$_p"
+        done
+}
+
+# the protocols the system $1 speaks
+tag_protocols() {
+        printf '%s\n' "$tag_protocol_table" | while read -r _p _systems; do
+                case " $_systems " in *" $1 "*) printf '%s ' "$_p" ;; esac
+        done
+}
+
 # is NAME one of the tags, and is it one of this system
 tag_is() {
-        case " $tag_known_os $tag_known_arch $tag_known_family " in *" $1 "*) return 0 ;; esac
+        case " $tag_known_os $tag_known_arch $tag_known_family $(tag_known_protocols)" in *" $1 "*) return 0 ;; esac
         return 1
 }
 
 tag_active() {
-        case " $OS $ARCH $(tag_families "$OS")" in *" $1 "*) return 0 ;; esac
+        case " $OS $ARCH $(tag_families "$OS") $(tag_protocols "$OS")" in *" $1 "*) return 0 ;; esac
         return 1
 }
 
@@ -80,18 +102,20 @@ tag_families() {
 # first, TAG_ALL_FEATURES every feature there could be (a name not in it is not a tag), both lower case
 tag_resolve() {
         find $TAG_ROOTS \( -name '*_*.c' -o -name '*_*.flags' \) | sort | awk \
-                -v os="$OS" -v arch="$ARCH" -v families="$(tag_families "$OS")" -v features="$TAG_FEATURES" \
-                -v known="$tag_known_os $tag_known_arch $tag_known_family $TAG_ALL_FEATURES other" \
+                -v os="$OS" -v arch="$ARCH" -v families="$(tag_families "$OS")" -v protocols="$(tag_protocols "$OS")" -v features="$TAG_FEATURES" \
+                -v known="$tag_known_os $tag_known_arch $tag_known_family $(tag_known_protocols)$TAG_ALL_FEATURES other" \
                 -v family_names="$tag_known_family" -v plural="$TAG_PLURAL" -v prefix="$TAG_PREFIX" -v out="$TAG_BACKENDS" '
         BEGIN {
                 n = split(known, k, " ")
                 for (i = 1; i <= n; i++) is_tag[k[i]] = 1
                 n = split(family_names, f, " ")
                 for (i = 1; i <= n; i++) is_family[f[i]] = 1
-                # lower rank wins: os+arch, os, arch, feature, other. a family is not a rank: it builds beside them
+                # lower rank wins: os+arch, os, protocol, arch, feature, other. a family is not a rank: it builds beside them
                 rank[os] = 2; rank[arch] = 3
                 n = split(families, f, " ")
                 for (i = 1; i <= n; i++) rank[f[i]] = 2.5
+                n = split(protocols, f, " ")
+                for (i = 1; i <= n; i++) rank[f[i]] = 2.6 + i / 100
                 n = split(features, f, " ")
                 for (i = 1; i <= n; i++) rank[f[i]] = 3 + i
                 rank["other"] = 100
