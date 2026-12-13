@@ -128,6 +128,159 @@ builds, the best ranked: noun_OS_ARCH, noun_OS, noun_PROTOCOL, noun_ARCH,
 noun_other. A family file (noun_bsd.c) builds beside it. WLDE vendors
 tags.sh with scripts/vendor-aruu: change it here.
 
+Why files and not #ifdef: a kernel that is added is new files and no edit to
+what is common, a reader sees the whole of one system's code in files of its
+name, and a build that selects wrongly fails on a missing noun and not by
+compiling the other system's branch. The system and machine come from the
+compiler's target (tag_target), not from uname, because uname describes the
+machine that builds and not the one built for. A family is not a rank: it
+builds beside the best ranked file, which is why net_bsd.c can hold what the
+BSDs share while each keeps its own. A protocol is a rank of its own, so a
+file that speaks evdev or drm is named for the protocol and every kernel that
+speaks it uses it; a system joins a protocol by a line of the table and never
+by a test in code. A noun_other.c is the POSIX way, or says the facility is
+absent, and builds only when no family file of the noun does.
+
+The rules every project of MICE follows for tags (what a noun is, naming,
+the order, what an _other may do) are MICE's docs/PORTABILITY.txt. This
+README says how ARUU applies them; that document owns them.
+
+THE BOX
+=======
+
+aruu-box is one executable that holds every enabled tool and picks one by
+the name it is run by (symlinks made by aruu-box -i DIR) or by its first
+argument. It is built by ninqu's box group, not by a script: each enabled
+tool's object is made with its main renamed to NAME_main (objcopy
+--redefine-sym, the transform tr '.-' '__' shared with scripts/genbox.sh),
+a tool of several files is first joined by a partial link (ld -r) so its
+helper symbols are hidden and cannot collide, genbox.sh writes the dispatch
+table from the object paths, and everything links once with libutil. The
+tools that enter are those the build.cfg toggles turn on, by the same gates
+that build the single binaries, so a box and the separate tools are never two
+lists. Both are built from the same sources: make builds the tools and make
+box the box.
+
+Why one binary. A system of hundreds of small programs that each carry the
+same static libutil and the same libc start code is one binary's size many
+times over, and a rootfs, an initramfs or a rescue image wants one file to
+carry. The tools still build alone for a system that wants them apart. The
+box also lets the tools call each other without exec: with FEATURE_NOEXEC the
+wexec functions run a registered main directly in the forked child, and with
+FEATURE_NOFORK the simple ones (cat, echo, pwd, test, a list in NOFORK_LIST)
+run in the calling process, as busybox's noexec and nofork applets do. Both
+are off by default and have an override at run time.
+
+What stays out. su and passwd are not in the box: they must be standalone
+files installed setuid, and a setuid box would make every tool in it
+privileged. They build to setuid/ by themselves. A tool that cannot give up a
+global of its own to the shared link is joined by a partial link first, as
+bc, awk, sh, make, yap and ninqu are, rather than renamed in the source.
+
+LIBUTIL
+=======
+
+shared/libutil is the small library every tool and ninqu link, and the part
+of ARUU that MICE's tools and WLDE vendor (WLDE's scripts/vendor-aruu, MICE's
+ninqu.rules compile a list of its files straight from here and keep no
+copy). It has two kinds of file.
+
+The helpers that every program wants and no standard has: eprintf and the
+e-functions that report and exit (ealloc, estrtol and kin), strlcpy and
+strlcat, strtonum, recurse and recurse_dir, mkdirp, fshut, wexec (run a
+program, with the noexec and nofork choices), confirm, human sizes, the
+checksums and signify's and ed25519's files for signed manifests, and the
+rune routines of libutf.
+
+The nouns, each an interface in a shared/NAME.h header with a file a system
+or a protocol or `other` (named as the TAGS section says): accounts, passwd
+and session (who a person is and logs in as), blockclaim, blockconfine,
+blockgeom and diskutil (the disks, their geometry and filesystems), loopdev,
+filesystem and kvar (the kernel's mounts and variables, read as the system
+keeps them), kmap (the console's keyboard layout), net and dhcp, proc,
+reboot, sysinfo, timer and tty. A tool that needs what a kernel keeps calls
+the noun and never the kernel, which is what makes a tool portable. A new
+kernel is a set of files for these nouns and no change to a tool. The user
+of a noun says what it needs in plain terms and gets back an error that says
+what failed and why, in the one style of eprintf. libmagic, libblake3,
+libredline, libdisk and the rest of shared/ are libraries of their own for
+the same reason: one job each.
+
+NINQU
+=====
+
+ninqu is ARUU's build tool, in cmd/dev/ninqu, and replaces make for every
+project of MICE. A Makefile is a shim that compiles ninqu and forwards the
+target to it; the knowledge of a build is in ninqu.rules. MICE's tools,
+WLDE, ARUU and the libc fork each have one. MICE's docs/DESIGN.txt
+points here for its design.
+
+The rules file is s-expressions (sexpr.c) so that one grammar and one
+parser serve everything, with no second language for conditions or
+variables. The top forms (parse.c, dispatch_top_form):
+
+  (set NAME VALUE) (list NAME ...) (append NAME ...) (map NAME (KEY VAL)...)
+      variables, lists and maps; expansion is $(NAME), done at target
+      resolution so a value sees what its variables hold then
+  (set-file FILE) and (import FILE)
+      a generated file of settings (config.set, which genconfig.sh makes
+      from build.cfg) read as if written here
+  (rule NAME CLAUSES...)
+      one build step. out, dep, exec (an argv, no shell), shell (sh -c),
+      pipe, glob, skip, gate, after, dir, phony, redirect, restat,
+      produces, description, feature. $(OUT), $(IN), $(MATCH), $(STEM),
+      $(BASESTEM) and $(IDENT) are what the step is made of. dep names a
+      file or another rule; after names rules that only order the step
+      (order-only); gate is a condition over variables with not, and, or;
+      restat says the producer may leave its output as it was and what
+      builds from it then stays
+  (glob ...) in a rule
+      one step per file that matches, each with its own out
+  (group NAME REF...) and (join GROUP REF...)
+      a named set of rules, so "make all" and "make box" are groups;
+      join adds to one from where a rule is made
+  (meta NAME (set VAR VALUE)...)
+      a set of variables applied when a target is named META.TARGET, so one
+      rule builds in more than one configuration without a second copy
+  (template NAME (PARAM...) FORM...) and (use NAME ARGS...)
+      a body written once and instantiated for each tool, which is how a
+      hundred tools are not a hundred copies of one rule
+
+Why this shape. A build is a graph of files and commands, and what makes
+that readable is that every step says what it makes, from what, by what
+command. The bare lists and gates keep the knowledge of "which tools are in"
+in build.cfg and genconfig.sh, in one place, not in the rules. A template
+and a glob make one rule cover a directory of files where a Makefile would
+carry a pattern rule and a list. Commands are argv lists, not shell strings,
+so a name with a space or a quote needs no escaping and no shell is run
+unless the rule asks for it with shell.
+
+How it runs. ninqu reads the rules, resolves the target (a rule, a group or
+the default group) to the instances needed, and either hands the work to
+another tool or runs it itself. With a generator backend found on PATH
+(NINJA_TRY, a list of names tried in order, the first found wins) it writes
+build.ninja (ninja.c) and execs it, which is what makes a rebuild fast and
+parallel; with BACKEND=internal, or none found, it runs its own scheduler
+(schedule.c: a topological sort, one ready level at a time, the steps of a
+level in parallel, a failure reported without stopping the others). -j sets
+the jobs, -D sets a variable from the command line, -F lists the features,
+-S prints a summary, -G ninja writes the file and stops. A second build must
+do nothing: a step is stale when its output is missing or older than an
+input, or when a header its depfile names is newer.
+
+Depfiles. A step whose command is a compiler with -c and a .o output
+(is_cc_compile) gets -MMD -MF OUT.d added, and the ninja backend is told the
+depfile with deps = gcc, so a header changed rebuilds only what includes it
+and no rule lists headers. The internal executor reads the same file to
+decide staleness (inst_stale). An assembler source writes none, which says
+nothing and is not an error.
+
+Queries. "ninqu query features|groups|metas|rules|graph|outputs [ARG]" prints
+what a build of the arguments would make, with its gates applied, so a
+script (the layout check, mkman) asks the build what it produces instead of
+guessing from the tree. A generated file describes the default group too, so
+building one set leaves the log of the others whole.
+
 TOOLS
 =====
 
