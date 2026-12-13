@@ -3,7 +3,6 @@ id my
 layout my
 name Malay (Jawi, Arabic Keyboard)
 level3 ralt
-key TLDE none
 key AE01 ١ ! 1
 key AE02 ٢ @ 2
 key AE03 ٣ '#' 3
@@ -28,7 +27,6 @@ key AD09 خ ×
 key AD10 ک ؛
 key AD11 ج < چ
 key AD12 د >
-key BKSL \ |
 key AC01 ش ۏ
 key AC02 س ڨ
 key AC03 ي ]
@@ -40,7 +38,7 @@ key AC08 ن ،
 key AC09 م /
 key AC10 ک : گ
 key AC11 ط "
-key LSGT | ¦ | ¦
+key TLDE none
 key AB01 ئ ~ »
 key AB02 ء ڽ «
 key AB03 ؤ }
@@ -51,5 +49,4 @@ key AB07 ة ''''
 key AB08 و U200C ,
 key AB09 ز .
 key AB10 ظ ؟
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ | ¦

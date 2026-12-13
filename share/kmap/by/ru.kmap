@@ -4,7 +4,6 @@ layout by
 variant ru
 name Russian (Belarus)
 level3 ralt
-key TLDE ё Ё caps
 key AE01 1 !
 key AE02 2 "
 key AE03 3 №
@@ -29,7 +28,6 @@ key AD09 щ Щ ў Ў caps
 key AD10 з З caps
 key AD11 х Х caps
 key AD12 ъ Ъ U2019 '''' caps
-key BKSL \ /
 key AC01 ф Ф caps
 key AC02 ы Ы caps
 key AC03 в В caps
@@ -41,7 +39,8 @@ key AC08 л Л caps
 key AC09 д Д caps
 key AC10 ж Ж caps
 key AC11 э Э caps
-key LSGT / | | ¦
+key TLDE ё Ё caps
+key BKSL \ /
 key AB01 я Я caps
 key AB02 ч Ч caps
 key AB03 с С caps
@@ -52,5 +51,5 @@ key AB07 ь Ь caps
 key AB08 б Б caps
 key AB09 ю Ю caps
 key AB10 . ,
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT / | | ¦

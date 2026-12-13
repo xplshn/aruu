@@ -4,7 +4,6 @@ layout be
 variant oss_latin9
 name Belgian (Latin-9 only, alt.)
 level3 ralt
-key TLDE ² ³ ¹ <
 key AE01 & 1 | >
 key AE02 é 2 @ É
 key AE03 " 3 '#' dead_tilde
@@ -29,7 +28,6 @@ key AD09 o O œ Œ caps
 key AD10 p P ô Ô caps
 key AD11 dead_circumflex dead_diaeresis [ dead_abovering
 key AD12 $ * ] dead_cedilla
-key BKSL µ £ dead_grave dead_circumflex
 key AC01 q Q ä Ä caps
 key AC02 s S ß « caps
 key AC03 d D ë Ë caps
@@ -41,7 +39,8 @@ key AC08 k K ï Ï caps
 key AC09 l L l L caps
 key AC10 m M ö Ö caps
 key AC11 ù % dead_acute Ù
-key LSGT < > \ =
+key TLDE ² ³ ¹ <
+key BKSL µ £ dead_grave dead_circumflex
 key AB01 w W « « caps
 key AB02 x X » » caps
 key AB03 c C © ® caps
@@ -52,9 +51,20 @@ key AB07 , ? ¿ .
 key AB08 ; . × ·
 key AB09 : / ÷ /
 key AB10 = + dead_tilde -
-key SPCE space space nobreakspace  
-key KPDL KP_Delete . , nobreakspace type=FOUR_LEVEL_MIXED_KEYPAD
 key KPMU KP_Multiply · × XF86ClearGrab type=FOUR_LEVEL_X
+key SPCE space space nobreakspace   type=FOUR_LEVEL
+key KP7 KP_Home KP_7 type=KEYPAD
+key KP8 KP_Up KP_8 type=KEYPAD
+key KP9 KP_Prior KP_9 type=KEYPAD
 key KPSU KP_Subtract - - XF86Prev_VMode type=FOUR_LEVEL_X
+key KP4 KP_Left KP_4 type=KEYPAD
+key KP5 KP_Begin KP_5 type=KEYPAD
+key KP6 KP_Right KP_6 type=KEYPAD
 key KPAD KP_Add + + XF86Next_VMode type=FOUR_LEVEL_X
+key KP1 KP_End KP_1 type=KEYPAD
+key KP2 KP_Down KP_2 type=KEYPAD
+key KP3 KP_Next KP_3 type=KEYPAD
+key KP0 KP_Insert KP_0 type=KEYPAD
+key KPDL KP_Delete . , nobreakspace type=FOUR_LEVEL_MIXED_KEYPAD
+key LSGT < > \ =
 key KPDV KP_Divide / ÷ XF86Ungrab type=FOUR_LEVEL_X

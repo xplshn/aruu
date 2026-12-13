@@ -1,12 +1,9 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE /* vhangup */
-#endif
+#include "../source.h" /* vhangup */
 #include "../util.h"
 
 /* the numbers are the ones linux gives ttys, and the dev the encoding
  * of tty_nr in /proc/<pid>/stat */
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
@@ -122,4 +119,3 @@ ttyhangup(void)
 {
   vhangup();
 }
-#endif

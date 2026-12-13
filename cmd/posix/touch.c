@@ -1,12 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_TOUCH_EXT
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700
-#endif
+#include "xsi.h"
 #endif
 #include <sys/stat.h>
 

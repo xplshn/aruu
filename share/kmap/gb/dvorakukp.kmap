@@ -4,7 +4,6 @@ layout gb
 variant dvorakukp
 name English (UK, Dvorak, with UK punctuation)
 level3 ralt
-key TLDE ` ¬ | |
 key AE01 1 !
 key AE02 2 " ²
 key AE03 3 £ ³
@@ -29,7 +28,6 @@ key AD09 r R caps
 key AD10 l L caps
 key AD11 [ {
 key AD12 ] }
-key BKSL '#' ~
 key AC01 a A à caps
 key AC02 o O ô caps
 key AC03 e E é caps
@@ -41,7 +39,8 @@ key AC08 t T caps
 key AC09 n N caps
 key AC10 s S ß ẞ caps
 key AC11 '''' @ dead_circumflex dead_caron
-key LSGT \ | | ¦
+key TLDE ` ¬ | |
+key BKSL '#' ~
 key AB01 ; : â dead_doubleacute
 key AB02 q Q ö dead_ogonek caps
 key AB03 j J è dead_doubleacute caps
@@ -52,5 +51,4 @@ key AB07 m M caps
 key AB08 w W caps
 key AB09 v V caps
 key AB10 z Z caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT \ | | ¦

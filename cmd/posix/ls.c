@@ -1,9 +1,8 @@
 /* see license file for copyright and license details */
 
 #if FEATURE_LS_COLOR
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
+#include "config.h"
 #endif
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -320,7 +319,7 @@ output(const struct entry *ent)
   struct passwd *pw;
   struct tm     *tm;
   ssize_t        len;
-  char          *fmt, buf[BUFSIZ], pwname[_SC_LOGIN_NAME_MAX], grname[_SC_LOGIN_NAME_MAX],
+  char          *fmt, buf[BUFSIZ], pwname[LOGIN_NAME_ROOM], grname[LOGIN_NAME_ROOM],
       mode[] = "----------";
 
   if (iflag)

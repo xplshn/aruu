@@ -8,7 +8,6 @@
 #include <string.h>
 #include "util.h"
 
-char *argv0;
 
 static void
 vwarn(const char *fmt, va_list ap)

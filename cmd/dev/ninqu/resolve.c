@@ -159,8 +159,11 @@ resolve_wanted(const char *w)
 }
 
 /* a plain token in (dep) or (after) that names an existing rule
- * means the same as (rule NAME). resolved once after the whole
- * manifest loads, so a rule declared later can still be named
+ * means the same as (rule NAME). one that names a group means every
+ * rule the group names, in the order it names them, so a list that
+ * many rules share is written once, as a group, and the order an
+ * archive link needs is kept. resolved once after the whole manifest
+ * loads, so a rule or group declared later can still be named
  * earlier. a token with $, glob metachars, /, or . is left alone
  * so this never shadows a real file dependency */
 static int
@@ -170,18 +173,62 @@ looks_like_path(const char *s)
 }
 
 static void
-resolve_bareword_deps(struct StrList *sl)
+push_rule_ref(struct StrList *out, const char *name)
+{
+  char buf[256];
+
+  snprintf(buf, sizeof buf, "@%s", name);
+  sl_push(out, buf);
+}
+
+/* the rules of g in place of g, a group inside it the same way. a group
+ * that holds itself is an error, not a loop */
+static void
+push_group_refs(struct StrList *out, struct Group *g, struct StrList *open)
 {
   int i;
-  for (i = 0; i < sl->n; i++) {
-    char *tok = sl->v[i];
-    char  buf[256];
-    if (tok[0] == '@' || looks_like_path(tok) || !rule_find(tok))
-      continue;
-    snprintf(buf, sizeof buf, "@%s", tok);
-    free(sl->v[i]);
-    sl->v[i] = estrdup(buf);
+
+  if (sl_has(open, g->name))
+    eprintf("manifest: group '%s' holds itself\n", g->name);
+  sl_push(open, g->name);
+  for (i = 0; i < g->refs.n; i++) {
+    struct Group *inner = group_find(g->refs.v[i]);
+
+    if (inner)
+      push_group_refs(out, inner, open);
+    else if (rule_find(g->refs.v[i]))
+      push_rule_ref(out, g->refs.v[i]);
+    else
+      eprintf("manifest: group '%s' names '%s', which is neither a rule nor a group\n", g->name, g->refs.v[i]);
   }
+  open->n--;
+  free(open->v[open->n]);
+}
+
+static void
+resolve_bareword_deps(struct StrList *sl)
+{
+  struct StrList out = {0};
+  int            i;
+
+  for (i = 0; i < sl->n; i++) {
+    char         *tok = sl->v[i];
+    struct Group *g   = (tok[0] == '@' || looks_like_path(tok)) ? NULL : group_find(tok);
+
+    if (g) {
+      struct StrList open = {0};
+
+      push_group_refs(&out, g, &open);
+      free(open.v);
+    } else if (tok[0] != '@' && !looks_like_path(tok) && rule_find(tok)) {
+      push_rule_ref(&out, tok);
+    } else {
+      sl_push(&out, tok);
+    }
+    free(tok);
+  }
+  free(sl->v);
+  *sl = out;
 }
 
 void

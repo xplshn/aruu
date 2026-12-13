@@ -4,7 +4,6 @@ layout ge
 variant ergonomic
 name Georgian (ergonomic)
 level3 ralt
-key TLDE U201E '''' U201E ~
 key AE01 ! 1 !
 key AE02 U2116 2 @
 key AE03 , 3 '#' §
@@ -29,7 +28,6 @@ key AD09 ვ O ჳ
 key AD10 შ P
 key AD11 კ { [ {
 key AD12 ქ } ] }
-key BKSL / § \ |
 key AC01 ხ A ჴ
 key AC02 ი შ ჲ
 key AC03 ა D ჺ D
@@ -41,7 +39,8 @@ key AC08 ს K
 key AC09 რ L L
 key AC10 ბ : :
 key AC11 გ " ჹ "
-key LSGT « » | ¦
+key TLDE U201E '''' U201E ~
+key BKSL / § \ |
 key AB01 ჯ ძ
 key AB02 ჰ X ჵ X
 key AB03 ყ ჩ ჸ C
@@ -52,5 +51,4 @@ key AB07 ც M none M
 key AB08 ლ < « <
 key AB09 ფ > ჶ »
 key AB10 წ ? ჻
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT « » | ¦

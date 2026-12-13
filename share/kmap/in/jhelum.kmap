@@ -4,44 +4,43 @@ layout in
 variant jhelum
 name Punjabi (Gurmukhi Jhelum)
 level3 ralt
-key TLDE ` ~ ਂ ਁ
-key AE01 1 ! ੧ !
-key AE02 2 @ ੨ @
-key AE03 3 '#' ੩ '#'
-key AE04 4 $ ੪
-key AE05 5 % ੫ %
-key AE06 6 ੳ ੬ ^
-key AE07 7 ੲ ੭ &
-key AE08 8 * ੮ *
-key AE09 9 ( ੯ (
-key AE10 0 ) ੦ )
+key AE01 1 ! ੧ ! type=FOUR_LEVEL
+key AE02 2 @ ੨ @ type=FOUR_LEVEL
+key AE03 3 '#' ੩ '#' type=FOUR_LEVEL
+key AE04 4 $ ੪ type=FOUR_LEVEL
+key AE05 5 % ੫ % type=FOUR_LEVEL
+key AE06 6 ੳ ੬ ^ type=FOUR_LEVEL
+key AE07 7 ੲ ੭ & type=FOUR_LEVEL
+key AE08 8 * ੮ * type=FOUR_LEVEL
+key AE09 9 ( ੯ ( type=FOUR_LEVEL
+key AE10 0 ) ੦ ) type=FOUR_LEVEL
 key AE11 - _ type=FOUR_LEVEL
 key AE12 = + type=FOUR_LEVEL
 key AD01 ੌ ਔ type=FOUR_LEVEL
 key AD02 ੈ ਐ type=FOUR_LEVEL
 key AD03 ਾ ਆ type=FOUR_LEVEL
-key AD04 ੀ ਈ ₹
+key AD04 ੀ ਈ ₹ type=FOUR_LEVEL
 key AD05 ੂ ਊ type=FOUR_LEVEL
 key AD06 ਰ ੜ type=FOUR_LEVEL
 key AD07 ਦ ਧ type=FOUR_LEVEL
-key AD08 ਗ ਘ ਗ਼
+key AD08 ਗ ਘ ਗ਼ type=FOUR_LEVEL
 key AD09 ਤ ਟ type=FOUR_LEVEL
-key AD10 ਪ ਫ਼ VoidSymbol ਫ਼
-key AD11 ਡ ਢ [ {
-key AD12 ਙ ਞ ] }
-key BKSL । ॥ | \
+key AD10 ਪ ਫ਼ VoidSymbol ਫ਼ type=FOUR_LEVEL
+key AD11 ਡ ਢ [ { type=FOUR_LEVEL
+key AD12 ਙ ਞ ] } type=FOUR_LEVEL
 key AC01 ੋ ਓ type=FOUR_LEVEL
 key AC02 ੇ ਏ type=FOUR_LEVEL
 key AC03 ੍ ਅ type=FOUR_LEVEL
 key AC04 ਿ ਇ type=FOUR_LEVEL
 key AC05 ੁ ਉ type=FOUR_LEVEL
 key AC06 ਹ ਠ type=FOUR_LEVEL
-key AC07 ਜ ਝ ਜ਼
-key AC08 ਕ ਖ VoidSymbol ਖ਼
-key AC09 ਲ ਥ ਲ਼
-key AC10 ਸ : ਸ਼
+key AC07 ਜ ਝ ਜ਼ type=FOUR_LEVEL
+key AC08 ਕ ਖ VoidSymbol ਖ਼ type=FOUR_LEVEL
+key AC09 ਲ ਥ ਲ਼ type=FOUR_LEVEL
+key AC10 ਸ : ਸ਼ type=FOUR_LEVEL
 key AC11 '''' " type=FOUR_LEVEL
-key LSGT < > | ¦
+key TLDE ` ~ ਂ ਁ type=FOUR_LEVEL
+key BKSL । ॥ | \ type=FOUR_LEVEL
 key AB01 ੱ ਼ type=FOUR_LEVEL
 key AB02 ਂ ੰ type=FOUR_LEVEL
 key AB03 ਚ ਛ type=FOUR_LEVEL
@@ -52,5 +51,3 @@ key AB07 ਮ ਮ type=FOUR_LEVEL
 key AB08 , ☬ type=FOUR_LEVEL
 key AB09 . ੴ type=FOUR_LEVEL
 key AB10 / ? type=FOUR_LEVEL
-key SPCE space
-key KPDL KP_Delete KP_Decimal

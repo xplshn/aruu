@@ -1,0 +1,3 @@
+kmap 1
+id caps:super
+key CAPS Super_L type=ONE_LEVEL

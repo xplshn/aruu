@@ -4,7 +4,6 @@ layout af
 variant uz
 name Uzbek (Afghanistan)
 level3 ralt
-key TLDE U200D 0x010000f7 dead_tilde
 key AE01 ۱ ! 0x01000060
 key AE02 ۲ ٬ 0x01000040
 key AE03 ۳ ٫ '#'
@@ -29,7 +28,6 @@ key AD09 خ ] 0x01000027
 key AD10 ح [ 0x01000022
 key AD11 ج } ځ
 key AD12 چ { څ
-key BKSL \ | 0x0100003f
 key AC01 ش ؤ ښ
 key AC02 س ئ ۍ
 key AC03 ی ي U0649
@@ -41,7 +39,8 @@ key AC08 ن 0x010000bb ڼ
 key AC09 م 0x010000ab ں
 key AC10 ک : 0x0100003b
 key AC11 گ ؛ ګ
-key LSGT < > | ¦
+key TLDE U200D 0x010000f7 dead_tilde
+key BKSL \ | 0x0100003f
 key AB01 ظ ۉ ے
 key AB02 ط ۇ ڑ
 key AB03 ز ژ ږ
@@ -52,5 +51,4 @@ key AB07 پ ء ٹ
 key AB08 و > 0x0100002c
 key AB09 . <
 key AB10 / ؟ ٕ
-key SPCE space U200C nobreakspace
-key KPDL KP_Delete KP_Decimal
+key SPCE space U200C nobreakspace type=FOUR_LEVEL

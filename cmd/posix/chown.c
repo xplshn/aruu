@@ -96,7 +96,8 @@ main(int argc, char *argv[])
     if (pw) {
       uid = pw->pw_uid;
     } else {
-      if (errno)
+      // a database that cannot be read says nothing abt a number, which is the id itself
+      if (errno && owner[strspn(owner, "0123456789")])
         eprintf("getpwnam %s:", owner);
       uid = estrtonum(owner, 0, UINT_MAX);
     }
@@ -107,7 +108,8 @@ main(int argc, char *argv[])
     if (gr) {
       gid = gr->gr_gid;
     } else {
-      if (errno)
+      // a database that cannot be read says nothing abt a number, which is the id itself
+      if (errno && group[strspn(group, "0123456789")])
         eprintf("getgrnam %s:", group);
       gid = estrtonum(group, 0, UINT_MAX);
     }

@@ -1,9 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#if FEATURE_DIFF_EXT
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
+#include "source.h"
 #include "paths.h"
 #include "util.h"
 #include "wexec.h"

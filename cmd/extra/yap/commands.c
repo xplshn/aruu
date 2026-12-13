@@ -100,7 +100,7 @@ do_search(char *str, long cnt, int dir)
        */
       return;
     }
-    if ((p = re_comp(p))) {
+    if ((p = pat_comp(p))) {
       /*
        * there was an error in the pattern
        */
@@ -123,7 +123,7 @@ do_search(char *str, long cnt, int dir)
       error("pattern not found");
       return;
     }
-    if (re_exec(p) && --cnt <= 0) {
+    if (pat_exec(p) && --cnt <= 0) {
       /*
        * we found the pattern, and we found it often enough
        * pity that we still dont know where the match is

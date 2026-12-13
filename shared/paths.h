@@ -3,8 +3,9 @@
 #define ARUU_PATHS_H
 
 /*
- * portable paths. override at compile time for non-fhs systems:
- * -daruu_path_etc="/config"
+ * portable paths. a non-fhs system sets them by these names in the
+ * environment of the build (ARUU_PATH_ETC=/config), which genconfig.sh
+ * writes into features.h
  *
  * a path only one kernel has (procfs, sysfs) is prefixed with its name,
  * ARUU_LINUX_PATH_*, and named only by a file tagged for that kernel
@@ -47,11 +48,17 @@
 #define ARUU_PATH_USR_BIN "/usr/bin"
 #endif
 
+/* where the homes of people are */
+#ifndef ARUU_PATH_HOME
+#define ARUU_PATH_HOME "/home"
+#endif
+
 #ifndef ARUU_PATH_USR_SBIN
 #define ARUU_PATH_USR_SBIN "/usr/sbin"
 #endif
 
 #define ARUU_PATH_PASSWD     ARUU_PATH_ETC "/passwd"
+#define ARUU_PATH_ISSUE      ARUU_PATH_ETC "/issue"
 #define ARUU_PATH_SHADOW     ARUU_PATH_ETC "/shadow"
 #define ARUU_PATH_GROUP      ARUU_PATH_ETC "/group"
 #define ARUU_PATH_DEVNULL    ARUU_PATH_DEV "/null"
@@ -78,6 +85,13 @@
 #ifndef ARUU_LINUX_PATH_PROC_MOUNTS
 #define ARUU_LINUX_PATH_PROC_MOUNTS ARUU_LINUX_PATH_PROC "/mounts"
 #endif
+/* a free loop device is asked of the control node, and is the prefix with its number */
+#ifndef ARUU_LINUX_PATH_LOOP_CONTROL
+#define ARUU_LINUX_PATH_LOOP_CONTROL "/dev/loop-control"
+#endif
+#ifndef ARUU_LINUX_PATH_LOOP
+#define ARUU_LINUX_PATH_LOOP "/dev/loop"
+#endif
 #define ARUU_LINUX_PATH_PROC_PARTITIONS ARUU_LINUX_PATH_PROC "/partitions"
 #define ARUU_LINUX_PATH_PROC_MEMINFO    ARUU_LINUX_PATH_PROC "/meminfo"
 #define ARUU_LINUX_PATH_PROC_LOADAVG    ARUU_LINUX_PATH_PROC "/loadavg"
@@ -91,7 +105,5 @@
 #define ARUU_LINUX_PATH_SYS_KERNEL      ARUU_LINUX_PATH_SYS "/kernel"
 #define ARUU_LINUX_PATH_SYS_BUS_USB     ARUU_LINUX_PATH_SYS "/bus/usb/devices"
 
-#define ARUU_BSD_PATH_MASTER_PASSWD ARUU_PATH_ETC "/master.passwd"
-#define ARUU_BSD_PATH_PWD_MKDB      ARUU_PATH_USR_SBIN "/pwd_mkdb"
 
 #endif

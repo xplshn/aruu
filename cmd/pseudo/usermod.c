@@ -1,7 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #include <errno.h>
 #include <grp.h>
 #include <stdlib.h>

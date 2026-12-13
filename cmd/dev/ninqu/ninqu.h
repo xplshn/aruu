@@ -4,6 +4,9 @@
 #if !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
 #endif
+#if !defined(_XOPEN_SOURCE)
+#define _XOPEN_SOURCE 700
+#endif
 
 #include <sys/types.h>
 
@@ -133,6 +136,7 @@ struct Rule {
   char           workdir[1024];
   int            phony;
   int            redirect;
+  int            restat; /* the producer may leave its output as it was: what builds from it stays */
   char           produces[128];
   char           description[256];
   char           group_name[128];
@@ -191,6 +195,7 @@ struct Inst {
   char           workdir[1024];
   int            phony;
   int            redirect;
+  int            restat; /* the producer may leave its output as it was: what builds from it stays */
 
   struct StrList dep_rule_names;
   int           *dep_inst;
@@ -200,11 +205,14 @@ struct Inst {
 
 int  inst_new(int rule_idx);
 int  inst_stale(struct Inst *inst);
+int  is_cc_compile(struct Inst *inst);
 void dep_push(struct Inst *inst, int idx);
 void resolve_deps(void);
 
 extern struct Inst *insts;
 extern int          ninsts, instscap;
+/* insts[0, nwanted) are what was asked for and its deps, the rest only described */
+extern int          nwanted;
 
 long mtime_of(const char *path);
 int  file_exists(const char *path);

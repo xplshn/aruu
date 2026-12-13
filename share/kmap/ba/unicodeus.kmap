@@ -4,7 +4,6 @@ layout ba
 variant unicodeus
 name Bosnian (US, with Bosnian digraphs)
 level3 ralt
-key TLDE ` ~ ¬ ¬
 key AE01 1 ! dead_tilde ~
 key AE02 2 " dead_caron ˇ
 key AE03 3 '#' dead_circumflex ^
@@ -21,27 +20,27 @@ key AD01 ǉ ǈ \ Ǉ type=SEPARATE_CAPS_AND_SHIFT_ALPHABETIC
 key AD02 ǌ ǋ | Ǌ type=SEPARATE_CAPS_AND_SHIFT_ALPHABETIC
 key AD03 e E € € caps
 key AD04 r R ¶ ® caps
-key AD05 t T ŧ Ŧ caps
+key AD05 t T ŧ Ŧ caps type=FOUR_LEVEL_ALPHABETIC
 key AD06 ž Ž ← ¥ caps
 key AD07 u U ↓ ↑ caps
 key AD08 i I → ı caps
-key AD09 o O ø Ø caps
-key AD10 p P þ Þ caps
+key AD09 o O ø Ø caps type=FOUR_LEVEL_ALPHABETIC
+key AD10 p P þ Þ caps type=FOUR_LEVEL_ALPHABETIC
 key AD11 š Š ÷ dead_abovering caps
 key AD12 đ Đ × dead_macron caps
-key BKSL ž Ž ¤ dead_breve caps
-key AC01 a A æ Æ caps
+key AC01 a A æ Æ caps type=FOUR_LEVEL_ALPHABETIC
 key AC02 s S „ » caps
 key AC03 d D “ « caps
 key AC04 f F [ ª caps
 key AC05 g G ] Ŋ caps
-key AC06 h H ħ Ħ caps
+key AC06 h H ħ Ħ caps type=FOUR_LEVEL_ALPHABETIC
 key AC07 j J dead_hook dead_horn caps
 key AC08 k K ł & caps
 key AC09 l L ł Ł caps
 key AC10 č Č dead_acute dead_doubleacute caps
 key AC11 ć Ć ß dead_caron caps
-key LSGT < > | ¦
+key TLDE ` ~ ¬ ¬
+key BKSL ž Ž ¤ dead_breve caps
 key AB01 z Z ‘ » caps
 key AB02 ǆ ǅ ’ Ǆ type=SEPARATE_CAPS_AND_SHIFT_ALPHABETIC
 key AB03 c C ¢ © caps
@@ -52,5 +51,4 @@ key AB07 m M § º caps
 key AB08 , ; < ×
 key AB09 . : > ÷
 key AB10 - _ — –
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

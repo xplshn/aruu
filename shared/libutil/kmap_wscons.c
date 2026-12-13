@@ -1,4 +1,5 @@
 /* see LICENSE file for copyright and license details */
+#include "../source.h"
 #include "../kmap.h"
 #include "../util.h"
 
@@ -7,7 +8,6 @@
  * keysym is 16 bit unicode and a dead key the combining character it puts
  * on the next, as kmap_dead gives it; wscons composes them itself. group1
  * holds levels 1 and 2, group2 levels 3 and 4, reached with Mode_switch */
-#if (defined(__NetBSD__) || defined(__OpenBSD__)) && !defined(ARUU_FORCE_POSIX)
 #include <sys/ioctl.h>
 #include <sys/time.h>
 #include <sys/types.h>
@@ -108,4 +108,3 @@ fail:
   close(fd);
   return -1;
 }
-#endif

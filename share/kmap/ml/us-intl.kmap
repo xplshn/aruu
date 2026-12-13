@@ -4,7 +4,6 @@ layout ml
 variant us-intl
 name English (Mali, US, intl.)
 level3 ralt
-key TLDE dead_grave dead_tilde ` ~
 key AE01 1 ! ¡ ¹
 key AE02 2 @ ² dead_doubleacute
 key AE03 3 '#' ³ dead_macron
@@ -29,7 +28,6 @@ key AD09 o O ɔ Ɔ caps
 key AD10 p P ö Ö caps
 key AD11 [ { « “
 key AD12 ] } » ”
-key BKSL \ | ¬ ¦
 key AC01 a A á Á caps
 key AC02 s S U0161 U0160 caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K œ Œ caps
 key AC09 l L ø Ø caps
 key AC10 ; : ¶ °
 key AC11 dead_acute dead_diaeresis '''' "
-key LSGT \ | \ |
+key TLDE dead_grave dead_tilde ` ~
+key BKSL \ | ¬ ¦
 key AB01 z Z æ Æ caps
 key AB02 x X U017E U017D caps
 key AB03 c C © ¢ caps
@@ -52,5 +51,4 @@ key AB07 m M µ ± caps
 key AB08 , < ç Ç
 key AB09 . > dead_abovedot dead_caron
 key AB10 / ? ¿ dead_hook
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT \ | \ |

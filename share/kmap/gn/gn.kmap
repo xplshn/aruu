@@ -3,7 +3,6 @@ id gn
 layout gn
 name 'N''Ko (AZERTY)'
 level3 ralt
-key TLDE ߬ ~ ¬
 key AE01 ߱ ߁
 key AE02 ߫ ߂
 key AE03 ߵ ߃ '#' £
@@ -28,7 +27,6 @@ key AD09 ߐ ߏ
 key AD10 ߔ
 key AD11 ߳
 key AD12 $ £ ¤
-key BKSL ߑ *
 key AC01 ߫
 key AC02 ߛ
 key AC03 ߘ
@@ -40,7 +38,8 @@ key AC08 ߞ
 key AC09 ߟ ߪ
 key AC10 ߡ
 key AC11 ߯ ߸ %
-key LSGT < > | ¦
+key TLDE ߬ ~ ¬
+key BKSL ߑ *
 key AB01 ߥ
 key AB02 U060C
 key AB03 ߗ ߩ
@@ -51,5 +50,3 @@ key AB07 ߸ U061F
 key AB08 U061B
 key AB09 U060C /
 key AB10 ߹
-key SPCE space
-key KPDL KP_Delete KP_Decimal

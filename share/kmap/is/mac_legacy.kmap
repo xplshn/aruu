@@ -4,7 +4,6 @@ layout is
 variant mac_legacy
 name Icelandic (Macintosh, legacy)
 level3 ralt
-key TLDE £ §  ''''
 key AE01 1 ! ¡ VoidSymbol
 key AE02 2 " @ VoidSymbol
 key AE03 3 '#' U2122 £
@@ -29,7 +28,6 @@ key AD09 o O dead_circumflex º caps
 key AD10 p P π Π caps
 key AD11 ð Ð U201E U201C caps
 key AD12 '''' ? ¿ ·
-key BKSL + * • ±
 key AC01 a A å Å caps
 key AC02 s S ß ˙ caps
 key AC03 d D partdifferential ˚ caps
@@ -41,7 +39,8 @@ key AC08 k K ¬ VoidSymbol caps
 key AC09 l L U2026 ˇ caps
 key AC10 æ Æ œ Œ caps
 key AC11 dead_acute dead_diaeresis U201A U2018
-key LSGT < > § 
+key TLDE £ §  ''''
+key BKSL + * • ±
 key AB01 z Z Ω VoidSymbol caps
 key AB02 x X ~ VoidSymbol caps
 key AB03 c C ç Ç caps
@@ -52,5 +51,4 @@ key AB07 m M µ VoidSymbol caps
 key AB08 , ; ≤ «
 key AB09 . : ≥ »
 key AB10 þ Þ U2019 U201D caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT < > § 

@@ -68,6 +68,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #define MAXHISTLOOPS 4
@@ -78,7 +79,6 @@ extern struct var *vartab[VTABSIZE];
 
 int        sh_history_enabled = 0;
 int        displayhist        = 0;
-static int savehist           = 0;
 
 static char *fc_replace(const char *, char *, char *);
 static int   not_fcnumber(const char *);
@@ -197,42 +197,78 @@ complete_variables(const char *word, struct redlineCompletions *lc)
   }
 }
 
+// the history file, a command a line: time, shell pid, directory and the command, tabs between. NULL for none
 static const char *
 get_histfile(void)
 {
-  const char *histfile;
+  static char path[PATH_MAX];
+  const char *histfile, *home;
 
   if (!strcmp(histsizeval(), "0"))
     return (NULL);
-  histfile = expandstr("${HISTFILE-${HOME-}/.sh_history}");
-
-  if (histfile[0] == '\0')
-    return (NULL);
-  return (histfile);
+  if (!(histfile = lookupvar("HISTFILE"))) {
+    if (!(home = lookupvar("HOME")))
+      return (NULL);
+    snprintf(path, sizeof(path), "%s/.sh_history", home);
+    histfile = path;
+  }
+  return (*histfile ? histfile : NULL);
 }
 
+// remembered, and appended at once in one write: nothing is lost with a shell that is killed, and shells running at
+// the same time each add their lines
 void
-histsave(void)
+histrecord(const char *line)
 {
-  const char *histfile;
+  const char *histfile, *pwd;
+  char        when[32];
+  struct tm   tm;
+  time_t      now = time(NULL);
+  int         fd;
 
-  if (!savehist || (histfile = get_histfile()) == NULL)
+  redlineHistoryAdd(line);
+  if (!(histfile = get_histfile()))
     return;
-  INTOFF;
-  redlineHistorySave(histfile);
-  INTON;
+  pwd = lookupvar("PWD");
+  if (!localtime_r(&now, &tm) || !strftime(when, sizeof(when), "%Y-%m-%dT%H:%M:%S%z", &tm))
+    strlcpy(when, "?", sizeof(when));
+  fd = open(histfile, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0600);
+  if (fd < 0 || dprintf(fd, "%s\t%d\t%s\t%s\n", when, rootpid, pwd ? pwd : "?", line) < 0) {
+    static int said;
+
+    if (!said++)
+      outfmt(out2, "sh: history is not saved to %s: %s\n", histfile, strerror(errno));
+  }
+  if (fd >= 0)
+    close(fd);
 }
 
 void
 histload(void)
 {
   const char *histfile;
+  char       *line = NULL;
+  size_t      cap  = 0;
+  FILE       *fp;
 
-  if ((histfile = get_histfile()) == NULL)
+  if (!(histfile = get_histfile()) || !(fp = fopen(histfile, "r")))
     return;
-  errno = 0;
-  if (redlineHistoryLoad(histfile) != -1 || errno == ENOENT)
-    savehist = 1;
+  INTOFF;
+  while (getline(&line, &cap, fp) > 0) {
+    char *cmd = line;
+    int   i;
+
+    line[strcspn(line, "\r\n")] = '\0';
+    // past time, pid and directory
+    for (i = 0; i < 3 && cmd; i++)
+      if ((cmd = strchr(cmd, '\t')))
+        cmd++;
+    if (cmd)
+      redlineHistoryAdd(cmd);
+  }
+  free(line);
+  fclose(fp);
+  INTON;
 }
 
 static void
@@ -728,7 +764,7 @@ operands:
         }
         evalstring(s, 0);
         if (displayhist) {
-          redlineHistoryAdd(s);
+          histrecord(s);
         }
       } else {
         fprintf(efp, "%s\n", s);

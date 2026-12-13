@@ -1,6 +1,10 @@
 CC       ?= cc -static
 CFLAGS   ?= -std=c99 -Wall -Wextra -pedantic
 
+# ninqu has to exist before any ninqu.rules build can start, so it compiles
+# with BOOTSTRAP_CC, which a cross build points at the host's compiler
+BOOTSTRAP_CC ?= $(CC)
+
 BACKEND  ?= auto
 
 CPPFLAGS ?= -Ishared -D_POSIX_C_SOURCE=200809L \
@@ -45,7 +49,7 @@ JOBS  ?= $(filter -j%,$(MAKEFLAGS))
 # rebuild the config first so a build.cfg edit lands before ninqu
 # compiles. ninqu does this lazily too, this saves a shell startup
 $(NINQU): $(NINQU_SRC) cmd/dev/ninqu/ninqu.h scripts/mk/config.set scripts/mk/features.h shared/libutil/nofork_list.h $(NINQU_LIB_SRC)
-	$(CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
+	$(BOOTSTRAP_CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
 
 # FORCE has no rule, thus making any pattern
 # that depends on it be always outdated
@@ -55,7 +59,12 @@ FORCE:
 # ninqu generates build.ninja if ninja/samu is available and execs that
 # instead of running its own backend, but you can use make backend=internal
 # to force the internal one to be used anyways
+#
+# the files built for this system are the ones on disk, which no prerequisite can name: config.set is made
+# again at every start and replaced only when it changed (genconfig.sh publish), so an added noun_tag.c is
+# seen and a run that found the same set rebuilds nothing
 %: $(NINQU) FORCE
+	sh scripts/genconfig.sh config-set
 	$(NINQU) $(JOBS) $@
 
 clean: $(NINQU)

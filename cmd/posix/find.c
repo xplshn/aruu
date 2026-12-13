@@ -1,14 +1,11 @@
 /* see LICENSE file for copyright and license details */
 
-#if FEATURE_CASEFOLD
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
+#include "source.h"
 #include "config.h"
 #include "util.h"
 #include "wexec.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fnmatch.h>
@@ -1117,6 +1114,26 @@ eval(struct tok *tok, struct arg *arg)
 /* evaluate path, if its a directory iterate through directory entries and
  * recurse
  */
+#if FEATURE_FIND_INAME || FEATURE_FIND_IPATH
+/* FNM_CASEFOLD is a glibc extension, so both sides are folded instead */
+static int
+fnmatch_fold(const char *pat, const char *str)
+{
+  char *p = estrdup(pat), *s = estrdup(str), *c;
+  int   ret;
+
+  for (c = p; *c; c++)
+    *c = tolower((unsigned char)*c);
+  for (c = s; *c; c++)
+    *c = tolower((unsigned char)*c);
+  ret = fnmatch(p, s, 0);
+  free(p);
+  free(s);
+
+  return ret;
+}
+#endif
+
 #if FEATURE_FIND_INAME
 static int
 pri_iname(struct arg *arg)
@@ -1125,7 +1142,7 @@ pri_iname(struct arg *arg)
   char *path;
 
   path = estrdup(arg->path);
-  ret  = !fnmatch((char *)arg->extra.p, basename(path), FNM_CASEFOLD);
+  ret  = !fnmatch_fold((char *)arg->extra.p, basename(path));
   free(path);
 
   return ret;
@@ -1136,7 +1153,7 @@ pri_iname(struct arg *arg)
 static int
 pri_ipath(struct arg *arg)
 {
-  return !fnmatch((char *)arg->extra.p, arg->path, FNM_CASEFOLD);
+  return !fnmatch_fold((char *)arg->extra.p, arg->path);
 }
 #endif
 

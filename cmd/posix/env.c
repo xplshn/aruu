@@ -1,9 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_ENV_PUTENV
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 #include <errno.h>
 #include <stdio.h>

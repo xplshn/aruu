@@ -4,7 +4,6 @@ layout us
 variant hbs
 name Serbo-Croatian (US)
 level3 ralt
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 o O caps
 key AD10 p P caps
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 a A caps
 key AC02 s S caps
 key AC03 d D đ Đ caps
@@ -41,7 +39,7 @@ key AC08 k K caps
 key AC09 l L ǉ ǈ caps
 key AC10 ; :
 key AC11 dead_acute " '''' ''''
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 z Z ǆ ǅ caps
 key AB02 x X caps
 key AB03 c C caps
@@ -53,4 +51,3 @@ key AB08 , < 〃 »
 key AB09 . > … «
 key AB10 / ?
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal

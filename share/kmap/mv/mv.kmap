@@ -2,7 +2,6 @@ kmap 1
 id mv
 layout mv
 name Dhivehi
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -27,7 +26,6 @@ key AD09 ޮ ޯ
 key AD10 ޕ ÷
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 ަ ާ
 key AC02 ސ ށ
 key AC03 ދ ޑ
@@ -39,7 +37,7 @@ key AC08 ކ ޚ
 key AC09 ލ ޅ
 key AC10 ; :
 key AC11 '''' "
-key LSGT | ¦ | ¦
+key TLDE ` ~
 key AB01 ޒ ޡ
 key AB02 × ޘ
 key AB03 ޗ ޝ
@@ -50,5 +48,4 @@ key AB07 މ ޟ
 key AB08 ، <
 key AB09 . >
 key AB10 / ؟
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ | ¦

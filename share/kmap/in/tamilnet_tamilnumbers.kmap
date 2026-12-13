@@ -3,7 +3,6 @@ id in-tamilnet_tamilnumbers
 layout in
 variant tamilnet_tamilnumbers
 name 'Tamil (TamilNet ''99 with Tamil numerals)'
-key TLDE '''' ~
 key AE01 ௧ !
 key AE02 ௨ @
 key AE03 ௩ '#'
@@ -28,7 +27,6 @@ key AD09 ொ ோ
 key AD10 ி ீ
 key AD11 ு ூ
 key AD12 none
-key BKSL \ |
 key AC01 ய
 key AC02 ள
 key AC03 ன
@@ -40,7 +38,7 @@ key AC08 ம
 key AC09 ட
 key AC10 ் ஃ
 key AC11 ங
-key LSGT < > | ¦
+key TLDE '''' ~
 key AB01 ண
 key AB02 ஒ ஓ
 key AB03 உ ஊ
@@ -51,5 +49,3 @@ key AB07 அ ஆ
 key AB08 இ ஈ
 key AB09 none
 key AB10 none
-key SPCE space
-key KPDL KP_Delete KP_Decimal

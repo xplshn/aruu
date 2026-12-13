@@ -3,7 +3,6 @@ id bg-bas_phonetic
 layout bg
 variant bas_phonetic
 name Bulgarian (new phonetic)
-key TLDE ю Ю caps
 key AE01 1 !
 key AE02 2 @
 key AE03 3 №
@@ -28,7 +27,6 @@ key AD09 о О caps
 key AD10 п П caps
 key AD11 я Я ѣ Ѣ caps
 key AD12 щ Щ caps
-key BKSL ь ѝ ы Ы
 key AC01 а А caps
 key AC02 с С © © caps
 key AC03 д Д caps
@@ -40,7 +38,8 @@ key AC08 к К caps
 key AC09 л Л caps
 key AC10 ; : … …
 key AC11 '''' " ’ ‘
-key LSGT ѝ Ѝ | ¦ caps
+key TLDE ю Ю caps
+key BKSL ь ѝ ы Ы
 key AB01 з З caps
 key AB02 ж Ж ы Ы caps
 key AB03 ц Ц © © caps
@@ -52,4 +51,5 @@ key AB08 , „ « «
 key AB09 . “ » »
 key AB10 / ? combining_grave combining_acute
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT ѝ Ѝ | ¦ caps

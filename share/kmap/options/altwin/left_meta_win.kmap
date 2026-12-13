@@ -1,0 +1,4 @@
+kmap 1
+id altwin:left_meta_win
+key LALT Alt_L Alt_L
+key LWIN Meta_L

@@ -3,7 +3,6 @@ id fr-dvorak
 layout fr
 variant dvorak
 name French (Dvorak)
-key TLDE _ * type=FOUR_LEVEL_SEMIALPHABETIC
 key AE01 = 1 type=FOUR_LEVEL_SEMIALPHABETIC
 key AE02 / 2 ± type=FOUR_LEVEL_SEMIALPHABETIC
 key AE03 - 3 ¼ type=FOUR_LEVEL_SEMIALPHABETIC
@@ -28,7 +27,6 @@ key AD09 m M µ caps
 key AD10 k K caps
 key AD11 z Z caps
 key AD12 dead_diaeresis &
-key BKSL ~ '#'
 key AC01 o O ò Ò caps
 key AC02 a A à À caps
 key AC03 u U ù Ù caps
@@ -40,7 +38,8 @@ key AC08 t T caps
 key AC09 n N » caps
 key AC10 d D caps
 key AC11 w W caps
-key LSGT à ç À Ç / type=FOUR_LEVEL_PLUS_LOCK
+key TLDE _ * type=FOUR_LEVEL_SEMIALPHABETIC
+key BKSL ~ '#'
 key AB01 ; | œ Œ - type=FOUR_LEVEL_PLUS_LOCK
 key AB02 q Q { caps
 key AB03 , @ }
@@ -52,4 +51,4 @@ key AB08 l L caps
 key AB09 p P § caps
 key AB10 j J caps
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT à ç À Ç / type=FOUR_LEVEL_PLUS_LOCK

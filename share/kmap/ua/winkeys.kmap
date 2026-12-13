@@ -3,7 +3,6 @@ id ua-winkeys
 layout ua
 variant winkeys
 name Ukrainian (Windows)
-key TLDE '''' ~
 key AE01 1 !
 key AE02 2 "
 key AE03 3 №
@@ -28,7 +27,6 @@ key AD09 щ Щ caps
 key AD10 з З caps
 key AD11 х Х caps
 key AD12 ї Ї caps
-key BKSL ґ Ґ caps
 key AC01 ф Ф caps
 key AC02 і І caps
 key AC03 в В caps
@@ -40,7 +38,8 @@ key AC08 л Л caps
 key AC09 д Д caps
 key AC10 ж Ж caps
 key AC11 є Є caps
-key LSGT / | | ¦
+key TLDE '''' ~
+key BKSL ґ Ґ caps
 key AB01 я Я caps
 key AB02 ч Ч caps
 key AB03 с С caps
@@ -51,5 +50,4 @@ key AB07 ь Ь caps
 key AB08 б Б caps
 key AB09 ю Ю caps
 key AB10 . ,
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT / | | ¦

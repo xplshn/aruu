@@ -4,11 +4,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <utmpx.h>
 
 #include "config.h"
+#include "session.h"
 #include "sysinfo.h"
 #include "util.h"
+
+static int
+count_user(const struct SessionEntry *e, void *arg)
+{
+  if (e->login)
+    ++*(int *)arg;
+  return 0;
+}
 
 static void
 usage(void)
@@ -21,15 +29,12 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  struct utmpx utx;
-  FILE        *ufp;
   long         uptime;
   double       loads[3];
   time_t       tmptime;
   struct tm   *now;
   unsigned int days, hours, minutes;
   int          nusers = 0;
-  size_t       n;
 
   ARGBEGIN
   {
@@ -62,19 +67,8 @@ main(int argc, char *argv[])
   else
     printf("%d min, ", minutes);
 
-  if ((ufp = fopen(UTMP_PATH, "r"))) {
-    while ((n = fread(&utx, sizeof(utx), 1, ufp)) > 0) {
-      if (!utx.ut_user[0])
-        continue;
-      if (utx.ut_type != USER_PROCESS)
-        continue;
-      nusers++;
-    }
-    if (ferror(ufp))
-      eprintf("%s: read error:", UTMP_PATH);
-    fclose(ufp);
+  if (session_each(UTMP_PATH, count_user, &nusers) == 0)
     printf(" %d user%s, ", nusers, nusers != 1 ? "s" : "");
-  }
 
   printf(" load average: %.02f, %.02f, %.02f\n", loads[0], loads[1], loads[2]);
 

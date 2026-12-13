@@ -3,7 +3,6 @@ id in-tamilnet_TAB
 layout in
 variant tamilnet_TAB
 name 'Tamil (TamilNet ''99, TAB encoding)'
-key TLDE none
 key AE01 0x010000e7 0x010000a7
 key AE02 0x010000fa 0x010000a8
 key AE03 0x010000fb
@@ -28,7 +27,6 @@ key AD09 0x010000ae 0x010000af
 key AD10 0x010000a4 0x010000a6
 key AD11 dead_circumflex 0x010000a6
 key AD12 none
-key BKSL \ |
 key AC01 0x010000f2 0x010000bb
 key AC02 0x010000f7 0x010000c0
 key AC03 0x010000f9 0x010000c2
@@ -40,7 +38,7 @@ key AC08 0x010000f1 0x010000ba
 key AC09 0x010000ec 0x010000b4
 key AC10 0x010000f6 0x010000bf
 key AC11 0x010000e9 0x010000b1
-key LSGT < > | ¦
+key TLDE none
 key AB01 0x010000ed 0x010000b5
 key AB02 0x010000e5 0x010000e6
 key AB03 0x010000e0 0x010000e1
@@ -51,5 +49,3 @@ key AB07 0x010000dc 0x010000dd
 key AB08 0x010000de 0x010000df
 key AB09 none
 key AB10 none
-key SPCE space
-key KPDL KP_Delete KP_Decimal

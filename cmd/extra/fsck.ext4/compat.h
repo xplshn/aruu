@@ -35,8 +35,6 @@
 #define __UNCONST(p) ((void *)(uintptr_t)(const void *)(p))
 #endif
 
-#define getprogname() argv0
-
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 #define fsck_little_endian 1
 #else

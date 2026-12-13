@@ -3,7 +3,6 @@ id us-dvp
 layout us
 variant dvp
 name English (programmer Dvorak)
-key TLDE $ ~ dead_tilde dead_tilde
 key AE01 & %
 key AE02 [ 7 ¤ type=FOUR_LEVEL_ALPHABETIC
 key AE03 { 5 ¢ type=FOUR_LEVEL_ALPHABETIC
@@ -28,7 +27,6 @@ key AD09 r R ® ™ caps
 key AD10 l L caps
 key AD11 / ? ¿ ‽
 key AD12 @ ^ dead_circumflex dead_caron
-key BKSL \ |
 key AC01 a A å Å caps
 key AC02 o O ø Ø caps
 key AC03 e E æ Æ caps
@@ -40,7 +38,7 @@ key AC08 t T þ Þ caps
 key AC09 n N ñ Ñ caps
 key AC10 s S ß ẞ caps
 key AC11 - _ ­ – type=FOUR_LEVEL_ALPHABETIC
-key LSGT < > | ¦
+key TLDE $ ~ dead_tilde dead_tilde
 key AB01 '''' " dead_acute dead_doubleacute
 key AB02 q Q caps
 key AB03 j J caps
@@ -51,5 +49,3 @@ key AB07 m M caps
 key AB08 w W caps
 key AB09 v V caps
 key AB10 z Z caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal

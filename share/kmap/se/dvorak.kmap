@@ -4,7 +4,6 @@ layout se
 variant dvorak
 name Swedish (Dvorak)
 level3 ralt
-key TLDE § ½ ¶ ¾
 key AE01 1 ! ¡ ¹
 key AE02 2 " @ ²
 key AE03 3 '#' £ ³
@@ -29,7 +28,6 @@ key AD09 r R ® ® caps
 key AD10 l L ł Ł caps
 key AD11 , ; dead_cedilla dead_ogonek
 key AD12 dead_diaeresis dead_circumflex dead_tilde ^
-key BKSL '''' * ´ ×
 key AC01 a A æ Æ caps
 key AC02 o O œ Œ caps
 key AC03 e E € ¢ caps
@@ -41,7 +39,8 @@ key AC08 t T ŧ Ŧ caps
 key AC09 n N ł Ł caps
 key AC10 s S ß § caps
 key AC11 - _ dead_belowdot dead_abovedot
-key LSGT < > | ¦
+key TLDE § ½ ¶ ¾
+key BKSL '''' * ´ ×
 key AB01 . : · dead_abovedot
 key AB02 q Q @ Ω caps
 key AB03 j J © 🄯 caps
@@ -53,4 +52,4 @@ key AB08 w W ł Ł caps
 key AB09 v V “ ` caps
 key AB10 z Z « < caps
 key SPCE space space space nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

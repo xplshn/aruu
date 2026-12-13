@@ -154,33 +154,27 @@ open_volume(struct Volume *v)
   struct stat  st;
   struct flock lock  = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
   int          flags = O_RDWR | O_NONBLOCK | O_NOCTTY;
+  struct BlockDev  dev = {0};
+  struct BlockGeom geom;
   uint64_t     bytes;
   time_t       now;
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-  flags |= O_EXCL; /* kernel claim on a block device */
-#endif
+  flags |= blockdev_claim_flags();
   if ((v->fd = open(v->path, flags)) < 0 || fstat(v->fd, &st) < 0)
     eprintf("%s:", v->path);
+  dev.fd = v->fd;
   if (S_ISREG(st.st_mode)) {
     if (fcntl(v->fd, F_SETLK, &lock) < 0 || fstat(v->fd, &st) < 0)
       eprintf("%s:", v->path);
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
     blockdev_check_loop(&st, v->path);
-#endif
     bytes = st.st_size;
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-  } else if (S_ISBLK(st.st_mode)) {
-    struct BlockDev dev = {.fd = v->fd};
-
-    blockdev_sys_size(&dev);
+  } else if (blockdev_geometry(&st, v->path, 0, &dev, &geom)) {
     if (!dev.sec_size || BLOCK % dev.sec_size)
       eprintf("%s: incompatible sector size\n", v->path);
     if (dev.size % dev.sec_size)
       eprintf("%s: incomplete device sector\n", v->path);
     /* A partition can end between filesystem blocks. Leave its tail alone. */
     bytes = dev.size - dev.size % BLOCK;
-#endif
   } else {
     eprintf("%s: unsupported target type\n", v->path);
   }

@@ -4,7 +4,6 @@ layout mt
 variant us
 name Maltese (US)
 level3 ralt
-key TLDE ċ Ċ ` ~ caps
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ⅛
 key AE03 3 € '#' £
@@ -29,7 +28,6 @@ key AD09 o O ò Ò caps
 key AD10 p P þ Þ caps
 key AD11 ġ Ġ [ { caps
 key AD12 ħ Ħ ] } caps
-key BKSL ż Ż \ | caps
 key AC01 a A à À caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ł Ł caps
 key AC10 ; : dead_acute dead_doubleacute
 key AC11 '''' " dead_circumflex dead_caron
-key LSGT ż Ż \ | caps
+key TLDE ċ Ċ ` ~ caps
+key BKSL ż Ż \ | caps
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C ¢ © caps
@@ -52,5 +51,4 @@ key AB07 m M µ º caps
 key AB08 , < • ×
 key AB09 . > · ÷
 key AB10 / ? dead_belowdot dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT ż Ż \ | caps

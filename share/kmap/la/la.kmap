@@ -2,7 +2,6 @@ kmap 1
 id la
 layout la
 name Lao
-key TLDE U200D
 key AE01 ຢ ໑
 key AE02 ຟ ໒
 key AE03 ໂ ໓
@@ -27,7 +26,6 @@ key AD09 ນ
 key AD10 ຍ ຽ
 key AD11 ບ -
 key AD12 ລ }
-key BKSL ໜ ໝ
 key AC01 ັ
 key AC02 ຫ ;
 key AC03 ກ .
@@ -39,7 +37,8 @@ key AC08 າ !
 key AC09 ສ ?
 key AC10 ວ %
 key AC11 ງ =
-key LSGT < > | ¦
+key TLDE U200D
+key BKSL ໜ ໝ
 key AB01 ຜ ₭
 key AB02 ປ (
 key AB03 ແ ຯ
@@ -50,5 +49,3 @@ key AB07 ທ ໆ
 key AB08 ມ `
 key AB09 ໃ $
 key AB10 ຝ )
-key SPCE space
-key KPDL KP_Delete KP_Decimal

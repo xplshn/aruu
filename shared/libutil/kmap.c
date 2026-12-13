@@ -143,6 +143,14 @@ kmap_read(const char *path, struct kmap *k)
           key->caps = 1;
         else if (!strncmp(w[i], "type=", 5))
           copy(key->type, sizeof(key->type), w[i] + 5);
+        else if (!strncmp(w[i], "actions=", 8))
+          copy(key->actions, sizeof(key->actions), w[i] + 8);
+        else if (!strncmp(w[i], "vmods=", 6))
+          copy(key->vmods, sizeof(key->vmods), w[i] + 6);
+        else if (!strncmp(w[i], "modmap=", 7))
+          copy(key->modmap, sizeof(key->modmap), w[i] + 7);
+        else if (!strcmp(w[i], "norepeat"))
+          key->norepeat = 1;
         else if (key->nsym < KMAP_LEVELS)
           copy(key->sym[key->nsym++], KMAP_SYM, w[i]);
       }
@@ -237,6 +245,8 @@ put_group(FILE *fp, int g, const struct kmap_key *key, int *first)
     xkb_sym(fp, key->sym[l]);
   }
   fputs(" ]", fp);
+  if (key->actions[0])
+    fprintf(fp, ", actions[Group%d] = [ %s ]", g + 1, key->actions);
   *first = 0;
 }
 
@@ -252,7 +262,7 @@ key_in(
     int                nopts
 )
 {
-  static const struct kmap_key lv3 = {"RALT", {"ISO_Level3_Shift"}, 1, 0, "ONE_LEVEL"};
+  static const struct kmap_key lv3 = {"RALT", {"ISO_Level3_Shift"}, 1, 0, "ONE_LEVEL", "", "", "", 0};
   const struct kmap_key       *key;
   int                          o;
 
@@ -321,13 +331,22 @@ kmap_write_xkb(
     fprintf(fp, "\tkey <%s> { ", names[j]);
     for (g = 0; g <= last; g++) {
       const struct kmap_key       *key  = key_in(names[j], g, pc, maps, opts, nopts);
-      static const struct kmap_key none = {"", {"NoSymbol"}, 1, 0, ""};
+      static const struct kmap_key none = {"", {"NoSymbol"}, 1, 0, "", "", "", "", 0};
 
       put_group(fp, g, key ? key : &none, &first);
     }
+    // said once of a key, by the first group's
+    {
+      const struct kmap_key *key = key_in(names[j], 0, pc, maps, opts, nopts);
+
+      // a key with actions of its own is given no modifier by its keysyms
+      if (key && key->actions[0])
+        fprintf(fp, ", virtualMods = %s", key->vmods[0] ? key->vmods : "none");
+      if (key && key->norepeat)
+        fputs(", repeat = No", fp);
+    }
     fputs(" };\n", fp);
   }
-  free(names);
   // a modifier follows the keysyms that drive it, wherever a layout put them
   for (m = 0; m < pc->nmodmaps; m++) {
     fprintf(fp, "\tmodifier_map %s { ", pc->modmaps[m].mod);
@@ -335,6 +354,14 @@ kmap_write_xkb(
       fprintf(fp, "%s%s", s ? ", " : "", pc->modmaps[m].sym[s]);
     fputs(" };\n", fp);
   }
+  // and the keys that say their own
+  for (j = 0; j < nnames; j++) {
+    const struct kmap_key *key = key_in(names[j], 0, pc, maps, opts, nopts);
+
+    if (key && key->modmap[0])
+      fprintf(fp, "\tmodifier_map %s { <%s> };\n", key->modmap, names[j]);
+  }
+  free(names);
   fputs("};\n};\n", fp);
   return ferror(fp) ? -1 : 0;
 }

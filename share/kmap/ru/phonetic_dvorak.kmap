@@ -4,7 +4,6 @@ layout ru
 variant phonetic_dvorak
 name Russian (phonetic, Dvorak)
 level3 ralt
-key TLDE ю Ю caps
 key AE01 1 !
 key AE02 2 @
 key AE03 3 ё
@@ -29,7 +28,6 @@ key AD09 р Р caps
 key AD10 л Л caps
 key AD11 / ?
 key AD12 ч Ч caps
-key BKSL э Э caps
 key AC01 а А caps
 key AC02 о О caps
 key AC03 е Е caps
@@ -41,7 +39,8 @@ key AC08 т Т caps
 key AC09 н Н caps
 key AC10 с С caps
 key AC11 - _
-key LSGT < > | ¦
+key TLDE ю Ю caps
+key BKSL э Э caps
 key AB01 ; : dead_ogonek dead_doubleacute
 key AB02 я Я caps
 key AB03 й Й caps
@@ -52,5 +51,3 @@ key AB07 м М caps
 key AB08 в В caps
 key AB09 ж Ж caps
 key AB10 з З caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -4,7 +4,6 @@ layout al
 variant plisi
 name Albanian (Plisi)
 level3 ralt
-key TLDE ` ~
 key AE01 1 ! ’
 key AE02 2 @ ²
 key AE03 3 '#' ³
@@ -29,7 +28,6 @@ key AD09 o O dead_abovering caps
 key AD10 p P dead_abovedot caps
 key AD11 ç Ç dead_acute caps
 key AD12 > < U031C
-key BKSL \ | U031B
 key AC01 a A U2264 caps
 key AC02 s S U2265 caps
 key AC03 d D ⌀ caps
@@ -41,7 +39,8 @@ key AC08 k K dead_belowcomma caps
 key AC09 l L dead_ogonek caps
 key AC10 ë Ë dead_belowdot caps
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~
+key BKSL \ | U031B
 key AB01 z Z « caps
 key AB02 x X » caps
 key AB03 c C © caps
@@ -52,5 +51,3 @@ key AB07 m M — µ caps
 key AB08 , ; ʻ
 key AB09 . : U200C
 key AB10 / ? ‑
-key SPCE space
-key KPDL KP_Delete KP_Decimal

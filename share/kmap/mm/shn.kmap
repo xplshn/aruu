@@ -3,7 +3,6 @@ id mm-shn
 layout mm
 variant shn
 name Shan
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -28,7 +27,6 @@ key AD09 ဝ သ o O
 key AD10 ႁ ႀ p P
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 ေ ဵ a A
 key AC02 ႄ ႅ s S
 key AC03 ိ ီ d D
@@ -40,7 +38,7 @@ key AC08 ု ဒ k K
 key AC09 ူ ႊ l L
 key AC10 ႈ း ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 ၽ ၾ z Z
 key AB02 ထ ꩪ x X
 key AB03 ၶ ꧠ c C
@@ -51,5 +49,3 @@ key AB07 ၢ ႃ m M
 key AB08 , ၊ , <
 key AB09 . ။ . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

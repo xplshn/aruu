@@ -4,7 +4,6 @@ layout ml
 variant fr-oss
 name French (Mali, alt.)
 level3 ralt
-key TLDE ² ³ ¹ dead_cedilla
 key AE01 & 1 dead_caron dead_ogonek
 key AE02 é 2 ~ É
 key AE03 " 3 '#' dead_breve
@@ -29,7 +28,6 @@ key AD09 o O œ Œ caps
 key AD10 p P ɔ Ɔ caps
 key AD11 dead_circumflex dead_diaeresis dead_tilde dead_abovering
 key AD12 $ £ ø Ø
-key BKSL * µ dead_grave dead_macron
 key AC01 q Q ä Ä caps
 key AC02 s S ß „ caps
 key AC03 d D U0161 U0160 caps
@@ -41,7 +39,8 @@ key AC08 k K ï Ï caps
 key AC09 l L ŀ Ŀ caps
 key AC10 m M U014B U014A caps
 key AC11 ù % dead_acute Ù
-key LSGT < > ≤ ≥
+key TLDE ² ³ ¹ dead_cedilla
+key BKSL * µ dead_grave dead_macron
 key AB01 w W « “ caps
 key AB02 x X » ” caps
 key AB03 c C © ® caps
@@ -52,9 +51,8 @@ key AB07 , ? ¿ U2026
 key AB08 ; . × ⋅
 key AB09 : / ÷ ∕
 key AB10 ! § ¡ −
-key SPCE space space nobreakspace  
-key KPDL KP_Delete . ,   type=FOUR_LEVEL_MIXED_KEYPAD
 key KPMU KP_Multiply ⋅ 0x010000d7 VoidSymbol XF86ClearGrab type=CTRL+ALT
+key SPCE space space nobreakspace   type=FOUR_LEVEL
 key KP7 KP_Home KP_7 ↖ ⇖ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP8 KP_Up KP_8 U2191 ⇑ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP9 KP_Prior KP_9 ↗ ⇗ type=FOUR_LEVEL_MIXED_KEYPAD
@@ -67,4 +65,6 @@ key KP1 KP_End KP_1 ↙ ⇙ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP2 KP_Down KP_2 U2193 ⇓ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP3 KP_Next KP_3 ↘ ⇘ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP0 KP_Insert KP_0 ↕ ⇕ type=FOUR_LEVEL_MIXED_KEYPAD
+key KPDL KP_Delete . ,   type=FOUR_LEVEL_MIXED_KEYPAD
+key LSGT < > ≤ ≥
 key KPDV KP_Divide ∕ 0x010000f7 VoidSymbol XF86Ungrab type=CTRL+ALT

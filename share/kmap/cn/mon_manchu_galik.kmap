@@ -3,7 +3,6 @@ id cn-mon_manchu_galik
 layout cn
 variant mon_manchu_galik
 name Mongolian (Manchu Galik)
-key TLDE ᠍ ᠍
 key AE01 VoidSymbol VoidSymbol
 key AE02 VoidSymbol VoidSymbol
 key AE03 VoidSymbol VoidSymbol
@@ -28,7 +27,6 @@ key AD09 ᢈ ᠣ
 key AD10 ᢏ ᢏ
 key AD11 VoidSymbol VoidSymbol
 key AD12 VoidSymbol VoidSymbol
-key BKSL VoidSymbol VoidSymbol
 key AC01 ᢒ ᠠ
 key AC02 ᢚ ᢚ
 key AC03 ᢛ ᢛ
@@ -40,7 +38,8 @@ key AC08 ᢠ ᢠ
 key AC09 ᢡ ᢡ
 key AC10 VoidSymbol VoidSymbol
 key AC11 ᠋ ᠌
-key LSGT < > | ¦
+key TLDE ᠍ ᠍
+key BKSL VoidSymbol VoidSymbol
 key AB01 ᢢ ᢢ
 key AB02 ᢣ ᢣ
 key AB03 ᢤ ᢤ
@@ -51,5 +50,3 @@ key AB07 VoidSymbol VoidSymbol
 key AB08 ᠈ ᠈
 key AB09 ᠉ ᠉
 key AB10 VoidSymbol VoidSymbol
-key SPCE space
-key KPDL KP_Delete KP_Decimal

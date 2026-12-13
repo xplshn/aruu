@@ -4,7 +4,6 @@ layout br
 variant rus
 name Russian (Brazil, phonetic)
 level3 ralt
-key TLDE '''' " ¬ ¬
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ½
 key AE03 3 '#' ³ ¾
@@ -29,7 +28,6 @@ key AD09 о О ё Ё caps
 key AD10 п П þ Þ caps
 key AD11 dead_acute dead_grave ´ `
 key AD12 [ { ª dead_macron
-key BKSL ] } º º
 key AC01 а А я Я caps
 key AC02 с С ß ẞ caps
 key AC03 д Д ð Ð caps
@@ -41,7 +39,8 @@ key AC08 к К ĸ & caps
 key AC09 л Л ł Ł caps
 key AC10 ч Ч dead_acute dead_doubleacute caps
 key AC11 dead_tilde dead_circumflex ~ ^
-key LSGT \ | dead_caron dead_breve
+key TLDE '''' " ¬ ¬
+key BKSL ] } º º
 key AB01 з З « < caps
 key AB02 ш Ш щ Щ caps
 key AB03 ц Ц © © caps
@@ -52,6 +51,6 @@ key AB07 м М µ µ caps
 key AB08 , < • ×
 key AB09 . > · ÷
 key AB10 ; : dead_belowdot dead_abovedot
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT \ | dead_caron dead_breve
 key AB11 / ? ° ¿
-key SPCE space
-key KPDL KP_Delete KP_Separator

@@ -4,7 +4,6 @@ layout in
 variant ben_baishakhi
 name Bangla (India, Baishakhi)
 level3 ralt
-key TLDE U200D U200C
 key AE01 ১ !
 key AE02 ২ @
 key AE03 ৩ '#'
@@ -29,7 +28,6 @@ key AD09 ো ও ঔ
 key AD10 প ফ
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 া অ আ
 key AC02 স শ ষ
 key AC03 দ ধ
@@ -41,7 +39,7 @@ key AC08 ক খ
 key AC09 ল । ঌ
 key AC10 ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE U200D U200C
 key AB01 ৈ ৌ
 key AB02 ড় ঢ়
 key AB03 চ ছ
@@ -52,5 +50,3 @@ key AB07 ম ঙ ঁ
 key AB08 , <
 key AB09 . > ়
 key AB10 / ? ং
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -10,7 +10,7 @@ static regex_t pattern;
 static int     pattern_valid;
 
 char *
-re_comp(char *s)
+pat_comp(char *s)
 {
   if (!*s) {
     return (char *)0;
@@ -27,7 +27,7 @@ re_comp(char *s)
 }
 
 int
-re_exec(char *s)
+pat_exec(char *s)
 {
   return pattern_valid && regexec(&pattern, s, 0, (regmatch_t *)0, 0) == 0;
 }

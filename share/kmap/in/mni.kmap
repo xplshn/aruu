@@ -3,7 +3,6 @@ id in-mni
 layout in
 variant mni
 name Manipuri (Meitei)
-key TLDE ` ~
 key AE01 ꯱ !
 key AE02 ꯲ @
 key AE03 ꯳ '#'
@@ -28,7 +27,6 @@ key AD09 ꯣ ꯧ
 key AD10 ꯄ ꯞ
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 ꯑ ꯥ
 key AC02 ꯁ ꯓ
 key AC03 ꯗ ꯙ
@@ -40,7 +38,7 @@ key AC08 ꯀ ꯛ
 key AC09 ꯂ ꯜ
 key AC10 ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 ꯉ ꯡ
 key AB02 ꯊ ꯙ
 key AB03 ꯆ ꯫
@@ -51,5 +49,3 @@ key AB07 ꯃ ꯝ
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

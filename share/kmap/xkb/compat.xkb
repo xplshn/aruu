@@ -3,6 +3,13 @@ xkb_compatibility "complete" {
 
 	interpret.useModMapMods= AnyLevel;
 	interpret.repeat= False;
+	interpret 0xfe02+Exactly(Shift) {
+		useModMapMods=level1;
+		action= LatchMods(modifiers=Shift,clearLocks,latchToLock);
+	};
+	interpret 0xffe6+AnyOf(Shift+Lock) {
+		action= LockMods(modifiers=Shift);
+	};
 	interpret 0xff7f+AnyOf(all) {
 		virtualModifier= NumLock;
 		action= LockMods(modifiers=NumLock);
@@ -11,6 +18,16 @@ xkb_compatibility "complete" {
 		virtualModifier= LevelThree;
 		useModMapMods=level1;
 		action= SetMods(modifiers=LevelThree,clearLocks);
+	};
+	interpret 0xfe04+AnyOf(all) {
+		virtualModifier= LevelThree;
+		useModMapMods=level1;
+		action= LatchMods(modifiers=LevelThree,clearLocks,latchToLock);
+	};
+	interpret 0xfe05+AnyOf(all) {
+		virtualModifier= LevelThree;
+		useModMapMods=level1;
+		action= LockMods(modifiers=LevelThree);
 	};
 	interpret 0xffe9+AnyOf(all) {
 		virtualModifier= Alt;
@@ -40,10 +57,28 @@ xkb_compatibility "complete" {
 		virtualModifier= Hyper;
 		action= SetMods(modifiers=modMapMods,clearLocks);
 	};
+	interpret 0xffee+AnyOf(all) {
+		virtualModifier= Hyper;
+		action= SetMods(modifiers=modMapMods,clearLocks);
+	};
+	interpret 0xff14+AnyOf(all) {
+		virtualModifier= ScrollLock;
+		action= LockMods(modifiers=modMapMods);
+	};
 	interpret 0xfe11+AnyOf(all) {
 		virtualModifier= LevelFive;
 		useModMapMods=level1;
 		action= SetMods(modifiers=LevelFive,clearLocks);
+	};
+	interpret 0xfe12+AnyOf(all) {
+		virtualModifier= LevelFive;
+		useModMapMods=level1;
+		action= LatchMods(modifiers=LevelFive,clearLocks,latchToLock);
+	};
+	interpret 0xfe13+AnyOf(all) {
+		virtualModifier= LevelFive;
+		useModMapMods=level1;
+		action= LockMods(modifiers=LevelFive);
 	};
 	interpret 0xff7e+AnyOfOrNone(all) {
 		action= SetGroup(group=+1);
@@ -56,6 +91,9 @@ xkb_compatibility "complete" {
 	};
 	interpret 0xfe05+AnyOfOrNone(all) {
 		action= LockMods(modifiers=LevelThree);
+	};
+	interpret 0xfe06+AnyOfOrNone(all) {
+		action= LatchGroup(group=2);
 	};
 	interpret 0xfe08+AnyOfOrNone(all) {
 		action= LockGroup(group=+1);
@@ -141,13 +179,25 @@ xkb_compatibility "complete" {
 		repeat= True;
 		action= PtrBtn(button=default);
 	};
+	interpret 0xff92+AnyOfOrNone(all) {
+		repeat= True;
+		action= SetPtrDflt(affect=button,button=1);
+	};
 	interpret 0xffaf+AnyOfOrNone(all) {
 		repeat= True;
 		action= SetPtrDflt(affect=button,button=1);
 	};
+	interpret 0xff93+AnyOfOrNone(all) {
+		repeat= True;
+		action= SetPtrDflt(affect=button,button=2);
+	};
 	interpret 0xffaa+AnyOfOrNone(all) {
 		repeat= True;
 		action= SetPtrDflt(affect=button,button=2);
+	};
+	interpret 0xff94+AnyOfOrNone(all) {
+		repeat= True;
+		action= SetPtrDflt(affect=button,button=3);
 	};
 	interpret 0xffad+AnyOfOrNone(all) {
 		repeat= True;
@@ -177,8 +227,114 @@ xkb_compatibility "complete" {
 		repeat= True;
 		action= LockPtrBtn(button=default,affect=unlock);
 	};
+	interpret 0xffd6+AnyOfOrNone(all) {
+		repeat= True;
+		action= SetPtrDflt(affect=button,button=1);
+	};
+	interpret 0xffd7+AnyOfOrNone(all) {
+		repeat= True;
+		action= SetPtrDflt(affect=button,button=2);
+	};
+	interpret 0xffd8+AnyOfOrNone(all) {
+		repeat= True;
+		action= MovePtr(x=-1,y=-1);
+	};
+	interpret 0xffda+AnyOfOrNone(all) {
+		repeat= True;
+		action= MovePtr(x=+1,y=-1);
+	};
+	interpret 0xffdc+AnyOfOrNone(all) {
+		repeat= True;
+		action= PtrBtn(button=default);
+	};
+	interpret 0xffde+AnyOfOrNone(all) {
+		repeat= True;
+		action= MovePtr(x=-1,y=+1);
+	};
+	interpret 0xffe0+AnyOfOrNone(all) {
+		repeat= True;
+		action= MovePtr(x=+1,y=+1);
+	};
+	interpret 0xfee8+AnyOfOrNone(all) {
+		action= PtrBtn(button=default);
+	};
+	interpret 0xfee9+AnyOfOrNone(all) {
+		action= PtrBtn(button=1);
+	};
+	interpret 0xfeea+AnyOfOrNone(all) {
+		action= PtrBtn(button=2);
+	};
+	interpret 0xfeeb+AnyOfOrNone(all) {
+		action= PtrBtn(button=3);
+	};
+	interpret 0xfeee+AnyOfOrNone(all) {
+		action= PtrBtn(button=default,count=2);
+	};
+	interpret 0xfeef+AnyOfOrNone(all) {
+		action= PtrBtn(button=1,count=2);
+	};
+	interpret 0xfef0+AnyOfOrNone(all) {
+		action= PtrBtn(button=2,count=2);
+	};
+	interpret 0xfef1+AnyOfOrNone(all) {
+		action= PtrBtn(button=3,count=2);
+	};
+	interpret 0xfef4+AnyOfOrNone(all) {
+		action= LockPtrBtn(button=default,affect=both);
+	};
+	interpret 0xfef5+AnyOfOrNone(all) {
+		action= LockPtrBtn(button=1,affect=both);
+	};
+	interpret 0xfef6+AnyOfOrNone(all) {
+		action= LockPtrBtn(button=2,affect=both);
+	};
+	interpret 0xfef7+AnyOfOrNone(all) {
+		action= LockPtrBtn(button=3,affect=both);
+	};
 	interpret 0xfef9+AnyOfOrNone(all) {
 		action= LockControls(controls=MouseKeys);
+	};
+	interpret 0xfefa+AnyOfOrNone(all) {
+		action= LockControls(controls=MouseKeysAccel);
+	};
+	interpret 0xfefb+AnyOfOrNone(all) {
+		action= SetPtrDflt(affect=button,button=+1);
+	};
+	interpret 0xfefc+AnyOfOrNone(all) {
+		action= SetPtrDflt(affect=button,button=-1);
+	};
+	interpret 0xfe70+AnyOfOrNone(all) {
+		action= LockControls(controls=AccessXKeys);
+	};
+	interpret 0xfe71+AnyOfOrNone(all) {
+		action= LockControls(controls=AccessXFeedback);
+	};
+	interpret 0xfe72+AnyOfOrNone(all) {
+		action= LockControls(controls=RepeatKeys);
+	};
+	interpret 0xfe73+AnyOfOrNone(all) {
+		action= LockControls(controls=SlowKeys);
+	};
+	interpret 0xfe74+AnyOfOrNone(all) {
+		action= LockControls(controls=BounceKeys);
+	};
+	interpret 0xfe75+AnyOfOrNone(all) {
+		action= LockControls(controls=StickyKeys);
+	};
+	interpret 0xfe76+AnyOfOrNone(all) {
+		action= LockControls(controls=MouseKeys);
+	};
+	interpret 0xfe77+AnyOfOrNone(all) {
+		action= LockControls(controls=MouseKeysAccel);
+	};
+	interpret 0xfe78+AnyOfOrNone(all) {
+		action= LockControls(controls=none);
+	};
+	interpret 0xfe79+AnyOfOrNone(all) {
+		action= LockControls(controls=none);
+	};
+	interpret 0xfe7a+AnyOfOrNone(all) {
+		action= LockControls(controls=AudibleBell);
 	};
 	interpret 0xfed5+AnyOfOrNone(all) {
 		action= Terminate();
@@ -188,6 +344,18 @@ xkb_compatibility "complete" {
 	};
 	interpret 0xffea+AnyOfOrNone(all) {
 		action= SetMods(modifiers=Alt,clearLocks);
+	};
+	interpret 0xffe7+AnyOfOrNone(all) {
+		action= SetMods(modifiers=Meta,clearLocks);
+	};
+	interpret 0xffe8+AnyOfOrNone(all) {
+		action= SetMods(modifiers=Meta,clearLocks);
+	};
+	interpret 0xffeb+AnyOfOrNone(all) {
+		action= SetMods(modifiers=Super,clearLocks);
+	};
+	interpret 0xffec+AnyOfOrNone(all) {
+		action= SetMods(modifiers=Super,clearLocks);
 	};
 	interpret 0xffed+AnyOfOrNone(all) {
 		action= SetMods(modifiers=Hyper,clearLocks);
@@ -278,6 +446,9 @@ xkb_compatibility "complete" {
 		action= LockMods(modifiers=LevelFive);
 	};
 	interpret 0xffe5+AnyOfOrNone(all) {
+		action= LockMods(modifiers=Lock);
+	};
+	interpret Any+Exactly(Lock) {
 		action= LockMods(modifiers=Lock);
 	};
 	interpret Any+AnyOf(all) {

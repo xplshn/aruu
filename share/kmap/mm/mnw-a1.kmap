@@ -3,7 +3,6 @@ id mm-mnw-a1
 layout mm
 variant mnw-a1
 name Mon (A1)
-key TLDE ` ~
 key AE01 ၁ !
 key AE02 ၂ @
 key AE03 ၃ ၓ
@@ -28,7 +27,6 @@ key AD09 ဲ ဴ
 key AD10 ပ ဏ
 key AD11 ဍ ဨ
 key AD12 ဎ ၔ
-key BKSL ၜ ၝ
 key AC01 အ ဣ
 key AC02 စ ဆ
 key AC03 ဒ ဓ
@@ -40,7 +38,8 @@ key AC08 က ခ
 key AC09 လ ၠ
 key AC10 ဥ ဠ
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~
+key BKSL ၜ ၝ
 key AB01 ဇ ၛ
 key AB02 ဋ ဌ
 key AB03 ၚ ၎
@@ -51,5 +50,3 @@ key AB07 မ ၟ
 key AB08 ံ း
 key AB09 ာ ါ
 key AB10 ၊ ။
-key SPCE space
-key KPDL KP_Delete KP_Decimal

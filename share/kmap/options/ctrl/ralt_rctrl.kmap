@@ -1,0 +1,3 @@
+kmap 1
+id ctrl:ralt_rctrl
+key RALT Control_R Control_R type=TWO_LEVEL

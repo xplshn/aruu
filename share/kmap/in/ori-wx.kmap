@@ -4,7 +4,6 @@ layout in
 variant ori-wx
 name Oriya (Wx)
 level3 ralt
-key TLDE ` ~ U200C U200D
 key AE01 ୧ ! 1
 key AE02 ୨ @ 2 U20AC
 key AE03 ୩ '#' 3 £
@@ -29,7 +28,6 @@ key AD09 ୋ ୌ ଓ ଔ
 key AD10 ପ ଫ
 key AD11 [ {
 key AD12 ] }
-key BKSL । ॥ \ |
 key AC01 ୍ ା ଅ ଆ
 key AC02 ସ ଶ
 key AC03 ଡ ଢ
@@ -41,7 +39,8 @@ key AC08 କ ଖ
 key AC09 ଲ ୢ ଳ ଌ
 key AC10 ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~ U200C U200D
+key BKSL । ॥ \ |
 key AB01 ଁ ଼ ଽ
 key AB02 ଦ ଧ
 key AB03 ଚ ଛ
@@ -52,5 +51,3 @@ key AB07 ମ ଂ
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

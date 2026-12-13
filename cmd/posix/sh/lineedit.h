@@ -13,7 +13,7 @@ void histedit(void);
 void sethistsize(const char *s);
 void setterm(const char *t);
 void histload(void);
-void histsave(void);
+void histrecord(const char *line);
 
 #else
 
@@ -21,7 +21,7 @@ void histsave(void);
 #define sethistsize(s) ((void)0)
 #define setterm(t)     ((void)0)
 #define histload()     ((void)0)
-#define histsave()     ((void)0)
+#define histrecord(l)  ((void)0)
 
 #endif
 

@@ -2,7 +2,6 @@ kmap 1
 id uz
 layout uz
 name Uzbek
-key TLDE ё Ё caps
 key AE01 1 !
 key AE02 2 "
 key AE03 3 №
@@ -13,42 +12,40 @@ key AE07 7 ?
 key AE08 8 *
 key AE09 9 (
 key AE10 0 )
-key AE11 ғ Ғ caps
-key AE12 ҳ Ҳ caps
-key AD01 й Й caps
-key AD02 ц Ц caps
-key AD03 у У caps
-key AD04 к К caps
-key AD05 е Е caps
-key AD06 н Н caps
-key AD07 г Г caps
-key AD08 ш Ш caps
-key AD09 ў Ў caps
-key AD10 з З caps
-key AD11 х Х caps
-key AD12 ъ Ъ caps
-key BKSL \ |
-key AC01 ф Ф caps
-key AC02 қ Қ caps
-key AC03 в В caps
-key AC04 а А caps
-key AC05 п П caps
-key AC06 р Р caps
-key AC07 о О caps
-key AC08 л Л caps
-key AC09 д Д caps
-key AC10 ж Ж caps
-key AC11 э Э caps
-key LSGT / | | ¦
-key AB01 я Я caps
-key AB02 ч Ч caps
-key AB03 с С caps
-key AB04 м М caps
-key AB05 и И caps
-key AB06 т Т caps
-key AB07 ь Ь caps
-key AB08 б Б caps
-key AB09 ю Ю caps
+key AE11 ғ Ғ caps type=ALPHABETIC
+key AE12 ҳ Ҳ caps type=ALPHABETIC
+key AD01 й Й caps type=ALPHABETIC
+key AD02 ц Ц caps type=ALPHABETIC
+key AD03 у У caps type=ALPHABETIC
+key AD04 к К caps type=ALPHABETIC
+key AD05 е Е caps type=ALPHABETIC
+key AD06 н Н caps type=ALPHABETIC
+key AD07 г Г caps type=ALPHABETIC
+key AD08 ш Ш caps type=ALPHABETIC
+key AD09 ў Ў caps type=ALPHABETIC
+key AD10 з З caps type=ALPHABETIC
+key AD11 х Х caps type=ALPHABETIC
+key AD12 ъ Ъ caps type=ALPHABETIC
+key AC01 ф Ф caps type=ALPHABETIC
+key AC02 қ Қ caps type=ALPHABETIC
+key AC03 в В caps type=ALPHABETIC
+key AC04 а А caps type=ALPHABETIC
+key AC05 п П caps type=ALPHABETIC
+key AC06 р Р caps type=ALPHABETIC
+key AC07 о О caps type=ALPHABETIC
+key AC08 л Л caps type=ALPHABETIC
+key AC09 д Д caps type=ALPHABETIC
+key AC10 ж Ж caps type=ALPHABETIC
+key AC11 э Э caps type=ALPHABETIC
+key TLDE ё Ё caps type=ALPHABETIC
+key AB01 я Я caps type=ALPHABETIC
+key AB02 ч Ч caps type=ALPHABETIC
+key AB03 с С caps type=ALPHABETIC
+key AB04 м М caps type=ALPHABETIC
+key AB05 и И caps type=ALPHABETIC
+key AB06 т Т caps type=ALPHABETIC
+key AB07 ь Ь caps type=ALPHABETIC
+key AB08 б Б caps type=ALPHABETIC
+key AB09 ю Ю caps type=ALPHABETIC
 key AB10 . ,
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT / | | ¦

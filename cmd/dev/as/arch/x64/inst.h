@@ -225,6 +225,7 @@ enum Opcode {
   /* register instructions */
   IMUL_RR,
   IMUL_IRR,
+  IMUL_IRRR,
   BSF,
   BSWAP,
   XADD_RR,

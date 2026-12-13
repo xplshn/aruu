@@ -1,3 +1,3 @@
 kmap 1
 id caps:backspace
-key CAPS BackSpace
+key CAPS BackSpace type=ONE_LEVEL

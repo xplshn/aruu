@@ -1,12 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_SWITCH_ROOT_EXT
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700
-#endif
+#include "source.h"
 #endif
 #include <sys/mount.h>
 #include <sys/stat.h>
@@ -54,6 +49,10 @@ delete_content(const char *dir, dev_t curdevice)
 
     if (lstat(path, &st) < 0)
       weprintf("lstat %s:", path);
+
+    /* a mount point stays: it is another filesystem and the new root may be one of them */
+    if (S_ISDIR(st.st_mode) && st.st_dev != curdevice)
+      continue;
 
     if (S_ISDIR(st.st_mode)) {
       delete_content(path, curdevice);

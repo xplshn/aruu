@@ -12,16 +12,15 @@ struct pwdb_entry {
   gid_t gid;
 };
 
-int pw_init(void);
+int pw_nocore(void);
 int pw_check(const struct passwd *pw, const char *pass);
 int pwdb_lookup(struct pwdb_entry *ent, const char *name);
 
 #define PW_SALT_MAX 64
-int pw_gensalt(char *salt, size_t salt_sz);
+int pw_newsalt(char *salt, size_t salt_sz);
 int pw_gensalt_cipher(char *salt, size_t salt_sz, const char *prefix, size_t rand_len);
 int pwdb_update(const char *name, const char *newhash);
 int pw_update_file(const char *path, const char *name, const char *newhash);
-int pw_update_master(const char *name, const char *newhash);
 
 /* a backend per system: where the hash is when the passwd entry holds x.
  * pw_shadow_hash returns null with errno 0 when there is no entry;

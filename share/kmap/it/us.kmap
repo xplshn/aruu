@@ -4,7 +4,6 @@ layout it
 variant us
 name Italian (US)
 level3 ralt
-key TLDE ` ~ dead_grave dead_tilde
 key AE01 1 ! ¹
 key AE02 2 @ ²
 key AE03 3 '#' ³
@@ -29,7 +28,6 @@ key AD09 o O ò Ò caps
 key AD10 p P caps
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 a A à À caps
 key AC02 s S caps
 key AC03 d D é É caps
@@ -41,7 +39,7 @@ key AC08 k K í Í caps
 key AC09 l L ó Ó caps
 key AC10 ; : dead_diaeresis dead_diaeresis
 key AC11 '''' " dead_acute
-key LSGT < > | ¦
+key TLDE ` ~ dead_grave dead_tilde
 key AB01 z Z á Á caps
 key AB02 x X caps
 key AB03 c C © caps
@@ -52,5 +50,3 @@ key AB07 m M caps
 key AB08 , < «
 key AB09 . > »
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

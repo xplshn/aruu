@@ -1,9 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_LINUX_READAHEAD
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif

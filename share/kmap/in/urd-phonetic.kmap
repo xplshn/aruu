@@ -4,7 +4,6 @@ layout in
 variant urd-phonetic
 name Urdu (phonetic)
 level3 ralt
-key TLDE U064B ~ U200C
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 ہ ۃ
 key AD10 پ U064F
 key AD11 ] }
 key AD12 [ {
-key BKSL \ |
 key AC01 U0627 U0622
 key AC02 U0633 U0635
 key AC03 U062F ڈ
@@ -41,7 +39,7 @@ key AC08 ک U062E
 key AC09 U0644 ٔ
 key AC10 U061B :
 key AC11 '''' "
-key LSGT | ¦ | ¦
+key TLDE U064B ~ U200C
 key AB01 U0632 U0630 U200E
 key AB02 U0634 ژ ‪
 key AB03 چ U062B ‭
@@ -52,5 +50,4 @@ key AB07 U0645 ٘ U200F
 key AB08 U060C <
 key AB09 ۔ >
 key AB10 / U061F
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ | ¦

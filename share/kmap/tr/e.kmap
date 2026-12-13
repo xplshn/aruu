@@ -4,7 +4,6 @@ layout tr
 variant e
 name Turkish (E)
 level3 ralt
-key TLDE + * ¬ ±
 key AE01 1 ! ¹ ¡
 key AE02 2 " ² VoidSymbol
 key AE03 3 ^ '#' ³
@@ -29,11 +28,10 @@ key AD09 k K VoidSymbol VoidSymbol caps
 key AD10 b B × nobreakspace caps
 key AD11 s S § VoidSymbol caps
 key AD12 p P £ VoidSymbol caps
-key BKSL , ; · VoidSymbol
 key AC01 e E € VoidSymbol caps
 key AC02 a A â Â caps
-key AC03 i İ î Î
-key AC04 ı I ¶ VoidSymbol caps
+key AC03 i İ î Î type=FOUR_LEVEL_ALPHABETIC
+key AC04 ı I ¶ VoidSymbol caps type=FOUR_LEVEL_SEMIALPHABETIC
 key AC05 g G VoidSymbol VoidSymbol caps
 key AC06 ğ Ğ VoidSymbol VoidSymbol caps
 key AC07 l L VoidSymbol VoidSymbol caps
@@ -41,7 +39,8 @@ key AC08 n N VoidSymbol VoidSymbol caps
 key AC09 r R ® VoidSymbol caps
 key AC10 d D ¥ VoidSymbol caps
 key AC11 v V “ VoidSymbol caps
-key LSGT < > | ¦
+key TLDE + * ¬ ±
+key BKSL , ; · VoidSymbol
 key AB01 x X ` dead_grave caps
 key AB02 w W ~ dead_breve caps
 key AB03 ö Ö » > caps
@@ -52,5 +51,4 @@ key AB07 ç Ç ” VoidSymbol caps
 key AB08 y Y ´ dead_acute caps
 key AB09 ş Ş '#' dead_caron caps
 key AB10 . : ÷ dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

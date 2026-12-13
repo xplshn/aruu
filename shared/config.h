@@ -3,6 +3,8 @@
 
 #define ENV_PATH  ARUU_PATH_BIN
 #define PW_CIPHER "$6$"
+/* room for a login name on every system: LOGIN_NAME_MAX is 256 on Linux and absent on FreeBSD */
+#define LOGIN_NAME_ROOM 256
 #undef UTMP_PATH
 #define UTMP_PATH ARUU_PATH_UTMP
 #undef BTMP_PATH

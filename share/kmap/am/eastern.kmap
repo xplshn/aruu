@@ -3,7 +3,6 @@ id am-eastern
 layout am
 variant eastern
 name Armenian (eastern)
-key TLDE ՝ ՜
 key AE01 ։ KP_1
 key AE02 ձ Ձ caps
 key AE03 յ Յ caps
@@ -28,7 +27,6 @@ key AD09 ո Ո caps
 key AD10 պ Պ caps
 key AD11 չ Չ caps
 key AD12 ջ Ջ caps
-key BKSL '''' ՞
 key AC01 ա Ա caps
 key AC02 ս Ս caps
 key AC03 դ Դ caps
@@ -40,7 +38,8 @@ key AC08 կ Կ caps
 key AC09 լ Լ caps
 key AC10 թ Թ caps
 key AC11 փ Փ caps
-key LSGT < > | ¦
+key TLDE ՝ ՜
+key BKSL '''' ՞
 key AB01 զ Զ caps
 key AB02 ց Ց caps
 key AB03 ք Ք caps
@@ -51,5 +50,3 @@ key AB07 մ Մ caps
 key AB08 շ Շ caps
 key AB09 ղ Ղ caps
 key AB10 ծ Ծ caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal

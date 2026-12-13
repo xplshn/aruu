@@ -1,5 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
+#include "source.h"
+
 #include "arg.h"
 #include "util.h"
 

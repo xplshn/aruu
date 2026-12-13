@@ -1,4 +1,4 @@
 kmap 1
 id lv3:alt_switch
-key LALT ISO_Level3_Shift
-key RALT ISO_Level3_Shift
+key LALT ISO_Level3_Shift type=ONE_LEVEL
+key RALT ISO_Level3_Shift type=ONE_LEVEL

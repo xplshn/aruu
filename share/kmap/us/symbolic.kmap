@@ -4,7 +4,6 @@ layout us
 variant symbolic
 name English (US, Symbolic)
 level3 ralt
-key TLDE ` ~ \ |
 key AE01 1 ! ¹ ¬
 key AE02 2 @ ² ∴
 key AE03 3 '#' ³ £
@@ -29,7 +28,6 @@ key AD09 o O ο Ο caps
 key AD10 p P π Π caps
 key AD11 [ { ∪ ∩
 key AD12 ] } ⊂ ⊃
-key BKSL \ | ` ~
 key AC01 a A α Α caps
 key AC02 s S σ Σ caps
 key AC03 d D δ Δ caps
@@ -41,7 +39,8 @@ key AC08 k K κ Κ caps
 key AC09 l L λ Λ caps
 key AC10 ; : ↓ ↑
 key AC11 '''' " → ←
-key LSGT U230A ⌋ U2308 ⌉
+key TLDE ` ~ \ |
+key BKSL \ | ` ~
 key AB01 z Z ζ Ζ caps
 key AB02 x X χ Χ caps
 key AB03 c C ψ Ψ caps
@@ -52,5 +51,4 @@ key AB07 m M μ Μ caps
 key AB08 , < ≤ «
 key AB09 . > ≥ »
 key AB10 / ? ‽ ❦
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT U230A ⌋ U2308 ⌉

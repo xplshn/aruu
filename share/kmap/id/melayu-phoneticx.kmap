@@ -4,7 +4,6 @@ layout id
 variant melayu-phoneticx
 name Indonesian (Arab Melayu, extended phonetic)
 level3 ralt
-key TLDE ` ~ VoidSymbol VoidSymbol
 key AE01 ١ ! 1 ٰ
 key AE02 ٢ @ 2 VoidSymbol
 key AE03 ٣ '#' 3 VoidSymbol
@@ -29,7 +28,6 @@ key AD09 ء ٴ ٝ VoidSymbol
 key AD10 ڤ VoidSymbol VoidSymbol VoidSymbol
 key AD11 ] } VoidSymbol VoidSymbol
 key AD12 [ { VoidSymbol VoidSymbol
-key BKSL \ | VoidSymbol VoidSymbol
 key AC01 ا أ َ ً
 key AC02 س ش ص ث
 key AC03 د VoidSymbol ض VoidSymbol
@@ -41,7 +39,8 @@ key AC08 ک ك VoidSymbol VoidSymbol
 key AC09 ل VoidSymbol VoidSymbol VoidSymbol
 key AC10 ؛ : ; VoidSymbol
 key AC11 « » '''' "
-key LSGT | ¦ VoidSymbol VoidSymbol
+key TLDE ` ~ VoidSymbol VoidSymbol
+key BKSL \ | VoidSymbol VoidSymbol
 key AB01 ز ذ ظ VoidSymbol
 key AB02 خ VoidSymbol ٛ ٜ
 key AB03 چ VoidSymbol ْ ۡ
@@ -52,5 +51,4 @@ key AB07 م VoidSymbol VoidSymbol VoidSymbol
 key AB08 ، > , ٫
 key AB09 . < ۔ ٬
 key AB10 / ؟ ؍ ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ VoidSymbol VoidSymbol

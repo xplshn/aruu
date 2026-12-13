@@ -2,7 +2,6 @@ kmap 1
 id mm
 layout mm
 name Burmese
-key TLDE ` ဎ ` ~
 key AE01 ၁ ဍ 1 !
 key AE02 ၂ ၒ 2 @
 key AE03 ၃ ဋ 3 '#'
@@ -27,7 +26,6 @@ key AD09 သ ဿ o O
 key AD10 စ ဏ p P
 key AD11 ဟ ဧ [ {
 key AD12 ဩ ဪ ] }
-key BKSL ၏ \ \ |
 key AC01 ေ ဗ a A
 key AC02 ျ ှ s S
 key AC03 ိ ီ d D
@@ -39,7 +37,8 @@ key AC08 ု ဒ k K
 key AC09 ူ ဓ l L
 key AC10 း ဂ ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ဎ ` ~
+key BKSL ၏ \ \ |
 key AB01 ဖ ဇ z Z
 key AB02 ထ ဌ x X
 key AB03 ခ ဃ c C
@@ -50,5 +49,3 @@ key AB07 ာ ဦ m M
 key AB08 , ၊ , <
 key AB09 . ။ . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

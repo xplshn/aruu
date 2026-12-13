@@ -1,4 +1,4 @@
 kmap 1
 id shift:both_capslock
-key LFSH Shift_L Caps_Lock
-key RTSH Shift_R Caps_Lock
+key LFSH Shift_L Caps_Lock type=TWO_LEVEL
+key RTSH Shift_R Caps_Lock type=TWO_LEVEL

@@ -4,7 +4,6 @@ layout by
 variant phonetic
 name Belarusian (phonetic)
 level3 ralt
-key TLDE ю Ю caps
 key AE01 1 !
 key AE02 2 @
 key AE03 3 ё
@@ -29,7 +28,6 @@ key AD09 о О caps
 key AD10 п П caps
 key AD11 ш Ш caps
 key AD12 ў Ў щ Щ caps
-key BKSL э Э caps
 key AC01 а А caps
 key AC02 с С caps
 key AC03 д Д caps
@@ -41,7 +39,8 @@ key AC08 к К caps
 key AC09 л Л caps
 key AC10 ; :
 key AC11 '''' "
-key LSGT | ¦ | ¦
+key TLDE ю Ю caps
+key BKSL э Э caps
 key AB01 з З caps
 key AB02 ь Ь ъ Ъ caps
 key AB03 ц Ц caps
@@ -52,5 +51,4 @@ key AB07 м М caps
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ | ¦

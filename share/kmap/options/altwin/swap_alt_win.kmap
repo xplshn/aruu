@@ -1,6 +1,6 @@
 kmap 1
 id altwin:swap_alt_win
-key LALT Super_L
-key RALT Super_R
+key LALT Super_L type=ONE_LEVEL
+key RALT Super_R type=ONE_LEVEL
 key LWIN Alt_L Meta_L
 key RWIN Alt_R Meta_R

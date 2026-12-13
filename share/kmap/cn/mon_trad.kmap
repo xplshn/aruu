@@ -3,7 +3,6 @@ id cn-mon_trad
 layout cn
 variant mon_trad
 name Mongolian (Bichig)
-key TLDE ᠍ ~
 key AE01 1 !
 key AE02 2 ⁈
 key AE03 3 ⁉
@@ -28,7 +27,6 @@ key AD09 ᠥ ᠥ
 key AD10 ᠫ ᠫ
 key AD11 [ 〈
 key AD12 ] 〉
-key BKSL ᠁ U2014
 key AC01 ᠠ ᠠ
 key AC02 ᠰ ᠰ
 key AC03 ᠳ ᠳ
@@ -40,7 +38,8 @@ key AC08 ᠺ ᠻ
 key AC09 ᠯ ᡀ
 key AC10 ; ᠄
 key AC11 ᠋ ᠌
-key LSGT < > | ¦
+key TLDE ᠍ ~
+key BKSL ᠁ U2014
 key AB01 ᠽ ᡁ
 key AB02 ᠱ ᠱ
 key AB03 ᠴ ᠼ
@@ -51,5 +50,3 @@ key AB07 ᠮ ᠮ
 key AB08 ᠂ 《
 key AB09 ᠃ 》
 key AB10 · ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

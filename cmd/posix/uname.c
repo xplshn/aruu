@@ -9,7 +9,7 @@
 static void
 usage(void)
 {
-  eprintf("usage: %s [-amnrsv]\n", argv0);
+  eprintf("usage: %s [-amnprsv]\n", argv0);
 }
 
 // ?man uname: print system info
@@ -18,7 +18,7 @@ int
 main(int argc, char *argv[])
 {
   struct utsname u;
-  int            mflag = 0, nflag = 0, rflag = 0, sflag = 0, vflag = 0;
+  int            mflag = 0, nflag = 0, pflag = 0, rflag = 0, sflag = 0, vflag = 0;
 
   ARGBEGIN
   {
@@ -33,6 +33,10 @@ main(int argc, char *argv[])
     // ?man -n: print line numbers or counts
     case 'n':
       nflag = 1;
+      break;
+    // ?man -p: print the processor architecture
+    case 'p':
+      pflag = 1;
       break;
     // ?man -r: operate recursively
     case 'r':
@@ -57,7 +61,7 @@ main(int argc, char *argv[])
   if (uname(&u) < 0)
     eprintf("uname:");
 
-  if (sflag || !(nflag || rflag || vflag || mflag))
+  if (sflag || !(nflag || rflag || vflag || mflag || pflag))
     putword(stdout, u.sysname);
   if (nflag)
     putword(stdout, u.nodename);
@@ -66,6 +70,9 @@ main(int argc, char *argv[])
   if (vflag)
     putword(stdout, u.version);
   if (mflag)
+    putword(stdout, u.machine);
+  // asked for by config.guess on a bsd. uname(3) names the machine alone, which is the processor on the ones built here
+  if (pflag)
     putword(stdout, u.machine);
   putchar('\n');
 

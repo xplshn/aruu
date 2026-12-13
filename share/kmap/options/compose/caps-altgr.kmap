@@ -1,0 +1,3 @@
+kmap 1
+id compose:caps-altgr
+key CAPS Caps_Lock Caps_Lock Multi_key Multi_key type=FOUR_LEVEL

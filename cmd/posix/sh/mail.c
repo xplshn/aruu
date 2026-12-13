@@ -77,7 +77,7 @@ chkmail(int silent)
     p = mpath;
     if (*p == '\0')
       break;
-    mpath = strchrnul(mpath, ':');
+    mpath += strcspn(mpath, ":");
     if (*mpath != '\0') {
       *mpath++ = '\0';
       if (p == mpath - 1)

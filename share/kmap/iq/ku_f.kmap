@@ -4,7 +4,6 @@ layout iq
 variant ku_f
 name Kurdish (Iraq, F)
 level3 ralt
-key TLDE + * ¬ ±
 key AE01 1 ! ¹ ¡
 key AE02 2 " ² VoidSymbol
 key AE03 3 ^ '#' ³
@@ -20,7 +19,7 @@ key AE12 - _ | VoidSymbol
 key AD01 f F @ VoidSymbol caps
 key AD02 g G VoidSymbol VoidSymbol caps
 key AD03 x X ğ Ğ caps
-key AD04 i I ¶ VoidSymbol caps
+key AD04 i I ¶ VoidSymbol caps type=FOUR_LEVEL_SEMIALPHABETIC
 key AD05 o O ô Ô caps
 key AD06 d D ¥ VoidSymbol caps
 key AD07 r R ® VoidSymbol caps
@@ -29,9 +28,8 @@ key AD09 h H ° VoidSymbol caps
 key AD10 p P £ VoidSymbol caps
 key AD11 q Q dead_diaeresis dead_abovering caps
 key AD12 w W ~ dead_breve caps
-key BKSL x X ` dead_grave caps
 key AC01 û Û ü Ü caps
-key AC02 î Î i İ caps
+key AC02 î Î i İ caps type=FOUR_LEVEL_ALPHABETIC
 key AC03 e E € VoidSymbol caps
 key AC04 a A â Â caps
 key AC05 u U ü Ü caps
@@ -41,7 +39,8 @@ key AC08 m M µ VoidSymbol caps
 key AC09 l L VoidSymbol VoidSymbol caps
 key AC10 y Y ´ dead_acute caps
 key AC11 ş Ş '#' dead_caron caps
-key LSGT < > | ¦
+key TLDE + * ¬ ±
+key BKSL x X ` dead_grave caps
 key AB01 j J « < caps
 key AB02 ê Ê ö Ö caps
 key AB03 v V “ VoidSymbol caps
@@ -52,5 +51,4 @@ key AB07 s S § VoidSymbol caps
 key AB08 b B × nobreakspace caps
 key AB09 . : ÷ dead_abovedot
 key AB10 , ; · VoidSymbol
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

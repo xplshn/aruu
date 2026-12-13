@@ -4,7 +4,6 @@ layout cm
 variant mmuock
 name Mmuock
 level3 ralt
-key TLDE dead_grave dead_tilde ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 o O φ Φ caps
 key AD10 p P π Π caps
 key AD11 ø Ø [ { caps
 key AD12 σ Σ ] } caps
-key BKSL æ Æ \ | caps
 key AC01 a A combining_tilde caps
 key AC02 s S U0304 caps
 key AC03 d D combining_acute caps
@@ -41,7 +39,8 @@ key AC08 k K U030F caps
 key AC09 l L U0308 caps
 key AC10 œ Œ ; : caps
 key AC11 dead_acute " ''''
-key LSGT < > | ¦
+key TLDE dead_grave dead_tilde ` ~
+key BKSL æ Æ \ | caps
 key AB01 z Z ǳ ǲ caps
 key AB02 x X caps
 key AB03 c C caps
@@ -52,5 +51,3 @@ key AB07 m M caps
 key AB08 , < « ‹
 key AB09 . > » ›
 key AB10 ISO_Level3_Latch ? / dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Decimal

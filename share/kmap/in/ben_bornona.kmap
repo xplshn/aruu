@@ -4,7 +4,6 @@ layout in
 variant ben_bornona
 name Bangla (India, Bornona)
 level3 ralt
-key TLDE U200D U200C
 key AE01 ১ !
 key AE02 ২ ঁ
 key AE03 ৩ '#'
@@ -29,7 +28,6 @@ key AD09 ো ৌ ও
 key AD10 প ঐ ঔ
 key AD11 [ { ড়
 key AD12 ] }
-key BKSL ৱ ৰ
 key AC01 া অ ৴
 key AC02 স শ ৵
 key AC03 দ ড ৸
@@ -41,7 +39,8 @@ key AC08 ক খ
 key AC09 ল ।
 key AC10 ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE U200D U200C
+key BKSL ৱ ৰ
 key AB01 য ড়
 key AB02 ষ ঢ় ৺
 key AB03 চ ছ
@@ -52,5 +51,3 @@ key AB07 ম ঞ
 key AB08 , <
 key AB09 . >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -388,6 +388,31 @@ xkb_types "complete" {
 		level_name[7]= "X AltGr";
 		level_name[8]= "X Shift AltGr";
 	};
+	type "EIGHT_LEVEL_BY_CTRL" {
+		modifiers= Shift+Lock+Control+LevelThree;
+		map[Shift]= 2;
+		map[Lock]= 2;
+		map[LevelThree]= 3;
+		map[Shift+LevelThree]= 4;
+		map[Lock+LevelThree]= 4;
+		map[Shift+Lock+LevelThree]= 3;
+		map[Control]= 5;
+		map[Shift+Control]= 6;
+		map[Lock+Control]= 6;
+		map[Shift+Lock+Control]= 5;
+		map[Control+LevelThree]= 7;
+		map[Shift+Control+LevelThree]= 8;
+		map[Lock+Control+LevelThree]= 8;
+		map[Shift+Lock+Control+LevelThree]= 7;
+		level_name[1]= "Base";
+		level_name[2]= "Shift";
+		level_name[3]= "Level3";
+		level_name[4]= "Shift Level3";
+		level_name[5]= "Ctrl";
+		level_name[6]= "Shift Ctrl";
+		level_name[7]= "Level3 Ctrl";
+		level_name[8]= "Shift Level3 Ctrl";
+	};
 	type "KEYPAD" {
 		modifiers= NumLock;
 		map[NumLock]= 2;

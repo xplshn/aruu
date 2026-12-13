@@ -514,7 +514,6 @@ exitshell_savedstatus(void)
     setjobctl(0);
 #endif
 #ifndef NO_HISTORY
-    histsave();
 #endif
   }
   if (sig != 0 && sig != SIGSTOP && sig != SIGTSTP && sig != SIGTTIN && sig != SIGTTOU) {

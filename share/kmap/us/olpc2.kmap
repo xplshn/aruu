@@ -4,7 +4,6 @@ layout us
 variant olpc2
 name English (the divide/multiply toggle the layout)
 level3 ralt
-key TLDE ` ~ dead_grave dead_tilde
 key AE01 1 ! ¡ ¡
 key AE02 2 @ ¬ ¬
 key AE03 3 '#' combining_grave combining_grave
@@ -29,7 +28,6 @@ key AD09 o O combining_belowdot combining_belowdot caps
 key AD10 p P U0324 U0324 caps
 key AD11 [ { U0331 U0331
 key AD12 ] } U0330 U0330
-key BKSL \ | § §
 key AC01 a A æ Æ caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K caps
 key AC09 l L caps
 key AC10 ; : º ª
 key AC11 '''' " ¤ ¤
-key LSGT < > | ¦
+key TLDE ` ~ dead_grave dead_tilde
+key BKSL \ | § §
 key AB01 z Z caps
 key AB02 x X caps
 key AB03 c C ç Ç caps
@@ -52,6 +51,4 @@ key AB07 m M µ µ caps
 key AB08 , < « «
 key AB09 . > » »
 key AB10 / ? ¿ ¿
-key SPCE space
-key KPDL KP_Delete KP_Decimal
 key I219 ISO_Next_Group ISO_Prev_Group ISO_Next_Group ISO_Prev_Group

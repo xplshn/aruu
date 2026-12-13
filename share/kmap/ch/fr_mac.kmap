@@ -4,7 +4,6 @@ layout ch
 variant fr_mac
 name French (Switzerland, Macintosh)
 level3 ralt
-key TLDE § ° ﬁ ‰
 key AE01 1 + ± ∞
 key AE02 2 " “ ”
 key AE03 3 * '#' <
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P π Π caps
 key AD11 è ü [ ÿ
 key AD12 dead_diaeresis ! ` ''''
-key BKSL $ £ ¶ enfilledcircbullet
 key AC01 a A å Å caps
 key AC02 s S ß ẞ caps
 key AC03 d D σ ∂ caps
@@ -41,7 +39,8 @@ key AC08 k K Δ ¯ caps
 key AC09 l L ¬ ‸ caps
 key AC10 é ö ¢ ˘
 key AC11 à ä { Æ
-key LSGT < > ≤ ≥
+key TLDE § ° ﬁ ‰
+key BKSL $ £ ¶ enfilledcircbullet
 key AB01 y Y ¥ Ÿ caps
 key AB02 x X ≃ ™ caps
 key AB03 c C © caps
@@ -53,4 +52,5 @@ key AB08 , ; « »
 key AB09 . : … ÷
 key AB10 - _ ­ —
 key SPCE space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT < > ≤ ≥

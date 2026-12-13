@@ -4,18 +4,17 @@ layout ru
 variant bak
 name Bashkirian
 level3 ralt
-key TLDE ә Ә ё Ё caps type=FOUR_LEVEL
-key AE01 ! " 1 1
+key AE01 ! " 1 1 type=FOUR_LEVEL
 key AE02 ө Ө 2 2 caps type=FOUR_LEVEL
 key AE03 ҡ Ҡ 3 3 caps type=FOUR_LEVEL
 key AE04 ғ Ғ 4 4 caps type=FOUR_LEVEL
 key AE05 ҫ Ҫ 5 5 caps type=FOUR_LEVEL
-key AE06 : ; 6 6
+key AE06 : ; 6 6 type=FOUR_LEVEL
 key AE07 ҙ Ҙ 7 7 caps type=FOUR_LEVEL
 key AE08 һ Һ 8 8 caps type=FOUR_LEVEL
-key AE09 ? ( 9 9
-key AE10 № ) 0 0
-key AE11 - % - _
+key AE09 ? ( 9 9 type=FOUR_LEVEL
+key AE10 № ) 0 0 type=FOUR_LEVEL
+key AE11 - % - _ type=FOUR_LEVEL
 key AE12 ү Ү = + caps type=FOUR_LEVEL
 key AD01 й Й caps
 key AD02 ц Ц caps
@@ -29,7 +28,6 @@ key AD09 щ Щ caps
 key AD10 з З caps
 key AD11 х Х caps
 key AD12 ъ Ъ caps
-key BKSL ң Ң \ / caps type=FOUR_LEVEL
 key AC01 ф Ф caps
 key AC02 ы Ы caps
 key AC03 в В caps
@@ -41,7 +39,8 @@ key AC08 л Л caps
 key AC09 д Д caps
 key AC10 ж Ж caps
 key AC11 э Э caps
-key LSGT / | | ¦
+key TLDE ә Ә ё Ё caps type=FOUR_LEVEL
+key BKSL ң Ң \ / caps type=FOUR_LEVEL
 key AB01 я Я caps
 key AB02 ч Ч caps
 key AB03 с С caps
@@ -52,5 +51,5 @@ key AB07 ь Ь caps
 key AB08 б Б caps
 key AB09 ю Ю caps
 key AB10 . ,
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT / | | ¦

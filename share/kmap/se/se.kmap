@@ -3,7 +3,6 @@ id se
 layout se
 name Swedish
 level3 ralt
-key TLDE § ½ ¶ ¾
 key AE01 1 ! ¡ ¹
 key AE02 2 " @ ²
 key AE03 3 '#' £ ³
@@ -28,7 +27,6 @@ key AD09 o O œ Œ caps
 key AD10 p P π Π caps
 key AD11 å Å dead_diaeresis dead_abovering caps
 key AD12 dead_diaeresis dead_circumflex dead_tilde dead_caron
-key BKSL '''' * ´ ×
 key AC01 a A ª º caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -40,7 +38,8 @@ key AC08 k K ĸ † caps
 key AC09 l L ł Ł caps
 key AC10 ö Ö ø Ø caps
 key AC11 ä Ä æ Æ caps
-key LSGT < > | ¦
+key TLDE § ½ ¶ ¾
+key BKSL '''' * ´ ×
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C © 🄯 caps
@@ -52,4 +51,4 @@ key AB08 , ; dead_cedilla dead_ogonek
 key AB09 . : · …
 key AB10 - _ dead_belowdot dead_abovedot
 key SPCE space space space nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

@@ -3,7 +3,6 @@ id ca-ike
 layout ca
 variant ike
 name Inuktitut
-key TLDE ᕻ ᕵ
 key AE01 ᖕ 1
 key AE02 ᑉ 2
 key AE03 ᕐ 3
@@ -28,7 +27,6 @@ key AD09 ᓕ ᖠ
 key AD10 ᔨ ᖦ
 key AD11 ᒡ ᔅ
 key AD12 dead_abovedot ᐞ
-key BKSL \ |
 key AC01 ᖑ ᒍ
 key AC02 ᐅ ᐳ
 key AC03 ᖁ ᕈ
@@ -40,7 +38,7 @@ key AC08 ᓄ ᕗ
 key AC09 ᓗ ᖢ
 key AC10 ; :
 key AC11 '''' "
-key LSGT ᕹ ᕷ | ¦
+key TLDE ᕻ ᕵ
 key AB01 ᖓ ᒐ
 key AB02 ᐊ ᐸ
 key AB03 ᖃ ᕋ
@@ -51,5 +49,4 @@ key AB07 ᒪ ᓚ
 key AB08 , <
 key AB09 . >
 key AB10 ᔭ ᕙ
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT ᕹ ᕷ | ¦

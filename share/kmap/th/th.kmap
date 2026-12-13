@@ -2,7 +2,6 @@ kmap 1
 id th
 layout th
 name Thai
-key TLDE _ %
 key AE01 ๅ +
 key AE02 / ๑
 key AE03 - ๒
@@ -27,7 +26,6 @@ key AD09 น ฯ
 key AD10 ย ญ
 key AD11 บ ฐ
 key AD12 ล ,
-key BKSL ฃ ฅ
 key AC01 ฟ ฤ
 key AC02 ห ฆ
 key AC03 ก ฏ
@@ -39,7 +37,8 @@ key AC08 า ษ
 key AC09 ส ศ
 key AC10 ว ซ
 key AC11 ง .
-key LSGT < > | ¦
+key TLDE _ %
+key BKSL ฃ ฅ
 key AB01 ผ (
 key AB02 ป )
 key AB03 แ ฉ
@@ -50,5 +49,3 @@ key AB07 ท ?
 key AB08 ม ฒ
 key AB09 ใ ฬ
 key AB10 ฝ ฦ
-key SPCE space
-key KPDL KP_Delete KP_Decimal

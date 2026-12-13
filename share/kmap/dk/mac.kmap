@@ -4,7 +4,6 @@ layout dk
 variant mac
 name Danish (Macintosh)
 level3 ralt
-key TLDE ½ § ¾ ¶
 key AE01 1 ! ¡ ¹
 key AE02 2 " @ ²
 key AE03 3 '#' £ ³
@@ -29,7 +28,6 @@ key AD09 o O œ Œ caps
 key AD10 p P þ Þ caps
 key AD11 å Å dead_diaeresis dead_abovering caps
 key AD12 dead_diaeresis dead_circumflex dead_tilde dead_caron
-key BKSL '''' * dead_doubleacute ×
 key AC01 a A ª º caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ł Ł caps
 key AC10 æ Æ dead_acute dead_doubleacute caps
 key AC11 ø Ø dead_circumflex dead_caron caps
-key LSGT < > \ ¬
+key TLDE ½ § ¾ ¶
+key BKSL '''' * dead_doubleacute ×
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C © © caps
@@ -53,4 +52,5 @@ key AB08 , ; dead_cedilla dead_ogonek
 key AB09 . : · dead_abovedot
 key AB10 - _ ­ ¯
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal
+key KPDL KP_Delete KP_Decimal type=KEYPAD
+key LSGT < > \ ¬

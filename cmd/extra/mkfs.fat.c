@@ -27,10 +27,6 @@
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#if defined(__OpenBSD__) && !defined(ARUU_FORCE_POSIX)
-#undef _POSIX_C_SOURCE
-#endif
-
 #include "diskutil.h"
 #include "util.h"
 
@@ -44,17 +40,6 @@
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
-
-#if defined(__OpenBSD__) && !defined(ARUU_FORCE_POSIX)
-#include <sys/param.h>
-#include <sys/disklabel.h>
-#include <sys/dkio.h>
-#include <sys/ioctl.h>
-#include <sys/mount.h>
-#elif defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-#include <linux/hdreg.h>
-#include <sys/ioctl.h>
-#endif
 
 #ifndef howmany
 #define howmany(x, y) (((x) + (y) - 1) / (y))
@@ -228,7 +213,8 @@ main(int argc, char *argv[])
   unsigned int   opt_F = 0, opt_I = 0, opt_S = 0, opt_a = 0, opt_b = 0, opt_c = 0, opt_e = 0;
   unsigned int   opt_h = 0, opt_i = 0, opt_k = 0, opt_m = 0, opt_n = 0, opt_o = 0, opt_r = 0;
   unsigned int   opt_s = 0, opt_u = 0;
-  int            opt_N = 0, Iflag = 0, mflag = 0, oflag = 0;
+  int            opt_C = 0, opt_N = 0, Iflag = 0, mflag = 0, oflag = 0;
+  off_t          create_size = 0;
   char           buf[PATH_MAX];
   struct stat    sb;
   struct timeval tv;
@@ -247,15 +233,15 @@ main(int argc, char *argv[])
   uint64_t       capacity, bits;
   int            fd, fd1, flags;
 
-#if defined(__OpenBSD__) && !defined(ARUU_FORCE_POSIX)
-  if (pledge("stdio rpath wpath disklabel", NULL) == -1)
-    eprintf("pledge:");
-#endif
+  blockdev_confine();
 
   ARGBEGIN
   {
     case 'N':
       opt_N = 1;
+      break;
+    case 'C': /* mkfs.fat of dosfstools: make the image file too */
+      opt_C = 1;
       break;
     case 'B':
       opt_B = EARGF(usage());
@@ -341,17 +327,24 @@ main(int argc, char *argv[])
       usage();
   }
   ARGEND
-  if (argc != 1)
+  if (argc != 1 + opt_C)
     usage();
   fname = argv[0];
   flags = opt_N ? O_RDONLY : O_RDWR;
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-  /* The kernel refuses a writable claim on a mounted block device. */
-  if (!opt_N)
-    flags |= O_EXCL;
-#endif
-  fd = open(fname, flags | O_NONBLOCK);
+  if (opt_C) {
+    if (opt_N)
+      usage();
+    /* the size follows the name, in kilobytes */
+    create_size = (off_t)estrtonum(argv[1], 1, LLONG_MAX / 1024) * 1024;
+    flags |= O_CREAT | O_EXCL;
+  }
+  /* the kernel may refuse a writable claim on a mounted block device */
+  if (!opt_N && !opt_C)
+    flags |= blockdev_claim_flags();
+  fd = open(fname, flags | O_NONBLOCK, 0666);
   if (fd < 0)
+    eprintf("%s:", fname);
+  if (opt_C && ftruncate(fd, create_size) < 0)
     eprintf("%s:", fname);
   memset(&bpb, 0, sizeof(bpb));
   if (opt_f) {
@@ -689,65 +682,21 @@ static void
 gettarget(int fd, const char *path, int dry, struct bpb *bpb)
 {
   struct stat     st;
-  struct BlockDev dev = {.fd = fd};
-  uint64_t        sectors, start = 0;
+  struct BlockDev  dev = {.fd = fd};
+  struct BlockGeom geom = {0};
+  uint64_t         sectors, start = 0;
 
   if (fstat(fd, &st) < 0)
     eprintf("%s:", path);
   if (S_ISREG(st.st_mode)) {
     dev.size     = st.st_size;
     dev.sec_size = MINBPS;
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
-  } else if (S_ISBLK(st.st_mode)) {
-    struct hd_geometry geo;
-
-    blockdev_sys_size(&dev);
-    if (ioctl(fd, HDIO_GETGEO, &geo) == 0) {
-      start = (uint64_t)geo.start * 512;
-      if (!bpb->spt)
-        bpb->spt = geo.sectors;
-      if (!bpb->hds)
-        bpb->hds = geo.heads;
-    }
-#elif defined(__FreeBSD__) && !defined(ARUU_FORCE_POSIX)
-  } else if (S_ISCHR(st.st_mode)) {
-    blockdev_sys_size(&dev);
-#elif defined(__OpenBSD__) && !defined(ARUU_FORCE_POSIX)
-  } else if (S_ISCHR(st.st_mode)) {
-    struct disklabel dl;
-    struct statfs   *mp;
-    size_t           part = DISKPART(st.st_rdev);
-    int              n;
-
-    if (ioctl(fd, DIOCGDINFO, &dl) < 0)
-      eprintf("%s: disklabel:", path);
-    if (part >= dl.d_npartitions)
-      eprintf("%s: partition unavailable\n", path);
-    if (!dry) {
-      struct stat raw;
-      char        name[PATH_MAX];
-
-      if (!(n = getmntinfo(&mp, MNT_NOWAIT)))
-        eprintf("getmntinfo:");
-      for (; n--; mp++) {
-        if (strncmp(mp->f_mntfromname, "/dev/", 5))
-          continue;
-        if (snprintf(name, sizeof name, "/dev/r%s", mp->f_mntfromname + 5) >= (int)sizeof name)
-          eprintf("mounted device name too long\n");
-        if (stat(name, &raw) == 0 && S_ISCHR(raw.st_mode)
-            && (raw.st_rdev == st.st_rdev
-                || (part == RAW_PART && DISKLABELDEV(raw.st_rdev) == DISKLABELDEV(st.st_rdev))))
-          eprintf("%s is mounted on %s\n", path, mp->f_mntonname);
-      }
-    }
-    dev.sec_size = dl.d_secsize;
-    dev.size     = DL_GETPSIZE(&dl.d_partitions[part]) * (uint64_t)dl.d_secsize;
-    start        = DL_GETPOFFSET(&dl.d_partitions[part]) * (uint64_t)dl.d_secsize;
-    if (!bpb->spt && dl.d_nsectors <= 63)
-      bpb->spt = dl.d_nsectors;
-    if (!bpb->hds && dl.d_ntracks <= MAXU16)
-      bpb->hds = dl.d_ntracks;
-#endif
+  } else if (blockdev_geometry(&st, path, dry, &dev, &geom)) {
+    start = geom.start;
+    if (!bpb->spt)
+      bpb->spt = geom.spt;
+    if (!bpb->hds)
+      bpb->hds = geom.hds;
   } else {
     eprintf("%s: unsupported file type\n", path);
   }
@@ -883,11 +832,13 @@ usage(void)
 {
   eprintf(
       "usage: %s "
-      "[-N] [-a FAT-size] [-B boot] [-b block-size]\n"
+      "[-CN] [-a FAT-size] [-B boot] [-b block-size]\n"
       "\t[-c cluster-size] [-e dirents] [-F FAT-type] [-f format]\n"
       "\t[-h heads] [-I volid] [-i info] [-k backup] [-L label]\n"
       "\t[-m media] [-n label] [-A FATs] [-O OEM] [-o hidden] [-r reserved]\n"
-      "\t[-S sector-size] [-s total] [-u track-size] device-or-image\n",
+      "\t[-S sector-size] [-s total] [-u track-size] device-or-image\n"
+      "       %s -C [options] image kilobytes\n",
+      argv0,
       argv0
   );
 }

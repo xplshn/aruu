@@ -1,12 +1,9 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "../source.h"
 #include "../config.h"
 #include "../session.h"
 #include "../util.h"
 
-#if defined(__linux__) && !defined(ARUU_FORCE_POSIX)
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -133,4 +130,3 @@ session_lastlog(FILE *fp, uid_t uid, struct SessionEntry *e)
   e->time = ll.ll_time;
   return 0;
 }
-#endif

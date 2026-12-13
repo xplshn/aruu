@@ -1,10 +1,10 @@
 #include "../config.h"
-#include <alloca.h>
 
 #if TC_TARGET_PLATFORM != TC_PLATFORM_APPLE
 #include <assert.h>
 #include <stdint.h> /* uint64_t */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "arch.h"
@@ -71,7 +71,7 @@ void
 symtab_concat(struct Symtab *dest, struct Symtab *src)
 {
   int                 n     = src->count;
-  const struct Name **names = alloca(sizeof(*names) * n);
+  const struct Name **names = malloc_or_die(sizeof(*names) * n);
   const struct Name  *name;
   intptr_t            index;
   for (int it = 0; (it = table_iterate(&src->indices, it, &name, (void **)&index)) != -1;) {
@@ -85,6 +85,7 @@ symtab_concat(struct Symtab *dest, struct Symtab *src)
     memcpy(p, &src->buf[i], sizeof(*p));
     p->st_name = st_name_bak;
   }
+  free(names);
 }
 
 /* */
@@ -153,7 +154,7 @@ construct_symtab(struct Symtab *symtab, struct Vector *sections, struct Table *l
     sym->st_value = (info->flag & LF_DEFINED) ? info->address - info->section->start_address : 0;
     sym->st_size  = info->size;
     assert(info->section == NULL || info->section->index > 0);
-    Elf64_Section shndx = SHN_UNDEF;
+    Elf64_Half shndx = SHN_UNDEF;
     if (info->section != NULL) {
       if ((info->flag & (LF_COMM | LF_GLOBAL)) == (LF_COMM | LF_GLOBAL))
         shndx = SHN_COMMON;

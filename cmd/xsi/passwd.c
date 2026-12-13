@@ -1,10 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 500
-#endif
+#include "source.h"
 
 #include "passwd.h"
 #include "util.h"
@@ -111,7 +106,7 @@ main(int argc, char *argv[])
   if (!target)
     eprintf("passwd: unknown user: %s\n", name);
 
-  pw_init();
+  pw_nocore();
 
   if (lflag || uflag || dflag) {
     if (pwdb_lookup(&ent, name) < 0)
@@ -162,7 +157,7 @@ main(int argc, char *argv[])
   if (new1[0] == '\0')
     weprintf("passwd: warning: empty password\n");
 
-  if (pw_gensalt(salt, sizeof(salt)) < 0)
+  if (pw_newsalt(salt, sizeof(salt)) < 0)
     eprintf("passwd: cannot generate salt\n");
 
   hash = crypt(new1, salt);

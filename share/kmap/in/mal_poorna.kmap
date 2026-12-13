@@ -4,7 +4,6 @@ layout in
 variant mal_poorna
 name Malayalam (Poorna, extended InScript)
 level3 ralt
-key TLDE ൊ ഒ ` ~
 key AE01 1 ! ൰ ൧
 key AE02 2 @ ൱ ൨
 key AE03 3 '#' ൲ ൩
@@ -29,7 +28,6 @@ key AD09 ദ ധ VoidSymbol ൸
 key AD10 ജ ഝ VoidSymbol ൝
 key AD11 ഡ ഢ [ ൚
 key AD12 U200D ഞ ] +
-key BKSL U200C ർ \ |
 key AC01 ോ ഓ VoidSymbol VoidSymbol
 key AC02 േ ഏ ഻ ഼
 key AC03 ് അ ഽ ഁ
@@ -41,7 +39,8 @@ key AC08 ക ഖ VoidSymbol ൿ
 key AC09 ത ഥ VoidSymbol VoidSymbol
 key AC10 ച ഛ ; :
 key AC11 ട ഠ '''' "
-key LSGT < > | ¦
+key TLDE ൊ ഒ ` ~
+key BKSL U200C ർ \ |
 key AB01 െ എ VoidSymbol VoidSymbol
 key AB02 ം ൺ ഀ ഄ
 key AB03 മ ണ VoidSymbol ൔ
@@ -52,5 +51,3 @@ key AB07 സ ശ VoidSymbol VoidSymbol
 key AB08 , ഷ < VoidSymbol
 key AB09 . ൽ > VoidSymbol
 key AB10 യ ? / ൕ
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -4,7 +4,6 @@ layout iq
 variant ku_ara
 name Kurdish (Iraq, Arabic-Latin)
 level3 ralt
-key TLDE U200D ÷ ~
 key AE01 ١ ! 1 `
 key AE02 ٢ @ 2 @
 key AE03 ٣ '#' 3 ٫
@@ -29,7 +28,6 @@ key AD09 ۆ ؤ o O
 key AD10 پ ث p P
 key AD11 ] } û Û
 key AD12 [ { ş Ş
-key BKSL \ | ç Ç
 key AC01 ا آ a A
 key AC02 س ش s S
 key AC03 د ذ d D
@@ -41,7 +39,8 @@ key AC08 ک ك k K
 key AC09 ل ڵ l L
 key AC10 ؛ : ê Ê
 key AC11 '''' " î Î
-key LSGT < > | ¦
+key TLDE U200D ÷ ~
+key BKSL \ | ç Ç
 key AB01 ز ض z Z
 key AB02 خ ص x X
 key AB03 ج چ c C
@@ -52,5 +51,4 @@ key AB07 م ـ m M
 key AB08 ، > ,
 key AB09 . < ''''
 key AB10 / ؟ ?
-key SPCE space U200C nobreakspace
-key KPDL KP_Delete KP_Decimal
+key SPCE space U200C nobreakspace type=FOUR_LEVEL

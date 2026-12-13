@@ -4,7 +4,6 @@ layout lv
 variant ergonomic
 name Latvian (ergonomic, ŪGJRMV)
 level3 ralt
-key TLDE ` ~ ´ ~
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ģ Ģ
 key AE03 3 '#' ³ £
@@ -29,7 +28,6 @@ key AD09 ē Ē ē Ē caps
 key AD10 č Č č Č caps
 key AD11 ž Ž [ { caps
 key AD12 h H ] } caps
-key BKSL ķ Ķ / \ caps
 key AC01 š Š š Š caps
 key AC02 u U u U caps
 key AC03 s S s S caps
@@ -41,7 +39,8 @@ key AC08 t T t T caps
 key AC09 e E e E caps
 key AC10 c C c C caps
 key AC11 ISO_Level3_Latch " '''' "
-key LSGT ģ Ģ ģ Ģ caps
+key TLDE ` ~ ´ ~
+key BKSL ķ Ķ / \ caps
 key AB01 ņ Ņ ņ Ņ caps
 key AB02 b B x X caps
 key AB03 ī Ī ī Ī caps
@@ -53,4 +52,4 @@ key AB08 , ; < ×
 key AB09 . : > ÷
 key AB10 ļ Ļ ? / caps
 key SPCE space space '''' space
-key KPDL KP_Delete KP_Decimal
+key LSGT ģ Ģ ģ Ģ caps

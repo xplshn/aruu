@@ -3,7 +3,6 @@ id lv
 layout lv
 name Latvian
 level3 ralt
-key TLDE ` ~ ´ ~
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ⅛
 key AE03 3 '#' ³ £
@@ -28,7 +27,6 @@ key AD09 o O ō Ō caps
 key AD10 p P p P caps
 key AD11 [ { « “
 key AD12 ] } » ”
-key BKSL \ | ` ˘
 key AC01 a A ā Ā caps
 key AC02 s S š Š caps
 key AC03 d D d D caps
@@ -40,7 +38,8 @@ key AC08 k K ķ Ķ caps
 key AC09 l L ļ Ļ caps
 key AC10 ; : ; :
 key AC11 '''' " “ „
-key LSGT < > | ¦
+key TLDE ` ~ ´ ~
+key BKSL \ | ` ˘
 key AB01 z Z ž Ž caps
 key AB02 x X x X caps
 key AB03 c C č Č caps
@@ -52,4 +51,3 @@ key AB08 , < • ×
 key AB09 . > · ÷
 key AB10 / ? / ˙
 key SPCE space space space space
-key KPDL KP_Delete KP_Decimal

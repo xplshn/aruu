@@ -4,7 +4,6 @@ layout in
 variant guru
 name Punjabi (Gurmukhi)
 level3 ralt
-key TLDE none
 key AE01 ੧
 key AE02 ੨
 key AE03 ੩ ੱ
@@ -29,7 +28,6 @@ key AD09 ਦ ਧ
 key AD10 ਜ ਝ
 key AD11 ਡ ਢ
 key AD12 ਼ ਞ
-key BKSL \ |
 key AC01 ੋ ਓ
 key AC02 ੇ ਏ
 key AC03 ੍ ਅ
@@ -41,7 +39,7 @@ key AC08 ਕ ਖ
 key AC09 ਤ ਥ
 key AC10 ਚ ਛ
 key AC11 ਟ ਠ
-key LSGT < > | ¦
+key TLDE none
 key AB01 z ਁ
 key AB02 ਂ ੰ ੱ
 key AB03 ਮ ਣ
@@ -52,5 +50,3 @@ key AB07 ਸ ਸ਼
 key AB08 , <
 key AB09 . ।
 key AB10 ਯ ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

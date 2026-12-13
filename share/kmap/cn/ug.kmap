@@ -3,7 +3,6 @@ id cn-ug
 layout cn
 variant ug
 name Uyghur
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -28,7 +27,6 @@ key AD09 U0648 VoidSymbol
 key AD10 پ VoidSymbol
 key AD11 ] »
 key AD12 [ «
-key BKSL \ |
 key AC01 ھ VoidSymbol
 key AC02 U0633 VoidSymbol
 key AC03 U062F ژ
@@ -40,7 +38,7 @@ key AC08 U0643 ۆ
 key AC09 U0644 VoidSymbol
 key AC10 ؛ :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 U0632 VoidSymbol
 key AB02 U0634 VoidSymbol
 key AB03 U063A VoidSymbol
@@ -51,5 +49,3 @@ key AB07 U0645 VoidSymbol
 key AB08 ، ›
 key AB09 . ‹
 key AB10 U0626 ؟
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -4,7 +4,6 @@ layout de
 variant mac_nodeadkeys
 name German (Macintosh, no dead keys)
 level3 ralt
-key TLDE ^ ° ¬ “
 key AE01 1 ! ¡ ¬
 key AE02 2 " “ ”
 key AE03 3 § ¶ '#'
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P π Π caps
 key AD11 ü Ü ¨ ° caps
 key AD12 + * ~ ¯
-key BKSL '#' '''' ’ ’
 key AC01 a A å Å caps
 key AC02 s S ‚ Í caps
 key AC03 d D partdifferential ™ caps
@@ -41,7 +39,8 @@ key AC08 k K Δ ˆ caps
 key AC09 l L @ ﬂ caps
 key AC10 ö Ö ´ Œ caps
 key AC11 ä Ä ^ Æ caps
-key LSGT < > ≤ ≥
+key TLDE ^ ° ¬ “
+key BKSL '#' '''' ’ ’
 key AB01 y Y ¥ ‡ caps
 key AB02 x X ≈ Ù caps
 key AB03 c C ç Ç caps
@@ -52,5 +51,4 @@ key AB07 m M µ ˘ caps
 key AB08 , ; ∞ ˛
 key AB09 . : … ÷
 key AB10 - _ – —
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT < > ≤ ≥

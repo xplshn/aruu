@@ -3,7 +3,6 @@ id ie-ogam
 layout ie
 variant ogam
 name Ogham
-key TLDE ᚜
 key AE01 none
 key AE02 none
 key AE03 none
@@ -16,41 +15,41 @@ key AE09 none
 key AE10 none
 key AE11 none
 key AE12 none
-key AD01 ᚊ
-key AD02 ᚕ
-key AD03 ᚓ
-key AD04 ᚏ
-key AD05 ᚈ
-key AD06 ᚘ
-key AD07 ᚒ
-key AD08 ᚔ
-key AD09 ᚑ
-key AD10 ᚚ
+key AD01 ᚊ type=ONE_LEVEL
+key AD02 ᚕ type=ONE_LEVEL
+key AD03 ᚓ type=ONE_LEVEL
+key AD04 ᚏ type=ONE_LEVEL
+key AD05 ᚈ type=ONE_LEVEL
+key AD06 ᚘ type=ONE_LEVEL
+key AD07 ᚒ type=ONE_LEVEL
+key AD08 ᚔ type=ONE_LEVEL
+key AD09 ᚑ type=ONE_LEVEL
+key AD10 ᚚ type=ONE_LEVEL
 key AD11 none
 key AD12 none
-key BKSL  
-key AC01 ᚐ
-key AC02 ᚄ
-key AC03 ᚇ
-key AC04 ᚃ
-key AC05 ᚌ
-key AC06 ᚆ
-key AC07 ᚗ
-key AC08 ᚖ
-key AC09 ᚂ
+key AC01 ᚐ type=ONE_LEVEL
+key AC02 ᚄ type=ONE_LEVEL
+key AC03 ᚇ type=ONE_LEVEL
+key AC04 ᚃ type=ONE_LEVEL
+key AC05 ᚌ type=ONE_LEVEL
+key AC06 ᚆ type=ONE_LEVEL
+key AC07 ᚗ type=ONE_LEVEL
+key AC08 ᚖ type=ONE_LEVEL
+key AC09 ᚂ type=ONE_LEVEL
 key AC10 none
 key AC11 none
-key LSGT ᚛ ᚜
-key AB01 ᚎ
-key AB02 ᚙ
-key AB03 ᚉ
-key AB04 ᚍ
-key AB05 ᚁ
-key AB06 ᚅ
-key AB07 ᚋ
-key AB08 ᚜
-key AB09 ᚛
-key AB10  
-key SPCE space
-key KPDL KP_Delete KP_Decimal
-key RWIN Multi_key Multi_key
+key TLDE ᚜ type=ONE_LEVEL
+key BKSL   type=ONE_LEVEL
+key AB01 ᚎ type=ONE_LEVEL
+key AB02 ᚙ type=ONE_LEVEL
+key AB03 ᚉ type=ONE_LEVEL
+key AB04 ᚍ type=ONE_LEVEL
+key AB05 ᚁ type=ONE_LEVEL
+key AB06 ᚅ type=ONE_LEVEL
+key AB07 ᚋ type=ONE_LEVEL
+key AB08 ᚜ type=ONE_LEVEL
+key AB09 ᚛ type=ONE_LEVEL
+key AB10   type=ONE_LEVEL
+key SPCE space type=ONE_LEVEL
+key LSGT ᚛ ᚜ type=TWO_LEVEL
+key RWIN Multi_key Multi_key type=TWO_LEVEL

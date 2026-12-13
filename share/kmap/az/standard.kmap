@@ -4,7 +4,6 @@ layout az
 variant standard
 name Azerbaijani (standard)
 level3 ralt
-key TLDE '#' ~ `
 key AE01 1 !
 key AE02 2 " @
 key AE03 3 №
@@ -29,7 +28,6 @@ key AD09 o O caps
 key AD10 h H caps
 key AD11 x X [ { caps
 key AD12 j J ] } caps
-key BKSL \ |
 key AC01 g G caps
 key AC02 ı I caps
 key AC03 s S caps
@@ -41,7 +39,7 @@ key AC08 l L caps
 key AC09 i İ
 key AC10 c C caps
 key AC11 ğ Ğ '''' " caps
-key LSGT < > | ¦
+key TLDE '#' ~ `
 key AB01 ç Ç caps
 key AB02 f F caps
 key AB03 v V caps
@@ -52,5 +50,3 @@ key AB07 q Q caps
 key AB08 z Z < caps
 key AB09 ö Ö > caps
 key AB10 . , /
-key SPCE space
-key KPDL KP_Delete KP_Decimal

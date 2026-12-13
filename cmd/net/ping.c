@@ -1,9 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 #if FEATURE_NET_IOCTL
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 
 #include "arg.h"
@@ -17,6 +15,7 @@
 #include <netinet/ip_icmp.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,6 +23,15 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+/* the echo message as it is on the wire: the system headers name it differently (icmphdr, icmp), so it is ours */
+struct echohdr {
+  uint8_t  type;
+  uint8_t  code;
+  uint16_t sum;
+  uint16_t id;
+  uint16_t seq;
+};
 
 static int keep_running = 1;
 
@@ -63,7 +71,7 @@ checksum(unsigned short *addr, int len)
 static void
 send_ping(int sock, struct sockaddr_in *dst, int seq, int size)
 {
-  struct icmphdr *icmp;
+  struct echohdr *icmp;
   char           *packet;
   struct timeval  tv;
   int             packlen = sizeof(*icmp) + size;
@@ -71,11 +79,11 @@ send_ping(int sock, struct sockaddr_in *dst, int seq, int size)
   packet = emalloc(packlen);
   memset(packet, 0, packlen);
 
-  icmp                   = (struct icmphdr *)packet;
+  icmp                   = (struct echohdr *)packet;
   icmp->type             = ICMP_ECHO;
   icmp->code             = 0;
-  icmp->un.echo.id       = htons(getpid() & 0xffff);
-  icmp->un.echo.sequence = htons(seq);
+  icmp->id       = htons(getpid() & 0xffff);
+  icmp->seq = htons(seq);
 
   /* store timestamp in payload if size is large enough */
   if (size >= (int)sizeof(struct timeval)) {
@@ -83,7 +91,7 @@ send_ping(int sock, struct sockaddr_in *dst, int seq, int size)
     memcpy(packet + sizeof(*icmp), &tv, sizeof(tv));
   }
 
-  icmp->checksum = checksum((unsigned short *)packet, packlen);
+  icmp->sum = checksum((unsigned short *)packet, packlen);
 
   if (sendto(sock, packet, packlen, 0, (struct sockaddr *)dst, sizeof(*dst)) < 0)
     eprintf("sendto:");
@@ -127,7 +135,7 @@ main(int argc, char *argv[])
   struct sockaddr_in from;
   struct pollfd      pfd;
   struct timeval     sent_tv;
-  struct icmphdr    *icmp;
+  struct echohdr    *icmp;
   char              *cflag = NULL;
   char              *iflag = NULL;
   char              *sflag = NULL;
@@ -297,10 +305,10 @@ main(int argc, char *argv[])
         if (n < hlen + (int)sizeof(*icmp))
           continue;
       }
-      icmp = (struct icmphdr *)(rxbuf + hlen);
+      icmp = (struct echohdr *)(rxbuf + hlen);
 
       if (icmp->type == ICMP_ECHOREPLY
-          && (!is_raw || ntohs(icmp->un.echo.id) == (getpid() & 0xffff))) {
+          && (!is_raw || ntohs(icmp->id) == (getpid() & 0xffff))) {
         received++;
         rtt = get_time_ms();
         if (n - hlen - (int)sizeof(*icmp) >= (int)sizeof(struct timeval)) {
@@ -319,7 +327,7 @@ main(int argc, char *argv[])
                 "time=%.3f ms\n",
                 (int)n,
                 inet_ntoa(from.sin_addr),
-                ntohs(icmp->un.echo.sequence),
+                ntohs(icmp->seq),
                 is_raw ? ((struct ip *)rxbuf)->ip_ttl : 64,
                 rtt
             );
@@ -331,7 +339,7 @@ main(int argc, char *argv[])
                 "icmp_seq=%d ttl=%d\n",
                 (int)n,
                 inet_ntoa(from.sin_addr),
-                ntohs(icmp->un.echo.sequence),
+                ntohs(icmp->seq),
                 is_raw ? ((struct ip *)rxbuf)->ip_ttl : 64
             );
           }

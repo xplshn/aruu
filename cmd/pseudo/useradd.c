@@ -1,10 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 700
-#endif
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "xsi.h"
 #include <errno.h>
 #include <ftw.h>
 #include <limits.h>
@@ -16,6 +11,7 @@
 
 #include "accounts.h"
 #include "fs.h"
+#include "paths.h"
 #include "util.h"
 
 #define SKEL "/etc/skel"
@@ -77,7 +73,7 @@ main(int argc, char *argv[])
     case 'R':
       root = EARGF(usage());
       break;
-    // ?man -d:str: the home, /home/name otherwise
+    // ?man -d:str: the home, name under the homes folder otherwise
     case 'd':
       home = EARGF(usage());
       break;
@@ -102,7 +98,7 @@ main(int argc, char *argv[])
   if (root && (chroot(root) < 0 || chdir("/") < 0))
     eprintf("chroot %s:", root);
   if (!home) {
-    snprintf(buf, sizeof(buf), "/home/%s", argv[0]);
+    snprintf(buf, sizeof(buf), ARUU_PATH_HOME "/%s", argv[0]);
     home = buf;
   }
   if (acct_add(argv[0], home, shell, hash, &uid) < 0)

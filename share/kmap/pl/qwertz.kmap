@@ -4,7 +4,6 @@ layout pl
 variant qwertz
 name Polish (QWERTZ)
 level3 ralt
-key TLDE ˙ dead_ogonek ¬ ¬
 key AE01 1 ! ~ ¡
 key AE02 2 " dead_caron ⅛
 key AE03 3 '#' dead_circumflex £
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P þ Þ caps
 key AD11 ż ń ÷ dead_abovering
 key AD12 ś ć × dead_macron
-key BKSL ó ź dead_grave dead_breve
 key AC01 a A æ Æ caps
 key AC02 s S đ § caps
 key AC03 d D Đ Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ł Ł caps
 key AC10 ł Ł $ dead_doubleacute caps
 key AC11 ą ę ß dead_caron
-key LSGT < > | ¦
+key TLDE ˙ dead_ogonek ¬ ¬
+key BKSL ó ź dead_grave dead_breve
 key AB01 y Y « < caps
 key AB02 x X » > caps
 key AB03 c C ¢ © caps
@@ -52,5 +51,4 @@ key AB07 m M § º caps
 key AB08 , ; < ×
 key AB09 . : > ÷
 key AB10 - _ dead_belowdot dead_abovedot
-key SPCE space
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD

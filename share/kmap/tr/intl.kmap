@@ -4,7 +4,6 @@ layout tr
 variant intl
 name Turkish (intl., with dead keys)
 level3 ralt
-key TLDE " é ± °
 key AE01 1 ! ¹ ¡
 key AE02 2 '''' £ ²
 key AE03 3 dead_circumflex '#' ³
@@ -24,12 +23,11 @@ key AD04 r R ¶ ® caps
 key AD05 t T ₺ VoidSymbol caps
 key AD06 y Y ← ¥ caps
 key AD07 u U û Û caps
-key AD08 ı I î Î caps
+key AD08 ı I î Î caps type=FOUR_LEVEL_ALPHABETIC
 key AD09 o O ô Ô caps
 key AD10 p P VoidSymbol VoidSymbol caps
 key AD11 ğ Ğ dead_diaeresis dead_abovering caps
 key AD12 ü Ü dead_tilde dead_macron caps
-key BKSL , ; dead_grave dead_grave
 key AC01 a A â Â caps
 key AC02 s S § VoidSymbol caps
 key AC03 d D VoidSymbol VoidSymbol caps
@@ -41,7 +39,8 @@ key AC08 k K VoidSymbol VoidSymbol caps
 key AC09 l L VoidSymbol VoidSymbol caps
 key AC10 ş Ş dead_acute dead_acute caps
 key AC11 i İ '''' dead_caron
-key LSGT < > | ¦
+key TLDE " é ± °
+key BKSL , ; dead_grave dead_grave
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C ¢ © caps
@@ -52,5 +51,4 @@ key AB07 m M µ º caps
 key AB08 ö Ö × VoidSymbol caps
 key AB09 ç Ç · ÷ caps
 key AB10 . : dead_abovedot dead_abovedot
-key SPCE space space nobreakspace
-key KPDL KP_Delete KP_Decimal
+key SPCE space space nobreakspace type=FOUR_LEVEL

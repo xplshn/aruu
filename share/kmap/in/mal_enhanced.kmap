@@ -4,7 +4,6 @@ layout in
 variant mal_enhanced
 name Malayalam (enhanced InScript, with rupee)
 level3 ralt
-key TLDE ൊ ഒ
 key AE01 ൧ !
 key AE02 ൨ @
 key AE03 ൩ '#'
@@ -29,7 +28,6 @@ key AD09 ദ ധ
 key AD10 ജ ഝ
 key AD11 ഡ ഢ
 key AD12 U200D ഞ
-key BKSL ർ \
 key AC01 ോ ഓ
 key AC02 േ ഏ
 key AC03 ് അ
@@ -41,7 +39,8 @@ key AC08 ക ഖ
 key AC09 ത ഥ
 key AC10 ച ഛ
 key AC11 ട ഠ
-key LSGT < > | ¦
+key TLDE ൊ ഒ
+key BKSL ർ \
 key AB01 െ എ
 key AB02 ം ൺ
 key AB03 മ ണ
@@ -52,5 +51,3 @@ key AB07 സ ശ
 key AB08 , ഷ
 key AB09 . ൽ
 key AB10 യ ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

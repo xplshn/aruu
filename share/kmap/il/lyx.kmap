@@ -3,7 +3,6 @@ id il-lyx
 layout il
 variant lyx
 name Hebrew (lyx)
-key TLDE ; ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -28,7 +27,6 @@ key AD09 ם VoidSymbol
 key AD10 פ ַ
 key AD11 ] }
 key AD12 [ {
-key BKSL \ |
 key AC01 ש ְ
 key AC02 ד ּ
 key AC03 ג VoidSymbol
@@ -40,7 +38,7 @@ key AC08 ל ₪
 key AC09 ך VoidSymbol
 key AC10 ף :
 key AC11 , "
-key LSGT < > | ¦
+key TLDE ; ~
 key AB01 ז VoidSymbol
 key AB02 ס ֶ
 key AB03 ב ֻ
@@ -51,5 +49,3 @@ key AB07 צ ֵ
 key AB08 ת >
 key AB09 ץ <
 key AB10 . ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

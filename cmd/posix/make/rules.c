@@ -32,7 +32,7 @@ dumprules(void)
   }
 }
 
-static Target *
+Target *
 lookup(char *name)
 {
   Target *tp;
@@ -54,6 +54,10 @@ lookup(char *name)
   tp->nactions = 0;
   tp->next     = htab[h];
   tp->defined  = 0;
+#if FEATURE_MAKE_GMAKE
+  tp->nvars = 0;
+  tp->vars  = NULL;
+#endif
   htab[h]      = tp;
 
   return tp;
@@ -487,8 +491,19 @@ is_phony(Target *tp)
   return 0;
 }
 
+#if FEATURE_MAKE_GMAKE
+// the target of a name for the parser, whose own lookup is of macros
+Target *
+gettarget(char *name)
+{
+  return lookup(name);
+}
+#endif
+
+static int rebuild(Target *tp, int *buildp);
+
 static int
-rebuild(Target *tp, int *buildp)
+remake(Target *tp, int *buildp)
 {
   Target **p, *q;
   int      r, need, build, err, def;
@@ -558,6 +573,21 @@ rebuild(Target *tp, int *buildp)
   }
 
   return 0;
+}
+
+static int
+rebuild(Target *tp, int *buildp)
+{
+  int r;
+
+#if FEATURE_MAKE_GMAKE
+  pushvars(tp);
+#endif
+  r = remake(tp, buildp);
+#if FEATURE_MAKE_GMAKE
+  popvars(tp);
+#endif
+  return r;
 }
 
 int

@@ -4,7 +4,6 @@ layout dk
 variant dvorak
 name Danish (Dvorak)
 level3 ralt
-key TLDE | § ¦ ¶
 key AE01 1 ! ¡ ¹
 key AE02 2 " @ ²
 key AE03 3 '#' £ ³
@@ -29,7 +28,6 @@ key AD09 r R ® caps
 key AD10 l L caps
 key AD11 '''' * dead_circumflex ´
 key AD12 ~ ^ dead_diaeresis dead_tilde
-key BKSL < > « »
 key AC01 a A caps
 key AC02 o O caps
 key AC03 e E € ¢ caps
@@ -41,7 +39,8 @@ key AC08 t T caps
 key AC09 n N caps
 key AC10 s S ß ẞ caps
 key AC11 - _ ­ ¨
-key LSGT ø Ø | \ caps
+key TLDE | § ¦ ¶
+key BKSL < > « »
 key AB01 æ Æ { [ caps
 key AB02 q Q caps
 key AB03 j J caps
@@ -53,4 +52,4 @@ key AB08 w W caps
 key AB09 v V caps
 key AB10 z Z caps
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Decimal
+key LSGT ø Ø | \ caps

@@ -1,10 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
-#ifndef _XOPEN_SOURCE
-#define _XOPEN_SOURCE 500
-#endif
+#include "source.h"
 
 #include "passwd.h"
 #include "util.h"
@@ -72,8 +67,8 @@ main(int argc, char *argv[])
     pass = buf;
   }
 
-  pw_init();
-  if (pw_gensalt(salt, sizeof(salt)) < 0)
+  pw_nocore();
+  if (pw_newsalt(salt, sizeof(salt)) < 0)
     eprintf("mkpasswd: cannot generate salt\n");
 
   hash = crypt(pass, salt);

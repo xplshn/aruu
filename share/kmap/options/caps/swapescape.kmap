@@ -1,4 +1,4 @@
 kmap 1
 id caps:swapescape
 key ESC Caps_Lock
-key CAPS Escape
+key CAPS Escape type=ONE_LEVEL

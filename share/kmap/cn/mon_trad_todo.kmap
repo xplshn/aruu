@@ -3,7 +3,6 @@ id cn-mon_trad_todo
 layout cn
 variant mon_trad_todo
 name Mongolian (Todo)
-key TLDE ᠍ ~
 key AE01 1 !
 key AE02 2 ⁈
 key AE03 3 ⁉
@@ -28,7 +27,6 @@ key AD09 ᡈ ᡈ
 key AD10 ᡌ ᡌ
 key AD11 [ U300C
 key AD12 ] U300D
-key BKSL ᠁ ·
 key AC01 ᠠ ᠠ
 key AC02 ᠰ ᠰ
 key AC03 ᡑ ᡑ
@@ -40,7 +38,8 @@ key AC08 ᡗ ᡗ
 key AC09 ᠯ ᡀ
 key AC10 ; ᠄
 key AC11 ᠋ ᠌
-key LSGT < > | ¦
+key TLDE ᠍ ~
+key BKSL ᠁ ·
 key AB01 ᠴ ᡜ
 key AB02 ᠱ ᠱ
 key AB03 ᡔ ᡒ
@@ -51,5 +50,3 @@ key AB07 ᡏ ᡏ
 key AB08 , 『
 key AB09 U3002 』
 key AB10 U3001 ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

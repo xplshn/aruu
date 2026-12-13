@@ -1,9 +1,7 @@
 
 
 /* taken from: https:// github.com/michaelforney/pax */
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE /* needed for major/minor (non-posix) */
-#endif
+#include "source.h"
 
 #include "arg.h"
 #include "filesystem.h"

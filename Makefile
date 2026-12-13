@@ -9,7 +9,8 @@ BOOTSTRAP_CC ?= $(CC)
 
 BACKEND  ?= auto
 
-CPPFLAGS ?= -Ishared -D_POSIX_C_SOURCE=200809L \
+# = and not ?=: a BSD make has CPPFLAGS defined and empty, which ?= would keep
+CPPFLAGS = -Ishared -D_POSIX_C_SOURCE=200809L \
             -DFEATURE_NOFORK=0 -DFEATURE_NOEXEC=0
 
 NINQU_LIB_SRC =\
@@ -50,7 +51,7 @@ JOBS ?=
 # every goal ninqu.rules exposes, since there is no %: FORCE catch-all
 # here. a new top-level group needs a name added too
 .PHONY: all default clean box dev man install install-base uninstall \
-        remove fmt fmt-all lib posix linux net xsi pseudo extra codegen test
+        remove fmt fmt-all lib posix linux net xsi pseudo extra codegen
 
 $(NINQU): $(NINQU_SRC) cmd/dev/ninqu/ninqu.h scripts/mk/config.set scripts/mk/features.h shared/libutil/nofork_list.h $(NINQU_LIB_SRC)
 	$(BOOTSTRAP_CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
@@ -64,8 +65,12 @@ scripts/mk/features.h: build.cfg scripts/genconfig.sh
 shared/libutil/nofork_list.h: build.cfg scripts/genconfig.sh
 	sh scripts/genconfig.sh nofork-list-h
 
+# the files built for this system are the ones on disk, which no prerequisite can name: config.set is made
+# again at every start and replaced only when it changed (genconfig.sh publish), so an added noun_tag.c is
+# seen and a run that found the same set rebuilds nothing
 all default box dev man install install-base uninstall remove \
-        fmt fmt-all lib posix linux net xsi pseudo extra codegen test: $(NINQU)
+        fmt fmt-all lib posix linux net xsi pseudo extra codegen: $(NINQU)
+	sh scripts/genconfig.sh config-set
 	$(NINQU) $(JOBS) $@
 
 clean: $(NINQU)

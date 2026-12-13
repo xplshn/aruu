@@ -4,7 +4,6 @@ layout in
 variant tel
 name Telugu
 level3 ralt
-key TLDE ొ ఒ
 key AE01 ౧
 key AE02 ౨
 key AE03 ౩ '#'
@@ -29,7 +28,6 @@ key AD09 ద ధ
 key AD10 జ ఝ
 key AD11 డ ఢ
 key AD12 ఞ
-key BKSL \ |
 key AC01 ో ఓ
 key AC02 ే ఏ
 key AC03 ్ అ
@@ -41,7 +39,7 @@ key AC08 క ఖ
 key AC09 త థ
 key AC10 చ ఛ
 key AC11 ట ఠ
-key LSGT < > | ¦
+key TLDE ొ ఒ
 key AB01 ె ఎ
 key AB02 ం ఁ
 key AB03 మ ణ
@@ -52,5 +50,3 @@ key AB07 స శ
 key AB08 , ష
 key AB09 .
 key AB10 య @
-key SPCE space
-key KPDL KP_Delete KP_Decimal

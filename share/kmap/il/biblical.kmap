@@ -3,7 +3,6 @@ id il-biblical
 layout il
 variant biblical
 name Hebrew (Biblical, Tiro)
-key TLDE ׃ ֮ ; ~ type=FOUR_LEVEL_SEMIALPHABETIC
 key AE01 1 ֩ VoidSymbol ! type=FOUR_LEVEL_SEMIALPHABETIC
 key AE02 2 ֙ VoidSymbol @ type=FOUR_LEVEL_SEMIALPHABETIC
 key AE03 3 ֒ VoidSymbol '#' type=FOUR_LEVEL_SEMIALPHABETIC
@@ -28,7 +27,6 @@ key AD09 ם ֕ type=FOUR_LEVEL_SEMIALPHABETIC
 key AD10 פ ֔ type=FOUR_LEVEL_SEMIALPHABETIC
 key AD11 ] ֗ VoidSymbol } type=FOUR_LEVEL_SEMIALPHABETIC
 key AD12 [ ֘ VoidSymbol { type=FOUR_LEVEL_SEMIALPHABETIC
-key BKSL ׀ ֨ \ | type=FOUR_LEVEL_SEMIALPHABETIC
 key AC01 ש ֽ type=FOUR_LEVEL_SEMIALPHABETIC
 key AC02 ד ְ type=FOUR_LEVEL_SEMIALPHABETIC
 key AC03 ג ֻ type=FOUR_LEVEL_SEMIALPHABETIC
@@ -40,7 +38,8 @@ key AC08 ל ֳ type=FOUR_LEVEL_SEMIALPHABETIC
 key AC09 ך ָ ׇ type=FOUR_LEVEL_SEMIALPHABETIC
 key AC10 ף ֲ VoidSymbol : type=FOUR_LEVEL_SEMIALPHABETIC
 key AC11 ֚ ַ , " type=FOUR_LEVEL_SEMIALPHABETIC
-key LSGT < > | ¦
+key TLDE ׃ ֮ ; ~ type=FOUR_LEVEL_SEMIALPHABETIC
+key BKSL ׀ ֨ \ | type=FOUR_LEVEL_SEMIALPHABETIC
 key AB01 ז ׅ type=FOUR_LEVEL_SEMIALPHABETIC
 key AB02 ס ֤ type=FOUR_LEVEL_SEMIALPHABETIC
 key AB03 ב ֪ ֢ type=FOUR_LEVEL_SEMIALPHABETIC
@@ -52,4 +51,3 @@ key AB08 ת ֑ VoidSymbol > type=FOUR_LEVEL_SEMIALPHABETIC
 key AB09 ץ ֖ VoidSymbol < type=FOUR_LEVEL_SEMIALPHABETIC
 key AB10 ֭ ֣ . ? type=FOUR_LEVEL_SEMIALPHABETIC
 key SPCE space space   nobreakspace type=FOUR_LEVEL_SEMIALPHABETIC
-key KPDL KP_Delete KP_Decimal

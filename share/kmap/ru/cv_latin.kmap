@@ -4,7 +4,6 @@ layout ru
 variant cv_latin
 name Chuvash (Latin)
 level3 ralt
-key TLDE dead_grave dead_tilde ` ~
 key AE01 1 !
 key AE02 2 @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 o O ö Ö caps
 key AD10 p P caps
 key AD11 [ {
 key AD12 ] }
-key BKSL \ |
 key AC01 a A ă Ă caps
 key AC02 s S ş Ş caps
 key AC03 d D caps
@@ -41,7 +39,7 @@ key AC08 k K caps
 key AC09 l L caps
 key AC10 ; : dead_ogonek dead_diaeresis
 key AC11 dead_acute dead_diaeresis '''' "
-key LSGT \ | \ |
+key TLDE dead_grave dead_tilde ` ~
 key AB01 z Z caps
 key AB02 x X · dead_stroke caps
 key AB03 c C ç Ç caps
@@ -52,5 +50,4 @@ key AB07 m M caps
 key AB08 , < dead_cedilla dead_caron
 key AB09 . > dead_abovedot dead_circumflex
 key AB10 / ? dead_hook dead_hook
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT \ | \ |

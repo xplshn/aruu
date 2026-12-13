@@ -51,9 +51,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#ifndef tcsetsid
-#define tcsetsid(fd, pid) ioctl((fd), TIOCSCTTY, 0)
-#endif
+/* the controlling tty is taken by ioctl: tcsetsid is a real function on some systems, so the name is ours */
+#define takectty(fd) ioctl((fd), TIOCSCTTY, 0)
 
 #ifndef ALIGN
 #define ALIGNBYTES (sizeof(void *) - 1)

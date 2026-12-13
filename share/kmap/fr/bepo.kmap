@@ -4,7 +4,6 @@ layout fr
 variant bepo
 name French (BEPO)
 level3 ralt
-key TLDE $ '#' – ¶
 key AE01 " 1 — „ type=FOUR_LEVEL_SEMIALPHABETIC
 key AE02 « 2 < “ type=FOUR_LEVEL_SEMIALPHABETIC
 key AE03 » 3 > ” type=FOUR_LEVEL_SEMIALPHABETIC
@@ -29,7 +28,6 @@ key AD09 l L dead_stroke caps
 key AD10 j J ĳ Ĳ caps
 key AD11 z Z ə Ə caps
 key AD12 w W dead_breve caps
-key BKSL ç Ç dead_cedilla dead_belowcomma caps
 key AC01 a A æ Æ caps
 key AC02 u U ù Ù caps
 key AC03 i I dead_diaeresis dead_abovedot caps
@@ -41,7 +39,8 @@ key AC08 s S ß ẞ caps
 key AC09 r R ® ™ caps
 key AC10 n N dead_tilde caps
 key AC11 m M dead_macron º caps
-key LSGT ê Ê / ¦ caps
+key TLDE $ '#' – ¶
+key BKSL ç Ç dead_cedilla dead_belowcomma caps
 key AB01 à À \ caps
 key AB02 y Y { ‘ caps
 key AB03 x X } ’ caps
@@ -52,9 +51,8 @@ key AB07 q Q dead_abovering dead_belowdot caps
 key AB08 g G dead_greek caps
 key AB09 h H † ‡ caps
 key AB10 f F dead_ogonek ª caps
-key SPCE space nobreakspace _  
-key KPDL KP_Delete . ,   type=FOUR_LEVEL_MIXED_KEYPAD
 key KPMU KP_Multiply ⋅ 0x010000d7 VoidSymbol XF86ClearGrab type=CTRL+ALT
+key SPCE space nobreakspace _  
 key KP7 KP_Home KP_7 ↖ ⇖ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP8 KP_Up KP_8 U2191 ⇑ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP9 KP_Prior KP_9 ↗ ⇗ type=FOUR_LEVEL_MIXED_KEYPAD
@@ -67,4 +65,6 @@ key KP1 KP_End KP_1 ↙ ⇙ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP2 KP_Down KP_2 U2193 ⇓ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP3 KP_Next KP_3 ↘ ⇘ type=FOUR_LEVEL_MIXED_KEYPAD
 key KP0 KP_Insert KP_0 ↕ ⇕ type=FOUR_LEVEL_MIXED_KEYPAD
+key KPDL KP_Delete . ,   type=FOUR_LEVEL_MIXED_KEYPAD
+key LSGT ê Ê / ¦ caps
 key KPDV KP_Divide ∕ 0x010000f7 VoidSymbol XF86Ungrab type=CTRL+ALT

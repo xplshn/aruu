@@ -3,7 +3,6 @@ id ara-buckwalter
 layout ara
 variant buckwalter
 name Arabic (Buckwalter)
-key TLDE ٰ ّ
 key AE01 ١ VoidSymbol
 key AE02 ٢ VoidSymbol
 key AE03 ٣ VoidSymbol
@@ -28,7 +27,6 @@ key AD09 ْ أ
 key AD10 ة VoidSymbol
 key AD11 VoidSymbol ٱ
 key AD12 VoidSymbol ئ
-key BKSL VoidSymbol آ
 key AC01 َ ا
 key AC02 س ص
 key AC03 د ض
@@ -40,7 +38,8 @@ key AC08 ك ٍ
 key AC09 ل VoidSymbol
 key AC10 ؛ VoidSymbol
 key AC11 ء VoidSymbol
-key LSGT < > | ¦
+key TLDE ٰ ّ
+key BKSL VoidSymbol آ
 key AB01 ز ظ
 key AB02 خ VoidSymbol
 key AB03 VoidSymbol VoidSymbol
@@ -51,5 +50,3 @@ key AB07 م VoidSymbol
 key AB08 ، إ
 key AB09 ۔ أ
 key AB10 VoidSymbol ؟
-key SPCE space
-key KPDL KP_Delete KP_Decimal

@@ -3,7 +3,6 @@ id sy-syc
 layout sy
 variant syc
 name Syriac
-key TLDE ܏ U032E ّ
 key AE01 1 ! ܁
 key AE02 2 U030A ܂
 key AE03 3 U0325 ܃
@@ -28,7 +27,6 @@ key AD09 ܞ U0304 ݅
 key AD10 ܚ U0307 U032D
 key AD11 ܓ combining_tilde
 key AD12 ܕ ݊
-key BKSL ܆ :
 key AC01 ܫ ܱ ِ
 key AC02 ܣ ܴ ٍ
 key AC03 ܝ ܷ
@@ -40,7 +38,8 @@ key AC08 ܢ U0324 ݄
 key AC09 ܡ U0331 ݆
 key AC10 ܟ combining_belowdot
 key AC11 ܛ U0330
-key LSGT < > | ¦
+key TLDE ܏ U032E ّ
+key BKSL ܆ :
 key AB01 ] ܲ ْ
 key AB02 [ ܵ
 key AB03 ܤ ܸ U200D
@@ -51,5 +50,4 @@ key AB07 . ݂
 key AB08 ܘ ،
 key AB09 ܙ ؛
 key AB10 ܇ ؟
-key SPCE space U200C
-key KPDL KP_Delete KP_Decimal
+key SPCE space U200C type=TWO_LEVEL

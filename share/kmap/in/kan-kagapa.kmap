@@ -4,53 +4,50 @@ layout in
 variant kan-kagapa
 name Kannada (KaGaPa, phonetic)
 level3 ralt
-key TLDE ` ~ U201C
-key AE01 1 ! ೧
-key AE02 2 @ ೨ ₨
-key AE03 3 '#' ೩
-key AE04 4 $ ೪ ₹
-key AE05 5 % ೫
-key AE06 6 ^ ೬ U200C
-key AE07 7 & ೭ U200D
-key AE08 8 * ೮ ँ
-key AE09 9 ( ೯
-key AE10 0 ) ೦
-key AE11 - _ ॒
+key AE01 1 ! ೧ type=FOUR_LEVEL
+key AE02 2 @ ೨ ₨ type=FOUR_LEVEL
+key AE03 3 '#' ೩ type=FOUR_LEVEL
+key AE04 4 $ ೪ ₹ type=FOUR_LEVEL
+key AE05 5 % ೫ type=FOUR_LEVEL
+key AE06 6 ^ ೬ U200C type=FOUR_LEVEL
+key AE07 7 & ೭ U200D type=FOUR_LEVEL
+key AE08 8 * ೮ ँ type=FOUR_LEVEL
+key AE09 9 ( ೯ type=FOUR_LEVEL
+key AE10 0 ) ೦ type=FOUR_LEVEL
+key AE11 - _ ॒ type=FOUR_LEVEL
 key AE12 = + type=FOUR_LEVEL
 key AD01 ಟ ಠ type=FOUR_LEVEL
 key AD02 ಡ ಢ type=FOUR_LEVEL
-key AD03 ೆ ೇ ಎ ಏ
-key AD04 ರ ೃ ಋ ಱ
+key AD03 ೆ ೇ ಎ ಏ type=FOUR_LEVEL
+key AD04 ರ ೃ ಋ ಱ type=FOUR_LEVEL
 key AD05 ತ ಥ type=FOUR_LEVEL
-key AD06 ಯ ೈ ಐ
-key AD07 ು ೂ ಉ ಊ
-key AD08 ಿ ೀ ಇ ಈ
-key AD09 ೊ ೋ ಒ ಓ
+key AD06 ಯ ೈ ಐ type=FOUR_LEVEL
+key AD07 ು ೂ ಉ ಊ type=FOUR_LEVEL
+key AD08 ಿ ೀ ಇ ಈ type=FOUR_LEVEL
+key AD09 ೊ ೋ ಒ ಓ type=FOUR_LEVEL
 key AD10 ಪ ಫ type=FOUR_LEVEL
 key AD11 [ { type=FOUR_LEVEL
 key AD12 ] } type=FOUR_LEVEL
-key BKSL \ | । ॥
-key AC01 ಾ ಆ ಅ
+key AC01 ಾ ಆ ಅ type=FOUR_LEVEL
 key AC02 ಸ ಶ type=FOUR_LEVEL
 key AC03 ದ ಧ type=FOUR_LEVEL
-key AC04 ್ ೄ ೠ
+key AC04 ್ ೄ ೠ type=FOUR_LEVEL
 key AC05 ಗ ಘ type=FOUR_LEVEL
-key AC06 ಹ ಃ ೱ ೲ
+key AC06 ಹ ಃ ೱ ೲ type=FOUR_LEVEL
 key AC07 ಜ ಝ type=FOUR_LEVEL
 key AC08 ಕ ಖ type=FOUR_LEVEL
-key AC09 ಲ ಳ ೢ ಌ
+key AC09 ಲ ಳ ೢ ಌ type=FOUR_LEVEL
 key AC10 ; : type=FOUR_LEVEL
-key AC11 '''' " ॑ U201D
-key LSGT < > | ¦
+key AC11 '''' " ॑ U201D type=FOUR_LEVEL
+key TLDE ` ~ U201C type=FOUR_LEVEL
+key BKSL \ | । ॥ type=FOUR_LEVEL
 key AB01 ಞ ಙ type=FOUR_LEVEL
-key AB02 ಷ ಼ ೞ
+key AB02 ಷ ಼ ೞ type=FOUR_LEVEL
 key AB03 ಚ ಛ type=FOUR_LEVEL
-key AB04 ವ ೌ ಔ
+key AB04 ವ ೌ ಔ type=FOUR_LEVEL
 key AB05 ಬ ಭ type=FOUR_LEVEL
 key AB06 ನ ಣ type=FOUR_LEVEL
-key AB07 ಮ ಂ ಽ ॐ
-key AB08 , < ಱ
-key AB09 . > ೞ
+key AB07 ಮ ಂ ಽ ॐ type=FOUR_LEVEL
+key AB08 , < ಱ type=FOUR_LEVEL
+key AB09 . > ೞ type=FOUR_LEVEL
 key AB10 / ? type=FOUR_LEVEL
-key SPCE space
-key KPDL KP_Delete KP_Decimal

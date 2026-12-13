@@ -4,7 +4,6 @@ layout in
 variant sat
 name Santali (Ol Chiki)
 level3 ralt
-key TLDE ` ᱻ
 key AE01 ᱑ !
 key AE02 ᱒ @
 key AE03 ᱓ '#'
@@ -29,7 +28,6 @@ key AD09 ᱚ ᱳ
 key AD10 ᱯ
 key AD11 [ {
 key AD12 ] }
-key BKSL ᱿ ᱾
 key AC01 ᱟ
 key AC02 ᱥ
 key AC03 ᱰ ᱫ
@@ -41,7 +39,8 @@ key AC08 ᱠ
 key AC09 ᱞ
 key AC10 ; ᱺ
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ` ᱻ
+key BKSL ᱿ ᱾
 key AB01 ᱲ
 key AB02 ᱽ
 key AB03 ᱪ
@@ -52,5 +51,3 @@ key AB07 ᱢ ᱬ
 key AB08 , <
 key AB09 ᱹ >
 key AB10 / ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

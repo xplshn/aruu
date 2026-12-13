@@ -3,7 +3,6 @@ id ru-ruchey_en
 layout ru
 variant ruchey_en
 name Russian (engineering, EN)
-key TLDE VoidSymbol VoidSymbol ` VoidSymbol
 key AE01 1 ! ₽ VoidSymbol
 key AE02 2 " @ VoidSymbol
 key AE03 3 № '#' VoidSymbol
@@ -28,7 +27,6 @@ key AD09 o O caps
 key AD10 p P caps
 key AD11 VoidSymbol VoidSymbol { VoidSymbol
 key AD12 VoidSymbol VoidSymbol } VoidSymbol
-key BKSL / \ | VoidSymbol
 key AC01 a A caps
 key AC02 s S § VoidSymbol caps
 key AC03 d D caps
@@ -40,7 +38,8 @@ key AC08 k K caps
 key AC09 l L caps
 key AC10 VoidSymbol VoidSymbol [ VoidSymbol
 key AC11 VoidSymbol VoidSymbol ] VoidSymbol
-key LSGT / \ | VoidSymbol
+key TLDE VoidSymbol VoidSymbol ` VoidSymbol
+key BKSL / \ | VoidSymbol
 key AB01 z Z caps
 key AB02 x X caps
 key AB03 c C © VoidSymbol caps
@@ -51,5 +50,5 @@ key AB07 m M caps
 key AB08 VoidSymbol VoidSymbol < VoidSymbol
 key AB09 VoidSymbol VoidSymbol > VoidSymbol
 key AB10 . , VoidSymbol combining_acute
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key KPDL KP_Delete KP_Decimal type=KEYPAD
+key LSGT / \ | VoidSymbol

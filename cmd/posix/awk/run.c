@@ -28,9 +28,7 @@
 
 #define DEBUG
 #if FEATURE_AWK_RANDOM
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 #include "awk.h"
 #include "awkgram.tab.h"

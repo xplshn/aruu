@@ -4,7 +4,6 @@ layout az
 variant cyrillic
 name Azerbaijani (Cyrillic)
 level3 ralt
-key TLDE ` ~
 key AE01 1 !
 key AE02 2 " @
 key AE03 3 '#'
@@ -29,7 +28,6 @@ key AD09 һ Һ caps
 key AD10 з З caps
 key AD11 х Х caps
 key AD12 ҹ Ҹ caps
-key BKSL \ |
 key AC01 ф Ф caps
 key AC02 ы Ы caps
 key AC03 в В caps
@@ -41,7 +39,7 @@ key AC08 л Л caps
 key AC09 д Д caps
 key AC10 ж Ж caps
 key AC11 ҝ Ҝ caps
-key LSGT < > | ¦
+key TLDE ` ~
 key AB01 ә Ә caps
 key AB02 ч Ч caps
 key AB03 с С caps
@@ -52,5 +50,3 @@ key AB07 ғ Ғ caps
 key AB08 б Б caps
 key AB09 ө Ө caps
 key AB10 . ,
-key SPCE space
-key KPDL KP_Delete KP_Decimal

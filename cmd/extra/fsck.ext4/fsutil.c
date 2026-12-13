@@ -128,7 +128,7 @@ vmsg(int fatal, const char *fmt, va_list ap)
     (void)printf("\n");
 
   if (fatal && preen) {
-    (void)printf("%s: UNEXPECTED INCONSISTENCY; RUN %s MANUALLY.\n", dev, getprogname());
+    (void)printf("%s: UNEXPECTED INCONSISTENCY; RUN %s MANUALLY.\n", dev, argv0);
     exit(FSCK_EXIT_CHECK_FAILED);
   }
 }

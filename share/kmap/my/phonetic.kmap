@@ -4,7 +4,6 @@ layout my
 variant phonetic
 name Malay (Jawi, phonetic)
 level3 ralt
-key TLDE none
 key AE01 ١ ! 1
 key AE02 ٢ ء 2
 key AE03 ٣ أ 3
@@ -29,7 +28,6 @@ key AD09 ع U200C
 key AD10 ڤ ت
 key AD11 ] }
 key AD12 [ {
-key BKSL \ |
 key AC01 ا آ
 key AC02 س ش
 key AC03 د ض
@@ -41,7 +39,7 @@ key AC08 ك ق
 key AC09 ل ﻻ
 key AC10 ؛ :
 key AC11 '''' "
-key LSGT | ¦ | ¦
+key TLDE none
 key AB01 ز ذ
 key AB02 خ ح
 key AB03 چ ﺹ
@@ -52,5 +50,4 @@ key AB07 م آ
 key AB08 ، >
 key AB09 . <
 key AB10 / ؟
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ | ¦

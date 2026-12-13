@@ -1,8 +1,8 @@
 /* see LICENSE file for copyright and license details */
+#include "../source.h"
 #include "../diskutil.h"
 #include "../util.h"
 
-#if defined(__FreeBSD__) && !defined(ARUU_FORCE_POSIX)
 #include <dirent.h>
 #include <errno.h>
 #include <stdio.h>
@@ -166,4 +166,3 @@ blockdev_poweroff(const char *disk)
   errno = ENOSYS;
   return -1;
 }
-#endif

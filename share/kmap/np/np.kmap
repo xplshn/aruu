@@ -2,7 +2,6 @@ kmap 1
 id np
 layout np
 name Nepali
-key TLDE ऽ ़
 key AE01 १ !
 key AE02 २ @
 key AE03 ३ '#'
@@ -27,7 +26,6 @@ key AD09 ो ओ
 key AD10 प फ
 key AD11 इ ई
 key AD12 ए ऐ
-key BKSL ॐ ः
 key AC01 ा आ
 key AC02 स श
 key AC03 द ध
@@ -39,7 +37,8 @@ key AC08 क ख
 key AC09 ल ॥
 key AC10 ; :
 key AC11 '''' "
-key LSGT < > | ¦
+key TLDE ऽ ़
+key BKSL ॐ ः
 key AB01 ष ऋ
 key AB02 ड ढ
 key AB03 च छ
@@ -50,5 +49,3 @@ key AB07 म ं
 key AB08 , ङ
 key AB09 । .
 key AB10 ् ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

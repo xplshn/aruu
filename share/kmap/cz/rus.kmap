@@ -4,7 +4,6 @@ layout cz
 variant rus
 name Russian (Czechia, phonetic)
 level3 ralt
-key TLDE ё Ё ` ~ caps
 key AE01 + & 1 1
 key AE02 ъ 2 2 2
 key AE03 ш Ш 3 3 caps
@@ -29,7 +28,6 @@ key AD09 о О o O caps
 key AD10 п П p P caps
 key AD11 э Э [ ÷ caps
 key AD12 ) ( ] ×
-key BKSL \ ¦ \ |
 key AC01 а А a A caps
 key AC02 с С s S caps
 key AC03 д Д d D caps
@@ -41,7 +39,8 @@ key AC08 к К k K caps
 key AC09 л Л l L caps
 key AC10 ь Ь < > caps
 key AC11 ; : '''' ß
-key LSGT | ¦ / ¦
+key TLDE ё Ё ` ~ caps
+key BKSL \ ¦ \ |
 key AB01 з З z Z caps
 key AB02 я Я x X caps
 key AB03 ц Ц c C caps
@@ -53,4 +52,4 @@ key AB08 , ? < ×
 key AB09 . ! > ÷
 key AB10 - / * dead_abovedot
 key SPCE space space space space
-key KPDL KP_Delete KP_Decimal
+key LSGT | ¦ / ¦

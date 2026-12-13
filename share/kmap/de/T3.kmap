@@ -3,8 +3,6 @@ id de-T3
 layout de
 variant T3
 name German (T3)
-level3 ralt
-key TLDE dead_circumflex ° × none ⁊ ­ | type=EIGHT_LEVEL
 key AE01 1 ! ’ none ¹ ¡ ʹ type=EIGHT_LEVEL
 key AE02 2 " ² none ² ¤ ʺ type=EIGHT_LEVEL
 key AE03 3 § ³ none ³ £ ʿ type=EIGHT_LEVEL
@@ -29,7 +27,6 @@ key AD09 o O dead_abovering none ø Ø dead_horn caps type=EIGHT_LEVEL_ALPHABETI
 key AD10 p P dead_hook none þ Þ dead_hook caps type=EIGHT_LEVEL_ALPHABETIC
 key AD11 ü Ü dead_horn none ſ dead_abovering dead_grave caps type=EIGHT_LEVEL_ALPHABETIC
 key AD12 + * ~ none dead_tilde dead_macron @ type=EIGHT_LEVEL
-key BKSL '#' '''' ® none ə Ə ″ type=EIGHT_LEVEL
 key AC01 a A ≤ none æ Æ U0329 caps type=EIGHT_LEVEL_ALPHABETIC
 key AC02 s S ≥ none ß § dead_belowdot caps type=EIGHT_LEVEL_ALPHABETIC
 key AC03 d D ⌀ none ð Ð dead_belowbreve caps type=EIGHT_LEVEL_ALPHABETIC
@@ -41,7 +38,9 @@ key AC08 k K dead_belowcomma none ĸ dead_belowcomma dead_stroke caps type=EIGHT
 key AC09 l L dead_ogonek none ł Ł U0338 caps type=EIGHT_LEVEL_ALPHABETIC
 key AC10 ö Ö dead_belowdot none dead_acute dead_doubleacute ° caps type=EIGHT_LEVEL_ALPHABETIC
 key AC11 ä Ä dead_stroke none ƛ ẞ ′ caps type=EIGHT_LEVEL_ALPHABETIC
-key LSGT < > | ¦ ŉ ¦ ♪ type=EIGHT_LEVEL
+key TLDE dead_circumflex ° × none ⁊ ­ | type=EIGHT_LEVEL
+key LFSH Shift_L Shift_L ISO_Level5_Latch type=THREE_LEVEL
+key BKSL '#' '''' ® none ə Ə ″ type=EIGHT_LEVEL
 key AB01 y Y › none ʒ Ʒ « caps type=EIGHT_LEVEL_ALPHABETIC
 key AB02 x X » none „ ‚ » caps type=EIGHT_LEVEL_ALPHABETIC
 key AB03 c C © none ¢ © ― caps type=EIGHT_LEVEL_ALPHABETIC
@@ -52,8 +51,9 @@ key AB07 m M µ none µ º — caps type=EIGHT_LEVEL_ALPHABETIC
 key AB08 , ; ʻ none … × $ type=EIGHT_LEVEL
 key AB09 . : U200C none · ÷ '#' type=EIGHT_LEVEL
 key AB10 - _ ­ none ŀ Ŀ ‑ type=EIGHT_LEVEL
-key SPCE space space nobreakspace none   U200C nobreakspace type=EIGHT_LEVEL
-key KPDL KP_Delete KP_Separator
-key LFSH Shift_L Shift_L ISO_Level5_Latch type=THREE_LEVEL
 key RTSH Shift_R Shift_R ISO_Level5_Latch type=THREE_LEVEL
+key SPCE space space nobreakspace none   U200C nobreakspace type=EIGHT_LEVEL
+key CAPS Caps_Lock type=ONE_LEVEL
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT < > | ¦ ŉ ¦ ♪ type=EIGHT_LEVEL
 key RALT ISO_Level3_Shift ISO_Level5_Latch ISO_Level5_Latch type=THREE_LEVEL

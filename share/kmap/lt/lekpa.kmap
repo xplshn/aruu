@@ -4,7 +4,6 @@ layout lt
 variant lekpa
 name Lithuanian (LEKPa)
 level3 ralt
-key TLDE ` ~ ´
 key AE01 / " |
 key AE02 \ @ §
 key AE03 . { '#'
@@ -29,7 +28,6 @@ key AD09 ė Ė - caps
 key AD10 ę Ę / caps
 key AD11 ? [ ÷
 key AD12 = ]
-key BKSL '''' _
 key AC01 a A 0 caps
 key AC02 k K 4 caps
 key AC03 s S 5 caps
@@ -41,7 +39,8 @@ key AC08 e E , caps
 key AC09 i I + caps
 key AC10 o O * caps
 key AC11 y Y × caps
-key LSGT < > | ¦
+key TLDE ` ~ ´
+key BKSL '''' _
 key AB01 z Z ^ caps
 key AB02 x X 1 caps
 key AB03 c C 2 caps
@@ -52,6 +51,4 @@ key AB07 b B ° caps
 key AB08 ū Ū < caps
 key AB09 ą Ą > caps
 key AB10 h H caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal
-key CAPS BackSpace
+key CAPS BackSpace type=ONE_LEVEL

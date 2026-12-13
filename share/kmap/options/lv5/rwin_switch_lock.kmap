@@ -1,0 +1,4 @@
+kmap 1
+id lv5:rwin_switch_lock
+key RWIN ISO_Level5_Shift ISO_Level5_Shift ISO_Level5_Shift ISO_Level5_Shift ISO_Level5_Lock ISO_Level5_Lock ISO_Level5_Lock ISO_Level5_Lock type=EIGHT_LEVEL
+key HYPR none type=ONE_LEVEL actions=SetMods(modifiers=NumLock) vmods=NumLock modmap=Mod2 norepeat

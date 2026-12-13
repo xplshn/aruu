@@ -3,7 +3,6 @@ id bd
 layout bd
 name Bangla
 level3 ralt
-key TLDE ` ~ VoidSymbol VoidSymbol
 key AE01 ১ ! ৴ VoidSymbol
 key AE02 ২ @ ৵ VoidSymbol
 key AE03 ৩ '#' ৶ VoidSymbol
@@ -28,7 +27,6 @@ key AD09 গ ঘ VoidSymbol VoidSymbol
 key AD10 ড় ঢ় VoidSymbol VoidSymbol
 key AD11 [ { VoidSymbol VoidSymbol
 key AD12 ] } VoidSymbol VoidSymbol
-key BKSL \ | VoidSymbol VoidSymbol
 key AC01 ৃ ৗ ঋ ৠ
 key AC02 ু ূ উ ঊ
 key AC03 ি ী ই ঈ
@@ -40,7 +38,8 @@ key AC08 ত থ ৎ VoidSymbol
 key AC09 দ ধ ঌ ৡ
 key AC10 ; : VoidSymbol VoidSymbol
 key AC11 '''' " VoidSymbol VoidSymbol
-key LSGT < > | ¦
+key TLDE ` ~ VoidSymbol VoidSymbol
+key BKSL \ | VoidSymbol VoidSymbol
 key AB01 ঁ ঃ ৺ VoidSymbol
 key AB02 ো ৌ ও ঔ
 key AB03 ে ৈ এ ঐ
@@ -51,5 +50,3 @@ key AB07 ম শ VoidSymbol VoidSymbol
 key AB08 , < VoidSymbol VoidSymbol
 key AB09 . > ় VoidSymbol
 key AB10 / ? VoidSymbol VoidSymbol
-key SPCE space
-key KPDL KP_Delete KP_Decimal

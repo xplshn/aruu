@@ -2449,27 +2449,44 @@ asm_imul_rr(struct Inst *inst, struct Code *code)
   return p;
 }
 
-/* imul $imm, %reg: 6b/69 /r ib/id (reg used as both src and dst) */
+/* imul $imm, src, dst: 6b/69 /r ib/iw/id, dst the reg field */
 static unsigned char *
-asm_imul_irr(struct Inst *inst, struct Code *code)
+imul_imm(struct Inst *inst, struct Code *code, const struct Reg *src, const struct Reg *dst)
 {
-  enum RegSize size  = inst->opr[1].u.reg.size;
-  int          dno   = opr_regno(&inst->opr[1].u.reg);
+  enum RegSize size  = dst->size;
+  int          sno   = opr_regno(src);
+  int          dno   = opr_regno(dst);
   long         value = inst->opr[0].u.immediate;
   int          im8   = is_im8(value);
   short        buf[] = {
-      MAKE_REX0(size, dno, dno, im8 ? 0x6b : 0x69),
-      0xc0 | ((dno & 7) << 3) | (dno & 7),
+      MAKE_REX0(size, dno, sno, im8 ? 0x6b : 0x69),
+      0xc0 | ((dno & 7) << 3) | (sno & 7),
   };
   unsigned char *p = code->buf;
   p                = put_code_filtered(p, buf, ARRAY_SIZE(buf));
   if (im8) {
     *p++ = IM8(value);
+  } else if (size == REG16) {
+    *p++ = value & 0xff;
+    *p++ = (value >> 8) & 0xff;
   } else {
     PUT_CODE(p, IM32(value));
     p += 4;
   }
   return p;
+}
+
+/* the two-operand form: the register is source and destination */
+static unsigned char *
+asm_imul_irr(struct Inst *inst, struct Code *code)
+{
+  return imul_imm(inst, code, &inst->opr[1].u.reg, &inst->opr[1].u.reg);
+}
+
+static unsigned char *
+asm_imul_irrr(struct Inst *inst, struct Code *code)
+{
+  return imul_imm(inst, code, &inst->opr[1].u.reg, &inst->opr[2].u.reg);
 }
 
 static unsigned char *
@@ -2903,6 +2920,7 @@ static const AsmInstFunc table[] = {
     [IMUL]       = asm_imul_r,
     [IMUL_RR]    = asm_imul_rr,
     [IMUL_IRR]   = asm_imul_irr,
+    [IMUL_IRRR]  = asm_imul_irrr,
     [LEAVE]      = asm_leave,
     [ENTER]      = asm_enter,
     [XCHG_RR]    = asm_xchg_rr,

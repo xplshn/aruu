@@ -4,7 +4,6 @@ layout br
 variant dvorak
 name Portuguese (Brazil, Dvorak)
 level3 ralt
-key TLDE '''' " dead_caron dead_doubleacute
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ½
 key AE03 3 '#' ³ ¾
@@ -29,7 +28,6 @@ key AD09 r R ® ® caps
 key AD10 l L ł Ł caps
 key AD11 dead_acute dead_grave ´ `
 key AD12 = + § ±
-key BKSL - _ U2015 U0336
 key AC01 a A æ Æ caps
 key AC02 o O œ Œ caps
 key AC03 e E € € caps
@@ -41,7 +39,8 @@ key AC08 t T → ™ caps
 key AC09 n N ŋ Ŋ caps
 key AC10 s S ß ẞ caps
 key AC11 dead_tilde dead_circumflex ~ ^
-key LSGT ç Ç \ | caps
+key TLDE '''' " dead_caron dead_doubleacute
+key BKSL - _ U2015 U0336
 key AB01 ; : U0331 U032D
 key AB02 q Q ə Ə caps
 key AB03 j J ʒ Ʒ caps
@@ -52,6 +51,7 @@ key AB07 m M ↓ µ caps
 key AB08 w W ŭ Ŭ caps
 key AB09 v V „ ‚ caps
 key AB10 z Z ‟ ‛ caps
-key AB11 \ | ¤ ¦
 key SPCE space space nobreakspace nobreakspace
-key KPDL KP_Delete KP_Separator
+key KPDL KP_Delete KP_Separator type=KEYPAD
+key LSGT ç Ç \ | caps
+key AB11 \ | ¤ ¦

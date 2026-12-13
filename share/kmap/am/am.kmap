@@ -2,7 +2,6 @@ kmap 1
 id am
 layout am
 name Armenian
-key TLDE ՝ ՜
 key AE01 ֆ Ֆ caps
 key AE02 ձ Ձ caps
 key AE03 ֊ U2014
@@ -27,7 +26,6 @@ key AD09 ը Ը caps
 key AD10 թ Թ caps
 key AD11 ծ Ծ caps
 key AD12 ց Ց caps
-key BKSL » «
 key AC01 ջ Ջ caps
 key AC02 վ Վ caps
 key AC03 գ Գ caps
@@ -39,7 +37,8 @@ key AC08 տ Տ caps
 key AC09 հ Հ caps
 key AC10 պ Պ caps
 key AC11 ր Ր caps
-key LSGT ? ֊ | ¦
+key TLDE ՝ ՜
+key BKSL » «
 key AB01 ժ Ժ caps
 key AB02 դ Դ caps
 key AB03 չ Չ caps
@@ -50,5 +49,4 @@ key AB07 ք Ք caps
 key AB08 խ Խ caps
 key AB09 շ Շ caps
 key AB10 ռ Ռ caps
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT ? ֊ | ¦

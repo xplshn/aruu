@@ -4,7 +4,6 @@ layout la
 variant stea
 name Lao (STEA)
 level3 ralt
-key TLDE " ''''
 key AE01 ຢ 1 ໑
 key AE02 ຟ 2 ໒
 key AE03 ໂ 3 ໓
@@ -29,7 +28,6 @@ key AD09 ນ ໜ
 key AD10 ຍ ຽ
 key AD11 ບ -
 key AD12 ລ
-key BKSL / \
 key AC01 ັ
 key AC02 ຫ ;
 key AC03 ກ .
@@ -41,7 +39,8 @@ key AC08 າ !
 key AC09 ສ ?
 key AC10 ວ %
 key AC11 ງ =
-key LSGT < > | ¦
+key TLDE " ''''
+key BKSL / \
 key AB01 ຜ ₭
 key AB02 ປ (
 key AB03 ແ ຯ

@@ -3,7 +3,6 @@ id tg
 layout tg
 name French (Togo)
 level3 ralt
-key TLDE ²
 key AE01 & 1
 key AE02 é 2 ~
 key AE03 " 3 '#'
@@ -28,7 +27,6 @@ key AD09 o O ɔ Ɔ caps
 key AD10 p P caps
 key AD11 dead_circumflex dead_diaeresis dead_caron
 key AD12 $ £ ¤
-key BKSL * µ dead_acute
 key AC01 q Q ǝ Ǝ caps
 key AC02 s S caps
 key AC03 d D ɖ Ɖ caps
@@ -40,7 +38,8 @@ key AC08 k K caps
 key AC09 l L caps
 key AC10 m M ɲ Ɲ caps
 key AC11 ù % dead_grave
-key LSGT < > | ¦
+key TLDE ²
+key BKSL * µ dead_acute
 key AB01 w W caps
 key AB02 x X caps
 key AB03 c C caps
@@ -51,5 +50,3 @@ key AB07 , ?
 key AB08 ; .
 key AB09 : / dead_macron
 key AB10 ! § dead_tilde
-key SPCE space
-key KPDL KP_Delete KP_Decimal

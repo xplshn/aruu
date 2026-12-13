@@ -277,6 +277,9 @@ enum RawOpcode {
   R_XORQ,
   R_NEGL,
   R_NEGQ,
+  R_IMULW,
+  R_IMULL,
+  R_IMULQ,
 };
 
 const char *kRawOpTable[] = {
@@ -540,6 +543,9 @@ const char *kRawOpTable[] = {
     "xorq",
     "negl",
     "negq",
+    "imulw",
+    "imull",
+    "imulq",
     NULL,
 };
 
@@ -1557,11 +1563,12 @@ const struct ParseInstTable kParseInstTable[] = {
 
     /* register instructions */
     [R_IMUL] =
-        {3,
+        {4,
          (const struct ParseOpArray *[]){
              &(struct ParseOpArray){IMUL, {R8 | R16 | R32 | R64}},
              &(struct ParseOpArray){IMUL_RR, {R8 | R16 | R32 | R64, R8 | R16 | R32 | R64}},
              &(struct ParseOpArray){IMUL_IRR, {IMM, R16 | R32 | R64}},
+             &(struct ParseOpArray){IMUL_IRRR, {IMM, R16 | R32 | R64, R16 | R32 | R64}},
          }},
     [R_BSF] =
         {3,
@@ -2014,4 +2021,28 @@ const struct ParseInstTable kParseInstTable[] = {
     [R_MOVZBQ] = {1, (const struct ParseOpArray *[]){&(struct ParseOpArray){MOVZX, {R8, R64}}}},
     [R_MOVZWL] = {1, (const struct ParseOpArray *[]){&(struct ParseOpArray){MOVZX, {R16, R32}}}},
     [R_MOVZWQ] = {1, (const struct ParseOpArray *[]){&(struct ParseOpArray){MOVZX, {R16, R64}}}},
+    [R_IMULW] =
+        {4,
+         (const struct ParseOpArray *[]){
+             &(struct ParseOpArray){IMUL, {R16}},
+             &(struct ParseOpArray){IMUL_RR, {R16, R16}},
+             &(struct ParseOpArray){IMUL_IRR, {IMM, R16}},
+             &(struct ParseOpArray){IMUL_IRRR, {IMM, R16, R16}},
+         }},
+    [R_IMULL] =
+        {4,
+         (const struct ParseOpArray *[]){
+             &(struct ParseOpArray){IMUL, {R32}},
+             &(struct ParseOpArray){IMUL_RR, {R32, R32}},
+             &(struct ParseOpArray){IMUL_IRR, {IMM, R32}},
+             &(struct ParseOpArray){IMUL_IRRR, {IMM, R32, R32}},
+         }},
+    [R_IMULQ] =
+        {4,
+         (const struct ParseOpArray *[]){
+             &(struct ParseOpArray){IMUL, {R64}},
+             &(struct ParseOpArray){IMUL_RR, {R64, R64}},
+             &(struct ParseOpArray){IMUL_IRR, {IMM, R64}},
+             &(struct ParseOpArray){IMUL_IRRR, {IMM, R64, R64}},
+         }},
 };

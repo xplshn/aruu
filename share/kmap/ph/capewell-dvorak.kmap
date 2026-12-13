@@ -4,7 +4,6 @@ layout ph
 variant capewell-dvorak
 name Filipino (Capewell-Dvorak, Latin)
 level3 ralt
-key TLDE ` ~ combining_grave combining_tilde
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ¤
 key AE03 3 '#' ³ £
@@ -29,7 +28,6 @@ key AD09 r R ® ¶ caps
 key AD10 k K VoidSymbol VoidSymbol caps
 key AD11 / ? ÷ ¿
 key AD12 = + ± ∓
-key BKSL \ | ə Ə
 key AC01 o O ø Ø caps
 key AC02 a A æ Æ caps
 key AC03 e E U0153 U0152 caps
@@ -41,7 +39,8 @@ key AC08 t T U2122 VoidSymbol caps
 key AC09 n N ñ Ñ caps
 key AC10 s S § VoidSymbol caps
 key AC11 - _ ¬ U0360
-key LSGT < > | ¦
+key TLDE ` ~ combining_grave combining_tilde
+key BKSL \ | ə Ə
 key AB01 z Z « » caps
 key AB02 x X × · caps
 key AB03 c C © ¢ caps
@@ -52,5 +51,3 @@ key AB07 m M µ º caps
 key AB08 w W VoidSymbol VoidSymbol caps
 key AB09 b B U201D U2019 caps
 key AB10 ; : VoidSymbol VoidSymbol
-key SPCE space
-key KPDL KP_Delete KP_Decimal

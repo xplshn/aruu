@@ -4,7 +4,6 @@ layout lv
 variant modern-cyr
 name Latvian (Modern Cyrillic)
 level3 ralt
-key TLDE ` ~ ´ ©
 key AE01 1 ! ¹ ¡
 key AE02 2 @ ² ⅛
 key AE03 3 '#' ³ £
@@ -29,7 +28,6 @@ key AD09 U043B U041B U0459 U0409 caps
 key AD10 U0433 U0413 U0491 U0490 caps
 key AD11 [ { « “
 key AD12 ] } » ”
-key BKSL / ? \ |
 key AC01 U0435 U0415 U0451 U0401 caps
 key AC02 U0443 U0423 U044E U042E caps
 key AC03 U0430 U0410 caps
@@ -41,7 +39,8 @@ key AC08 U0438 U0418 caps
 key AC09 U0442 U0422 U045B U040B caps
 key AC10 U0440 U0420 U0453 U0403 caps
 key AC11 U043C U041C caps
-key LSGT U0457 U0407 U0458 U0408 caps
+key TLDE ` ~ ´ ©
+key BKSL / ? \ |
 key AB01 U044C U042C U044A U042A caps
 key AB02 U0437 U0417 U0436 U0416 caps
 key AB03 U0446 U0426 U0447 U0427 caps
@@ -53,4 +52,4 @@ key AB08 U0445 U0425 һ Һ caps
 key AB09 , ; < ×
 key AB10 . : > ÷
 key SPCE space space ''''
-key KPDL KP_Delete KP_Decimal
+key LSGT U0457 U0407 U0458 U0408 caps

@@ -766,7 +766,7 @@ itemchar(int c)
   if (validchar(c))
     return 1;
 #if MAKE_SHARED
-  if (c == '*' || c == '[' || c == ']' || c == '~' || c == ',')
+  if (c == '*' || c == '[' || c == ']' || c == '~' || c == ',' || c == '%')
     return 1;
   return (c == '+' || c == '?') && ahead() != '=';
 #else
@@ -774,12 +774,13 @@ itemchar(int c)
 #endif
 }
 
+// the value is expanded for tp: an automatic variable in it, as $@ in LINK, is the target of the rule using it
 static char *
-expandmacro(char *name)
+expandmacro(char *name, Target *tp)
 {
   char *s;
 
-  s = expandstring(getmacro(name), NULL, getloc());
+  s = expandstring(getmacro(name), tp, getloc());
   debug("macro %s expanded to '%s'", name, s);
 
   return s;
@@ -904,7 +905,7 @@ expandsimple(Target *tp)
     default:
       token[0] = c;
       token[1] = '\0';
-      s        = expandmacro(token);
+      s        = expandmacro(token, tp);
       push(FTEXPAN, s);
       free(s);
       break;
@@ -985,6 +986,59 @@ nested(char *name, int namei, Target *tp)
 }
 #endif
 
+// what cmd prints, its lines joined by spaces and the last newline gone
+static char *
+output(char *cmd)
+{
+  FILE  *p;
+  char  *out;
+  size_t cap = 64, len = 0;
+  int    c;
+
+  p = wpopen(cmd, NULL, "r");
+  if (!p)
+    error("popen: %s", strerror(errno));
+  out = emalloc(cap);
+  while ((c = getc(p)) != EOF) {
+    if (len + 1 >= cap)
+      out = erealloc(out, cap *= 2);
+    out[len++] = c;
+  }
+  wpclose(p);
+  while (len > 0 && out[len - 1] == '\n')
+    len--;
+  out[len] = '\0';
+  for (c = 0; c < (int)len; c++)
+    if (out[c] == '\n')
+      out[c] = ' ';
+  return out;
+}
+
+#if FEATURE_MAKE_GMAKE
+// the rest of "$(shell command)", up to the bracket that closes it
+static void
+shellref(int delim, Target *tp)
+{
+  char  text[MAXTOKEN], *cmd, *out;
+  int   c, depth = 0, n = 0, open = delim == ')' ? '(' : '{';
+
+  while ((c = nextc()) != EOF && (c != delim || depth > 0)) {
+    depth += (c == open) - (c == delim);
+    if (n == MAXTOKEN - 1)
+      error("expansion text too long");
+    text[n++] = c;
+  }
+  if (c == EOF)
+    error("found eof while parsing expansion");
+  text[n] = '\0';
+  cmd     = expandstring(text, tp, getloc());
+  out     = output(cmd);
+  push(FTEXPAN, out);
+  free(out);
+  free(cmd);
+}
+#endif
+
 static void
 expansion(Target *tp)
 {
@@ -1016,12 +1070,12 @@ expansion(Target *tp)
         if (c == ':') {
           st          = STREPLACE;
           name[namei] = '\0';
-          s           = expandmacro(name);
+          s           = expandmacro(name, tp);
           break;
         }
         if (c == delim) {
           name[namei] = '\0';
-          s           = expandmacro(name);
+          s           = expandmacro(name, tp);
           goto no_replace;
         }
         if (namei == MAXTOKEN - 1)
@@ -1045,6 +1099,12 @@ expansion(Target *tp)
         if (c == '+') {
           name[namei++] = c;
           break;
+        }
+#endif
+#if FEATURE_MAKE_GMAKE
+        if (c == ' ' && namei == 5 && !memcmp(name, "shell", 5)) {
+          shellref(delim, tp);
+          return;
         }
 #endif
         if (!validchar(c))
@@ -1407,6 +1467,119 @@ globdeps(char ***deps, int n)
 }
 #endif
 
+#if FEATURE_MAKE_GMAKE
+static char *
+joined(char *old, char *more)
+{
+  size_t o = strlen(old), m = strlen(more);
+  char  *s = emalloc(o + m + 2);
+
+  memcpy(s, old, o);
+  if (o > 0)
+    s[o++] = ' ';
+  memcpy(s + o, more, m + 1);
+  return s;
+}
+
+// the rest of "targets: name <op> value", op being the token just read
+static void
+targetassign(char *targets[], int ntargets, char *name, int op)
+{
+  char *value;
+  int   i;
+
+  skipspaces();
+  value = readmacrodef();
+  if (op == IMMED) {
+    char *now = expandstring(value, NULL, getloc());
+
+    free(value);
+    value = now;
+    op    = '=';
+  }
+  for (i = 0; i < ntargets; i++) {
+    Target      *tp = gettarget(targets[i]);
+    struct tvar *v;
+
+    tp->vars = erealloc(tp->vars, (tp->nvars + 1) * sizeof(*tp->vars));
+    v        = &tp->vars[tp->nvars++];
+    v->name  = estrdup(name);
+    v->value = estrdup(value);
+    v->op    = op;
+    v->saved = NULL;
+  }
+  free(value);
+}
+
+void
+pushvars(Target *tp)
+{
+  int i;
+
+  for (i = 0; i < tp->nvars; i++) {
+    struct tvar *v   = &tp->vars[i];
+    Macro       *mp  = lookup(v->name);
+    char        *new = NULL;
+
+    // a target that needs itself is already in force
+    if (v->saved)
+      continue;
+    v->saved = estrdup(mp->value);
+    v->where = mp->where;
+    if (v->op == '+')
+      new = joined(getmacro(v->name), v->value);
+    else if (v->op == '=' || *getmacro(v->name) == '\0')
+      new = estrdup(v->value);
+    // the command line still wins, as it does over the makefile
+    if (new)
+      setmacro(v->name, new, MAKEFILE, NOEXPORT);
+    free(new);
+  }
+}
+
+void
+popvars(Target *tp)
+{
+  int i;
+
+  for (i = tp->nvars - 1; i >= 0; i--) {
+    struct tvar *v = &tp->vars[i];
+    Macro       *mp;
+
+    if (!v->saved)
+      continue;
+    mp = lookup(v->name);
+    free(mp->value);
+    mp->value = v->saved;
+    mp->where = v->where;
+    v->saved  = NULL;
+  }
+}
+#endif
+
+#if FEATURE_MAKE_GMAKE
+// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern rule of gnu
+// make. there is none here, so it says nothing, and one with commands is refused
+static int
+patternrule(char *targets[], int ntargets)
+{
+  int i, c;
+
+  for (i = 0; i < ntargets && !strchr(targets[i], '%'); i++)
+    ;
+  if (i == ntargets)
+    return 0;
+  free(readmacrodef());
+  while ((c = nextc()) == '\n' || c == '#')
+    if (c == '#')
+      comment();
+  if (c == '\t')
+    error("pattern rules are not supported");
+  back(c);
+  return 1;
+}
+#endif
+
 static void
 rule(char *targets[], int ntargets)
 {
@@ -1421,10 +1594,23 @@ rule(char *targets[], int ntargets)
   if (ntargets == 0)
     error("missing target");
 #endif
+#if FEATURE_MAKE_GMAKE
+  if (patternrule(targets, ntargets))
+    return;
+#endif
   for (ndeps = 0; next() == ITEM; ++ndeps) {
     deps        = erealloc(deps, (ndeps + 1) * sizeof(char *));
     deps[ndeps] = estrdup(token);
   }
+
+#if FEATURE_MAKE_GMAKE
+  if (ndeps == 1 && (tok == '=' || tok == IMMED || tok == '+' || tok == '?')) {
+    targetassign(targets, ntargets, deps[0], tok);
+    free(deps[0]);
+    free(deps);
+    return;
+  }
+#endif
 
   if (tok != '\n' && tok != ';')
     error("garbage at the end of the line");
@@ -1555,10 +1741,7 @@ assign_default(char *macros[], int where, int n)
 static void
 assign_shell(char *macros[], int where, int n)
 {
-  char  *cmd, *out;
-  FILE  *p;
-  size_t cap, len;
-  int    c;
+  char *cmd, *out;
 
   if (n != 1)
     error("invalid macro definition");
@@ -1570,23 +1753,7 @@ assign_shell(char *macros[], int where, int n)
     free(cmd);
     cmd = expanded;
   }
-  p = wpopen(cmd, NULL, "r");
-  if (!p)
-    error("popen: %s", strerror(errno));
-  cap = 64;
-  out = emalloc(cap);
-  len = 0;
-  while ((c = getc(p)) != EOF) {
-    if (len + 1 >= cap) {
-      cap *= 2;
-      out = erealloc(out, cap);
-    }
-    if (c == '\n')
-      break;
-    out[len++] = c;
-  }
-  out[len] = '\0';
-  wpclose(p);
+  out = output(cmd);
   setmacro(*macros, out, where, NOEXPORT);
   free(out);
   free(cmd);

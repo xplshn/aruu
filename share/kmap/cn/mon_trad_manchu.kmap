@@ -3,7 +3,6 @@ id cn-mon_trad_manchu
 layout cn
 variant mon_trad_manchu
 name Mongolian (Manchu)
-key TLDE ᠍ ~
 key AE01 1 !
 key AE02 2 2
 key AE03 3 3
@@ -28,7 +27,6 @@ key AD09 ᠣ ᠣ
 key AD10 ᡦ ᡦ
 key AD11 [ [
 key AD12 ] ]
-key BKSL ᠁ U2014
 key AC01 ᠠ ᠠ
 key AC02 ᠰ ᠰ
 key AC03 ᡩ ᡩ
@@ -40,7 +38,8 @@ key AC08 ᡴ ᠺ
 key AC09 ᠯ ᠯ
 key AC10 ; ᠄
 key AC11 ᠋ ᠌
-key LSGT < > | ¦
+key TLDE ᠍ ~
+key BKSL ᠁ U2014
 key AB01 ᡯ ᡲ
 key AB02 ᡧ ᡧ
 key AB03 ᡮ ᡱ
@@ -51,5 +50,3 @@ key AB07 ᠮ ᠮ
 key AB08 ᠈ ᠈
 key AB09 ᠉ ᠉
 key AB10 ? ?
-key SPCE space
-key KPDL KP_Delete KP_Decimal

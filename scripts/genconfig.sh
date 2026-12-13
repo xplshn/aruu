@@ -29,6 +29,9 @@ set -e
 
 target=${1:-config}
 
+# which tagged files build on this system: scripts/tags.sh, which WLDE vendors
+. "$(dirname "$0")/tags.sh"
+
 if [ -f build.cfg ]; then
         . ./build.cfg
 else
@@ -103,9 +106,10 @@ gen_awk() {
                 fi
         fi
 
+        # maketab, mknodes and mksyntax run here to write sources: they are the host's programs, not the target's
         if newer_than "$dir/maketab.c" "$dir/maketab" || newer_than "$dir/awkgram.tab.h" "$dir/maketab"; then
                 printf "  CC    $dir/maketab\n"
-                $CC -o "$dir/maketab" "$dir/maketab.c"
+                ${BOOTSTRAP_CC:-$CC} -o "$dir/maketab" "$dir/maketab.c"
         fi
 
         if newer_than "$dir/maketab" "$dir/proctab.c" || newer_than "$dir/awkgram.tab.h" "$dir/proctab.c"; then
@@ -120,12 +124,12 @@ gen_sh() {
 
         if newer_than "$dir/mknodes.c" "$dir/mknodes"; then
                 printf "  CC    $dir/mknodes\n"
-                $CC -o "$dir/mknodes" "$dir/mknodes.c"
+                ${BOOTSTRAP_CC:-$CC} -o "$dir/mknodes" "$dir/mknodes.c"
         fi
 
         if newer_than "$dir/mksyntax.c" "$dir/mksyntax"; then
                 printf "  CC    $dir/mksyntax\n"
-                $CC -Ishared -I"$dir" -o "$dir/mksyntax" "$dir/mksyntax.c"
+                ${BOOTSTRAP_CC:-$CC} -Ishared -I"$dir" -o "$dir/mksyntax" "$dir/mksyntax.c"
         fi
 
         if newer_than "$dir/mktokens" "$dir/token.h"; then
@@ -200,6 +204,8 @@ config_resolve() {
         LD=${LD:-ld}
         LDFLAGS_TLS=${LDFLAGS_TLS:-}
         LDLIBS_TLS=${LDLIBS_TLS:-}
+        LDLIBS_CRYPT=${LDLIBS_CRYPT--lcrypt}
+        LDLIBS_RESOLV=${LDLIBS_RESOLV:-}
         CPPFLAGS_TLS=${CPPFLAGS_TLS:-}
         NINJA_TRY=${NINJA_TRY:-samu,ninja}
         LDFLAGS="${LDFLAGS:-} ${LDFLAGS_TLS}"
@@ -207,6 +213,23 @@ config_resolve() {
 
         for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
                 eval "${g}=\${${g}:-0}"
+        done
+
+        # a group directory named for a tag (cmd/linux) builds only where that tag is active, whatever the preset says
+        tag_target
+        for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+                group=$(printf '%s' "${g#BUILD_}" | tr '[:upper:]' '[:lower:]')
+                tag_is "$group" && ! tag_active "$group" && eval "${g}=0"
+        done
+
+        # flags a system needs are files too: scripts/sys/NOUN_TAG.flags, taken when its tag is active
+        sys_skips=$(TAG_ROOTS=scripts/sys TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX= TAG_BACKENDS= tag_resolve)
+        for f in scripts/sys/*.flags; do
+                [ -f "$f" ] || continue
+                stem=${f##*/}
+                stem=${stem%.flags}
+                case "$sys_skips" in *"skip_${stem}=1"*) continue ;; esac
+                CFLAGS="$CFLAGS $(cat "$f")"
         done
 
         config_build_tools=""
@@ -255,6 +278,16 @@ config_kv_quote() {
         printf '"%s"' "$escaped"
 }
 
+# a generated file is replaced only when its content changed: the mtime is what the build compares, so a run that
+# found the same things leaves everything it feeds alone
+publish() {
+        if cmp -s "$1" "$2" 2>/dev/null; then
+                rm -f "$1"
+        else
+                mv "$1" "$2"
+        fi
+}
+
 config_kv() {
         config_resolve
         mkdir -p scripts/mk
@@ -281,6 +314,8 @@ config_kv() {
                 emit_kv CPPFLAGS_TLS "${CPPFLAGS_TLS}"
                 emit_kv LDFLAGS_TLS "${LDFLAGS_TLS}"
                 emit_kv LDLIBS_TLS "${LDLIBS_TLS}"
+                emit_kv LDLIBS_CRYPT "${LDLIBS_CRYPT}"
+                emit_kv LDLIBS_RESOLV "${LDLIBS_RESOLV}"
                 emit_kv NINJA_TRY "${NINJA_TRY}"
 
                 for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
@@ -297,7 +332,7 @@ config_kv() {
                 emit_kv CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_kv CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"
-        mv "${tmp}" scripts/mk/config.kv
+        publish "${tmp}" scripts/mk/config.kv
 }
 
 config_set() {
@@ -328,6 +363,8 @@ config_set() {
                 emit_set CPPFLAGS_TLS "${CPPFLAGS_TLS}"
                 emit_set LDFLAGS_TLS "${LDFLAGS_TLS}"
                 emit_set LDLIBS_TLS "${LDLIBS_TLS}"
+                emit_set LDLIBS_CRYPT "${LDLIBS_CRYPT}"
+                emit_set LDLIBS_RESOLV "${LDLIBS_RESOLV}"
                 emit_set NINJA_TRY "${NINJA_TRY}"
 
                 for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
@@ -347,10 +384,14 @@ config_set() {
                         feature_lower=$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')
                         emit_set "$feature_lower" "$val"
                 done
+                tag_target
+                emit_set OS "${OS}"
+                emit_set ARCH "${ARCH}"
+                TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"
-        mv "${tmp}" scripts/mk/config.set
+        publish "${tmp}" scripts/mk/config.set
 }
 
 features_h() {
@@ -363,8 +404,12 @@ features_h() {
                         eval "val=\$$f"
                         printf '#define %s %s\n' "$f" "$val"
                 done
+                # a system with its paths elsewhere, or another init, sets them in the environment, by the names of
+                # paths.h and reboot.h
+                env | sed -n 's/^\(ARUU_PATH_[A-Z_]*\)=\(.*\)$/#define \1 "\2"/p'
+                env | sed -n 's/^\(ARUU_INIT_[A-Z_]*\)=\(.*\)$/#define \1 \2/p'
         } > "${tmp}"
-        mv "${tmp}" scripts/mk/features.h
+        publish "${tmp}" scripts/mk/features.h
 }
 
 nofork_list_h() {
@@ -379,7 +424,7 @@ nofork_list_h() {
                 printf '  NULL\n'
                 printf '};\n'
         } > "${tmp}"
-        mv "${tmp}" shared/libutil/nofork_list.h
+        publish "${tmp}" shared/libutil/nofork_list.h
 }
 
 config() {

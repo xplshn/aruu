@@ -3,7 +3,6 @@ id ge
 layout ge
 name Georgian
 level3 ralt
-key TLDE U201E U201C U201E ~
 key AE01 1 ! ''''
 key AE02 2 @ U201E
 key AE03 3 '#' U201C
@@ -28,7 +27,6 @@ key AD09 ო O
 key AD10 პ P
 key AD11 [ {
 key AD12 ] }
-key BKSL \ | ~ ~
 key AC01 ა A ჺ
 key AC02 ს შ
 key AC03 დ D
@@ -40,7 +38,8 @@ key AC08 კ K
 key AC09 ლ L
 key AC10 ; :
 key AC11 '''' "
-key LSGT « » | ¦
+key TLDE U201E U201C U201E ~
+key BKSL \ | ~ ~
 key AB01 ზ ძ
 key AB02 ხ X ჴ
 key AB03 ც ჩ ©
@@ -51,5 +50,4 @@ key AB07 მ M
 key AB08 , < «
 key AB09 . > »
 key AB10 / ? ჻
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT « » | ¦

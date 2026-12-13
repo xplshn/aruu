@@ -199,5 +199,5 @@ do_query(const char *sub, const char *arg)
     printf("}\n");
     return;
   }
-  eprintf("query: unknown subcommand '%s' (try features, groups, metas, rules, graph)\n", sub);
+  eprintf("query: unknown subcommand '%s' (try features, groups, metas, rules, graph, outputs)\n", sub);
 }

@@ -4,7 +4,6 @@ layout it
 variant nodeadkeys
 name Italian (no dead keys)
 level3 ralt
-key TLDE \ | ¬ ¦
 key AE01 1 ! ¹ ¡
 key AE02 2 " ² ˝
 key AE03 3 £ ³ ~
@@ -29,7 +28,6 @@ key AD09 o O ø Ø caps
 key AD10 p P þ Þ caps
 key AD11 è é [ {
 key AD12 + * ] }
-key BKSL ù § ` ˘
 key AC01 a A æ Æ caps
 key AC02 s S ß ẞ caps
 key AC03 d D ð Ð caps
@@ -41,7 +39,8 @@ key AC08 k K ĸ & caps
 key AC09 l L ł Ł caps
 key AC10 ò ç @ ¸
 key AC11 à ° '#' °
-key LSGT < > « »
+key TLDE \ | ¬ ¦
+key BKSL ù § ` ˘
 key AB01 z Z « < caps
 key AB02 x X » > caps
 key AB03 c C ¢ © caps
@@ -52,5 +51,4 @@ key AB07 m M µ º caps
 key AB08 , ; ´ ×
 key AB09 . : · ¨
 key AB10 - _ ¯ ÷
-key SPCE space
-key KPDL KP_Delete KP_Decimal
+key LSGT < > « »

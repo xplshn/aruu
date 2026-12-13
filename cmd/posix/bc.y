@@ -1,8 +1,6 @@
 %{
 #if FEATURE_BC_ASCII
-#ifndef _DEFAULT_SOURCE
-#define _DEFAULT_SOURCE
-#endif
+#include "source.h"
 #endif
 #include <libgen.h>
 #include <unistd.h>

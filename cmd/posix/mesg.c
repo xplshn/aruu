@@ -1,5 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
+#include "source.h"
+
 #include <sys/stat.h>
 #include <sys/types.h>
 
