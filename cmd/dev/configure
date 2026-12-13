@@ -91,6 +91,12 @@ case "$target" in
 *) tc_platform=1 ;;
 esac
 
+# the brand a linked program carries: freebsd runs no program without its own, linux takes the unnamed one
+case "$target" in
+*-freebsd*) elf_osabi=ELFOSABI_FREEBSD ;;
+*) elf_osabi=ELFOSABI_NONE ;;
+esac
+
 # an explicit sysroot is a search boundary, not a prefix preference
 root=
 if [ -n "$sysroot" ]; then
@@ -318,6 +324,8 @@ cat >"$devdir/config.h" <<EOF
 #define TARGET_POINTER_SIZE  8
 
 #define MACHINE_TYPE  $machine
+
+#define TC_ELF_OSABI  $elf_osabi
 EOF
 echo done
 

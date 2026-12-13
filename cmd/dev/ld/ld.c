@@ -9,6 +9,7 @@
 
 #include "ld.h"
 #include "ld_arch.h"
+#include "../config.h"
 
 #include <ctype.h>
 #include <fcntl.h>
@@ -101,6 +102,7 @@ outelf_init(struct outelf *oe)
   oe->ehdr.e_ident[4]  = ELFCLASS;
   oe->ehdr.e_ident[5]  = ELFDATA2LSB;
   oe->ehdr.e_ident[6]  = EV_CURRENT;
+  oe->ehdr.e_ident[EI_OSABI] = TC_ELF_OSABI;
   oe->ehdr.e_type      = ET_EXEC;
   oe->ehdr.e_version   = EV_CURRENT;
   oe->ehdr.e_shstrndx  = SHN_UNDEF;
