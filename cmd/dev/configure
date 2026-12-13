@@ -157,13 +157,25 @@ if [ -n "$gcclibdir" ]; then
 	printf 'gcc runtime: %s\n' "$gcclibdir"
 fi
 
+# files are found under the sysroot here, the paths compiled in are where the compiler sees them: below
+# ARUU_PATH_ROOT when the target runs with the sysroot as its root, the sysroot itself otherwise
+runpath() {
+	case "$root:$1" in
+	?*:"${root%/}"/*) printf '%s/%s' "${ARUU_PATH_ROOT%/}" "${1#"${root%/}"/}" ;;
+	*) printf '%s' "$1" ;;
+	esac
+}
+if [ -z "${ARUU_PATH_ROOT:-}" ]; then
+	ARUU_PATH_ROOT=$root
+fi
+
 # build library search paths
 searchpaths=$crtdir
 [ -n "$gcclibdir" ] && searchpaths="$searchpaths $gcclibdir"
 
 linkflags=
 for dir in $searchpaths; do
-	linkflags=$linkflags' "-L", "'$dir'",'
+	linkflags=$linkflags' "-L", "'$(runpath "$dir")'",'
 done
 
 # crt file lists: crt1 crti crtn are standard across libcs, crtbegin and
@@ -269,7 +281,7 @@ case "$target" in
 esac
 
 if [ -n "$root" ]; then
-	sysincdirs="$root${ARUU_PATH_INCLUDE:-/include}"
+	sysincdirs=$(runpath "${root%/}${ARUU_PATH_INCLUDE:-/include}")
 else
 	sysincdirs="/usr/include /usr/local/include"
 	case "$target" in
