@@ -3,6 +3,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -169,9 +170,16 @@ main(int argc, char *argv[])
   if ((aflag && sflag) || (dflag && sflag))
     usage();
 
+  /* the bsd form may be a unit alone, as K, which is one of it. a value that cannot be read is said and left */
   bsize = getenv("BLOCKSIZE");
-  if (bsize)
-    blksize = estrtonum(bsize, 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX));
+  if (bsize && *bsize) {
+    char number[32];
+    off_t n;
+
+    snprintf(number, sizeof(number), "%s%s", isdigit((unsigned char)*bsize) ? "" : "1", bsize);
+    if ((n = parseoffset(number)) > 0)
+      blksize = n;
+  }
   if (kflag)
     blksize = 1024;
 
