@@ -14,7 +14,7 @@
 # every BSD and darwin, wscons is where the console is wscons. the protocols are what several kernels speak: a file
 # that speaks one is named for it, not for the first kernel it ran on, and every kernel of its line has it. a system
 # joins a protocol by a line of tag_protocol_table, never by a test in code
-tag_known_os="linux fbsd obsd nbsd dbsd darwin"
+tag_known_os="linux fbsd obsd nbsd dbsd darwin mice"
 tag_known_arch="amd64 arm64 386 arm riscv64"
 tag_known_family="bsd wscons"
 # a protocol, then the systems that speak it, in the order of rank when a noun has a file for two. kqueue is not the
@@ -32,6 +32,7 @@ tag_target() {
         [ -n "$OS" ] && [ -n "$ARCH" ] || tag_why="from $CC's target ${triple:-, which it does not say, so uname}"
         if [ -z "$OS" ]; then
                 case "$triple" in
+                *-mice-*) OS=mice ;;
                 *linux*) OS=linux ;;
                 *freebsd*) OS=fbsd ;;
                 *openbsd*) OS=obsd ;;

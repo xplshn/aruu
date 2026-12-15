@@ -211,17 +211,12 @@ printname_colored(const char *name, mode_t mode)
 #endif
 }
 
-#include <sys/ioctl.h>
-
 static void
 gettermwidth(void)
 {
-  struct winsize ws;
+  int cols = termcolumns(STDOUT_FILENO);
 
-  if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0)
-    termwidth = ws.ws_col;
-  else
-    termwidth = 80;
+  termwidth = cols > 0 ? cols : 80;
 }
 
 static size_t

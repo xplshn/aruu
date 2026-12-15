@@ -12,7 +12,6 @@
 
 #include "arg.h"
 #include "compat.h"
-#include "net.h"
 #include "sysinfo.h"
 
 #define UTF8_POINT(c) (((c) & 0xc0) != 0x80)
@@ -34,6 +33,7 @@ void *erealloc(void *, size_t);
 #undef reallocarray
 void *reallocarray(void *, size_t, size_t);
 void *ereallocarray(void *, size_t, size_t);
+int   termcolumns(int);
 char *estrdup(const char *);
 char *estrndup(const char *, size_t);
 void *encalloc(int, size_t, size_t);
