@@ -17,7 +17,6 @@
 #if FEATURE_CASEFOLD
 #include <strings.h>
 #endif
-#include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <termios.h>
@@ -417,20 +416,20 @@ getColumns(int ifd, int ofd)
   int            tty_fd;
   int            cols = 0;
 
-  if (ioctl(ofd, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 20)
+  if (tcgetwinsize(ofd, &ws) == 0 && ws.ws_col >= 20)
     return ws.ws_col;
-  if (ioctl(ifd, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 20)
+  if (tcgetwinsize(ifd, &ws) == 0 && ws.ws_col >= 20)
     return ws.ws_col;
-  if (ioctl(STDERR_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 20)
+  if (tcgetwinsize(STDERR_FILENO, &ws) == 0 && ws.ws_col >= 20)
     return ws.ws_col;
-  if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 20)
+  if (tcgetwinsize(STDOUT_FILENO, &ws) == 0 && ws.ws_col >= 20)
     return ws.ws_col;
-  if (ioctl(STDIN_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 20)
+  if (tcgetwinsize(STDIN_FILENO, &ws) == 0 && ws.ws_col >= 20)
     return ws.ws_col;
 
   tty_fd = open(ARUU_PATH_DEVTTY, O_RDWR | O_NOCTTY);
   if (tty_fd >= 0) {
-    if (ioctl(tty_fd, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 20) {
+    if (tcgetwinsize(tty_fd, &ws) == 0 && ws.ws_col >= 20) {
       cols = ws.ws_col;
     }
     close(tty_fd);

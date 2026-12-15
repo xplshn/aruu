@@ -1,7 +1,5 @@
 /* see LICENSE file for copyright and license details */
 
-#include <sys/ioctl.h>
-
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -25,7 +23,7 @@ int
 main(int argc, char *argv[])
 {
   FILE          *fp;
-  struct winsize w;
+  int ncols;
   struct linebuf b     = EMPTY_LINEBUF;
   size_t         chars = 65, maxlen = 0, i, j, k, len, cols, rows;
   int            cflag = 0, ret = 0;
@@ -48,8 +46,8 @@ main(int argc, char *argv[])
   if (!cflag) {
     if ((p = getenv("COLUMNS")))
       chars = estrtonum(p, 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX));
-    else if (!ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) && w.ws_col > 0)
-      chars = w.ws_col;
+    else if ((ncols = termcolumns(STDOUT_FILENO)) > 0)
+      chars = ncols;
   }
 
   if (!argc) {

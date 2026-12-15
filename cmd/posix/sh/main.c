@@ -42,6 +42,7 @@
 #include <unistd.h>
 
 #include "../../../shared/paths.h"
+#include "../../../shared/util.h"
 #include "../../../shared/wexec.h"
 #include "builtins.h"
 #include "cd.h"
@@ -137,7 +138,7 @@ main(int argc, char *argv[])
     if (fcntl(STDIN_FILENO, F_GETFL, NULL) == -1 && errno == EBADF) {
       (void)open(ARUU_PATH_DEVCONSOLE, O_RDWR);
       (void)setsid();
-      (void)takectty(STDIN_FILENO);
+      (void)takectty(STDIN_FILENO, 0);
     }
     if (fcntl(STDOUT_FILENO, F_GETFL, NULL) == -1 && errno == EBADF)
       (void)dup2(STDIN_FILENO, STDOUT_FILENO);

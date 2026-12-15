@@ -119,8 +119,8 @@ main(int argc, char *argv[])
     eprintf("%s is not a tty\n", tty);
 
   /* steal the controlling terminal if necessary */
-  if (ioctl(fd, TIOCSCTTY, (void *)1) != 0)
-    weprintf("TIOCSCTTY: could not set controlling tty\n");
+  if (takectty(fd, 1) != 0)
+    weprintf("takectty: could not set controlling tty\n");
 #if FEATURE_GTTY_VHANGUP
   ttyhangup();
 #else
@@ -132,8 +132,8 @@ main(int argc, char *argv[])
   if (fd < 0)
     eprintf("open %s:", tty);
   // the hangup left no controlling terminal, and only linux hands one back on open
-  if (ioctl(fd, TIOCSCTTY, (void *)1) != 0)
-    weprintf("TIOCSCTTY %s:", tty);
+  if (takectty(fd, 1) != 0)
+    weprintf("takectty %s:", tty);
   dup2(fd, 0);
   dup2(fd, 1);
   dup2(fd, 2);

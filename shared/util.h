@@ -117,6 +117,8 @@ int         ttytostr(int, int, char *, size_t);
 const char *ttyconsole(void);
 const char *ttyconsterm(void);
 void        ttyhangup(void);
+/* the terminal on fd becomes the one of the session, from another session when steal is 1 */
+int         takectty(int, int);
 
 /* getopt starts over on a new argument list, the way each system's libc
  * is told to: a getopt_<os>.c per system */
