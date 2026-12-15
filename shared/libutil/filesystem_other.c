@@ -7,15 +7,6 @@
 #include <sys/statvfs.h>
 #include <sys/types.h>
 
-int
-fs_get_mounts(struct FilesystemMount **mounts, size_t *count)
-{
-  *mounts = NULL;
-  *count  = 0;
-  errno   = ENOTSUP;
-  return -1;
-}
-
 /* statvfs is what posix has: no number for the kind of filesystem */
 int
 fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
