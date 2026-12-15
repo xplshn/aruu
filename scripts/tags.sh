@@ -15,7 +15,7 @@
 # that speaks one is named for it, not for the first kernel it ran on, and every kernel of its line has it. a system
 # joins a protocol by a line of tag_protocol_table, never by a test in code
 tag_known_os="linux fbsd obsd nbsd dbsd darwin mice"
-tag_known_arch="amd64 arm64 386 arm riscv64"
+tag_known_arch="amd64 arm64 386 arm riscv64 riscv32 mips mips64 mipsn32 ppc ppc64 s390x sh m68k microblaze or1k loongarch64 x32"
 tag_known_family="bsd wscons"
 # a protocol, then the systems that speak it, in the order of rank when a noun has a file for two. kqueue is not the
 # bsd family: a family file builds beside the system's own, a protocol file is the one the system uses
