@@ -37,16 +37,26 @@ struct {
     {"remount", NULL, MS_REMOUNT},
     {"ro", "rw", MS_RDONLY},
     {"sync", "async", MS_SYNCHRONOUS},
+#ifdef MS_DIRSYNC
     {"dirsync", NULL, MS_DIRSYNC},
+#endif
+#ifdef MS_NODEV
     {"nodev", "dev", MS_NODEV},
+#endif
     {"noatime", "atime", MS_NOATIME},
     {"noauto", "auto", 0},
     {"nofail", NULL, 0},
+#ifdef MS_NODIRATIME
     {"nodiratime", "diratime", MS_NODIRATIME},
+#endif
     {"noexec", "exec", MS_NOEXEC},
     {"nosuid", "suid", MS_NOSUID},
+#ifdef MS_MANDLOCK
     {"mand", "nomand", MS_MANDLOCK},
+#endif
+#ifdef MS_RELATIME
     {"relatime", "norelatime", MS_RELATIME},
+#endif
     {"bind", NULL, MS_BIND},
     {NULL, NULL, 0}
 };
@@ -168,10 +178,14 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
       eargv[i++] = eprog;
       if (argflags & MS_BIND)
         eargv[i++] = "-B";
+#ifdef MS_MOVE
       if (argflags & MS_MOVE)
         eargv[i++] = "-M";
+#endif
+#ifdef MS_REC
       if (argflags & MS_REC)
         eargv[i++] = "-R";
+#endif
 
       if (fsopts[0]) {
         eargv[i++] = "-o";
@@ -381,14 +395,18 @@ main(int argc, char *argv[])
     case 'B':
       argflags |= MS_BIND;
       break;
+#ifdef MS_MOVE
     // ?man -M: specify option flag
     case 'M':
       argflags |= MS_MOVE;
       break;
+#endif
+#ifdef MS_REC
     // ?man -R: operate recursively on directories
     case 'R':
       argflags |= MS_REC;
       break;
+#endif
     // ?man -a: print or show all entries
     case 'a':
       aflag = 1;

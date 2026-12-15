@@ -151,9 +151,11 @@ main(int argc, char *argv[])
       flags |= MNT_FORCE;
       break;
     // ?man -l: list in long format
+#ifdef MNT_DETACH
     case 'l':
       flags |= MNT_DETACH;
       break;
+#endif
     // ?man -n: print line numbers or counts
     case 'n':
       break;
