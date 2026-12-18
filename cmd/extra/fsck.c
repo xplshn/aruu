@@ -64,6 +64,12 @@ check(const char *source, const char *type, const char *mode)
   return wexecvp(helper, args);
 }
 
+// ?man fsck: check file systems
+// ?man arguments: [source ...]
+// ?man fsck runs the checker of the type of each file system on it: fsck.TYPE, or fsck.ext4 for ext2 and
+// ?man ext3 and fsck.fat for vfat. the type is the one the fstab gives, or what is on the device. a type with no
+// ?man checker is left to its kernel. with -A it checks every file system of the fstab that has a pass number,
+// ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said
 int
 main(int argc, char *argv[])
 {
