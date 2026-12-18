@@ -54,6 +54,10 @@ int blockdev_detect_fs(
 );
 
 struct BlockDevInfo *blockdev_get_list(void);
+/* a source of the fstab as a path (LABEL= and UUID= looked for on the disks, anything else as it is; null when none has it), and
+ * the type of the filesystem on a device as its name, in buf (null when it has none the probe knows) */
+const char *blockdev_resolve_source(const char *src, char *buf, size_t bufsz);
+const char *blockdev_fs_type(const char *devpath, char *buf, size_t bufsz);
 void                 blockdev_free_list(struct BlockDevInfo *list);
 
 /* a backend per kernel: the size of a device, rereading a table written

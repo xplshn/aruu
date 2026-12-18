@@ -135,13 +135,20 @@ main(int argc, char *argv[])
     case 'n':
     case 'f':
       break;
+    case 'p':
+      preen = 1;
+      break;
+    case 'y':
+      yflag = 1;
+      break;
     default:
       usage();
   }
   ARGEND
   if (argc != 1)
     usage();
-  nflag  = 1;
+  /* a check that may not write is the default: what repairs asks to (-p for what is safe, -y for all) */
+  nflag = !(preen || yflag);
   result = checkfilesys(argv[0], NULL, 0, 0);
   return fshut(stdout, "<stdout>") ? FSCK_EXIT_CHECK_FAILED : result;
 }
@@ -263,7 +270,7 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     sblock.e2fs.e2fs_lastfsck = t;
     sbdirty();
   }
-  ckfini(1);
+  ckfini(!unresolved);
   free(blockmap);
   free(statemap);
   free((char *)lncntp);
@@ -279,6 +286,6 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
 static void
 usage(void)
 {
-  (void)fprintf(stderr, "usage: %s [-fn] filesystem\n", argv0);
+  (void)fprintf(stderr, "usage: %s [-fnpy] filesystem\n", argv0);
   exit(FSCK_EXIT_USAGE);
 }

@@ -314,11 +314,13 @@ bread(int fd, char *buf, daddr_t blk, long size)
 void
 bwrite(int fd, char *buf, daddr_t blk, long size)
 {
-  (void)fd;
-  (void)buf;
-  (void)blk;
-  (void)size;
-  errexit("write requested in read-only checker");
+  off_t offset;
+
+  /* a failed write is not repaired by going on: what the file system has then is not what was checked */
+  offset = blk;
+  offset *= dev_bsize;
+  if (fd < 0 || blk < 0 || pwrite(fd, buf, size, offset) != size)
+    errexit("cannot write block %lld: %s", (long long)blk, strerror(errno));
 }
 
 /*

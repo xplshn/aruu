@@ -210,108 +210,6 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
   return 0;
 }
 
-static const char *
-resolve_source(const char *src, char *buf, size_t bufsz)
-{
-  struct BlockDevInfo *list, *cur;
-  struct BlockDev      dev;
-  char                 dev_type[32], dev_label[128], dev_uuid[128];
-  const char          *target_val;
-  int                  is_label;
-
-  if (!src)
-    return NULL;
-
-  if (strncmp(src, "LABEL=", 6) == 0) {
-    target_val = src + 6;
-    is_label   = 1;
-  } else if (strncmp(src, "UUID=", 5) == 0) {
-    target_val = src + 5;
-    is_label   = 0;
-  } else {
-    return src;
-  }
-
-  list = blockdev_get_list();
-  if (!list)
-    return NULL;
-
-  /* the disks, and after each the partitions it holds: a filesystem is
-   * mostly on a partition, and only a disc or an unpartitioned stick is a
-   * whole disk */
-  for (cur = list; cur; cur = cur->next) {
-    struct BlockDevInfo *part;
-
-    for (part = cur->parts; part; part = part->next) {
-      if (blockdev_open(&dev, part->path, 0) != 0)
-        continue;
-      if (blockdev_detect_fs(
-              &dev,
-              dev_type,
-              sizeof(dev_type),
-              dev_label,
-              sizeof(dev_label),
-              dev_uuid,
-              sizeof(dev_uuid)
-          ) == 0
-          && ((is_label && strcmp(dev_label, target_val) == 0)
-              || (!is_label && strcasecmp(dev_uuid, target_val) == 0))) {
-        blockdev_close(&dev);
-        estrlcpy(buf, part->path, bufsz);
-        blockdev_free_list(list);
-        return buf;
-      }
-      blockdev_close(&dev);
-    }
-    if (blockdev_open(&dev, cur->path, 0) == 0) {
-      if (blockdev_detect_fs(
-              &dev,
-              dev_type,
-              sizeof(dev_type),
-              dev_label,
-              sizeof(dev_label),
-              dev_uuid,
-              sizeof(dev_uuid)
-          )
-          == 0) {
-        if (is_label && strcmp(dev_label, target_val) == 0) {
-          blockdev_close(&dev);
-          estrlcpy(buf, cur->path, bufsz);
-          blockdev_free_list(list);
-          return buf;
-        }
-        if (!is_label && strcasecmp(dev_uuid, target_val) == 0) {
-          blockdev_close(&dev);
-          estrlcpy(buf, cur->path, bufsz);
-          blockdev_free_list(list);
-          return buf;
-        }
-      }
-      blockdev_close(&dev);
-    }
-  }
-  blockdev_free_list(list);
-  return NULL;
-}
-
-static const char *
-detect_fstype(const char *devpath, char *buf, size_t bufsz)
-{
-  struct BlockDev dev;
-  char            label[128], uuid[128];
-
-  if (!devpath)
-    return NULL;
-  if (blockdev_open(&dev, devpath, 0) == 0) {
-    if (blockdev_detect_fs(&dev, buf, bufsz, label, sizeof(label), uuid, sizeof(uuid)) == 0) {
-      blockdev_close(&dev);
-      return buf;
-    }
-    blockdev_close(&dev);
-  }
-  return NULL;
-}
-
 /* what is mounted now, read once: the entries the lookups hand out stay in it until the program ends */
 static struct FilesystemMount *cur;
 static size_t                  ncur;
@@ -492,7 +390,7 @@ mountsingle:
     char        typebuf[32];
     const char *realsrc;
 
-    realsrc = resolve_source(source, resbuf, sizeof(resbuf));
+    realsrc = blockdev_resolve_source(source, resbuf, sizeof(resbuf));
     if (!realsrc) {
       if (nofail_opt) {
         if (fp)
@@ -518,7 +416,7 @@ mountsingle:
     }
 
     if (!types || strcmp(types, "auto") == 0) {
-      const char *det = detect_fstype(source, typebuf, sizeof(typebuf));
+      const char *det = blockdev_fs_type(source, typebuf, sizeof(typebuf));
       if (det)
         types = (char *)det;
     }
@@ -570,7 +468,7 @@ mountall:
             || (!findtype(types, me->mnt_type))))
       continue;
 
-    realsrc = resolve_source(me->mnt_fsname, resbuf, sizeof(resbuf));
+    realsrc = blockdev_resolve_source(me->mnt_fsname, resbuf, sizeof(resbuf));
     if (!realsrc) {
       if (nofail_opt)
         continue;
@@ -591,7 +489,7 @@ mountall:
     }
 
     if (!mtype || strcmp(mtype, "auto") == 0) {
-      const char *det = detect_fstype(realsrc, typebuf, sizeof(typebuf));
+      const char *det = blockdev_fs_type(realsrc, typebuf, sizeof(typebuf));
       if (det)
         mtype = det;
     }

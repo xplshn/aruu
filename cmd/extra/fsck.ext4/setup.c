@@ -76,6 +76,7 @@ __RCSID("$NetBSD: setup.c,v 1.39 2019/03/31 13:16:52 mlelstv Exp $");
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <unistd.h>
 
 #include "fsck.h"
 #include "extern.h"
@@ -99,9 +100,14 @@ setup(const char *dev)
   int             flags = O_RDONLY | O_NONBLOCK | O_NOCTTY;
 
   flags |= blockdev_claim_flags();
+  /* one descriptor, two uses: the claim of the device is exclusive, so it cannot be opened a second time to write */
+  if (!nflag)
+    flags = (flags & ~O_RDONLY) | O_RDWR;
   havesb    = 0;
   fswritefd = -1;
   if ((fsreadfd = open(dev, flags)) < 0 || fstat(fsreadfd, &statb) < 0)
+    enprintf(FSCK_EXIT_CHECK_FAILED, "%s:", dev);
+  if (!nflag && (fswritefd = dup(fsreadfd)) < 0)
     enprintf(FSCK_EXIT_CHECK_FAILED, "%s:", dev);
   if (S_ISREG(statb.st_mode))
     volume_bytes = statb.st_size;
@@ -112,7 +118,7 @@ setup(const char *dev)
   }
   if (!volume_bytes)
     errexit("%s: cannot determine volume size", dev);
-  printf("** %s (NO WRITE)\n", dev);
+  printf("** %s%s\n", dev, nflag ? " (NO WRITE)" : "");
   fsmodified = 0;
   lfdir      = 0;
   initbarea(&sblk);
@@ -275,7 +281,8 @@ readsb(int listerr)
   if ((sblock.e2fs.e2fs_features_compat & EXT2F_COMPAT_HASJOURNAL)
       && (fs2h32(sblk.b_un.b_fs->e3fs_journal_inum) != 8 || sblk.b_un.b_fs->e3fs_journal_dev != 0))
     errexit("unsupported journal layout");
-  if (sblk.b_un.b_fs->e3fs_last_orphan || sblock.e2fs.e2fs_state != E2FS_ISCLEAN)
+  /* what the kernel left half done is for this program to repair, but only when it may write; the orphan list it cannot */
+  if (sblk.b_un.b_fs->e3fs_last_orphan || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
     errexit("filesystem requires recovery");
   if (sblock.e2fs.e2fs_rev > E2FS_REV1
       || sblock.e2fs.e2fs_first_dblock != (sblock.e2fs.e2fs_log_bsize == 0)
