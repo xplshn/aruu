@@ -48,6 +48,40 @@
 #define ARUU_PATH_USR_BIN "/usr/bin"
 #endif
 
+#ifndef ARUU_PATH_LIB
+#define ARUU_PATH_LIB "/lib"
+#endif
+
+#ifndef ARUU_PATH_USR
+#define ARUU_PATH_USR "/usr"
+#endif
+
+/* where the files that every program reads and does not change are */
+#ifndef ARUU_PATH_SHARE
+#define ARUU_PATH_SHARE "/share"
+#endif
+
+#ifndef ARUU_PATH_BOOT
+#define ARUU_PATH_BOOT "/boot"
+#endif
+
+/* where the system partition of a firmware that boots from one is mounted */
+#define ARUU_PATH_ESP        ARUU_PATH_BOOT "/efi"
+#define ARUU_PATH_FSTAB      ARUU_PATH_ETC "/fstab"
+#define ARUU_PATH_RESOLV     ARUU_PATH_ETC "/resolv.conf"
+#define ARUU_PATH_CRONTAB    ARUU_PATH_ETC "/crontab"
+#define ARUU_PATH_CROND_PID  ARUU_PATH_VAR "/run/crond.pid"
+#define ARUU_PATH_MDEV_CONF  ARUU_PATH_ETC "/mdev.conf"
+#define ARUU_PATH_MODPROBE_CONF ARUU_PATH_ETC "/modprobe.conf"
+#define ARUU_PATH_MODPROBE_D ARUU_PATH_ETC "/modprobe.d"
+#define ARUU_PATH_PROFILE    ARUU_PATH_ETC "/profile"
+#define ARUU_PATH_SUID_PROFILE ARUU_PATH_ETC "/suid_profile"
+#define ARUU_PATH_NOLOGIN    ARUU_PATH_ETC "/nologin.txt"
+#define ARUU_PATH_SKEL       ARUU_PATH_ETC "/skel"
+#define ARUU_PATH_DEVTTY0    ARUU_PATH_DEV "/tty0"
+#define ARUU_PATH_DEVTUN     ARUU_PATH_DEV "/net/tun"
+#define ARUU_PATH_DEVBPF     ARUU_PATH_DEV "/bpf"
+
 /* where the homes of people are */
 #ifndef ARUU_PATH_HOME
 #define ARUU_PATH_HOME "/home"

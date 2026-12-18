@@ -17,6 +17,7 @@
 #include <unistd.h>
 
 #include "../paths.h"
+#include "paths.h"
 
 void
 devtotty(int dev, int *tty_maj, int *tty_min)
@@ -48,7 +49,7 @@ ttytostr(int tty_maj, int tty_min, char *str, size_t n)
       break;
   }
 
-  dirp = opendir("/dev");
+  dirp = opendir(ARUU_PATH_DEV);
   if (!dirp) {
     weprintf("opendir /dev:");
     return -1;

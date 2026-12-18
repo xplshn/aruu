@@ -16,6 +16,7 @@
 #include <string.h>
 #include <termios.h>
 #include <unistd.h>
+#include "paths.h"
 
 static void
 usage(void)
@@ -142,7 +143,7 @@ main(int argc, char *argv[])
   setenv("HOME", pw->pw_dir, 1);
   setenv("USER", pw->pw_name, 1);
   setenv("LOGNAME", pw->pw_name, 1);
-  strlcpy(shellbuf, pw->pw_shell[0] ? pw->pw_shell : "/bin/sh", sizeof(shellbuf));
+  strlcpy(shellbuf, pw->pw_shell[0] ? pw->pw_shell : ARUU_PATH_BSHELL, sizeof(shellbuf));
   setenv("SHELL", shellbuf, 1);
 
   base = strrchr(shellbuf, '/');

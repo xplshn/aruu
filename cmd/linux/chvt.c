@@ -21,7 +21,7 @@ static char *vt[] = {
     ARUU_LINUX_PATH_PROC "/self/fd/0",
     ARUU_PATH_DEVCONSOLE,
     ARUU_PATH_DEVTTY,
-    "/dev/tty0",
+    ARUU_PATH_DEVTTY0,
 };
 
 static void

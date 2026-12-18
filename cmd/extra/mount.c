@@ -356,7 +356,7 @@ main(int argc, char *argv[])
   for (i = 0; i < 2; i++) {
     k  = 0;
     fp = NULL;
-    if (i == 1 && !(fp = setmntent("/etc/fstab", "r"))) {
+    if (i == 1 && !(fp = setmntent(ARUU_PATH_FSTAB, "r"))) {
       weprintf("setmntent /etc/fstab:");
       continue;
     }
@@ -437,8 +437,8 @@ mountsingle:
   }
 
 mountall:
-  if (!(fp = setmntent("/etc/fstab", "r")))
-    eprintf("setmntent %s:", "/etc/fstab");
+  if (!(fp = setmntent(ARUU_PATH_FSTAB, "r")))
+    eprintf("setmntent %s:", ARUU_PATH_FSTAB);
   while ((me = getmntent(fp))) {
     char        resbuf[PATH_MAX];
     char        typebuf[32];

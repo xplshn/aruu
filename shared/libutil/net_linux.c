@@ -20,6 +20,7 @@
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include "paths.h"
 
 static unsigned int
 interface_flags_to_linux(unsigned int flags)
@@ -474,7 +475,7 @@ net_set_name(const char *name, const char *newname)
 int
 net_tun_open(void)
 {
-  return open("/dev/net/tun", O_RDWR);
+  return open(ARUU_PATH_DEVTUN, O_RDWR);
 }
 
 /* name is the one to ask for, or empty, and comes back as the one given */

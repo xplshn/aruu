@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "paths.h"
 
 int jobs_n = 1;
 int summary_mode;
@@ -30,9 +31,9 @@ takes_mmd(const char *compiler)
   if ((pid = fork()) < 0)
     eprintf("fork:");
   if (pid == 0) {
-    char *av[] = {(char *)compiler, "-MMD", "-MF", "/dev/null", "-E", "-x", "c",
-                  "-o",             "/dev/null", "/dev/null", NULL};
-    int   null = open("/dev/null", O_WRONLY);
+    char *av[] = {(char *)compiler, "-MMD", "-MF", ARUU_PATH_DEVNULL, "-E", "-x", "c",
+                  "-o",             ARUU_PATH_DEVNULL, ARUU_PATH_DEVNULL, NULL};
+    int   null = open(ARUU_PATH_DEVNULL, O_WRONLY);
 
     if (null >= 0)
       dup2(null, STDERR_FILENO);

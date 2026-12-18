@@ -8,6 +8,7 @@
 #include "../sha512.h"
 #include "../signify.h"
 #include "../util.h"
+#include "paths.h"
 
 #define COMMENT "untrusted comment: "
 
@@ -37,7 +38,7 @@ struct sigfile {
 static int
 randombytes(uint8_t *buf, size_t n)
 {
-  int     fd = open("/dev/urandom", O_RDONLY);
+  int     fd = open(ARUU_PATH_DEVURANDOM, O_RDONLY);
   ssize_t r;
   size_t  got = 0;
 

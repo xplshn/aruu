@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "paths.h"
 
 #define SECTORS_ZEROED                                                                             \
   16384 /* 8 MiB at 512 byte sectors: old signatures that would be seen again */
@@ -218,7 +219,7 @@ do_mkfs(struct plan *p)
         eprintf("fork:");
         break;
       case 0:
-        freopen("/dev/null", "w", stdout);
+        freopen(ARUU_PATH_DEVNULL, "w", stdout);
         execvp(argv[0], argv);
         _exit(127);
       default:
@@ -376,7 +377,7 @@ type_of(const char *fs, const char *mount)
 {
   if (strcmp(fs, "swap") == 0)
     return "8200";
-  if (strcmp(fs, "vfat") == 0 && mount && strcmp(mount, "/boot/efi") == 0)
+  if (strcmp(fs, "vfat") == 0 && mount && strcmp(mount, ARUU_PATH_ESP) == 0)
     return "ef00";
   if (strcmp(fs, "bios") == 0)
     return "ef02";

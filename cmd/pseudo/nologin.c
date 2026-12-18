@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <unistd.h>
+#include "paths.h"
 
 // ?man nologin: politely refuse login
 // ?man politely refuse a login attempt by exiting with status 1
@@ -13,7 +14,7 @@ main(void)
   char    buf[BUFSIZ];
   ssize_t n;
 
-  fd = open("/etc/nologin.txt", O_RDONLY);
+  fd = open(ARUU_PATH_NOLOGIN, O_RDONLY);
   if (fd >= 0) {
     while ((n = read(fd, buf, sizeof(buf))) > 0)
       write(STDOUT_FILENO, buf, n);

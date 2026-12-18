@@ -5,6 +5,7 @@
 #include <unistd.h>
 
 #include "util.h"
+#include "paths.h"
 
 static void
 usage(void)
@@ -18,7 +19,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char tmp[] = "/tmp/sponge-XXXXXX";
+  char tmp[] = ARUU_PATH_TMP "/sponge-XXXXXX";
   int  fd, tmpfd, ret = 0;
 
   ARGBEGIN

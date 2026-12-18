@@ -20,8 +20,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "paths.h"
 
-static const char *kbds[] = {"/dev/wskbd", "/dev/wskbd0"};
+static const char *kbds[] = {ARUU_PATH_DEV "/wskbd", ARUU_PATH_DEV "/wskbd0"};
 
 // right alt, where a layout's level 3 is reached from: its pc scancode
 // (0x38 behind e0, wscons numbers it 0xb8) and its hid usage

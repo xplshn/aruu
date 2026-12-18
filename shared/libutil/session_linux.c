@@ -9,6 +9,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <utmp.h>
+#include "paths.h"
 
 /* getty already cleared any stale entry for this line before exec-ing
  * login. ut_name is ut_user and ut_time is ut_tv.tv_sec under musl */
@@ -24,7 +25,7 @@ session_record(const char *user)
   usr.ut_pid  = getpid();
   line        = ttyname(STDIN_FILENO);
   if (line) {
-    if (!strncmp(line, "/dev/", 5))
+    if (!strncmp(line, ARUU_PATH_DEV "/", sizeof(ARUU_PATH_DEV)))
       line += 5;
     strlcpy(usr.ut_line, line, sizeof(usr.ut_line));
   }

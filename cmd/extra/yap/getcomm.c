@@ -18,6 +18,7 @@
 #include "prompt.h"
 #include "term.h"
 #include <ctype.h>
+#include "paths.h"
 
 static int  killchar(int c);
 static void sigquit(int signo);
@@ -207,7 +208,7 @@ shellescape(char *p, int esc_char)
       fcntl(piped[0], F_DUPFD, 0);
       close(piped[0]);
     }
-    execl("/bin/sh", "sh", "-c", comm + 1, (char *)0);
+    execl(ARUU_PATH_BSHELL, "sh", "-c", comm + 1, (char *)0);
     exit(1);
   }
   (void)signal(SIGINT, SIG_IGN);

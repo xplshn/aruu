@@ -23,7 +23,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char *dev = "/dev/ram";
+  char *dev = ARUU_PATH_DEV "/ram";
   int   fd;
 
   ARGBEGIN

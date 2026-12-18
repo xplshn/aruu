@@ -27,7 +27,7 @@
 #include "paths.h"
 #include "util.h"
 
-#define CONF      "/etc/mdev.conf"
+#define CONF      ARUU_PATH_MDEV_CONF
 #define EVENT_MAX 8192
 #define ENV_MAX   64
 #define RCVBUF    (4 << 20) /* the burst of a dock or a hub, or of the replay at start */
@@ -234,12 +234,12 @@ command(const struct rule *r, const struct event *e, const char *name)
   if (pid == 0) {
     signal(SIGCHLD, SIG_DFL);
     clearenv();
-    setenv("PATH", "/bin", 1);
+    setenv("PATH", ARUU_PATH_BIN, 1);
     for (i = 0; i < e->n; i++)
       putenv(e->kv[i]);
     if (name)
       setenv("MDEV", name, 1);
-    execl("/bin/sh", "sh", "-c", r->cmd, (char *)NULL);
+    execl(ARUU_PATH_BSHELL, "sh", "-c", r->cmd, (char *)NULL);
     _exit(127);
   }
   while (waitpid(pid, NULL, 0) < 0 && errno == EINTR)
@@ -253,7 +253,7 @@ node(const struct rule *r, const char *name, int adding)
 {
   char dev[PATH_MAX], to[PATH_MAX];
 
-  snprintf(dev, sizeof dev, "/dev/%s", name);
+  snprintf(dev, sizeof dev, ARUU_PATH_DEV "/%s", name);
   if (!r->place || r->path[0] == '\0') {
     if (r->place == '!' && adding)
       unlink(dev);
@@ -261,10 +261,10 @@ node(const struct rule *r, const char *name, int adding)
     /* a path ending in / keeps the name under it */
     if (r->path[strlen(r->path) - 1] == '/')
       snprintf(
-          to, sizeof to, "/dev/%s%s", r->path, strrchr(name, '/') ? strrchr(name, '/') + 1 : name
+          to, sizeof to, ARUU_PATH_DEV "/%s%s", r->path, strrchr(name, '/') ? strrchr(name, '/') + 1 : name
       );
     else
-      snprintf(to, sizeof to, "/dev/%s", r->path);
+      snprintf(to, sizeof to, ARUU_PATH_DEV "/%s", r->path);
     if (adding) {
       parents(to);
       if (rename(dev, to) == 0 && r->place == '>')
@@ -468,8 +468,8 @@ main(int argc, char *argv[])
   signal(SIGCHLD, SIG_DFL);
 
   if (sflag) {
-    scan(ARUU_LINUX_PATH_SYS "/dev/char");
-    scan(ARUU_LINUX_PATH_SYS "/dev/block");
+    scan(ARUU_LINUX_PATH_SYS ARUU_PATH_DEV "/char");
+    scan(ARUU_LINUX_PATH_SYS ARUU_PATH_DEV "/block");
     return 0;
   }
 
@@ -506,8 +506,8 @@ main(int argc, char *argv[])
         /* events were lost in a burst: the nodes are set over again */
         if (errno == ENOBUFS) {
           weprintf("events were lost, setting the nodes again\n");
-          scan(ARUU_LINUX_PATH_SYS "/dev/char");
-          scan(ARUU_LINUX_PATH_SYS "/dev/block");
+          scan(ARUU_LINUX_PATH_SYS ARUU_PATH_DEV "/char");
+          scan(ARUU_LINUX_PATH_SYS ARUU_PATH_DEV "/block");
           continue;
         }
         if (errno == EINTR)

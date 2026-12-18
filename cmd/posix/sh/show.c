@@ -43,6 +43,7 @@
 #include "parser.h"
 #include "shell.h"
 #include "show.h"
+#include "paths.h"
 
 #ifdef DEBUG
 static void shtree(union node *, int, char *, FILE *);
@@ -416,7 +417,7 @@ opentrace(void)
       if (geteuid() == 0)
         p = "/";
       else
-        p = "/tmp";
+        p = ARUU_PATH_TMP;
     }
     strcpy(s, p);
     strcat(s, "/trace");

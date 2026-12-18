@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "paths.h"
 
 #define IMAGE_MIB 64
 
@@ -55,7 +56,7 @@ roundtrip(const char *path, enum label_kind kind)
 int
 main(void)
 {
-  char path[] = "/tmp/label_test.XXXXXX";
+  char path[] = ARUU_PATH_TMP "/label_test.XXXXXX";
   int  fd     = mkstemp(path);
 
   assert(fd >= 0 && ftruncate(fd, (off_t)IMAGE_MIB << 20) == 0);

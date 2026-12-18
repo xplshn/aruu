@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include "paths.h"
 
 /*
  * kmap: a keyboard layout as portable text, one file a layout or variant.
@@ -46,7 +47,7 @@
  * KMAP_DIR/<layout>/<layout>.kmap
  */
 
-#define KMAP_DIR    "/share/kmap"
+#define KMAP_DIR    ARUU_PATH_SHARE "/kmap"
 #define KMAP_LEVELS 8
 #define KMAP_SYM    32
 

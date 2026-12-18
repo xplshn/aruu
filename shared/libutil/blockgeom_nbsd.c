@@ -13,6 +13,7 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include "paths.h"
 
 /* a partition mounted, by the raw device the mount table's block device name gives */
 static void
@@ -29,9 +30,9 @@ refuse_mounted(const struct stat *st, const char *path)
   if ((n = getvfsstat(mp, n * sizeof(*mp), ST_NOWAIT)) < 0)
     eprintf("getvfsstat:");
   for (struct statvfs *e = mp; n--; e++) {
-    if (strncmp(e->f_mntfromname, "/dev/", 5))
+    if (strncmp(e->f_mntfromname, ARUU_PATH_DEV "/", sizeof(ARUU_PATH_DEV)))
       continue;
-    if (snprintf(name, sizeof name, "/dev/r%s", e->f_mntfromname + 5) >= (int)sizeof name)
+    if (snprintf(name, sizeof name, ARUU_PATH_DEV "/r%s", e->f_mntfromname + sizeof(ARUU_PATH_DEV)) >= (int)sizeof name)
       eprintf("mounted device name too long\n");
     if (stat(name, &raw) == 0 && S_ISCHR(raw.st_mode) && raw.st_rdev == st->st_rdev)
       eprintf("%s is mounted on %s\n", path, e->f_mntonname);

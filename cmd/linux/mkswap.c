@@ -9,6 +9,7 @@
 
 #include "diskutil.h"
 #include "util.h"
+#include "paths.h"
 
 #define SWAP_UUID_LENGTH  16
 #define SWAP_LABEL_LENGTH 16
@@ -120,7 +121,7 @@ main(int argc, char *argv[])
         hdr->uuid[i] = (unsigned char)u[i];
     }
   } else {
-    int rfd = open("/dev/urandom", O_RDONLY);
+    int rfd = open(ARUU_PATH_DEVURANDOM, O_RDONLY);
     if (rfd >= 0) {
       if (read(rfd, hdr->uuid, SWAP_UUID_LENGTH) == SWAP_UUID_LENGTH) {
         hdr->uuid[6] = (hdr->uuid[6] & 0x0f) | 0x40;

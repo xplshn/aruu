@@ -13,6 +13,7 @@
 #include <string.h>
 #include <termios.h>
 #include <unistd.h>
+#include "paths.h"
 
 static void
 usage(void)
@@ -113,7 +114,7 @@ main(int argc, char *argv[])
   if (setuid(pw->pw_uid) < 0)
     eprintf("setuid:");
 
-  strlcpy(shellbuf, shell ? shell : pw->pw_shell[0] ? pw->pw_shell : "/bin/sh", sizeof(shellbuf));
+  strlcpy(shellbuf, shell ? shell : pw->pw_shell[0] ? pw->pw_shell : ARUU_PATH_BSHELL, sizeof(shellbuf));
 
   if (lflag) {
     if (chdir(pw->pw_dir) < 0)

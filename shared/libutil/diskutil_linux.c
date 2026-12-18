@@ -15,6 +15,7 @@
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include "paths.h"
 
 #define SYS_BLOCK ARUU_LINUX_PATH_SYS "/block"
 
@@ -54,7 +55,7 @@ disk_model(const char *name, char *out, size_t n)
   size_t len;
 
   out[0] = '\0';
-  snprintf(path, sizeof(path), "/sys/block/%s/device/model", name);
+  snprintf(path, sizeof(path), ARUU_LINUX_PATH_SYS "/block/%s/device/model", name);
   if (!(f = fopen(path, "r")))
     return;
   if (fgets(out, (int)n, f)) {

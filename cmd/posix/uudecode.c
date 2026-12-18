@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "util.h"
+#include "paths.h"
 
 static int mflag = 0;
 static int oflag = 0;
@@ -18,7 +19,7 @@ parsefile(const char *fname)
   struct stat st;
   int         ret;
 
-  if (!strcmp(fname, "/dev/stdout") || !strcmp(fname, "-"))
+  if (!strcmp(fname, ARUU_PATH_DEV "/stdout") || !strcmp(fname, "-"))
     return stdout;
   ret = lstat(fname, &st);
   /* if it is a new file, try to open it */

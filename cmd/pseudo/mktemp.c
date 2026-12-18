@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include "util.h"
+#include "paths.h"
 
 static void
 usage(void)
@@ -63,7 +64,7 @@ main(int argc, char *argv[])
     else if (pflag)
       tmpdir = pdir;
     else
-      tmpdir = "/tmp";
+      tmpdir = ARUU_PATH_TMP;
   }
 
   len = estrlcpy(path, tmpdir, sizeof(path));

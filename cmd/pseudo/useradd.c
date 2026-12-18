@@ -14,7 +14,7 @@
 #include "paths.h"
 #include "util.h"
 
-#define SKEL "/etc/skel"
+#define SKEL ARUU_PATH_SKEL
 
 static uid_t owner;
 
@@ -58,7 +58,7 @@ make_home(const char *home, uid_t uid)
 int
 main(int argc, char *argv[])
 {
-  char *root = NULL, *home = NULL, *shell = "/bin/sh", *hash = "!", *groups = NULL;
+  char *root = NULL, *home = NULL, *shell = ARUU_PATH_BSHELL, *hash = "!", *groups = NULL;
   char  buf[PATH_MAX], *g, *save;
   int   make = 0;
   uid_t uid;

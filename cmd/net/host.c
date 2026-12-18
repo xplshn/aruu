@@ -19,6 +19,7 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include "paths.h"
 
 struct RRType {
   const char *name;
@@ -48,7 +49,7 @@ usage(void)
 static int
 load_nameservers(char **ns, int max_ns)
 {
-  FILE *fp = fopen("/etc/resolv.conf", "r");
+  FILE *fp = fopen(ARUU_PATH_RESOLV, "r");
   char  line[256];
   char *p, *end;
   int   count = 0;

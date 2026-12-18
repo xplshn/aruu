@@ -7,8 +7,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "paths.h"
 
-#define FSTAB     "/etc/fstab"
+#define FSTAB     ARUU_PATH_FSTAB
 #define MAXPASSES 8
 
 static void

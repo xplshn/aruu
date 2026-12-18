@@ -30,6 +30,7 @@
 #include <tar.h>
 #include <time.h>
 #include <unistd.h>
+#include "paths.h"
 
 #ifndef O_SEARCH /* not present on some bsds */
 #define O_SEARCH 0
@@ -2312,7 +2313,7 @@ interactiverename(struct header *h)
     return;
 
   if (!ttyfp) {
-    ttyfp = fopen("/dev/tty", "r+");
+    ttyfp = fopen(ARUU_PATH_DEVTTY, "r+");
     if (!ttyfp)
       ttyfp = stdin;
   }

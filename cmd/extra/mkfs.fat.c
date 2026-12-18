@@ -40,6 +40,7 @@
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
+#include "paths.h"
 
 #ifndef howmany
 #define howmany(x, y) (((x) + (y) - 1) / (y))
@@ -425,7 +426,7 @@ main(int argc, char *argv[])
   if (opt_B) {
     bname = opt_B;
     if (!strchr(bname, '/')) {
-      if (snprintf(buf, sizeof buf, "/boot/%s", bname) >= (int)sizeof buf)
+      if (snprintf(buf, sizeof buf, ARUU_PATH_BOOT "/%s", bname) >= (int)sizeof buf)
         eprintf("bootstrap path too long\n");
       bname = buf;
     }

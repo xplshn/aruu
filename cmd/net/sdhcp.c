@@ -23,6 +23,7 @@
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
+#include "paths.h"
 
 /* bootp packet layout: fields are byte arrays to avoid alignment/endian issues
  */
@@ -152,15 +153,15 @@ setdns(unsigned char ip[4])
   char buf[128];
   int  fd, n;
 
-  if ((fd = creat("/etc/resolv.conf", 0644)) == -1) {
+  if ((fd = creat(ARUU_PATH_RESOLV, 0644)) == -1) {
     weprintf("can't change /etc/resolv.conf:");
     return;
   }
-  appendfile(fd, "/etc/resolv.conf.head");
+  appendfile(fd, ARUU_PATH_RESOLV ".head");
   n = snprintf(buf, sizeof(buf), "\nnameserver %d.%d.%d.%d\n", ip[0], ip[1], ip[2], ip[3]);
   if (n > 0)
     writeall(fd, buf, n);
-  appendfile(fd, "/etc/resolv.conf.tail");
+  appendfile(fd, ARUU_PATH_RESOLV ".tail");
   close(fd);
 }
 
@@ -500,7 +501,7 @@ main(int argc, char *argv[])
   if (!cid[0])
     memcpy(cid, hwaddr, sizeof(cid));
 
-  if ((rnd = open("/dev/urandom", O_RDONLY)) == -1)
+  if ((rnd = open(ARUU_PATH_DEVURANDOM, O_RDONLY)) == -1)
     eprintf("open /dev/urandom:");
   if (read(rnd, xid, sizeof(xid)) != (ssize_t)sizeof(xid))
     eprintf("read /dev/urandom:");

@@ -16,6 +16,7 @@
 
 #include "util.h"
 #include "wexec.h"
+#include "paths.h"
 
 #define REGEXSIZE 100
 #define LINESIZE  80
@@ -378,7 +379,7 @@ setscratch(void)
   clearbuf();
   clearundo();
   if ((dir = getenv("TMPDIR")) == NULL)
-    dir = "/tmp";
+    dir = ARUU_PATH_TMP;
   r = snprintf(tmpname, sizeof(tmpname), "%s/%s", dir, "ed.XXXXXX");
   if (r < 0 || (size_t)r >= sizeof(tmpname))
     error("scratch filename too long");

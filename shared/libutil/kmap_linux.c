@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
+#include "paths.h"
 
 // linux/kd.h and linux/keyboard.h, which a libc need not carry
 #define KDSKBENT     0x4B47
@@ -73,7 +74,7 @@ static char *ttys[] = {
     ARUU_LINUX_PATH_PROC "/self/fd/0",
     ARUU_PATH_DEVCONSOLE,
     ARUU_PATH_DEVTTY,
-    "/dev/tty0",
+    ARUU_PATH_DEVTTY0,
 };
 
 static int

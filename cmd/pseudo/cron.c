@@ -51,8 +51,8 @@ static sig_atomic_t reload;
 static sig_atomic_t quit;
 static TAILQ_HEAD(, ctabentry) ctabhead = TAILQ_HEAD_INITIALIZER(ctabhead);
 static TAILQ_HEAD(, jobentry) jobhead   = TAILQ_HEAD_INITIALIZER(jobhead);
-static char *config  = "/etc/crontab";
-static char *pidfile = "/var/run/crond.pid";
+static char *config  = ARUU_PATH_CRONTAB;
+static char *pidfile = ARUU_PATH_CROND_PID;
 static int   nflag;
 
 static void

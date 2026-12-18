@@ -10,6 +10,7 @@
 
 #include "util.h"
 #include "wexec.h"
+#include "paths.h"
 
 static void
 usage(void)
@@ -23,7 +24,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char *shell[] = {"/bin/sh", "-i", NULL}, *aux, *cmd;
+  char *shell[] = {ARUU_PATH_BSHELL, "-i", NULL}, *aux, *cmd;
   int   savederrno;
 
   ARGBEGIN

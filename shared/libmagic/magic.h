@@ -3,6 +3,7 @@
 #define ARUU_LIBMAGIC_H
 
 #include <stddef.h>
+#include "paths.h"
 
 /*
  * libmagic: tell the type of a file by its bytes, as file(1) does
@@ -42,8 +43,9 @@
  */
 #ifndef MAGIC_PATH_DEFAULT
 #define MAGIC_PATH_DEFAULT                                                                         \
-  "/usr/share/misc/magic:/usr/share/file/misc/magic:/usr/local/share/misc/magic:"                  \
-  "/share/misc/magic:/share/file/magic"
+  ARUU_PATH_USR ARUU_PATH_SHARE "/misc/magic:" ARUU_PATH_USR ARUU_PATH_SHARE "/file/misc/magic:"  \
+  ARUU_PATH_USR "/local" ARUU_PATH_SHARE "/misc/magic:" ARUU_PATH_SHARE "/misc/magic:"            \
+  ARUU_PATH_SHARE "/file/magic"
 #endif
 
 struct Magic;

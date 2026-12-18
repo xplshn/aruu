@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "paths.h"
 static int nlines;
 static void
 line(const char *l, void *a)
@@ -23,7 +24,7 @@ line(const char *l, void *a)
 int
 main(void)
 {
-  char path[] = "/tmp/plan_test.XXXXXX";
+  char path[] = ARUU_PATH_TMP "/plan_test.XXXXXX";
   int  fd     = mkstemp(path);
   assert(fd >= 0 && ftruncate(fd, (off_t)1 << 40) == 0);
   close(fd);
@@ -41,7 +42,7 @@ main(void)
   }
   assert(plan_check(&p, PLAN_NEED_ROOT, why, sizeof why) < 0);
   assert(plan_add(&p, 0, 2048, "ef02", "BIOS", "", "", "") == 0);
-  assert(plan_add(&p, 0, 64 * 2048, "ef00", "ESP", "vfat", "/boot/efi", "ESP") == 1);
+  assert(plan_add(&p, 0, 64 * 2048, "ef00", "ESP", "vfat", ARUU_PATH_ESP, "ESP") == 1);
   assert(plan_add(&p, 0, 0, "8300", "ROOT", "ext4", "/", "") == 2);
   assert(plan_check(&p, PLAN_NEED_ROOT | PLAN_NEED_BOOT, why, sizeof why) == 0);
   {
@@ -87,7 +88,7 @@ main(void)
     assert(plan_role(&g, "rootfs", dev, sizeof dev) == 1 && !strcmp(dev, "ext4"));
     assert(
         plan_mount_order(&g, order, 8) == 2 && !strcmp(g.attr[order[0]].mount, "/")
-        && !strcmp(g.attr[order[1]].mount, "/boot/efi")
+        && !strcmp(g.attr[order[1]].mount, ARUU_PATH_ESP)
     );
     assert(plan_check(&g, PLAN_NEED_ROOT | PLAN_NEED_BOOT, why, sizeof why) == 0);
   }

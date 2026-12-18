@@ -12,7 +12,7 @@
 #include "text.h"
 #include "util.h"
 
-#define PASSWD "/etc/passwd"
+#define PASSWD ARUU_PATH_PASSWD
 
 static FILE *last;
 

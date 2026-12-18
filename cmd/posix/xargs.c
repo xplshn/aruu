@@ -12,6 +12,7 @@
 
 #include "util.h"
 #include "wexec.h"
+#include "paths.h"
 
 #define NARGS 10000
 
@@ -188,7 +189,7 @@ prompt(void)
   FILE *fp;
   int   ch, ret;
 
-  if (!(fp = fopen("/dev/tty", "r")))
+  if (!(fp = fopen(ARUU_PATH_DEVTTY, "r")))
     return -1;
 
   fputs("?...", stderr);
@@ -356,8 +357,8 @@ main(int argc, char *argv[])
         argsz += strlen(cmd[i]) + 1;
       }
     } else {
-      cmd[i] = estrdup("/bin/echo");
-      argsz += strlen("/bin/echo") + 1;
+      cmd[i] = estrdup(ARUU_PATH_BIN "/echo");
+      argsz += strlen(ARUU_PATH_BIN "/echo") + 1;
       i++;
     }
     while (leftover || (arg = poparg())) {

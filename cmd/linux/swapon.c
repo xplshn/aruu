@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "util.h"
+#include "paths.h"
 
 static void
 usage(void)
@@ -51,9 +52,9 @@ main(int argc, char *argv[])
     usage();
 
   if (all) {
-    fp = setmntent("/etc/fstab", "r");
+    fp = setmntent(ARUU_PATH_FSTAB, "r");
     if (!fp)
-      eprintf("setmntent %s:", "/etc/fstab");
+      eprintf("setmntent %s:", ARUU_PATH_FSTAB);
     while ((me = getmntent(fp)) != NULL) {
       if (strcmp(me->mnt_type, MNTTYPE_SWAP) == 0 && (hasmntopt(me, MNTOPT_NOAUTO) == NULL)) {
         if (swapon(me->mnt_fsname, flags) < 0) {

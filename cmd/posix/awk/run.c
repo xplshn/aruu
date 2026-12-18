@@ -47,6 +47,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <wctype.h>
+#include "paths.h"
 
 static void  stdinit(void);
 static void  flush_all(void);
@@ -2346,13 +2347,13 @@ stdinit(void) /* in case stdin, etc., are not constants */
   if (files == NULL)
     FATAL("can't allocate file memory for %zu files", nfiles);
   files[0].fp    = stdin;
-  files[0].fname = tostring("/dev/stdin");
+  files[0].fname = tostring(ARUU_PATH_DEV "/stdin");
   files[0].mode  = LT;
   files[1].fp    = stdout;
-  files[1].fname = tostring("/dev/stdout");
+  files[1].fname = tostring(ARUU_PATH_DEV "/stdout");
   files[1].mode  = GT;
   files[2].fp    = stderr;
-  files[2].fname = tostring("/dev/stderr");
+  files[2].fname = tostring(ARUU_PATH_DEV "/stderr");
   files[2].mode  = GT;
 }
 
@@ -2457,7 +2458,7 @@ closefile(Node **a, int n)
         WARNING("i/o error occurred on %s", files[i].fname);
     }
     if (files[i].fp == stdin || files[i].fp == stdout || files[i].fp == stderr)
-      stat = freopen("/dev/null", "r+", files[i].fp) == NULL;
+      stat = freopen(ARUU_PATH_DEVNULL, "r+", files[i].fp) == NULL;
     else if (files[i].mode == '|' || files[i].mode == LE)
       stat = wpclose(files[i].fp) == -1;
     else

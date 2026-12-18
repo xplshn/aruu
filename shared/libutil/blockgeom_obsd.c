@@ -13,6 +13,7 @@
 #include <sys/mount.h>
 #include <sys/param.h>
 #include <sys/stat.h>
+#include "paths.h"
 
 /* the raw device of a partition mounted, by the name the mount table gives it */
 static void
@@ -26,9 +27,9 @@ refuse_mounted(const struct stat *st, const char *path, size_t part)
   if (!(n = getmntinfo(&mp, MNT_NOWAIT)))
     eprintf("getmntinfo:");
   for (; n--; mp++) {
-    if (strncmp(mp->f_mntfromname, "/dev/", 5))
+    if (strncmp(mp->f_mntfromname, ARUU_PATH_DEV "/", sizeof(ARUU_PATH_DEV)))
       continue;
-    if (snprintf(name, sizeof name, "/dev/r%s", mp->f_mntfromname + 5) >= (int)sizeof name)
+    if (snprintf(name, sizeof name, ARUU_PATH_DEV "/r%s", mp->f_mntfromname + sizeof(ARUU_PATH_DEV)) >= (int)sizeof name)
       eprintf("mounted device name too long\n");
     if (stat(name, &raw) == 0 && S_ISCHR(raw.st_mode)
         && (raw.st_rdev == st->st_rdev

@@ -303,10 +303,10 @@ read_configs(void)
   struct recursor r = {.fn = config_cb, .maxdepth = 1, .follow = 'H', .flags = DIRFIRST};
   struct stat     st;
 
-  parse_config_file("/etc/modprobe.conf");
+  parse_config_file(ARUU_PATH_MODPROBE_CONF);
 
-  if (stat("/etc/modprobe.d", &st) == 0 && S_ISDIR(st.st_mode))
-    recurse(AT_FDCWD, "/etc/modprobe.d", NULL, &r);
+  if (stat(ARUU_PATH_MODPROBE_D, &st) == 0 && S_ISDIR(st.st_mode))
+    recurse(AT_FDCWD, ARUU_PATH_MODPROBE_D, NULL, &r);
 }
 
 static void
@@ -667,7 +667,7 @@ main(int argc, char *argv[])
         eprintf("uname:");
       version = uts.release;
     }
-    snprintf(path, sizeof(path), "/lib/modules/%s", version);
+    snprintf(path, sizeof(path), ARUU_PATH_LIB "/modules/%s", version);
     strlist_append(&moddirs, path);
   }
 

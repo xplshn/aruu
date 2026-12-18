@@ -67,6 +67,7 @@
 #include "var.h"
 #ifndef NO_HISTORY
 #include "lineedit.h"
+#include "paths.h"
 #endif
 
 int           rootpid;
@@ -158,13 +159,13 @@ main(int argc, char *argv[])
     chkmail(1);
   if (login) {
     state = 1;
-    read_profile("/etc/profile");
+    read_profile(ARUU_PATH_PROFILE);
   state1:
     state = 2;
     if (privileged == 0)
       read_profile("${HOME-}/.profile");
     else
-      read_profile("/etc/suid_profile");
+      read_profile(ARUU_PATH_SUID_PROFILE);
   }
 state2:
   state = 3;

@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "paths.h"
 
 // the states the four levels go in, and those control and alt get
 #define S_PLAIN      0
@@ -28,7 +29,7 @@
 // right alt in these consoles' numbering
 #define KC_RALT 93
 
-static const char *ttys[] = {"/dev/ttyv0", "/dev/console"};
+static const char *ttys[] = {ARUU_PATH_DEV "/ttyv0", ARUU_PATH_DEVCONSOLE};
 
 // the console's accent keys and the combining characters kmap names them by,
 // with the spacing character the accent map gives each

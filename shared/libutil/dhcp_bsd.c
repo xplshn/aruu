@@ -23,6 +23,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <unistd.h>
+#include "paths.h"
 
 #define HEADERS (sizeof(struct ether_header) + sizeof(struct ip) + sizeof(struct udphdr))
 #define FRAME_MAX (ETHER_MAX_LEN - ETHER_CRC_LEN)
@@ -75,7 +76,7 @@ dhcp_open(struct DhcpSock *s, const char *ifname)
   s->fd = s->udp = -1;
   if (net_get_hwaddr(-1, ifname, mac, sizeof(mac)) < 0)
     return -1;
-  if ((fd = open("/dev/bpf", O_RDWR)) < 0)
+  if ((fd = open(ARUU_PATH_DEVBPF, O_RDWR)) < 0)
     return -1;
   memset(&ifr, 0, sizeof(ifr));
   strlcpy(ifr.ifr_name, ifname, sizeof(ifr.ifr_name));

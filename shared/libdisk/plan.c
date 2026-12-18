@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <strings.h>
+#include "paths.h"
 
 static const struct plan_fs filesystems[] = {
     {"ext4", "ext4", "ext4", 1, 16},
@@ -198,7 +199,7 @@ plan_check(const struct plan *p, unsigned need, char *why, size_t n)
         return fail(why, n, "%s", "the system cannot start from the filesystem at /");
       root = 1;
     }
-    if (strcmp(a->mount, "/boot/efi") == 0 && strcmp(l->type, "ef00") == 0
+    if (strcmp(a->mount, ARUU_PATH_ESP) == 0 && strcmp(l->type, "ef00") == 0
         && strcmp(a->fs, "vfat") == 0)
       esp = 1;
     if (strcmp(l->type, "ef02") == 0)
@@ -517,7 +518,7 @@ plan_guided(struct plan *p, const char *disk, uint64_t swap_mib, const char *roo
   blockdev_close(&dev);
   /* the BIOS boot partition first, then the system partition, which limine and the firmware read */
   rc |= plan_add(p, 0, PLAN_BIOS_MIB * mib, "ef02", "BIOS", "", "", "") < 0;
-  rc |= plan_add(p, 0, PLAN_ESP_MIB * mib, "ef00", "ESP", "vfat", "/boot/efi", "ESP") < 0;
+  rc |= plan_add(p, 0, PLAN_ESP_MIB * mib, "ef00", "ESP", "vfat", ARUU_PATH_ESP, "ESP") < 0;
   if (swap_mib)
     rc |= plan_add(p, 0, swap_mib * mib, "8200", "SWAP", "swap", "", "") < 0;
   rc |= plan_add(p, 0, 0, "8300", "ROOT", root_fs, "/", "root") < 0;
@@ -537,7 +538,7 @@ plan_role(const struct plan *p, const char *role, char *buf, size_t n)
 
     if (!l->used)
       continue;
-    if (strcmp(role, "esp") == 0 && strcmp(a->mount, "/boot/efi") == 0) {
+    if (strcmp(role, "esp") == 0 && strcmp(a->mount, ARUU_PATH_ESP) == 0) {
       plan_part_path(p->disk, i, buf, n);
       return 1;
     }
