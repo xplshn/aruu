@@ -8,7 +8,7 @@
 #include "../sha512.h"
 #include "../signify.h"
 #include "../util.h"
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define COMMENT "untrusted comment: "
 

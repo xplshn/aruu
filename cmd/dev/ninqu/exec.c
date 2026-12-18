@@ -10,7 +10,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 int jobs_n = 1;
 int summary_mode;

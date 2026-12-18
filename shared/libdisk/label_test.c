@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define IMAGE_MIB 64
 

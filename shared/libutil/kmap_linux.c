@@ -1,6 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "../kmap.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../util.h"
 
 /* the linux console: a key's meaning in one table per held modifier set
@@ -10,7 +10,7 @@
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 // linux/kd.h and linux/keyboard.h, which a libc need not carry
 #define KDSKBENT     0x4B47

@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "text.h"
 #include "util.h"
 

@@ -9,7 +9,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <strings.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 static const struct plan_fs filesystems[] = {
     {"ext4", "ext4", "ext4", 1, 16},

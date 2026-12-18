@@ -10,7 +10,7 @@
 #include <unistd.h>
 
 #include "config.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "session.h"
 #include "util.h"
 

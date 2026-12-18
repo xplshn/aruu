@@ -2,7 +2,7 @@
 
 #include "../source.h"
 #include "redline.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 
 #include <ctype.h>
 #include <dirent.h>

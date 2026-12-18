@@ -15,7 +15,7 @@
 #include <sys/mount.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define SYS_BLOCK ARUU_LINUX_PATH_SYS "/block"
 

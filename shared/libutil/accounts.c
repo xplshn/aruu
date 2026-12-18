@@ -1,6 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "../accounts.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "accounts_file.h"
 
 #include <ctype.h>

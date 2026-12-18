@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 static const char *kbds[] = {ARUU_PATH_DEV "/wskbd", ARUU_PATH_DEV "/wskbd0"};
 

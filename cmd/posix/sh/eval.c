@@ -42,7 +42,7 @@
  * evaluate a command
  */
 
-#include "../../../shared/paths.h"
+#include "../../../shared/aruu_paths.h"
 #include "../../../shared/wexec.h"
 #include "builtins.h"
 #include "error.h"

@@ -13,7 +13,7 @@
 #include <sys/mount.h>
 #include <sys/param.h>
 #include <sys/stat.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 /* the raw device of a partition mounted, by the name the mount table gives it */
 static void

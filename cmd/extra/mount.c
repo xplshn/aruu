@@ -21,7 +21,7 @@
 #include "diskutil.h"
 #include "filesystem.h"
 #include "loopdev.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "text.h"
 #include "util.h"
 #include "wexec.h"

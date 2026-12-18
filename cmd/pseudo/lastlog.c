@@ -7,7 +7,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "session.h"
 #include "text.h"
 #include "util.h"

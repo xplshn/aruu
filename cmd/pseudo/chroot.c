@@ -10,7 +10,7 @@
 
 #include "util.h"
 #include "wexec.h"
-#include "paths.h"
+#include "aruu_paths.h"
 
 static void
 usage(void)

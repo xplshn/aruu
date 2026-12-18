@@ -30,7 +30,7 @@
 #include <tar.h>
 #include <time.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 #ifndef O_SEARCH /* not present on some bsds */
 #define O_SEARCH 0

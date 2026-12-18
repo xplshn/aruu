@@ -19,7 +19,7 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 struct RRType {
   const char *name;

@@ -12,7 +12,7 @@
 
 #include "util.h"
 #include "wexec.h"
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define NARGS 10000
 

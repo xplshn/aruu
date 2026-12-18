@@ -4,7 +4,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 /*
  * kmap: a keyboard layout as portable text, one file a layout or variant.

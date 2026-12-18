@@ -9,7 +9,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <utmp.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 /* getty already cleared any stale entry for this line before exec-ing
  * login. ut_name is ut_user and ut_time is ut_tv.tv_sec under musl */

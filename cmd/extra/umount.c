@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include "filesystem.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 #if FEATURE_UMOUNT_OPTIONS

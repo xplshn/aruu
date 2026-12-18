@@ -5,7 +5,7 @@
 #define _GNU_SOURCE
 #endif
 #endif
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 #include "wexec.h"
 

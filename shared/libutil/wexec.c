@@ -1,7 +1,7 @@
 /* see LICENSE file for copyright and license details */
 #include "../wexec.h"
 #include "../config.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../util.h"
 
 #include <errno.h>

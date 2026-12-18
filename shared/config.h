@@ -1,5 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define ENV_PATH  ARUU_PATH_BIN
 #define PW_CIPHER "$6$"

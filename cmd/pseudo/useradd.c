@@ -11,7 +11,7 @@
 
 #include "accounts.h"
 #include "fs.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 #define SKEL ARUU_PATH_SKEL

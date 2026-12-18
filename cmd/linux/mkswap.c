@@ -9,7 +9,7 @@
 
 #include "diskutil.h"
 #include "util.h"
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define SWAP_UUID_LENGTH  16
 #define SWAP_LABEL_LENGTH 16

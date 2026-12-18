@@ -2,7 +2,7 @@
 /* a person is a line of passwd, shadow and group: the libc of every system here (musl) reads them as text */
 #include "../source.h"
 #include "../accounts.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "accounts_file.h"
 
 #include <errno.h>

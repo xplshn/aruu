@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 static int nlines;
 static void
 line(const char *l, void *a)

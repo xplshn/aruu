@@ -24,7 +24,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 #define CONF      ARUU_PATH_MDEV_CONF

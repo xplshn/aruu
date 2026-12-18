@@ -33,7 +33,7 @@
  */
 
 #include "var.h"
-#include "../../../shared/paths.h"
+#include "../../../shared/aruu_paths.h"
 #include "builtins.h"
 #include "error.h"
 #include "eval.h" /* defines cmdenviron */

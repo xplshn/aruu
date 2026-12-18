@@ -47,7 +47,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <wctype.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 static void  stdinit(void);
 static void  flush_all(void);

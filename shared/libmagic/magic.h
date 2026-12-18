@@ -3,7 +3,7 @@
 #define ARUU_LIBMAGIC_H
 
 #include <stddef.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 /*
  * libmagic: tell the type of a file by its bytes, as file(1) does

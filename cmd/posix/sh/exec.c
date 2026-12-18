@@ -49,7 +49,7 @@
  * would make the command name "hash" a misnomer
  */
 
-#include "../../../shared/paths.h"
+#include "../../../shared/aruu_paths.h"
 #include "../../../shared/wexec.h"
 #include "alias.h"
 #include "builtins.h"

@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 // the states the four levels go in, and those control and alt get
 #define S_PLAIN      0

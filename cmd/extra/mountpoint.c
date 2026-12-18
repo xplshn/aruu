@@ -9,7 +9,7 @@
 #include <unistd.h>
 
 #include "filesystem.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 static void

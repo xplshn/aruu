@@ -41,7 +41,7 @@
 #include <termios.h>
 #include <unistd.h>
 
-#include "../../../shared/paths.h"
+#include "../../../shared/aruu_paths.h"
 #include "../../../shared/util.h"
 #include "../../../shared/wexec.h"
 #include "builtins.h"
@@ -67,7 +67,7 @@
 #include "var.h"
 #ifndef NO_HISTORY
 #include "lineedit.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #endif
 
 int           rootpid;

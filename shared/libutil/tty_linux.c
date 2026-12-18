@@ -16,8 +16,8 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "../paths.h"
-#include "paths.h"
+#include "../aruu_paths.h"
+#include "aruu_paths.h"
 
 void
 devtotty(int dev, int *tty_maj, int *tty_min)

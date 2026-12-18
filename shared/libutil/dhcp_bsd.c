@@ -23,7 +23,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define HEADERS (sizeof(struct ether_header) + sizeof(struct ip) + sizeof(struct udphdr))
 #define FRAME_MAX (ETHER_MAX_LEN - ETHER_CRC_LEN)

@@ -1,6 +1,6 @@
 #include "../source.h"
 #include "../net.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../util.h"
 
 #include <arpa/inet.h>
@@ -20,7 +20,7 @@
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 static unsigned int
 interface_flags_to_linux(unsigned int flags)

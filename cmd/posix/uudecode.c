@@ -8,7 +8,7 @@
 #include <string.h>
 
 #include "util.h"
-#include "paths.h"
+#include "aruu_paths.h"
 
 static int mflag = 0;
 static int oflag = 0;

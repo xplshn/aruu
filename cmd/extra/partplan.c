@@ -10,7 +10,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define SECTORS_ZEROED                                                                             \
   16384 /* 8 MiB at 512 byte sectors: old signatures that would be seen again */

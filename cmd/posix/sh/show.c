@@ -43,7 +43,7 @@
 #include "parser.h"
 #include "shell.h"
 #include "show.h"
-#include "paths.h"
+#include "aruu_paths.h"
 
 #ifdef DEBUG
 static void shtree(union node *, int, char *, FILE *);

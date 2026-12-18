@@ -13,7 +13,7 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 /* a partition mounted, by the raw device the mount table's block device name gives */
 static void

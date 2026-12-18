@@ -19,7 +19,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "queue.h"
 #include "util.h"
 #include "wexec.h"

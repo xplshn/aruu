@@ -18,7 +18,7 @@
 #include "prompt.h"
 #include "term.h"
 #include <ctype.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 static int  killchar(int c);
 static void sigquit(int signo);

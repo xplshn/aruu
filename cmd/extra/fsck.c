@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define FSTAB     ARUU_PATH_FSTAB
 #define MAXPASSES 8

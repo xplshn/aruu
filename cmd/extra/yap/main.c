@@ -8,7 +8,7 @@
 #include "output.h"
 #include "process.h"
 #include "prompt.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "term.h"
 #include "wexec.h"
 

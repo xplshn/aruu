@@ -1,6 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "../filesystem.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../util.h"
 
 #include <stddef.h>

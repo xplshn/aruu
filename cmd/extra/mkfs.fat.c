@@ -40,7 +40,7 @@
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
-#include "paths.h"
+#include "aruu_paths.h"
 
 #ifndef howmany
 #define howmany(x, y) (((x) + (y) - 1) / (y))

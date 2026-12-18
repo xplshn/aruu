@@ -2,7 +2,7 @@
 #ifndef ARUU_DISKUTIL_H
 #define ARUU_DISKUTIL_H
 
-#include "paths.h"
+#include "aruu_paths.h"
 
 #include <stddef.h>
 #include <stdint.h>

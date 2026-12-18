@@ -6,7 +6,7 @@
 #endif
 #include "arg.h"
 #include "fs.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 #include <ctype.h>

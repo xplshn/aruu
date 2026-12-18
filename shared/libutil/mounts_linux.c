@@ -1,6 +1,6 @@
 #include "../source.h"
 #include "../filesystem.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../util.h"
 
 #include <mntent.h>
