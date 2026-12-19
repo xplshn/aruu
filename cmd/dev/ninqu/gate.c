@@ -137,3 +137,16 @@ gate_materialize(struct Gate *g)
   }
   return out;
 }
+
+/* both must hold: a rule with two (gate) clauses is gated by each */
+struct Gate *
+gate_and(struct Gate *a, struct Gate *b)
+{
+  struct Gate *g = gate_new(G_AND);
+
+  g->kids    = emalloc(2 * sizeof *g->kids);
+  g->kids[0] = a;
+  g->kids[1] = b;
+  g->nkids   = 2;
+  return g;
+}

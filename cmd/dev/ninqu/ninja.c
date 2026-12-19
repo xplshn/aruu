@@ -104,14 +104,10 @@ inst_target(struct Inst *inst, int idx, char *buf, size_t bufsz)
 /* the command a rule runs: an optional workdir cd, the argv or
  * piped stages shell-quoted word by word, and an optional stdout
  * redirect into (out). mirrors spawn_inst()/spawn_pipe() exactly,
- * just written out as text instead of forked and execd. a compile
- * step (is_cc_compile()) gets "-MMD -MF <out>.d" spliced in right
- * after the compiler name, paired with the depfile/deps lines
- * emit_ninja() writes into that instances rule block */
+ * just written out as text instead of forked and execd */
 static void
 emit_command(FILE *f, struct Inst *inst)
 {
-  int is_cc = is_cc_compile(inst);
   int i;
 
   if (inst->workdir[0]) {
@@ -136,11 +132,6 @@ emit_command(FILE *f, struct Inst *inst)
       if (i > 0)
         fputc(' ', f);
       fprint_shell_word(f, inst->cmd.argv.v[i]);
-      if (i == 0 && is_cc) {
-        fputs(" -MMD -MF ", f);
-        fprint_shell_word(f, inst->out);
-        fputs(".d", f);
-      }
     }
   }
 
@@ -188,9 +179,10 @@ emit_ninja(const char *path, struct StrList *wanted)
         rules[inst->rule_idx].name,
         inst->out[0] ? inst->out : "(phony)"
     );
-    if (is_cc_compile(inst)) {
-      char *esc = ninja_path_escape(inst->out);
-      fprintf(f, "  depfile = %s.d\n", esc);
+    /* "gcc" is ninja's name for a depfile that is a make rule, whoever wrote it */
+    if (inst->depfile[0]) {
+      char *esc = ninja_path_escape(inst->depfile);
+      fprintf(f, "  depfile = %s\n", esc);
       fputs("  deps = gcc\n", f);
       free(esc);
     }

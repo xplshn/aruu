@@ -37,47 +37,10 @@ resolve_deps(void)
   }
 }
 
-/* does this instance look like "cc ... -c ... -o foo.o"? if so it is a
- * real compile step, whose header dependencies ninja or inst_stale() can
- * track through a gcc-style depfile. the check is on -c and a .o output, not the
- * compiler name, so any CC the manifest resolved works as long as it
- * understands -MMD -MF */
-int
-is_cc_compile(struct Inst *inst)
-{
-  static const char *const compilers[] = {"cc", "gcc", "clang", "g++", "c++", NULL};
-  const char              *prog, *slash;
-  size_t                   len;
-  int                      k, has_c;
-
-  if (inst->phony || !inst->out[0] || inst->cmd.is_pipe || inst->cmd.argv.n < 2)
-    return 0;
-
-  len = strlen(inst->out);
-  if (len < 2 || strcmp(inst->out + len - 2, ".o") != 0)
-    return 0;
-
-  prog  = inst->cmd.argv.v[0];
-  slash = strrchr(prog, '/');
-  if (slash)
-    prog = slash + 1;
-
-  for (k = 0; compilers[k]; k++)
-    if (strcmp(prog, compilers[k]) == 0)
-      break;
-  if (!compilers[k])
-    return 0;
-
-  for (k = 1, has_c = 0; k < inst->cmd.argv.n; k++)
-    if (strcmp(inst->cmd.argv.v[k], "-c") == 0)
-      has_c = 1;
-
-  return has_c;
-}
-
-/* whether the depfile of a compile names a header newer than its output, or
- * one that is gone. a make rule: "out: dep dep \\\n dep", a blank in a name
- * escaped. no depfile (an assembler source writes none) says nothing */
+/* whether the depfile of a step names a file newer than its output, or one that is
+ * gone. a make rule: "out: dep dep \\\n dep", a blank in a name escaped. no depfile on
+ * disk (the step writes none, as an assembler does not) says nothing. its path is
+ * relative to where ninqu runs, as (out) is */
 static int
 headers_stale(struct Inst *inst)
 {
@@ -86,7 +49,7 @@ headers_stale(struct Inst *inst)
   int    c, after = 0, stale = 0;
   FILE  *f;
 
-  snprintf(path, sizeof path, "%s%s%s.d", inst->workdir, inst->workdir[0] ? "/" : "", inst->out);
+  estrlcpy(path, inst->depfile, sizeof path);
   if (!(f = fopen(path, "r")))
     return 0;
   while (!stale) {
@@ -139,7 +102,7 @@ inst_stale(struct Inst *inst)
     if (file_exists(inst->stale_extra.v[i])
         && mtime_of(inst->stale_extra.v[i]) > mtime_of(inst->out))
       return 1;
-  return is_cc_compile(inst) && headers_stale(inst);
+  return inst->depfile[0] && headers_stale(inst);
 }
 
 /* pure $(NAME) splits on whitespace so $(CFLAGS) becomes many flags, -I$(INCDIR) stays one token */
@@ -306,6 +269,12 @@ finalize_inst(int idx, struct Rule *r, struct KvStore *ov)
   }
   kv_set_raw(ov, "IN", sl_join(&inst->in));
   kv_set_raw(ov, "OUT", inst->out);
+  {
+    char *d = kv_expand(r->depfile);
+    strlcpy(inst->depfile, d, sizeof inst->depfile);
+    free(d);
+  }
+  kv_set_raw(ov, "DEPFILE", inst->depfile);
   build_cmd(inst, r);
 }
 
@@ -319,9 +288,17 @@ dep_feeds_glob(struct Rule *self, struct Rule *dep)
   if (!dep->out[0])
     return 0;
   for (j = 0; j < self->globs.n; j++) {
-    char *pat = kv_expand(self->globs.v[j]);
-    char *out = kv_expand(dep->out);
-    int   hit = fnmatch(pat, out, 0) == 0;
+    struct StrList words = {0};
+    char          *pat   = kv_expand(self->globs.v[j]);
+    char          *out   = kv_expand(dep->out);
+    int            k, hit = 0;
+
+    brace_expand(pat, &words);
+    for (k = 0; k < words.n && !hit; k++)
+      hit = fnmatch(words.v[k], out, 0) == 0;
+    for (k = 0; k < words.n; k++)
+      free(words.v[k]);
+    free(words.v);
     free(pat);
     free(out);
     if (hit)

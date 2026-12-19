@@ -148,6 +148,55 @@ parse_pipe_clause(struct SNode *clause, struct Cmd *cmd)
   }
 }
 
+/* a template is used from inside a template, which may use it again: a limit says it is a loop */
+#define USE_DEPTH_MAX 64
+static int use_depth;
+
+/* the forms (use NAME ARG...) makes: the body of the template with its arguments in. the caller
+ * applies them, as top forms or as the clauses of a rule, and then lowers use_depth */
+static struct SNode *
+template_instantiate(struct SNode *form)
+{
+  struct Template *t;
+  struct SNode    *made, *restlist = NULL;
+  struct SNode   **bind;
+  const char      *name;
+  int              i, nargs, fixed;
+
+  name = first_atom(form, "(use NAME arg...) needs a name");
+  t    = template_find(name);
+  if (!t)
+    eprintf("manifest: (use %s ...): no such template\n", name);
+  if (++use_depth > USE_DEPTH_MAX)
+    eprintf("manifest: (use %s ...): templates use one another %d deep\n", name, USE_DEPTH_MAX);
+
+  nargs = form->nkids - 2;
+  fixed = t->params.n - (t->rest >= 0);
+  if (nargs < fixed - t->ndefault || (t->rest < 0 && nargs > fixed))
+    eprintf(
+        "manifest: (use %s ...): takes %d to %d argument(s), got %d\n",
+        name,
+        fixed - t->ndefault,
+        fixed,
+        nargs
+    );
+
+  bind = ecalloc((size_t)(t->params.n ? t->params.n : 1), sizeof *bind);
+  for (i = 0; i < fixed; i++)
+    bind[i] = i < nargs ? snode_clone(form->kids[i + 2]) : snode_atom(t->defaults.v[i], form->line);
+  if (t->rest >= 0) {
+    restlist = snode_list(form->line);
+    for (i = fixed; i < nargs; i++)
+      snode_push(restlist, snode_clone(form->kids[i + 2]));
+    bind[t->rest] = restlist;
+  }
+  made = snode_instantiate(t->body, &t->params, bind);
+  for (i = 0; i < t->params.n; i++)
+    snode_free(bind[i]);
+  free(bind);
+  return made;
+}
+
 static void apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause);
 
 static void
@@ -216,9 +265,12 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
         r->require_file, sole_atom(clause, "(req PATH) takes one path"), sizeof r->require_file
     );
   } else if (strcmp(h, "gate") == 0) {
+    struct Gate *g;
+
     if (clause->nkids != 2)
       eprintf("manifest: (gate EXPR) takes one expression\n");
-    r->gate = gate_parse(clause->kids[1]);
+    g       = gate_parse(clause->kids[1]);
+    r->gate = r->gate ? gate_and(r->gate, g) : g;
   } else if (strcmp(h, "dep") == 0) {
     parse_dep_clause(clause, &r->in, &r->extra_deps);
   } else if (strcmp(h, "after") == 0) {
@@ -247,12 +299,31 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
         sole_atom(clause, "(description STR) takes one string"),
         sizeof r->description
     );
-  } else if (strcmp(h, "group") == 0) {
-    /* display-only: shows up in (query rules) output, no effect on
-     * resolution. (member ...) below is the enforcing one. the two
-     * are separate because several rules used (group ...) this way
-     * before namespacing existed */
-    strlcpy(r->group_name, sole_atom(clause, "(group NAME) takes one name"), sizeof r->group_name);
+  } else if (strcmp(h, "in") == 0) {
+    int j;
+
+    if (clause->nkids < 2)
+      eprintf("manifest: rule %s: (in GROUP...) needs a group name\n", name);
+    for (j = 1; j < clause->nkids; j++) {
+      struct Group *g;
+
+      if (clause->kids[j]->kind != S_ATOM)
+        eprintf("manifest: rule %s: (in GROUP...) takes names\n", name);
+      g = group_find(clause->kids[j]->atom);
+      if (!g)
+        g = group_new(clause->kids[j]->atom);
+      sl_push(&g->refs, name);
+    }
+  } else if (strcmp(h, "depfile") == 0) {
+    strlcpy(r->depfile, sole_atom(clause, "(depfile PATH) takes one path"), sizeof r->depfile);
+  } else if (strcmp(h, "use") == 0) {
+    struct SNode *made = template_instantiate(clause);
+    int           j;
+
+    for (j = 0; j < made->nkids; j++)
+      apply_rule_clause(r, name, made->kids[j]);
+    snode_free(made);
+    use_depth--;
   } else if (strcmp(h, "member") == 0) {
     /* (member GROUP [ALIAS]) hides the bare name from the command
      * line. ALIAS defaults to the rule own name */
@@ -516,9 +587,10 @@ parse_set_file(struct SNode *form)
   fclose(fp);
 }
 
-/* (template NAME (PARAM...) FORM...): the body is cloned so it stays
- * valid regardless of when or how many times (use ...) instantiates
- * it */
+/* (template NAME (PARAM...) FORM...): the body is cloned so it stays valid regardless of when or how many
+ * times (use ...) instantiates it. a parameter is NAME, (NAME DEFAULT) when it may be left out (those come
+ * last), or NAME... for the one that takes every argument left over, as a group (the very last). an
+ * argument is a word or a group: see snode_instantiate for where each may stand */
 static void
 parse_template(struct SNode *form)
 {
@@ -532,50 +604,50 @@ parse_template(struct SNode *form)
     eprintf("manifest: template %s: needs a (PARAM...) list\n", name);
   params = form->kids[2];
 
-  t = template_new(name);
+  t       = template_new(name);
+  t->rest = -1;
   for (i = 0; i < params->nkids; i++) {
-    if (params->kids[i]->kind != S_ATOM)
-      eprintf("manifest: template %s: param names must be atoms\n", name);
-    sl_push(&t->params, params->kids[i]->atom);
+    struct SNode *p     = params->kids[i];
+    const char   *pname = p->kind == S_ATOM ? p->atom : s_head(p);
+    size_t        len;
+
+    if (!pname || (p->kind == S_LIST && (p->nkids != 2 || p->kids[1]->kind != S_ATOM)))
+      eprintf("manifest: template %s: a parameter is NAME, NAME... or (NAME DEFAULT)\n", name);
+    if (t->rest >= 0)
+      eprintf("manifest: template %s: nothing follows the rest parameter\n", name);
+    len = strlen(pname);
+    if (p->kind == S_ATOM && len > 3 && strcmp(pname + len - 3, "...") == 0) {
+      char *bare = estrndup(pname, len - 3);
+
+      t->rest = t->params.n;
+      sl_push(&t->params, bare);
+      sl_push(&t->defaults, "");
+      free(bare);
+      continue;
+    }
+    if (p->kind == S_LIST)
+      t->ndefault++;
+    else if (t->ndefault)
+      eprintf("manifest: template %s: a parameter with no default follows one with\n", name);
+    sl_push(&t->params, pname);
+    sl_push(&t->defaults, p->kind == S_LIST ? p->kids[1]->atom : "");
   }
   t->body = snode_list(form->line);
   for (i = 3; i < form->nkids; i++)
     snode_push(t->body, snode_clone(form->kids[i]));
 }
 
-/* clone the template body, substitute each $(PARAM), then dispatch
- * every substituted form as a normal top-level form */
+/* the forms of the template, each dispatched as a top form */
 static void
 parse_use(struct SNode *form)
 {
-  struct Template *t;
-  struct SNode    *clone;
-  const char      *name;
-  char           **vals;
-  int              i, nargs;
+  struct SNode *made = template_instantiate(form);
+  int           i;
 
-  name = first_atom(form, "(use NAME arg...) needs a name");
-  t    = template_find(name);
-  if (!t)
-    eprintf("manifest: (use %s ...): no such template\n", name);
-
-  nargs = form->nkids - 2;
-  if (nargs != t->params.n)
-    eprintf("manifest: (use %s ...): takes %d argument(s), got %d\n", name, t->params.n, nargs);
-
-  vals = emalloc((size_t)(nargs ? nargs : 1) * sizeof *vals);
-  for (i = 0; i < nargs; i++) {
-    if (form->kids[i + 2]->kind != S_ATOM)
-      eprintf("manifest: (use %s ...): arguments must be atoms\n", name);
-    vals[i] = form->kids[i + 2]->atom;
-  }
-
-  clone = snode_clone(t->body);
-  snode_subst(clone, &t->params, vals);
-  for (i = 0; i < clone->nkids; i++)
-    dispatch_top_form(clone->kids[i]);
-  snode_free(clone);
-  free(vals);
+  for (i = 0; i < made->nkids; i++)
+    dispatch_top_form(made->kids[i]);
+  snode_free(made);
+  use_depth--;
 }
 
 void

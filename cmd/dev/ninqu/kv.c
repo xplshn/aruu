@@ -109,10 +109,31 @@ map_new(const char *name)
 #define KV_DEPTH_MAX 32
 static int depth;
 
+/* the first ':' of a reference that is not inside one nested in it, so $(MAP:$(a_$(B:c))) splits once */
+static char *
+top_colon(char *name)
+{
+  int depth = 0;
+
+  for (; *name; name++) {
+    if (name[0] == '$' && name[1] == '(') {
+      depth++;
+      name++;
+    } else if (*name == ')') {
+      depth--;
+    } else if (*name == ':' && depth == 0) {
+      return name;
+    }
+  }
+  return NULL;
+}
+
 /* $(NAME) and $(NAME:KEY). KEY is expanded first, and a value, a variable's or a
  * map entry's, is expanded in turn: $(LDLIBS_TLS) inside a map entry resolves, and
- * so does $(CC) inside a (set). a value expanded as it was read, as (list) and a
- * meta's (set) are, holds no $( left to expand */
+ * so does $(CC) inside a (set). a name with a reference in it is expanded before it
+ * is looked up, so $(cls_$(STEM)) is the variable the stem of a match names. a value
+ * expanded as it was read, as (list) and a meta's (set) are, holds no $( left to
+ * expand */
 
 char *
 kv_expand(const char *s)
@@ -140,7 +161,7 @@ kv_expand(const char *s)
         memcpy(name, inner, nl);
         name[nl] = '\0';
 
-        colon = strchr(name, ':');
+        colon = top_colon(name);
         if (colon) {
           char        mapname[128];
           char       *keypart;
@@ -163,7 +184,10 @@ kv_expand(const char *s)
         } else {
           /* a value that names other variables is expanded in turn, as a map's is, so a
            * (set NAME "...") can hold a command line written once */
-          val = kv_get(name);
+          char *real = strstr(name, "$(") ? kv_expand(name) : NULL;
+
+          val = kv_get(real ? real : name);
+          free(real);
           if (val && strstr(val, "$(")) {
             if (++depth > KV_DEPTH_MAX)
               eprintf("manifest: $(%s) names itself, %d deep\n", name, KV_DEPTH_MAX);

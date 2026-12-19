@@ -1,538 +1,346 @@
-; each generated file has one rule and one target, so parallel
-; generators never write through another target's side effects
+; ninqu.rules: how aruu is built. the language is the README's NINQU section; what is written here more than once
+; is a template, and a template used inside a rule is a set of its clauses
+;
+; each generated file has one rule and one target, so parallel generators never write through another target's
+; side effects
 
-(rule CONFIG_SET
-  (restat)
-  (out "scripts/mk/config.set")
-  (dep "build.cfg" "scripts/genconfig.sh" "scripts/tags.sh")
-  (exec sh scripts/genconfig.sh config-set))
+(template GEN (NAME FILE ARG EXTRA...)
+  (rule $(NAME)
+    (restat)
+    (out $(FILE))
+    (dep "build.cfg" "scripts/genconfig.sh" $(EXTRA))
+    (exec sh scripts/genconfig.sh $(ARG))))
 
-(rule CONFIG_KV
-  (restat)
-  (out "scripts/mk/config.kv")
-  (dep "build.cfg" "scripts/genconfig.sh")
-  (exec sh scripts/genconfig.sh config-kv))
-
-(rule NOFORK_LIST_H
-  (restat)
-  (out "shared/libutil/nofork_list.h")
-  (dep "build.cfg" "scripts/genconfig.sh")
-  (exec sh scripts/genconfig.sh nofork-list-h))
-
-(rule FEATURES_H
-  (restat)
-  (out "scripts/mk/features.h")
-  (dep "build.cfg" "scripts/genconfig.sh")
-  (exec sh scripts/genconfig.sh features-h))
+(use GEN CONFIG_SET scripts/mk/config.set config-set scripts/tags.sh)
+(use GEN CONFIG_KV scripts/mk/config.kv config-kv)
+(use GEN NOFORK_LIST_H shared/libutil/nofork_list.h nofork-list-h)
+(use GEN FEATURES_H scripts/mk/features.h features-h)
 
 (set-file "scripts/mk/config.set")
 
-; static libraries: compile every .c in each lib dir then AR
+; what a compile says to the compiler so that ninqu learns the files it read: the depfile of the step, which a
+; header changed rebuilds the step by. a compiler with no such flags has DEPFLAGS empty (-DDEPFLAGS=)
+(set DEPFLAGS "-MMD -MF $(DEPFILE)")
+
+; the clauses of a step that compiles a file of its rule's glob into an object beside it. what is added to the
+; compiler's flags after the compiler's own is the arguments
+(template OBJ (INCS...)
+  (dep $(MATCH) FEATURES_H)
+  (out "$(STEM).o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) $(INCS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+
+; the archive of a rule's objects, made from nothing each time: ar only adds members, and an object that
+; is no longer built would stay in it
+(template ARCHIVE ()
+  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
+
+; a static library: every .c of shared/DIR compiled, then archived. the group is the clauses of the object
+; rule beyond its glob of that directory
+(template LIB (NAME DIR DESC OBJ...)
+  (rule $(NAME)_OBJ
+    (glob "shared/$(DIR)/*.c")
+    $(OBJ))
+  (rule $(NAME)
+    (in lib)
+    (dep $(NAME)_OBJ)
+    (out "shared/$(DIR)/$(DIR).a")
+    (description $(DESC))
+    (feature core-lib)
+    (use ARCHIVE)))
+
+(use LIB LIBUTF libutf "utf-8 and rune handling, linked into every aruu tool"
+     (use OBJ -Ishared/libutf))
+
+; a file of one system (net_linux.c, passwd_obsd.c), of a family of them (passwd_bsd.c) or of none (net_other.c)
+; builds when scripts/tags.sh chose it for this system: config.set names each that lost
+(use LIB LIBUTIL libutil "allocation, error reporting, and string helpers shared by every tool"
+     (glob "shared/libutil/*/*.c")
+     (gate (not skip_$(IDENT)))
+     (dep $(MATCH) "shared/accounts.h" "shared/libutil/accounts_file.h" "shared/dhcpsock.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
+          "shared/proc.h" "shared/reboot.h" "shared/session.h" "shared/sysinfo.h"
+          "shared/timer.h" "shared/util.h" "shared/kmap.h" FEATURES_H)
+     (after NOFORK_LIST_H)
+     (out "$(STEM).o")
+     (depfile "$(OUT).d")
+     (exec $(CC) $(DEPFLAGS) $(CPPFLAGS_LIBUTIL) -Ishared -Ishared/libutil $(CFLAGS) -c -o $(OUT) $(MATCH)))
+
+(use LIB LIBREDLINE libredline "line editing used by sh and any other interactive tool"
+     (use OBJ -Ishared/libredline))
+
+(use LIB LIBBLAKE3 libblake3 "the BLAKE3 hash algorithm, linked into b3sum, not embedded in it"
+     (use OBJ -Ishared/libblake3))
+
+(use LIB LIBDISK libdisk "partition tables: the GPT and MBR as a list of partitions, for fdisk and for a partitioner"
+     (skip "label_test.c" "plan_test.c")
+     (use OBJ -Ishared -Ishared/libdisk))
+
+; file(1) magic: tests read from file's own databases. self contained (c99 and posix, none of aruu's headers) because
+; the same sources are copied verbatim into other MICE components that tell types by bytes
+(use LIB LIBMAGIC libmagic "the file(1) magic engine, linked into file, not embedded in it"
+     (gate (not skip_$(IDENT)))
+     (dep "shared/libmagic/magic.h" "shared/libmagic/mgint.h")
+     (use OBJ -Ishared/libmagic))
+
+; perfile: every *.c directly inside one of these dirs becomes its own binary of the same name, individually gated by
+; build_<category>_<ident> ($(IDENT) is the name with hyphens and dots turned to underscores, as genconfig.sh
+; writes them). (skip) excludes files that belong to a multi-file tool below instead
 ;
-(rule LIBUTF_OBJ
-  (glob "shared/libutf/*.c")
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Ishared/libutf $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule LIBUTF
-  (dep LIBUTF_OBJ)
-  (out "shared/libutf/libutf.a")
-  (description "utf-8 and rune handling, linked into every aruu tool")
-  (feature core-lib)
-  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
-
-  ; a file of one system (net_linux.c, passwd_obsd.c), of a family of them
-  ; (passwd_bsd.c) or of none (net_other.c) builds when scripts/tags.sh chose it
-  ; for this system: config.set names each that lost
-  (rule LIBUTIL_OBJ
-  (glob "shared/libutil/*.c" "shared/libutil/*/*.c")
-  (gate (not skip_$(IDENT)))
-  (dep $(MATCH) "shared/accounts.h" "shared/libutil/accounts_file.h" "shared/dhcpsock.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
-       "shared/proc.h" "shared/reboot.h" "shared/session.h" "shared/sysinfo.h"
-       "shared/timer.h" "shared/util.h" "shared/kmap.h" FEATURES_H)
-  (after NOFORK_LIST_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS_LIBUTIL) -Ishared -Ishared/libutil $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule LIBUTIL
-  (dep LIBUTIL_OBJ)
-  (out "shared/libutil/libutil.a")
-  (description "allocation, error reporting, and string helpers shared by every tool")
-  (feature core-lib)
-  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
-
-  (rule LIBREDLINE_OBJ
-  (glob "shared/libredline/*.c")
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Ishared/libredline $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule LIBREDLINE
-  (dep LIBREDLINE_OBJ)
-  (out "shared/libredline/libredline.a")
-  (description "line editing used by sh and any other interactive tool")
-  (feature core-lib)
-  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
-
-  (rule LIBBLAKE3_OBJ
-  (glob "shared/libblake3/*.c")
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Ishared/libblake3 $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule LIBBLAKE3
-  (dep LIBBLAKE3_OBJ)
-  (out "shared/libblake3/libblake3.a")
-  (description "the BLAKE3 hash algorithm, linked into b3sum, not embedded in it")
-  (feature core-lib)
-  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
-
-  (rule LIBDISK_OBJ
-  (glob "shared/libdisk/*.c")
-  (skip "label_test.c" "plan_test.c")
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Ishared -Ishared/libdisk $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule LIBDISK
-  (dep LIBDISK_OBJ)
-  (out "shared/libdisk/libdisk.a")
-  (description "partition tables: the GPT and MBR as a list of partitions, for fdisk and for a partitioner")
-  (feature core-lib)
-  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
-
-
-  ; file(1) magic: tests read from file's own databases. self contained
-  ; (c99 and posix, none of aruu's headers) because the same sources are
-  ; copied verbatim into other MICE components that tell types by bytes
-  (rule LIBMAGIC_OBJ
-  (glob "shared/libmagic/*.c")
-  (gate (not skip_$(IDENT)))
-  (dep $(MATCH) "shared/libmagic/magic.h" "shared/libmagic/mgint.h")
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Ishared/libmagic $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule LIBMAGIC
-  (dep LIBMAGIC_OBJ)
-  (out "shared/libmagic/libmagic.a")
-  (description "the file(1) magic engine, linked into file, not embedded in it")
-  (feature core-lib)
-  (shell "rm -f $(OUT) && $(AR) $(ARFLAGS) $(OUT) $(IN)"))
-
-  (group lib LIBUTF LIBUTIL LIBREDLINE LIBBLAKE3 LIBDISK LIBMAGIC)
-
-  ; perfile: every *.c directly inside one of these dirs becomes its
-  ; own binary of the same name, individually gated by
-  ; build_<category>_<ident> (lowercase, hyphens and dots turned to
-  ; underscores, see the $(IDENT) comment above BOX_OBJ below for why)
-  ; (skip) excludes files that belong to a multi-file tool below instead
-  ;
-  ; -lcrypt and -lresolv used to be blanket LDLIBS entries, linked into
-  ; every single utility whether it called crypt(3)/resolver functions
-  ; or not. tracing real callers of shared/libutil/passwd.c's pw_check/
-  ; pw_gensalt (not just direct crypt() calls) turns up exactly four:
-  ; passwd, mkpasswd, login, su need -lcrypt; host needs -lresolv
-  ; narrowing this here, not just for tidiness, is what makes aruu
-  ; buildable on a host whose libc ships a static libresolv/libm but no
-  ; static libcrypt. b3sum is the one EXTRA_BIN file with its own extra
-  ; library dependency for a different reason: BLAKE3 used to be
-  ; implemented inline in b3sum.c itself, which meant anything else
-  ; that wanted the same algorithm (ports/pkgtools/libpkg, for hashing
-  ; package archives) had no real library to link against and carried
-  ; its own separate copy instead, with no way to notice the two had
-  ; drifted until one of them turned out to have a bug the other one
-  ; didn't. shared/libblake3 exists so there is exactly one copy
-  (map EXTRA_LIBS
+; what a binary links beyond libc, by name: crypt is -lcrypt where it is a library of its own (LDLIBS_CRYPT= where
+; libc has it, OpenBSD), the resolver is in libc on current systems (LDLIBS_RESOLV=-lresolv where it is not).
+; narrowing this to the tools that call them is what makes aruu buildable on a host whose libc ships a static libm
+; but no static libcrypt. b3sum links libblake3 and file libmagic, one copy of each for every tool that wants them
+(map EXTRA_LIBS
   (diff "-lm")
   (wget $(LDLIBS_TLS))
-  ; crypt is -lcrypt where it is a library of its own: LDLIBS_CRYPT= make where libc has it (OpenBSD)
   (passwd $(LDLIBS_CRYPT))
   (mkpasswd $(LDLIBS_CRYPT))
   (login $(LDLIBS_CRYPT))
   (su $(LDLIBS_CRYPT))
   (usermod $(LDLIBS_CRYPT))
-  ; the resolver is in libc on current systems: LDLIBS_RESOLV=-lresolv where it is a library of its own
   (host $(LDLIBS_RESOLV))
   (b3sum "-Lshared/libblake3 -lblake3")
   (file "shared/libmagic/libmagic.a"))
 
-  ; every .c file in a category builds into its own binary. (PERFILE)
-  ; only EXTRA_AFTER differs cuz POSIX waits for GETCONF_H, the rest pass ""
-  ; cmd/posix/bc.c overrides this with its own yacc-based rule, so no need for
-  ; PERFILE to have that as a special case
-  ;
-  (template PERFILE (NAME CATEGORY DESC EXTRA_AFTER)
+; compiled and linked in one step, so the header that every compile -includes is order-only: as a dep it would
+; land in $(IN) and be passed to the linker. its path still makes a change rebuild
+(template PERFILE (NAME CATEGORY DESC (AFTER ""))
   (rule $(NAME)
     (glob "cmd/$(CATEGORY)/*.c")
-  (gate build_$(CATEGORY)_$(IDENT))
-  ; compiled and linked in one step, so the header that every compile
-  ; -includes is order-only: as a dep it would land in $(IN) and be
-  ; passed to the linker. its path still makes a change rebuild
-  (dep $(MATCH) LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
-  (after "scripts/mk/features.h" $(EXTRA_AFTER))
-  (out $(STEM))
-  (description $(DESC))
-  (feature perfile)
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(EXTRA_LIBS:$(BASESTEM)))))
+    (gate build_$(CATEGORY)_$(IDENT))
+    (dep $(MATCH) LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
+    (after "scripts/mk/features.h" $(AFTER))
+    (out $(STEM))
+    (description $(DESC))
+    (feature perfile)
+    (exec $(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(EXTRA_LIBS:$(BASESTEM)))))
 
-  (use PERFILE POSIX_BIN posix "one POSIX2024 utility per source file under cmd/posix" GETCONF_H)
-  (use PERFILE LINUX_BIN linux "linux-only utility, one source file per binary under cmd/linux" "")
-  (use PERFILE NET_BIN net "networking utility, one source file per binary under cmd/net" "")
-  (use PERFILE XSI_BIN xsi "xsi-specified utility, one source file per binary under cmd/xsi" "")
-  (use PERFILE PSEUDO_BIN pseudo "common but undefined utility, one source file per binary under cmd/pseudo" "")
-  (use PERFILE EXTRA_BIN extra "extra utility outside POSIX/XSI scope, one source file per binary under cmd/extra" "")
+(join posix lib)
+(join linux lib)
+(join net lib)
+(join xsi lib)
+(join pseudo lib)
+(join extra lib)
+(use PERFILE POSIX_BIN posix "one POSIX2024 utility per source file under cmd/posix" GETCONF_H)
+(use PERFILE LINUX_BIN linux "linux-only utility, one source file per binary under cmd/linux")
+(use PERFILE NET_BIN net "networking utility, one source file per binary under cmd/net")
+(use PERFILE XSI_BIN xsi "xsi-specified utility, one source file per binary under cmd/xsi")
+(use PERFILE PSEUDO_BIN pseudo "common but undefined utility, one source file per binary under cmd/pseudo")
+(use PERFILE EXTRA_BIN extra "extra utility outside POSIX/XSI scope, one source file per binary under cmd/extra")
+(join posix POSIX_BIN)
+(join linux LINUX_BIN)
+(join net NET_BIN)
+(join xsi XSI_BIN)
+(join pseudo PSEUDO_BIN)
+(join extra EXTRA_BIN)
 
-  (group posix lib POSIX_BIN POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE)
-  (group linux lib LINUX_BIN)
-  (group net lib NET_BIN)
-  (group xsi lib XSI_BIN)
-  (group pseudo lib PSEUDO_BIN)
-  (group extra lib EXTRA_BIN EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4)
-
-  ; codegen: generate sources consumed by the build rules below. ungated
-  ; ones always run. conditional ones use (req) so they only run when
-  ; their inputs exists in this checkout
-  ;
-  (rule GETCONF_H
+; codegen: sources the build rules below consume. ungated ones always run, conditional ones use (req) so they run
+; only when their inputs exist in this checkout
+(rule GETCONF_H
+  (in codegen)
   (gate build_posix_getconf)
   (out "cmd/posix/getconf.h")
   (dep "scripts/getconf.sh")
   (exec sh scripts/genconfig.sh getconf))
 
-  (rule POSIX_BC_C
+(rule POSIX_BC_C
+  (in codegen)
   (gate build_posix_bc)
   (req "cmd/posix/bc.y")
   (out "cmd/posix/bc.c")
   (dep "cmd/posix/bc.y")
   (exec sh scripts/genconfig.sh bc))
 
-  (rule POSIX_AWK_C
+(rule POSIX_AWK_C
+  (in codegen)
   (gate build_posix_awk)
   (out "cmd/posix/awk/awkgram.tab.c")
   (dep "cmd/posix/awk/awkgram.y")
   (exec sh scripts/genconfig.sh awk))
 
-  (rule POSIX_SH_C
+(rule POSIX_SH_C
+  (in codegen)
   (gate build_posix_sh)
   (out "cmd/posix/sh/syntax.c")
   (dep "cmd/posix/sh/mksyntax.c" "cmd/posix/sh/mknodes.c" "cmd/posix/sh/mkbuiltins" "cmd/posix/sh/mktokens")
   (exec sh scripts/genconfig.sh sh))
 
-  (rule DEVCONF
+(rule DEVCONF
+  (in codegen)
   (req "cmd/dev/configure")
   (out "cmd/dev/config.h")
   (dep "cmd/dev/configure")
   (phony)
   (exec sh cmd/dev/configure --target=$(MICE_TARGET_TRIPLE) --sysroot=$(MICE_TARGET_SYSROOT)))
 
-  (group codegen GETCONF_H POSIX_BC_C POSIX_AWK_C POSIX_SH_C DEVCONF)
+; a tool of several objects in the box: a partial link (ld -r) resolves its own references, then main is renamed and
+; every other global hidden, so helpers of two tools never collide. each joins boxparts, the box list
+(template BOXPART (RULE OBJ GATE AT SYM)
+  (rule $(RULE)_BOX
+    (gate $(GATE))
+    (dep $(OBJ))
+    (out ".box/$(AT).o")
+    (description "$(SYM): its objects combined into one relocatable object, main renamed for the box dispatch table")
+    (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=$(SYM)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(SYM)_main $(OUT)"))
+  (join boxparts $(RULE)_BOX))
 
-  ; multi: one binary from all .c files in one or more dirs (minus skip)
-  ; codegen must run first so generated sources are present before these
-  ; globs collect them
-  ;
-  (rule POSIX_BC_OBJ
-  (glob "cmd/posix/bc.c")
-  (gate build_posix_bc)
-  (dep $(MATCH) FEATURES_H)
-  (after POSIX_BC_C)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+(template FSCK (RULE TOOL KEY FLAGS HEADERS)
+  (rule $(RULE)_OBJ
+    (glob "cmd/extra/$(TOOL)/*.c")
+    (gate build_extra_$(KEY))
+    (dep $(MATCH) FEATURES_H "glob:cmd/extra/$(TOOL)/**/*.h" $(HEADERS))
+    (out "$(STEM).o")
+    (depfile "$(OUT).d")
+    (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) -includeshared/source.h -Icmd/extra/$(TOOL) $(FLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (rule $(RULE)
+    (gate build_extra_$(KEY))
+    (member extra $(TOOL))
+    (dep $(RULE)_OBJ LIBUTIL)
+    (out "cmd/extra/$(TOOL)/$(TOOL)")
+    (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS)))
+  (use BOXPART $(RULE) $(RULE)_OBJ build_extra_$(KEY) cmd/extra/$(TOOL) $(KEY)))
 
-  (rule POSIX_BC
-  (gate build_posix_bc)
-  (member posix bc)
-  (dep POSIX_BC_OBJ LIBUTIL LIBUTF)
-  (out "cmd/posix/bc")
-  (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) -lm))
+(use FSCK EXTRA_FSCK_FAT fsck.fat fsck_fat "-includecmd/extra/fsck.fat/littleendian.h" "shared/queue.h")
+(use FSCK EXTRA_FSCK_EXT4 fsck.ext4 fsck_ext4 "-includecmd/extra/fsck.ext4/compat.h" "shared/diskutil.h")
 
-  (rule POSIX_AWK_OBJ
-  (glob "cmd/posix/awk/*.c")
-  (gate build_posix_awk)
-  (skip "maketab.c")
-  (dep $(MATCH) FEATURES_H)
-  (after POSIX_AWK_C)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/posix/awk $(CFLAGS) -c -o $(OUT) $(MATCH)))
+; ninqu is several translation units sharing globals (rules, insts and so on), unlike the single-file tools of BOX_OBJ:
+; its objects are combined first, so --keep-global-symbol strips main across the combined object instead of hiding
+; every cross-file global before the link. it is still not reentrant, so it stays out of NOFORK_LIST
+(rule NINQU_BOX_OBJ
+  (glob "cmd/dev/ninqu/*.c")
+  (gate build_dev_ninqu)
+  (after LIBUTIL LIBUTF LIBREDLINE NOFORK_LIST_H GETCONF_H)
+  (use OBJ)
+  (out ".box/parts/$(STEM).o"))
+(use BOXPART NINQU NINQU_BOX_OBJ build_dev_ninqu cmd/dev/ninqu ninqu)
 
-  (rule POSIX_AWK
-  (gate build_posix_awk)
-  (member posix awk)
-  (dep POSIX_AWK_OBJ LIBUTIL LIBUTF)
-  (out "cmd/posix/awk/awk")
-  (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) -lm))
+; a tool of several files that is a program of its own and a part of the box, compiled for each: the clauses of
+; its objects (OBJ) are written once, the box's own are the same with another place to put them. MEM is the
+; GROUP and the name it is built by (posix/bc)
+(template MULTI (RULE GATE AT OUTP SYM MEM LIBS LINK OBJ)
+  (rule $(RULE)_OBJ
+    (gate $(GATE))
+    $(OBJ))
+  (rule $(RULE)
+    (gate $(GATE))
+    (member $(MEM))
+    (dep $(RULE)_OBJ $(LIBS))
+    (out $(OUTP))
+    (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LINK)))
+  (rule $(RULE)_BOX_OBJ
+    (gate $(GATE))
+    $(OBJ)
+    (out ".box/parts/$(STEM).o"))
+  (use BOXPART $(RULE) $(RULE)_BOX_OBJ $(GATE) $(AT) $(SYM)))
 
-  (rule POSIX_SH_OBJ
-  (glob "cmd/posix/sh/*.c")
-  (gate build_posix_sh)
-  (skip "mknodes.c" "mksyntax.c")
-  (dep $(MATCH) FEATURES_H)
-  (after POSIX_SH_C)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -includeshared/source.h -DSHELL -Icmd/posix/sh $(CFLAGS) -c -o $(OUT) $(MATCH)))
+(use MULTI POSIX_BC build_posix_bc cmd/posix/bc cmd/posix/bc bc (posix bc) (LIBUTIL LIBUTF) (-lm)
+     ((glob "cmd/posix/bc.c") (after POSIX_BC_C) (use OBJ)))
+(use MULTI POSIX_AWK build_posix_awk cmd/posix/awk cmd/posix/awk/awk awk (posix awk) (LIBUTIL LIBUTF) (-lm)
+     ((glob "cmd/posix/awk/*.c") (skip "maketab.c") (after POSIX_AWK_C) (use OBJ -Icmd/posix/awk)))
+(use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBUTIL LIBUTF LIBREDLINE) ()
+     ((glob "cmd/posix/sh/*.c") (skip "mknodes.c" "mksyntax.c") (after POSIX_SH_C)
+      (use OBJ -includeshared/source.h -DSHELL -Icmd/posix/sh)))
+(use MULTI POSIX_MAKE build_posix_make cmd/posix/make cmd/posix/make/make make (posix make) (LIBUTIL LIBUTF) ()
+     ((glob "cmd/posix/make/*.c") (use OBJ)))
+; yap requires terminfo, which is an optional system dependency: linking it unconditionally breaks builds on systems
+; without ncurses-dev when yap is disabled
+(use MULTI EXTRA_YAP build_extra_yap cmd/extra/yap cmd/extra/yap/yap yap (extra yap) (LIBUTIL LIBUTF) (-ltinfo)
+     ((glob "cmd/extra/yap/*.c") (use OBJ)))
 
-  (rule POSIX_SH
-  (gate build_posix_sh)
-  (member posix sh)
-  (dep POSIX_SH_OBJ LIBUTIL LIBUTF LIBREDLINE)
-  (out "cmd/posix/sh/sh")
-  (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS)))
+(join posix POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE)
+(join extra EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4)
 
-  (rule POSIX_MAKE_OBJ
-  (glob "cmd/posix/make/*.c")
-  (gate build_posix_make)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+; dev: the aruu toolchain. ar, as and ld are standalone and cc shares one object pool linked into three frontends,
+; every one static: these tools run inside whatever rootfs they target via nac, not just the host that built
+; them, and never need the project-wide LDLIBS
+(template STATIC (RULE GATE OUTP DEPS)
+  (rule $(RULE)
+    (gate $(GATE))
+    (dep $(DEPS))
+    (out $(OUTP))
+    (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS))))
 
-  (rule POSIX_MAKE
-  (gate build_posix_make)
-  (member posix make)
-  (dep POSIX_MAKE_OBJ LIBUTIL LIBUTF)
-  (out "cmd/posix/make/make")
-  (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS)))
-
-  (rule EXTRA_YAP_OBJ
-  (glob "cmd/extra/yap/*.c")
-  (gate build_extra_yap)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule EXTRA_YAP
-  (gate build_extra_yap)
-  (member extra yap)
-  (dep EXTRA_YAP_OBJ LIBUTIL LIBUTF)
-  (out "cmd/extra/yap/yap")
-  (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) -ltinfo))
-
-  ; a tool of several objects in the box: a partial link (ld -r) resolves its own references, then main is renamed
-  ; and every other global hidden, so helpers of two tools never collide. each joins boxparts, the box list
-  ;
-  (template BOXPART (RULE OBJ GATE AT SYM)
-    (rule $(RULE)_BOX
-      (gate $(GATE))
-      (dep $(OBJ))
-      (out ".box/$(AT).o")
-      (description "$(SYM): its objects combined into one relocatable object, main renamed for the box dispatch table")
-      (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=$(SYM)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(SYM)_main $(OUT)")
-      (group box))
-    (join boxparts $(RULE)_BOX))
-
-  (template FSCK (RULE TOOL KEY FLAGS HEADERS)
-    (rule $(RULE)_OBJ
-      (glob "cmd/extra/$(TOOL)/*.c")
-      (gate build_extra_$(KEY))
-      (dep $(MATCH) FEATURES_H "glob:cmd/extra/$(TOOL)/**/*.h" $(HEADERS))
-      (out "$(STEM).o")
-      (exec $(CC) $(CPPFLAGS) -includeshared/source.h -Icmd/extra/$(TOOL) $(FLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-    (rule $(RULE)
-      (gate build_extra_$(KEY))
-      (member extra $(TOOL))
-      (dep $(RULE)_OBJ LIBUTIL)
-      (out "cmd/extra/$(TOOL)/$(TOOL)")
-      (exec $(CC) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS)))
-
-    (use BOXPART $(RULE) $(RULE)_OBJ build_extra_$(KEY) cmd/extra/$(TOOL) $(KEY)))
-
-  (use FSCK EXTRA_FSCK_FAT fsck.fat fsck_fat "-includecmd/extra/fsck.fat/littleendian.h" "shared/queue.h")
-  (use FSCK EXTRA_FSCK_EXT4 fsck.ext4 fsck_ext4 "-includecmd/extra/fsck.ext4/compat.h" "shared/diskutil.h")
-
-  ; (member GROUP ALIAS) gives a rule a qualified user-facing name
-  ; (e.g. posix/bc) while keeping its internal name (POSIX_BC) for deps,
-  ; gates, and other references
-  ;
-
-  ; dev: the aruu toolchain. ar/as/ld are standalone and cc
-  ; shares one object pool linked into three frontends
-  ;
-  (rule AR_OBJ
+(rule AR_OBJ
   (glob "cmd/dev/ar/*.c")
   (gate build_dev_ar)
   (skip "tinyar.c")
   (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/dev/ar $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (use OBJ -Icmd/dev/ar))
+(use STATIC AR build_dev_ar cmd/dev/ar/ar (AR_OBJ LIBUTIL LIBUTF))
 
-  (rule AR
-  (gate build_dev_ar)
-  (dep AR_OBJ LIBUTIL LIBUTF)
-  ; static: these tools run inside whatever rootfs they target via
-  ; nac, not just the host that built them, and never need the
-  ; project-wide LDLIBS default (openssl, unused by any of them)
-  (out "cmd/dev/ar/ar")
-  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
-
-  (rule XELF_OBJ
+(rule XELF_OBJ
   (glob "cmd/dev/xelf/*.c")
   (gate build_dev_xelf)
   (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/dev/xelf $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (use OBJ -Icmd/dev/xelf))
+(use STATIC XELF build_dev_xelf cmd/dev/xelf/xelf (XELF_OBJ LIBUTIL LIBUTF))
 
-  (rule XELF
-  (gate build_dev_xelf)
-  (dep XELF_OBJ LIBUTIL LIBUTF)
-  (out "cmd/dev/xelf/xelf")
-  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
-
-  (rule TCUTIL_OBJ
+(rule TCUTIL_OBJ
   (glob "shared/libtcutil/*.c" "shared/libtcutil/elf/*.c" "shared/libtcutil/ar/*.c")
   (gate build_dev_cc)
   (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (use OBJ -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev))
 
-  (rule AS_OBJ
+(rule AS_OBJ
   (glob "cmd/dev/as/*.c" "cmd/dev/as/arch/x64/*.c")
   (gate build_dev_cc)
   (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev -Icmd/dev/as -Icmd/dev/as/arch/x64 -Ishared $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (use OBJ -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev -Icmd/dev/as -Icmd/dev/as/arch/x64 -Ishared))
+(use STATIC AS build_dev_cc cmd/dev/as/as (AS_OBJ TCUTIL_OBJ LIBUTIL LIBUTF))
 
-  (rule AS
-  (gate build_dev_cc)
-  (dep AS_OBJ TCUTIL_OBJ LIBUTIL LIBUTF)
-  (out "cmd/dev/as/as")
-  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
-
-  (rule LD_OBJ
+(rule LD_OBJ
   (glob "cmd/dev/ld/*.c" "cmd/dev/ld/arch/*/*.c")
   (gate build_dev_ld)
   (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/dev/ld $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (use OBJ -Icmd/dev/ld))
+(use STATIC LD build_dev_ld cmd/dev/ld/ld (LD_OBJ LIBUTIL LIBUTF))
 
-  (rule LD
-  (gate build_dev_ld)
-  (dep LD_OBJ LIBUTIL LIBUTF)
-  (out "cmd/dev/ld/ld")
-  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
+; cc1 and cpp share the pool of the directory, and each adds the file that has its own main. the pool globs the whole
+; directory and the entry points below it are literal globs, so the pool leaves them out by itself. util.c is its
+; own rule: cc1, cpp and cc (the driver) all call its helpers, but only cc has its own main(), so driver.c cannot be
+; a shared link input
+(template CCOBJ (RULE FILE)
+  (rule $(RULE)
+    (glob $(FILE))
+    (gate build_dev_cc)
+    (after DEVCONF)
+    (use OBJ -Icmd/dev/cc)))
 
-  ; CCPOOL_OBJ globs the whole directory. the entry points below use
-  ; literal globs, so the override excludes them automatically
-  (rule CCPOOL_OBJ
+(rule CCPOOL_OBJ
   (glob "cmd/dev/cc/*.c")
   (gate build_dev_cc)
   (gate (not skip_$(IDENT)))
   (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (use OBJ -Icmd/dev/cc))
+(use CCOBJ CC1_OBJ "cmd/dev/cc/cc1.c")
+(use CCOBJ UTIL_OBJ "cmd/dev/cc/util.c")
+(use CCOBJ CPP_OBJ "cmd/dev/cc/cpp.c")
+(use STATIC CC1 build_dev_cc cmd/dev/cc/cc1 (CC1_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
+(use STATIC CPP build_dev_cc cmd/dev/cc/cpp (CPP_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
-  (rule CC1_OBJ
-  (glob "cmd/dev/cc/cc1.c")
-  (gate build_dev_cc)
-  (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  ; util.c is its own rule, not folded into CCPOOL_OBJ's wildcard or
-  ; CCDRV_OBJ's own glob: cc1, cpp, and cc (the driver) all call its
-  ; helpers (fatal, xmalloc, arrayadd, ...), but only cc has its own
-  ; main(), so driver.c cannot be a shared link input the other two
-  ; binaries pull in too
-  (rule UTIL_OBJ
-  (glob "cmd/dev/cc/util.c")
-  (gate build_dev_cc)
-  (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule CC1
-  (gate build_dev_cc)
-  (dep CC1_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF)
-  (out "cmd/dev/cc/cc1")
-  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
-
-  (rule CPP_OBJ
-  (glob "cmd/dev/cc/cpp.c")
-  (gate build_dev_cc)
-  (after DEVCONF)
-  (dep $(MATCH) FEATURES_H)
-  (out "$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule CPP
-  (gate build_dev_cc)
-  (dep CPP_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF)
-  (out "cmd/dev/cc/cpp")
-  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
-
-  ; driver.c's own quoted #include "config.h" needs cmd/dev/config.h
-  ; (DEVCONF's own output), not shared/config.h, MICE's unrelated
-  ; project-wide one that $(CPPFLAGS)'s own -Ishared would otherwise
-  ; win on: -Icmd/dev goes first, ahead of $(CPPFLAGS), so it wins the
-  ; search. (after DEVCONF) orders the generation itself first, or
-  ; parallel execution can compile driver.c before config.h exists
-  (rule CCDRV_OBJ
+; driver.c's own quoted #include "config.h" needs cmd/dev/config.h (DEVCONF's own output), not shared/config.h, MICE's
+; unrelated project-wide one that $(CPPFLAGS)'s own -Ishared would otherwise win on: -Icmd/dev goes first, ahead of
+; $(CPPFLAGS), so it wins the search
+(rule CCDRV_OBJ
   (glob "cmd/dev/cc/driver.c")
   (gate build_dev_cc)
-  (dep $(MATCH) FEATURES_H)
   (after DEVCONF)
-  (out "$(STEM).o")
-  (exec $(CC) -Icmd/dev $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (rule CCDRV
-  (gate build_dev_cc)
-  (dep CCDRV_OBJ UTIL_OBJ LIBUTIL LIBUTF)
-  (out "cmd/dev/cc/cc")
-  (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS)))
-
-  ; ninqu is multiple translation units sharing globals (rules, insts,
-  ; and so on), unlike the single-file tools BOX_OBJ handles: combine
-  ; its objects first, like POSIX_BC_BOX/POSIX_AWK_BOX/POSIX_SH_BOX/
-  ; POSIX_MAKE_BOX/EXTRA_YAP_BOX do for their own multi-file tools, so
-  ; --keep-global-symbol only strips main across the combined object
-  ; instead of hiding every cross-file global before linking even
-  ; happens. it is still not reentrant, so it stays out of NOFORK_LIST
-  ;
-  (rule NINQU_BOX_OBJ
-  (glob "cmd/dev/ninqu/*.c")
-  (gate build_dev_ninqu)
   (dep $(MATCH) FEATURES_H)
-  (after LIBUTIL LIBUTF LIBREDLINE NOFORK_LIST_H GETCONF_H)
-  (out ".box/parts/$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+  (out "$(STEM).o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) -Icmd/dev $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
+(use STATIC CCDRV build_dev_cc cmd/dev/cc/cc (CCDRV_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
-  (use BOXPART NINQU NINQU_BOX_OBJ build_dev_ninqu cmd/dev/ninqu ninqu)
+(join dev lib DEVCONF AR XELF AS LD CC1 CPP CCDRV)
 
-  (group dev lib DEVCONF AR XELF AS LD CC1 CPP CCDRV)
-
-  ; man pages: build mdoc and text pages from ?man-marked sources
-  ;
-  (rule MKMAN
+; man pages: mdoc and text pages from ?man-marked sources
+(rule MKMAN
   (dir "scripts/mkman")
   (dep "glob:scripts/mkman/*.go")
   (out "scripts/mkman/mkman")
   (exec go build -o mkman .))
 
-  (rule MAN_MDOC
-  (glob "cmd/**/*.c")
-  (mark "?man")
-  (dep CONFIG_KV (after MKMAN))
-  (out "man/man$(SEC_OF:$(DIR))/$(BASESTEM).$(SEC_OF:$(DIR))")
-  (exec scripts/mkman/mkman -fmt mdoc -config scripts/mk/config.kv $(MATCH))
-  (redirect))
-
-  (rule MAN_TXT
-  (glob "cmd/**/*.c")
-  (mark "?man")
-  (dep CONFIG_KV (after MKMAN))
-  (out "man/man$(SEC_OF:$(DIR))/$(BASESTEM).$(SEC_OF:$(DIR)).txt")
-  (exec scripts/mkman/mkman -fmt txt -config scripts/mk/config.kv $(MATCH))
-  (redirect))
-
-  (map SEC_OF
+(map SEC_OF
   (cmd/posix 1)
   (cmd/posix/make 1)
   (cmd/linux 8)
@@ -543,9 +351,27 @@
   (cmd/extra/fsck.fat 1)
   (cmd/dev 1))
 
-  (group man MAN_MDOC MAN_TXT)
+(template MAN (NAME FMT SUFFIX)
+  (rule MAN_$(NAME)
+    (in man)
+    (glob "cmd/**/*.c")
+    (mark "?man")
+    (dep CONFIG_KV (after MKMAN))
+    (out "man/man$(SEC_OF:$(DIR))/$(BASESTEM).$(SEC_OF:$(DIR))$(SUFFIX)")
+    (exec scripts/mkman/mkman -fmt $(FMT) -config scripts/mk/config.kv $(MATCH))
+    (redirect)))
+(use MAN MDOC mdoc "")
+(use MAN TXT txt .txt)
 
-  (rule CLEAN
+; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
+(rule NINQU_TEST
+  (in test)
+  (phony)
+  (dep "cmd/dev/ninqu/tests/run.sh" "cmd/dev/ninqu/ninqu")
+  (exec sh cmd/dev/ninqu/tests/run.sh cmd/dev/ninqu/ninqu))
+
+(rule CLEAN
+  (in clean)
   (phony)
   (shell "
   printf ' CLEAN object files\n'
@@ -576,89 +402,26 @@
   printf ' CLEAN done\n'
   "))
 
-  (group clean CLEAN)
-
-  ; install every built executable and generated man page, plus
-  ; shared/libutil itself as a real linkable library: other MICE
-  ; components (ports/pkgtools, nac) should link against this, not carry
-  ; their own copy of ealloc/eprintf/wexec/etc alongside it
-  (rule INSTALL
-  (phony)
-  (after ALL_BINS LIBUTIL MAN_MDOC MAN_TXT)
-  (shell "
-  [ -n \"${DESTDIR:-}\" ] || { printf 'install requires DESTDIR\n' >&2; exit 1; }
+; install every built executable and generated man page, plus shared/libutil itself as a real linkable library:
+; other MICE components (ports/pkgtools, nac) should link against this, not carry their own copy of
+; ealloc/eprintf/wexec/etc alongside it. install-base is the same minus the dev category (the compiler toolchain):
+; what a MICE port needs to put a shell and coreutils on a rootfs, not a hard dependency on the separate,
+; not-yet-portable dev build
+(template INSTALL (NAME CMD EXCLUDE AFTER)
+  (rule $(NAME)
+    (in $(CMD))
+    (phony)
+    (after $(AFTER))
+    (shell "
+    [ -n \"${DESTDIR:-}\" ] || { printf '$(CMD) requires DESTDIR\n' >&2; exit 1; }
     case \"$(PREFIX)\" in /usr|/usr/*|usr|usr/*) printf 'ARUU cannot install into usr\n' >&2; exit 1 ;; esac
     case \"$DESTDIR\" in /usr|/usr/*) printf 'ARUU cannot install into usr\n' >&2; exit 1 ;; esac
-  d=\"$DESTDIR$(PREFIX)\"
-  m=\"$DESTDIR$(MANPREFIX)\"
-  mkdir -p \"$d/bin\" \"$m/man1\" \"$m/man8\" \"$d/lib\" \"$d/include/aruu\"
-
-  find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' -o -name 'fsck.fat' -o -name 'fsck.ext4' ')' -perm -100 | while read -r bin; do
-  name=${bin##*/}
-      printf '  INSTALL %s/bin/%s\n' '$(PREFIX)' \"$name\"
-      cp \"$bin\" \"$d/bin/$name\"
-      chmod 755 \"$d/bin/$name\"
-    done
-    # they run as root for whoever runs them (see SETUID_BIN)
-    for name in su passwd; do
-      [ ! -f \"$d/bin/$name\" ] || chmod 4755 \"$d/bin/$name\"
-    done
-
-    find man/man1 man/man8 -type f -name '*.[18]' 2>/dev/null | while read -r f; do
-      sec=${f%/*}; sec=${sec##*/}
-      name=${f##*/}
-      cp \"$f\" \"$m/$sec/$name\"
-    done
-
-    # the keyboard layouts kmap reads, kept as they were written once
-    printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
-    mkdir -p \"$d/share\"
-    cp -R share/kmap \"$d/share/kmap\"
-    # what file knows files by
-    mkdir -p \"$d/share/misc\"
-    cp -R share/magic \"$d/share/misc/magic\"
-
-    if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
-      ln -sf fsck.fat \"$d/bin/fsck.vfat\"
-    fi
-    for name in fsck.fat fsck.ext4; do
-      if [ -x \"cmd/extra/$name/$name\" ]; then
-        mkdir -p \"$d/share/licenses/aruu\"
-        cp \"cmd/extra/$name/NOTICE\" \"$d/share/licenses/aruu/$name\"
-      fi
-    done
-
-    printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
-    cp shared/libutil/libutil.a \"$d/lib/libaruu.a\"
-    chmod 644 \"$d/lib/libaruu.a\"
-    for h in shared/util.h shared/wexec.h shared/arg.h shared/compat.h \
-        shared/filesystem.h shared/net.h shared/sysinfo.h; do
-      printf '  INSTALL %s/include/aruu/%s\n' '$(PREFIX)' \"${h##*/}\"
-      cp \"$h\" \"$d/include/aruu/${h##*/}\"
-      chmod 644 \"$d/include/aruu/${h##*/}\"
-    done
-  "))
-
-(group install INSTALL)
-
-; same body as INSTALL, minus the dev (compiler toolchain) category:
-; what a MICE port needs to put a shell and coreutils on a rootfs,
-; not a hard dependency on the separate, not-yet-portable dev build
-(rule INSTALL_BASE
-  (phony)
-  (after POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN
-         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
-         LIBUTIL MAN_MDOC MAN_TXT)
-  (shell "
-    [ -n \"${DESTDIR:-}\" ] || { printf 'install-base requires DESTDIR\n' >&2; exit 1; }
-  case \"$(PREFIX)\" in /usr|/usr/*|usr|usr/*) printf 'ARUU cannot install into usr\n' >&2; exit 1 ;; esac
-  case \"$DESTDIR\" in /usr|/usr/*) printf 'ARUU cannot install into usr\n' >&2; exit 1 ;; esac
     d=\"$DESTDIR$(PREFIX)\"
     m=\"$DESTDIR$(MANPREFIX)\"
     mkdir -p \"$d/bin\" \"$m/man1\" \"$m/man8\" \"$d/lib\" \"$d/include/aruu\"
 
-    find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' -o -name 'fsck.fat' -o -name 'fsck.ext4' ')' -perm -100 ! -path 'cmd/dev/*' | while read -r bin; do
-  name=${bin##*/}
+    find cmd -type f '(' ! -name '*.*' -o -name 'mkfs.fat' -o -name 'mkfs.ext4' -o -name 'fsck.fat' -o -name 'fsck.ext4' ')' -perm -100 $(EXCLUDE) | while read -r bin; do
+      name=${bin##*/}
       printf '  INSTALL %s/bin/%s\n' '$(PREFIX)' \"$name\"
       cp \"$bin\" \"$d/bin/$name\"
       chmod 755 \"$d/bin/$name\"
@@ -701,12 +464,16 @@
       cp \"$h\" \"$d/include/aruu/${h##*/}\"
       chmod 644 \"$d/include/aruu/${h##*/}\"
     done
-  "))
+  ")))
 
-(group install-base INSTALL_BASE)
+(use INSTALL INSTALL install "" (ALL_BINS LIBUTIL MAN_MDOC MAN_TXT))
+(use INSTALL INSTALL_BASE install-base "! -path 'cmd/dev/*'"
+     (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
+      EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
 
 ; remove exactly what install would have copied
 (rule REMOVE
+  (in remove uninstall)
   (phony)
   (shell "
     [ -n \"${DESTDIR:-}\" ] || { printf 'remove requires DESTDIR\n' >&2; exit 1; }
@@ -742,10 +509,9 @@
     rmdir \"$d/include/aruu\" 2>/dev/null || :
   "))
 
-(group remove REMOVE)
-(group uninstall REMOVE)
-
+; formatting, with the tools that keep their upstream's own style left alone
 (rule FMT
+  (in fmt)
   (phony)
   (shell "
     printf '  FMT cmd and shared (skipping dir tools)\n'
@@ -760,7 +526,8 @@
   -print | xargs -r clang-format -i
   "))
 
-  (rule FMT_ALL
+(rule FMT_ALL
+  (in fmt-all)
   (phony)
   (shell "
   printf ' FMT cmd and shared (including dir tools)\n'
@@ -768,32 +535,16 @@
   | xargs -r clang-format -i
   "))
 
-  (group fmt FMT)
-  (group fmt-all FMT_ALL)
-
-  ; box: one executable containing every enabled tool, dispatched through
-  ; a table. a single-file tool just gets its main renamed by BOX_OBJ
-  ; multi-file tools (POSIX_BC, POSIX_AWK, POSIX_SH, POSIX_MAKE, EXTRA_YAP)
-  ; go through a partial link (ld -r) first, merging their objects into
-  ; one before main gets renamed and helper symbols hidden. replaces
-  ; scripts/mkbox
-  ;
-  ; object files live under .box/, mirroring the cmd/ layout
-  ;
-  ; ninqu determines which tools enter the box using the gate on BOX_OBJ
-  ; BOX_DISPATCH reads the object paths passed on argv rather than consulting
-  ; build.cfg or config.set directly
-  ;
-
-  ; CATEGORY_OF maps a directory path to its category name, matching the toggles
-  ; in build.cfg. since BOX_OBJ globs multiple directories, its gate evaluates the
-  ; category dynamically based on the match directory
-  ;
-  ; gates evaluate $(IDENT) instead of $(BASESTEM) because toggle names must be
-  ; valid shell variables. genconfig.sh replaces hyphens and periods with
-  ; underscores, and $(IDENT) applies the same normalization so they match
-  ;
-  (map CATEGORY_OF
+; box: one executable containing every enabled tool, dispatched through a table. a single-file tool just gets
+; its main renamed by BOX_OBJ, a tool of several files goes through a partial link first (BOXPART above). the
+; objects live under .box/, mirroring the cmd/ layout, and BOX_DISPATCH reads the object paths on its
+; command line rather than consulting build.cfg or config.set
+;
+; CATEGORY_OF maps a directory path to its category, matching the toggles in build.cfg: BOX_OBJ globs several
+; directories, so its gate is worked out from the match. gates use $(IDENT), not $(BASESTEM), because toggle
+; names must be valid shell variables: genconfig.sh turns hyphens and periods into underscores, and $(IDENT)
+; does the same. the literal globs of the multi-file tools take their files out of BOX_OBJ's by themselves
+(map CATEGORY_OF
   (cmd/posix posix)
   (cmd/linux linux)
   (cmd/net net)
@@ -801,17 +552,7 @@
   (cmd/xsi xsi)
   (cmd/extra extra))
 
-  ; tool basestems match their c symbols using a shell transform (tr '.-' '__'
-  ; and appending _main) in both the objcopy step and in genbox.sh. a static map
-  ; is unnecessary because no current tools require custom overrides, and
-  ; genbox.sh only receives paths via argv
-  ;
-
-  ; the match directory picks the gate and output path, so one rule covers
-  ; all six categories. bc.c inside cmd/posix is excluded automatically by
-  ; the literal-glob override mechanism
-  ;
-  (rule BOX_OBJ
+(rule BOX_OBJ
   (glob "cmd/posix/*.c" "cmd/linux/*.c" "cmd/net/*.c" "cmd/pseudo/*.c"
         "cmd/xsi/*.c" "cmd/extra/*.c")
   (skip "su.c" "passwd.c")
@@ -820,142 +561,57 @@
   (after LIBUTIL LIBUTF LIBREDLINE NOFORK_LIST_H GETCONF_H)
   (out ".box/$(DIR)/$(BASESTEM).o")
   (description "one object per enabled tool, main renamed for the box dispatch table")
-  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH) && sym=`echo $(BASESTEM) | tr '.-' '__'`_main && $(OBJCOPY) --redefine-sym main=$sym $(OUT) && $(OBJCOPY) --keep-global-symbol=$sym $(OUT)")
-  (group box))
+  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH) && sym=`echo $(BASESTEM) | tr '.-' '__'`_main && $(OBJCOPY) --redefine-sym main=$sym $(OUT) && $(OBJCOPY) --keep-global-symbol=$sym $(OUT)"))
 
-  ; POSIX_BC, POSIX_AWK, POSIX_SH, POSIX_MAKE, and EXTRA_YAP cant go through
-  ; the single-file objcopy step, their global helper symbols would collide
-  ; once linked into one binary. a partial link (ld -r) resolves those
-  ; internal references first, then main gets renamed and the rest hidden
-  ;
-  ; combined objects use the layout .box/cmd/<category>/<tool>.o so genbox.sh
-  ; can parse them without structural modifications
-  ;
-  (rule POSIX_BC_BOX_OBJ
-  (glob "cmd/posix/bc.c")
-  (gate build_posix_bc)
-  (dep $(MATCH) FEATURES_H)
-  (after POSIX_BC_C)
-  (out ".box/parts/$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (use BOXPART POSIX_BC POSIX_BC_BOX_OBJ build_posix_bc cmd/posix/bc bc)
-
-  (rule POSIX_AWK_BOX_OBJ
-  (glob "cmd/posix/awk/*.c")
-  (gate build_posix_awk)
-  (skip "maketab.c")
-  (dep $(MATCH) FEATURES_H)
-  (after POSIX_AWK_C)
-  (out ".box/parts/$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -Icmd/posix/awk $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (use BOXPART POSIX_AWK POSIX_AWK_BOX_OBJ build_posix_awk cmd/posix/awk awk)
-
-  (rule POSIX_SH_BOX_OBJ
-  (glob "cmd/posix/sh/*.c")
-  (gate build_posix_sh)
-  (skip "mknodes.c" "mksyntax.c")
-  (dep $(MATCH) FEATURES_H)
-  (after POSIX_SH_C)
-  (out ".box/parts/$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) -includeshared/source.h -DSHELL -Icmd/posix/sh $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (use BOXPART POSIX_SH POSIX_SH_BOX_OBJ build_posix_sh cmd/posix/sh sh)
-
-  (rule POSIX_MAKE_BOX_OBJ
-  (glob "cmd/posix/make/*.c")
-  (gate build_posix_make)
-  (dep $(MATCH) FEATURES_H)
-  (out ".box/parts/$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (use BOXPART POSIX_MAKE POSIX_MAKE_BOX_OBJ build_posix_make cmd/posix/make make)
-
-  (rule EXTRA_YAP_BOX_OBJ
-  (glob "cmd/extra/yap/*.c")
-  (gate build_extra_yap)
-  (dep $(MATCH) FEATURES_H)
-  (out ".box/parts/$(STEM).o")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
-
-  (use BOXPART EXTRA_YAP EXTRA_YAP_BOX_OBJ build_extra_yap cmd/extra/yap yap)
-
-  ; genbox.sh relies on arguments passed by ninqu, where each argument matches
-  ; an output from BOX_OBJ or a custom box rule. the script derives categories
-  ; and tool names directly from these paths and outputs the dispatch code
-  ;
-  ; a tool that runs as root for whoever runs it (setuid: su, and passwd,
-  ; which writes the shadow file) is never part of the box, which would
-  ; make every tool in it setuid. each is a binary of its own under
-  ; setuid/, which install makes setuid root
-  ;
-  (rule SETUID_BIN
+; a tool that runs as root for whoever runs it (setuid: su, and passwd, which writes the shadow file) is never part
+; of the box, which would make every tool in it setuid. each is a binary of its own under setuid/, which install
+; makes setuid root
+(rule SETUID_BIN
+  (in box)
   (glob "cmd/xsi/su.c" "cmd/xsi/passwd.c")
   (gate build_xsi_$(IDENT))
   (dep $(MATCH) LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
   (after "scripts/mk/features.h")
   (out "setuid/$(BASESTEM)")
   (description "a tool that runs as root for whoever runs it, kept out of the box")
-  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(EXTRA_LIBS:$(BASESTEM)))
-  (group box))
+  (exec $(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(EXTRA_LIBS:$(BASESTEM))))
 
-  (rule BOX_DISPATCH
+(rule BOX_DISPATCH
   (dep "scripts/genbox.sh" BOX_OBJ boxparts)
   (out ".box/aruu-box.c")
   (description "dispatch table and main() for aruu-box, generated from the enabled tool list")
   (exec sh $(IN))
-  (redirect)
-  (group box))
+  (redirect))
 
-  ; libm is linked unconditionally because bc requires it, and unused library
-  ; references are safe. modern toolchains omit unreferenced archive components
-  ; yap requires terminfo, which is an optional system dependency. linking it
-  ; unconditionally breaks builds on systems without ncurses-dev when yap is
-  ; disabled. genconfig.sh exports BOX_EXTRA_LIBS as "-ltinfo" or an empty string
-  ; based on whether yap is enabled
-  ;
-  ; libblake3 is the same story as libm: b3sum needs it, EXTRA_LIBS only
-  ; applies to PERFILE's own standalone link line, box has no per-tool
-  ; equivalent, so LIBBLAKE3 goes in BOX's own dep list unconditionally
-  ; instead, same as LIBUTIL/LIBUTF/LIBREDLINE
-  ;
-  (rule BOX
+; libm is linked unconditionally because bc requires it, and unused library references are safe. yap requires
+; terminfo: genconfig.sh exports BOX_EXTRA_LIBS as "-ltinfo" or an empty string by whether yap is enabled. b3sum's
+; libblake3 is the same story, but EXTRA_LIBS only applies to PERFILE's own link line, so the box has it in its
+; dependencies unconditionally
+(rule BOX
+  (in box)
   (dep BOX_DISPATCH BOX_OBJ boxparts LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
-  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm $(BOX_EXTRA_LIBS)")
-  (group box))
+  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm $(BOX_EXTRA_LIBS)"))
 
-  (group box BOX SETUID_BIN)
-
-  ; -------------------------------------------------------------------
-  ; top level. (group all) contains every build target except clean
-  ; and box. box is separate because it produces a different binary
-  ; with different .o files, and mixing it with standalone builds
-  ; would cause confusion. clean is never in all because it removes
-  ; what all builds
-  ; -------------------------------------------------------------------
-
-  (rule ALL_BINS
+; (group all) holds every build target except clean and box: box makes a different binary from different .o
+; files, and mixing it in would confuse, and clean removes what all builds
+(rule ALL_BINS
+  (in all)
   (phony)
   (after LIBUTIL LIBUTF LIBREDLINE
-  POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
-  PSEUDO_BIN EXTRA_BIN
-  POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
-  AR XELF AS LD CC1 CPP CCDRV)
+         POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
+         PSEUDO_BIN EXTRA_BIN
+         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
+         AR XELF AS LD CC1 CPP CCDRV)
   (exec true))
 
-  (group all ALL_BINS)
+(group default all)
 
-  (group default all)
-
-  ; meta-targets: apply an override, then build a normal target under
-  ; it. invoke as `ninqu META.TARGET` (`ninqu debug.posix`) or bare
-  ; `ninqu META` to apply the override and build (group default)
-  ;
-  (meta debug
+; meta-targets: apply an override, then build a normal target under it. invoke as `ninqu META.TARGET`
+; (`ninqu debug.posix`) or bare `ninqu META` to apply the override and build (group default)
+(meta debug
   (set CFLAGS "$(CFLAGS) -g -O0"))
 
-  (meta release
+(meta release
   (set CFLAGS "$(CFLAGS) -O2 -DNDEBUG"))

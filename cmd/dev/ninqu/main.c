@@ -12,7 +12,7 @@ usage(void)
   eprintf(
       "usage: %s [-jN] [-f manifest] [-C dir] [-Dvar=val]... [-S] [-F] [-G ninja] "
       "[target|meta.target ...]\n"
-      "       %s [-f manifest] [-C dir] [-Dvar=val]... query (features|groups|metas|rules|graph|outputs) [arg]\n",
+      "       %s [-f manifest] [-C dir] [-Dvar=val]... query (features|groups|metas|rules|graph|outputs|commands) [arg]\n",
       argv0,
       argv0
   );
@@ -94,11 +94,15 @@ main(int argc, char *argv[])
 
   /* what a build of arg (the default group without one) makes, its gates applied: a file a rule makes no
    * more, as one of a feature turned off, is not among them */
-  if (query_mode && strcmp(query_sub, "outputs") == 0) {
+  if (query_mode && (strcmp(query_sub, "outputs") == 0 || strcmp(query_sub, "commands") == 0)) {
     if (query_arg)
       resolve_wanted(query_arg);
     else
       build_default_group();
+    if (query_sub[0] == 'c') {
+      query_commands();
+      return 0;
+    }
     for (i = 0; i < ninsts; i++)
       if (!insts[i].phony && insts[i].out[0])
         printf("%s\n", insts[i].out);

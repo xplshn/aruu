@@ -228,23 +228,37 @@ variables. The top forms (parse.c, dispatch_top_form):
   (rule NAME CLAUSES...)
       one build step. out, dep, exec (an argv, no shell), shell (sh -c),
       pipe, glob, skip, gate, after, dir, phony, redirect, restat,
-      produces, description, feature. $(OUT), $(IN), $(MATCH), $(STEM),
-      $(BASESTEM) and $(IDENT) are what the step is made of. dep names a
-      file or another rule; after names rules that only order the step
-      (order-only); gate is a condition over variables with not, and, or;
-      restat says the producer may leave its output as it was and what
-      builds from it then stays
+      produces, description, feature, depfile, in. $(OUT), $(IN), $(MATCH),
+      $(STEM), $(BASESTEM), $(IDENT) and $(DEPFILE) are what the step is
+      made of. dep names a file or another rule; after names rules that
+      only order the step (order-only); gate is a condition over variables
+      with not, and, or, and the gates of a rule all have to hold; restat
+      says the producer may leave its output as it was and what builds from
+      it then stays; depfile names the file in which the command writes the
+      headers it read; in puts the rule in groups
   (glob ...) in a rule
-      one step per file that matches, each with its own out
+      one step per file that matches, each with its own out. a pattern may
+      hold braces, a/{b,c}/*.c, which stand for each of their words
   (group NAME REF...) and (join GROUP REF...)
       a named set of rules, so "make all" and "make box" are groups;
-      join adds to one from where a rule is made
+      join adds to one from where a rule is made, and (in GROUP...) in a
+      rule from the rule itself, so the list of what is in a group is not
+      written apart from the things in it
   (meta NAME (set VAR VALUE)...)
       a set of variables applied when a target is named META.TARGET, so one
       rule builds in more than one configuration without a second copy
   (template NAME (PARAM...) FORM...) and (use NAME ARGS...)
       a body written once and instantiated for each tool, which is how a
-      hundred tools are not a hundred copies of one rule
+      hundred tools are not a hundred copies of one rule. a parameter is
+      NAME, (NAME DEFAULT) when it may be left out, and, the last one,
+      NAME... which holds the arguments that are left, as a group. a
+      $(NAME) that is a whole node of a list is the argument itself, and for
+      a group the nodes of it, which may be clauses; inside a word it is the
+      text of the argument. an empty argument is none. a (use) inside a rule
+      adds the clauses of the template to it, so the part that a hundred
+      rules share, the compile of an object or the archive of a library,
+      is a template of clauses that each rule uses with what is its own,
+      and a template may use another
 
 Why this shape. A build is a graph of files and commands, and what makes
 that readable is that every step says what it makes, from what, by what
@@ -268,17 +282,34 @@ the jobs, -D sets a variable from the command line, -F lists the features,
 do nothing: a step is stale when its output is missing or older than an
 input, or when a header its depfile names is newer.
 
-Depfiles. A step whose command is a compiler with -c and a .o output
-(is_cc_compile) gets -MMD -MF OUT.d added, and the ninja backend is told the
-depfile with deps = gcc, so a header changed rebuilds only what includes it
-and no rule lists headers. The internal executor reads the same file to
-decide staleness (inst_stale). An assembler source writes none, which says
-nothing and is not an error.
+Depfiles. A step that says (depfile PATH) has the headers it read written
+there by its command, in the form of make, and the ninja backend is told
+the file with deps = gcc, so a header changed rebuilds only what includes
+it and no rule lists headers. The internal executor reads the same file to
+decide staleness (inst_stale), and $(DEPFILE) is the path in the command:
+a rule says "-MMD -MF $(DEPFILE)" itself, once, as a variable of its file.
+ninqu knows no compiler, no flag and no kind of file, so a program that
+writes a list of what it read in another way is as good as a C one. A step
+with no depfile is stale by its inputs alone.
 
-Queries. "ninqu query features|groups|metas|rules|graph|outputs [ARG]" prints
-what a build of the arguments would make, with its gates applied, so a
-script (the layout check, mkman) asks the build what it produces instead of
-guessing from the tree. A generated file describes the default group too, so
+Why the compiler is not known. It once was: a command that looked like a
+compile got the flags added. That was a list of names in the one tool that
+should have none, a compiler it did not know went without headers, and
+what a rule ran was not what it said. The rule says it, and the same
+clause serves a compile, a generator or anything that writes such a file.
+
+Queries. "ninqu query features|groups|metas|rules|graph|outputs|commands
+[ARG]" prints what a build of the arguments would make, with its gates
+applied, so a script (the layout check, mkman) asks the build what it
+produces instead of guessing from the tree. commands prints one line a
+step: its output, inputs, order-only inputs, directory, redirect, depfile
+and the command, with a tab or a newline in it written as \t or \n. It is
+how a change to a rules file is shown to change nothing: the commands of
+the old and the new file are the same lines.
+
+Tests. cmd/dev/ninqu/tests/run.sh NINQU runs each NAME.sh of that directory
+in a directory of its own and prints "ok NAME" or what differed: one file
+for each construct above, written with the helpers of lib.sh. A generated file describes the default group too, so
 building one set leaves the log of the others whole.
 
 TOOLS
