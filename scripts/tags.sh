@@ -10,13 +10,23 @@
 # always builds. a noun the caller lists in TAG_PLURAL builds a file for every feature that is there, and says which
 # in TAG_BACKENDS (a line of TAG_PREFIX_NOUN_BACKENDS(X) X(feature) ...), a noun's _other building when none is
 #
-# the systems are named as aruu names them: linux, fbsd, obsd, nbsd, dbsd (DragonFly), darwin. the families: bsd is
-# every BSD and darwin, wscons is where the console is wscons. the protocols are what several kernels speak: a file
+# the systems are the lines of tag_system_table: linux, fbsd, obsd, nbsd, dbsd (DragonFly), darwin, and mice, the fat libc. the
+# families: bsd is every BSD and darwin, wscons is where the console is wscons. the protocols are what several kernels speak: a file
 # that speaks one is named for it, not for the first kernel it ran on, and every kernel of its line has it. a system
 # joins a protocol by a line of tag_protocol_table, never by a test in code
-tag_known_os="linux fbsd obsd nbsd dbsd darwin mice"
+# the systems, a line each: NAME, the glob that the triple of the compiler matches (the first line that does is the system),
+# what uname -s says of it, and the families it is in, with commas (- for none of either). a system is added by its line
+tag_system_table="
+linux	*linux*	Linux	-
+fbsd	*freebsd*	FreeBSD	bsd
+obsd	*openbsd*	OpenBSD	bsd,wscons
+nbsd	*netbsd*	NetBSD	bsd,wscons
+dbsd	*dragonfly*	DragonFly	bsd
+darwin	*darwin*	Darwin	bsd
+mice	*-mice-*	-	-"
+tag_known_os=$(printf '%s\n' "$tag_system_table" | awk 'NF { printf "%s%s", sep, $1; sep = " " }')
 tag_known_arch="amd64 arm64 386 arm riscv64 riscv32 mips mips64 mipsn32 ppc ppc64 s390x sh m68k microblaze or1k loongarch64 x32"
-tag_known_family="bsd wscons"
+tag_known_family=$(printf '%s\n' "$tag_system_table" | awk '$4 != "-" { n = split($4, f, ","); for (i = 1; i <= n; i++) if (!(f[i] in seen)) { seen[f[i]] = 1; printf "%s%s", sep, f[i]; sep = " " } }')
 # a protocol, then the systems that speak it, in the order of rank when a noun has a file for two. kqueue is not the
 # bsd family: a family file builds beside the system's own, a protocol file is the one the system uses
 tag_protocol_table="
@@ -31,25 +41,15 @@ tag_target() {
         tag_why="OS and ARCH given"
         [ -n "$OS" ] && [ -n "$ARCH" ] || tag_why="from $CC's target ${triple:-, which it does not say, so uname}"
         if [ -z "$OS" ]; then
-                case "$triple" in
-                *-mice-*) OS=mice ;;
-                *linux*) OS=linux ;;
-                *freebsd*) OS=fbsd ;;
-                *openbsd*) OS=obsd ;;
-                *netbsd*) OS=nbsd ;;
-                *dragonfly*) OS=dbsd ;;
-                *darwin*) OS=darwin ;;
-                esac
+                OS=$(printf '%s\n' "$tag_system_table" | while read -r _n _g _; do
+                        [ -n "$_n" ] || continue
+                        case "$triple" in $_g) echo "$_n"; break ;; esac
+                done)
                 if [ -z "$OS" ]; then
-                        case "$(uname -s)" in
-                        Linux) OS=linux ;;
-                        FreeBSD) OS=fbsd ;;
-                        OpenBSD) OS=obsd ;;
-                        NetBSD) OS=nbsd ;;
-                        DragonFly) OS=dbsd ;;
-                        Darwin) OS=darwin ;;
-                        *) OS=unknown ;;
-                        esac
+                        OS=$(printf '%s\n' "$tag_system_table" | while read -r _n _g _u _; do
+                                [ "$_u" != "$(uname -s)" ] || { echo "$_n"; break; }
+                        done)
+                        [ -n "$OS" ] || OS=unknown
                 fi
         fi
         if [ -z "$ARCH" ]; then
@@ -89,14 +89,9 @@ tag_active() {
         return 1
 }
 
-# the families the system OS is in
+# the families the system $1 is in
 tag_families() {
-        case "$1" in
-        fbsd|obsd|nbsd|dbsd|darwin) printf 'bsd ' ;;
-        esac
-        case "$1" in
-        obsd|nbsd) printf 'wscons ' ;;
-        esac
+        printf '%s\n' "$tag_system_table" | awk -v os="$1" '$1 == os && $4 != "-" { n = split($4, f, ","); for (i = 1; i <= n; i++) printf "%s ", f[i] }'
 }
 
 # skip_STEM=1 on stdout for each tagged file under TAG_ROOTS that loses. TAG_FEATURES are the features there, best
