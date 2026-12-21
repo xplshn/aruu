@@ -178,7 +178,7 @@ jmap(uint32_t n)
       n -= span;
     }
   }
-  if (blk == 0 || blk >= sblock.e2fs.e2fs_bcount)
+  if (blk >= sblock.e2fs.e2fs_bcount)
     errexit("the journal has a hole, or a block out of the file system");
   return blk;
 }
@@ -266,7 +266,7 @@ store(const char *tag, uint32_t blk, int flags, void *arg)
 
   (void)tag;
   if (!revoked(blk, r->tid)) {
-    if (blk == 0 || blk >= sblock.e2fs.e2fs_bcount)
+    if (blk >= sblock.e2fs.e2fs_bcount)
       errexit("the journal has block %u, which is not in the file system", blk);
     readjournal(r->next, r->data);
     if (flags & JBD_FLAG_ESCAPE)

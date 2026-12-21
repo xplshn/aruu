@@ -225,3 +225,15 @@ cp far.img far.was
 "$FSCK" -y far.img > far.out 2>&1 && rc=0 || rc=$?
 [ "$rc" = 8 ] || { cat far.out >&2; fail "-y says $rc of a log with a block out of the file system"; }
 cmp far.img far.was || fail "a log with a block out of the file system changed the image"
+
+# the kernel logs block 0, which holds the superblock (and with 4 KiB blocks no other): it is a block of the file
+# system like any other, and its copy in the log is the one that stays
+head -c $BS base.img > sb0
+poke sb0 1144 1094795585 4
+cp base.img zero.img
+printf 'jo\njw -b 0 sb0\njc\n' > cmds
+debugfs -w -f cmds zero.img > /dev/null 2>&1 || fail "debugfs cannot write the journal of block 0"
+"$FSCK" -p zero.img > zero.out 2>&1 && rc=0 || rc=$?
+[ "$rc" = 1 ] || { cat zero.out >&2; fail "-p says $rc of a log with block 0"; }
+e2fsck -fn zero.img > e2.out 2>&1 || { cat e2.out >&2; fail "e2fsck finds fault after the log with block 0"; }
+dumpe2fs -h zero.img 2> /dev/null | grep -q "^Filesystem volume name: *AAAA" || fail "the superblock of the log is not the one that stayed"
