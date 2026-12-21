@@ -138,6 +138,7 @@ struct Rule {
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
+  int            pool;   /* 1 + its index in pools, 0 for none */
   char           produces[128];
   char           description[256];
   char           depfile[1024]; /* what the step writes, naming the files it read: a make rule */
@@ -170,6 +171,17 @@ struct Template {
   struct SNode  *body;
 };
 
+/* at most depth steps of a pool run at once, as in ninja */
+struct Pool {
+  char name[64];
+  int  depth;
+};
+
+int pool_use(const char *name, int depth);
+
+extern struct Pool *pools;
+extern int          npools, poolscap;
+
 struct Rule     *rule_find(const char *name);
 struct Rule     *rule_find_output(const char *path);
 struct Rule     *rule_find_produces(const char *name);
@@ -200,6 +212,8 @@ struct Inst {
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
+  int            pool;   /* 1 + its index in pools, 0 for none */
+  int            nice_inc; /* what the child adds to its niceness, set by the scheduler */
   char           depfile[1024];
 
   struct StrList dep_rule_names;
@@ -235,10 +249,17 @@ pid_t spawn_pipe(struct Inst *inst);
 void  mk_out_dir(const char *out);
 void  announce_inst(struct Inst *inst);
 void  run_inst_sync(int idx);
-void  run_batch(int *idxs, int n);
 void  run_inst_with_deps(int idx);
 void  materialize_if_missing(const char *path);
 char *capture_argv(struct StrList *argv);
+
+/* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too */
+#define NINQU_STATE_DIR  ".ninqu"
+#define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"
+#define NINJA_LOG_FILE   NINQU_STATE_DIR "/.ninja_log"
+/* what a step that is not on the critical path adds to its niceness, so the chain that decides the wall
+ * time gets the cpu first when jobs outnumber cores */
+#define NICE_OFF_CRITICAL 5
 
 extern int jobs_n;
 extern int summary_mode;

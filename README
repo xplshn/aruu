@@ -228,14 +228,16 @@ variables. The top forms (parse.c, dispatch_top_form):
   (rule NAME CLAUSES...)
       one build step. out, dep, exec (an argv, no shell), shell (sh -c),
       pipe, glob, skip, gate, after, dir, phony, redirect, restat,
-      produces, description, feature, depfile, in. $(OUT), $(IN), $(MATCH),
+      produces, description, feature, depfile, pool, in. $(OUT), $(IN), $(MATCH),
       $(STEM), $(BASESTEM), $(IDENT) and $(DEPFILE) are what the step is
       made of. dep names a file or another rule; after names rules that
       only order the step (order-only); gate is a condition over variables
       with not, and, or, and the gates of a rule all have to hold; restat
       says the producer may leave its output as it was and what builds from
       it then stays; depfile names the file in which the command writes the
-      headers it read; in puts the rule in groups
+      headers it read; (pool NAME DEPTH) says at most DEPTH steps of the
+      pool NAME run at once, as ninja's pools, and every rule of a pool
+      gives the same depth; in puts the rule in groups
   (glob ...) in a rule
       one step per file that matches, each with its own out. a pattern may
       hold braces, a/{b,c}/*.c, which stand for each of their words
@@ -275,12 +277,27 @@ another tool or runs it itself. With a generator backend found on PATH
 (NINJA_TRY, a list of names tried in order, the first found wins) it writes
 build.ninja (ninja.c) and execs it, which is what makes a rebuild fast and
 parallel; with BACKEND=internal, or none found, it runs its own scheduler
-(schedule.c: a topological sort, one ready level at a time, the steps of a
-level in parallel, a failure reported without stopping the others). -j sets
+(schedule.c: of the steps whose inputs are done, the one with the longest
+chain of steps after it starts first, a failure reported without stopping
+the others). -j sets
 the jobs, -D sets a variable from the command line, -F lists the features,
 -S prints a summary, -G ninja writes the file and stops. A second build must
 do nothing: a step is stale when its output is missing or older than an
 input, or when a header its depfile names is newer.
+
+Order and priority. The weight of a step is what it took last time, in ms,
+read from ninja's log (.ninqu/.ninja_log) and from ninqu's own
+(.ninqu/times, which the internal executor writes), and 1 for a step in
+neither. One pass each way over the edges gives each step the weight of the
+longest chain from it to the end and says whether it is on a longest chain
+of the whole graph. Ready steps start longest chain first, as long as their
+pool has room; with more than one job, a step off that chain is started with
+NICE_OFF_CRITICAL (5) more niceness, so when steps outnumber cores the
+chain that decides the wall time gets them. A handed-off build keeps its
+backend's own order and gets the pools (pool NAME, depth = N in build.ninja)
+but not the niceness. Neither WLDE's nor ndraw's link rules are in a pool
+yet: a pool is one clause, (pool link 2), on each of them once a link of
+those is seen to starve the machine of memory.
 
 Depfiles. A step that says (depfile PATH) has the headers it read written
 there by its command, in the form of make, and the ninja backend is told

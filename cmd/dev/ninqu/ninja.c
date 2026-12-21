@@ -168,7 +168,10 @@ emit_ninja(const char *path, struct StrList *wanted)
 
   /* one log for every set of wanted targets: the file describes the default group too (main.c),
    * so a log the backend trims to this file keeps what the other sets built */
-  fputs("builddir = .ninqu\n\n", f);
+  fputs("builddir = " NINQU_STATE_DIR "\n\n", f);
+
+  for (i = 0; i < npools; i++)
+    fprintf(f, "pool %s\n  depth = %d\n\n", pools[i].name, pools[i].depth);
 
   for (i = 0; i < ninsts; i++) {
     struct Inst *inst = &insts[i];
@@ -188,6 +191,8 @@ emit_ninja(const char *path, struct StrList *wanted)
     }
     if (inst->restat)
       fputs("  restat = 1\n", f);
+    if (inst->pool)
+      fprintf(f, "  pool = %s\n", pools[inst->pool - 1].name);
     fputs("  command = ", f);
     emit_command(f, inst);
     fputs("\n\n", f);

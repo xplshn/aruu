@@ -2,44 +2,291 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <time.h>
 
-/* kahn topo sort, one ready level at a time so each level
- * runs in parallel. failures are reported but do not stop the
- * batch, so one broken file does not block the rest */
+/* what a step took last time, in ms, by output: the log of ninja, which is where most builds are made,
+ * then ninqu's own, which a run of the internal executor writes. a line of ninja's is "start end mtime
+ * output hash", one of ninqu's "ms output" */
+static void
+times_load(struct KvStore *t)
+{
+  char  line[2048];
+  FILE *f = fopen(NINJA_LOG_FILE, "r");
+
+  while (f && fgets(line, sizeof line, f)) {
+    long start, end;
+    char out[1024];
+    char ms[32];
+
+    if (line[0] == '#' || sscanf(line, "%ld\t%ld\t%*d\t%1023[^\t\n]", &start, &end, out) != 3)
+      continue;
+    snprintf(ms, sizeof ms, "%ld", end > start ? end - start : 1);
+    kv_set_raw(t, out, ms);
+  }
+  if (f)
+    fclose(f);
+  f = fopen(NINQU_TIMES_FILE, "r");
+  while (f && fgets(line, sizeof line, f)) {
+    long ms;
+    char out[1024];
+    char buf[32];
+
+    if (sscanf(line, "%ld\t%1023[^\n]", &ms, out) != 2)
+      continue;
+    snprintf(buf, sizeof buf, "%ld", ms);
+    kv_set_raw(t, out, buf);
+  }
+  if (f)
+    fclose(f);
+}
+
+static void
+times_save(struct KvStore *t)
+{
+  FILE *f;
+  int   i;
+
+  mkdirp(NINQU_STATE_DIR, 0777, 0777);
+  f = fopen(NINQU_TIMES_FILE, "w");
+  if (!f) {
+    weprintf("open %s:", NINQU_TIMES_FILE);
+    return;
+  }
+  for (i = 0; i < t->n; i++)
+    fprintf(f, "%s\t%s\n", t->v[i].val, t->v[i].key);
+  if (fshut(f, NINQU_TIMES_FILE))
+    weprintf("write %s:", NINQU_TIMES_FILE);
+}
+
+static void
+times_free(struct KvStore *t)
+{
+  int i;
+
+  for (i = 0; i < t->n; i++) {
+    free(t->v[i].key);
+    free(t->v[i].val);
+  }
+  free(t->v);
+}
+
+struct Sched {
+  int  *indeg;
+  int **dependents;
+  int  *ndep;
+  int  *ready;
+  int   nready;
+  int   nfin;
+};
+
+/* u is done: what waited for only it is ready */
+static void
+finish(struct Sched *s, int u)
+{
+  int j;
+
+  s->nfin++;
+  for (j = 0; j < s->ndep[u]; j++)
+    if (--s->indeg[s->dependents[u][j]] == 0)
+      s->ready[s->nready++] = s->dependents[u][j];
+}
+
+/* cp is the weight of the longest chain from each step to the end of the build, and critical says
+ * whether the step is on a longest chain of the whole graph (ties are all critical). one pass each way
+ * over the edges, in the order the steps unblock one another. a step in a cycle keeps its own weight
+ * and is not critical */
+static void
+chains(const struct Sched *s, const struct KvStore *times, long *cp, char *critical)
+{
+  long *w     = emalloc((size_t)ninsts * sizeof *w);
+  long *est   = ecalloc((size_t)ninsts, sizeof *est);
+  int  *indeg = emalloc((size_t)ninsts * sizeof *indeg);
+  int  *order = emalloc((size_t)ninsts * sizeof *order);
+  int   n = 0, i, j;
+  long  longest = 0;
+
+  for (i = 0; i < ninsts; i++) {
+    char *ms = insts[i].out[0] ? kv_get_raw((struct KvStore *)times, insts[i].out) : NULL;
+    w[i]     = ms ? atol(ms) : 1;
+    cp[i]    = w[i];
+    indeg[i] = s->indeg[i];
+    if (indeg[i] == 0)
+      order[n++] = i;
+  }
+  for (i = 0; i < n; i++) {
+    int u = order[i];
+    for (j = 0; j < s->ndep[u]; j++) {
+      int v = s->dependents[u][j];
+      if (est[v] < est[u] + w[u])
+        est[v] = est[u] + w[u];
+      if (--indeg[v] == 0)
+        order[n++] = v;
+    }
+  }
+  for (i = n - 1; i >= 0; i--) {
+    int u = order[i];
+    for (j = 0; j < s->ndep[u]; j++)
+      if (cp[u] < w[u] + cp[s->dependents[u][j]])
+        cp[u] = w[u] + cp[s->dependents[u][j]];
+    if (est[u] + cp[u] > longest)
+      longest = est[u] + cp[u];
+  }
+  for (i = 0; i < n; i++)
+    critical[order[i]] = est[order[i]] + cp[order[i]] == longest;
+
+  free(w);
+  free(est);
+  free(indeg);
+  free(order);
+}
+
+struct Run {
+  pid_t           pid;
+  int             idx;
+  struct timespec t0;
+};
+
+/* of the steps that are ready, the one with the longest chain after it starts first, as long as its
+ * pool has room, so the chain that decides the wall time is never left for last. a step that is not
+ * on the critical path starts nicer, so when steps outnumber cores the chain gets them. a failure is
+ * reported and does not stop the others, so one broken file does not block the rest */
+static void
+run_ready(struct Sched *s)
+{
+  long          *cp       = emalloc((size_t)ninsts * sizeof *cp);
+  char          *critical = ecalloc((size_t)ninsts, 1);
+  int           *used     = ecalloc((size_t)npools + 1, sizeof *used);
+  int            cap      = jobs_n < ninsts ? jobs_n : ninsts;
+  struct Run    *run      = emalloc((size_t)(cap > 0 ? cap : 1) * sizeof *run);
+  struct KvStore times    = {0};
+  int            nrun = 0, ran = 0;
+  int            i;
+
+  times_load(&times);
+  chains(s, &times, cp, critical);
+
+  while (s->nfin < ninsts) {
+    int best = -1;
+
+    for (i = 0; nrun < cap && i < s->nready; i++) {
+      struct Inst *inst = &insts[s->ready[i]];
+      if (inst->pool && used[inst->pool] >= pools[inst->pool - 1].depth)
+        continue;
+      if (best < 0 || cp[s->ready[i]] > cp[s->ready[best]]
+          || (cp[s->ready[i]] == cp[s->ready[best]] && s->ready[i] < s->ready[best]))
+        best = i;
+    }
+
+    if (best >= 0) {
+      int          u    = s->ready[best];
+      struct Inst *inst = &insts[u];
+
+      s->ready[best] = s->ready[--s->nready];
+      if (!inst_stale(inst)) {
+        finish(s, u);
+        continue;
+      }
+      announce_inst(inst);
+      inst->nice_inc = jobs_n > 1 && !critical[u] ? NICE_OFF_CRITICAL : 0;
+      clock_gettime(CLOCK_MONOTONIC, &run[nrun].t0);
+      run[nrun].pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
+      run[nrun].idx = u;
+      nrun++;
+      used[inst->pool]++;
+    } else if (nrun > 0) {
+      struct timespec t1;
+      int             status;
+      pid_t           done = wait(&status);
+
+      if (done < 0)
+        eprintf("wait:");
+      for (i = 0; i < nrun && run[i].pid != done; i++)
+        ;
+      if (i == nrun)
+        continue;
+      clock_gettime(CLOCK_MONOTONIC, &t1);
+      {
+        int          u    = run[i].idx;
+        struct Inst *inst = &insts[u];
+        long         ms   = (long)(t1.tv_sec - run[i].t0.tv_sec) * 1000
+                  + (t1.tv_nsec - run[i].t0.tv_nsec) / 1000000;
+
+        if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+          if (inst->out[0]) {
+            char buf[32];
+            snprintf(buf, sizeof buf, "%ld", ms > 0 ? ms : 1);
+            kv_set_raw(&times, inst->out, buf);
+            ran = 1;
+          }
+        } else {
+          char *cmd = sl_join(&inst->cmd.argv);
+          weprintf("rule %s failed: %s\n", rules[inst->rule_idx].name, cmd);
+          free(cmd);
+          failed_any = 1;
+        }
+        used[inst->pool]--;
+        run[i] = run[--nrun];
+        finish(s, u);
+      }
+    } else {
+      break;
+    }
+  }
+
+  if (ran)
+    times_save(&times);
+  times_free(&times);
+  free(cp);
+  free(critical);
+  free(used);
+  free(run);
+}
+
+/* kahn topo sort. a summary prints one ready level at a time and runs nothing, a build runs the steps
+ * as they become ready (run_ready) */
 void
 schedule_and_run(void)
 {
-  int  *indeg      = ecalloc((size_t)ninsts, sizeof *indeg);
-  int **dependents = emalloc((size_t)ninsts * sizeof *dependents);
-  int  *ndep       = ecalloc((size_t)ninsts, sizeof *ndep);
-  int  *capdep     = ecalloc((size_t)ninsts, sizeof *capdep);
-  int  *level      = emalloc((size_t)ninsts * sizeof *level);
-  int   levn = 0, done_count = 0;
-  int   i, j;
+  struct Sched s;
+  int         *capdep = ecalloc((size_t)ninsts, sizeof *capdep);
+  int         *level  = emalloc((size_t)ninsts * sizeof *level);
+  int          levn   = 0;
+  int          i, j;
 
-  for (i = 0; i < ninsts; i++) {
-    indeg[i]      = insts[i].n_dep;
-    dependents[i] = NULL;
-  }
+  s.indeg      = ecalloc((size_t)ninsts, sizeof *s.indeg);
+  s.dependents = ecalloc((size_t)ninsts, sizeof *s.dependents);
+  s.ndep       = ecalloc((size_t)ninsts, sizeof *s.ndep);
+  s.ready      = emalloc((size_t)ninsts * sizeof *s.ready);
+  s.nready     = 0;
+  s.nfin       = 0;
+
+  for (i = 0; i < ninsts; i++)
+    s.indeg[i] = insts[i].n_dep;
   for (i = 0; i < ninsts; i++) {
     for (j = 0; j < insts[i].n_dep; j++) {
       int d = insts[i].dep_inst[j];
-      if (ndep[d] >= capdep[d]) {
-        capdep[d]     = capdep[d] ? capdep[d] * 2 : 4;
-        dependents[d] = erealloc(dependents[d], (size_t)capdep[d] * sizeof *dependents[d]);
+      if (s.ndep[d] >= capdep[d]) {
+        capdep[d]       = capdep[d] ? capdep[d] * 2 : 4;
+        s.dependents[d] = erealloc(s.dependents[d], (size_t)capdep[d] * sizeof *s.dependents[d]);
       }
-      dependents[d][ndep[d]++] = i;
+      s.dependents[d][s.ndep[d]++] = i;
     }
   }
   for (i = 0; i < ninsts; i++)
-    if (indeg[i] == 0)
-      level[levn++] = i;
+    if (s.indeg[i] == 0)
+      s.ready[s.nready++] = i;
 
-  while (levn > 0) {
-    int *next_level = emalloc((size_t)ninsts * sizeof *next_level);
-    int  nextn      = 0;
+  if (!summary_mode) {
+    run_ready(&s);
+  } else {
+    memcpy(level, s.ready, (size_t)s.nready * sizeof *level);
+    levn = s.nready;
+    while (levn > 0) {
+      int *next_level = emalloc((size_t)ninsts * sizeof *next_level);
+      int  nextn      = 0;
 
-    if (summary_mode) {
       for (i = 0; i < levn; i++) {
         struct Inst *inst = &insts[level[i]];
         int          will = inst_stale(inst);
@@ -62,32 +309,28 @@ schedule_and_run(void)
           free(cmd);
         }
       }
-    } else {
-      run_batch(level, levn);
-    }
-
-    done_count += levn;
-    for (i = 0; i < levn; i++) {
-      int u = level[i];
-      for (j = 0; j < ndep[u]; j++) {
-        int v = dependents[u][j];
-        if (--indeg[v] == 0)
-          next_level[nextn++] = v;
+      s.nfin += levn;
+      for (i = 0; i < levn; i++) {
+        int u = level[i];
+        for (j = 0; j < s.ndep[u]; j++)
+          if (--s.indeg[s.dependents[u][j]] == 0)
+            next_level[nextn++] = s.dependents[u][j];
       }
+      free(level);
+      level = next_level;
+      levn  = nextn;
     }
-    free(level);
-    level = next_level;
-    levn  = nextn;
   }
 
-  if (done_count < ninsts)
-    eprintf("manifest: dependency cycle among %d instances\n", ninsts - done_count);
+  if (s.nfin < ninsts)
+    eprintf("manifest: dependency cycle among %d instances\n", ninsts - s.nfin);
 
   free(level);
-  free(indeg);
+  free(s.indeg);
   for (i = 0; i < ninsts; i++)
-    free(dependents[i]);
-  free(dependents);
-  free(ndep);
+    free(s.dependents[i]);
+  free(s.dependents);
+  free(s.ndep);
+  free(s.ready);
   free(capdep);
 }

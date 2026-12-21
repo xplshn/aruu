@@ -291,6 +291,10 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
     r->redirect = 1;
   } else if (strcmp(h, "restat") == 0) {
     r->restat = 1;
+  } else if (strcmp(h, "pool") == 0) {
+    if (clause->nkids != 3 || clause->kids[1]->kind != S_ATOM || clause->kids[2]->kind != S_ATOM)
+      eprintf("manifest: rule %s: (pool NAME DEPTH) takes a name and a depth\n", name);
+    r->pool = pool_use(clause->kids[1]->atom, (int)estrtonum(clause->kids[2]->atom, 1, INT_MAX));
   } else if (strcmp(h, "produces") == 0) {
     strlcpy(r->produces, sole_atom(clause, "(produces NAME) takes one name"), sizeof r->produces);
   } else if (strcmp(h, "description") == 0) {
