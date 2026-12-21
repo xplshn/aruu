@@ -193,6 +193,9 @@ ckinode(struct ext2fs_dinode *dp, struct inodesc *idesc)
         if (reply("ADJUST LENGTH") == 1) {
           dp = ginode(idesc->id_number);
           inossize(dp, (ap - &dino.e2di_blocks[0]) * sblock.e2fs_bsize);
+          /* the copy is what the loops go by: the blocks after the hole are no more of the file */
+          inossize(&dino, inosize(dp));
+          ndb = 0;
           printf("YOU MUST RERUN FSCK AFTERWARDS\n");
           rerun = 1;
           inodirty();
@@ -209,7 +212,9 @@ ckinode(struct ext2fs_dinode *dp, struct inodesc *idesc)
       return (ret);
   }
   idesc->id_numfrags = 1;
-  remsize            = inosize(&dino) - sblock.e2fs_bsize * EXT2FS_NDADDR;
+  remsize            = inosize(&dino) > (u_int64_t)sblock.e2fs_bsize * EXT2FS_NDADDR
+                           ? inosize(&dino) - (u_int64_t)sblock.e2fs_bsize * EXT2FS_NDADDR
+                           : 0;
   sizepb             = sblock.e2fs_bsize;
   for (ap = &dino.e2di_blocks[EXT2FS_NDADDR], n = 1; n <= EXT2FS_NIADDR; ap++, n++) {
     if (*ap) {
@@ -234,7 +239,7 @@ ckinode(struct ext2fs_dinode *dp, struct inodesc *idesc)
       }
     }
     sizepb *= EXT2_NINDIR(&sblock);
-    remsize -= sizepb;
+    remsize = remsize > sizepb ? remsize - sizepb : 0;
   }
   return (KEEPON);
 }

@@ -58,7 +58,7 @@ clean() {
 
 # repaired IMAGE TEXT [safe]: fsck.ext4 -n sees a fault and changes nothing; -p stays out of it and changes nothing,
 # or when the fault is safe to repair (the word safe) repairs it; -y repairs what is left; then both judges and a
-# second -y find nothing (the word unresolved: -y may say it left something unresolved, of what is not the attributes).
+# second -y find nothing (the word either: -p may repair it or not; the word unresolved: -y may say it left something unresolved, of what is not the attributes).
 # TEXT is in what the repair said
 repaired() {
 	cp "$1" "$1.was"
@@ -67,7 +67,13 @@ repaired() {
 		fail "$1: fsck.ext4 -n finds no fault"
 	fi
 	cmp "$1" "$1.was" || fail "$1: fsck.ext4 -n changed the image"
-	if [ "${3-}" = safe ]; then
+	if [ "${3-}" = either ]; then
+		# some of what is wrong -p repairs and some it leaves for -y
+		"$FSCK" -p "$1" > p.out 2>&1 || true
+		"$FSCK" -y "$1" > y.out 2>&1 || true
+		cat p.out y.out > y.out.all
+		mv y.out.all y.out
+	elif [ "${3-}" = safe ]; then
 		"$FSCK" -p "$1" > y.out 2>&1 || { cat y.out >&2; fail "$1: fsck.ext4 -p cannot repair it"; }
 	else
 		if "$FSCK" -p "$1" > p.out 2>&1; then
