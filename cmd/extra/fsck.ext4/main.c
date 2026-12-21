@@ -177,6 +177,8 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     case -1:
       return FSCK_EXIT_OK;
   }
+  orphans();
+
   /*
    * 1: scan inodes tallying blocks used
    */

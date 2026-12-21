@@ -287,9 +287,8 @@ readsb(int listerr)
   if ((sblock.e2fs.e2fs_features_compat & EXT2F_COMPAT_HASJOURNAL)
       && (fs2h32(sblk.b_un.b_fs->e3fs_journal_inum) != 8 || sblk.b_un.b_fs->e3fs_journal_dev != 0))
     errexit("unsupported journal layout");
-  /* what the kernel left half done is for this program to repair, but only when it may write; the orphan list it cannot */
-  if ((sblk.b_un.b_fs->e3fs_last_orphan && !(sblock.e2fs.e2fs_features_incompat & EXT2F_INCOMPAT_REPLAY_JOURNAL))
-      || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
+  /* what the kernel left half done is for this program to repair, but only when it may write */
+  if ((nflag && sblk.b_un.b_fs->e3fs_last_orphan) || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
     errexit("filesystem requires recovery");
   if (sblock.e2fs.e2fs_rev > E2FS_REV1
       || sblock.e2fs.e2fs_first_dblock != (sblock.e2fs.e2fs_log_bsize == 0)
