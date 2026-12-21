@@ -1,22 +1,30 @@
-# tags.sh: which of the files named noun_TAG.c build on this system. sourced by the genconfig of aruu, and by WLDE's,
-# which takes this file with the rest of what it vendors: one resolver for both
+# tags.sh: which of the files named noun_TAG.c build on this system. sourced by the genconfig of ARUU, of pmusl, and of
+# WLDE, which takes this file with the rest of what it vendors: one resolver for all, the same bytes in each tree
 #
-# a file named noun_TAG.c (or noun_TAG.flags, the compiler flags a system needs), or noun_OS_ARCH.c, belongs to the interface "noun" and builds when its tags are active.
+# a file named noun_TAG.c (or noun_TAG.flags, the compiler flags a system needs), or noun_OS_ARCH.c, belongs to the
+# interface "noun" and builds when its tags are active.
 # a directory named for a tag (net_bsd/) holds what only that tag needs, and its files build with it. so does a group
 # directory that is only a tag (cmd/linux): genconfig turns its group off where the tag is not active. a family file
 # (noun_bsd.c) is what its systems share and builds beside the rest. of the others, in one directory
 # one builds, the best ranked with all its tags active: noun_OS_ARCH, noun_OS, noun_PROTOCOL, noun_ARCH, noun_FEATURE
-# (in the order the caller gives them), then noun_other, which builds only when no family file of the noun does. a file with no tag
-# always builds. a noun the caller lists in TAG_PLURAL builds a file for every feature that is there, and says which
-# in TAG_BACKENDS (a line of TAG_PREFIX_NOUN_BACKENDS(X) X(feature) ...), a noun's _other building when none is
+# (in the order the caller gives them), then noun_other, which builds only when no family file of the noun does. a file
+# with no tag always builds. a noun the caller lists in TAG_PLURAL builds a file for every feature that is there, and says
+# which in TAG_BACKENDS (a line of TAG_PREFIX_NOUN_BACKENDS(X) X(feature) ...), a noun's _other building when none is
 #
-# the systems are the lines of tag_system_table: linux, fbsd, obsd, nbsd, dbsd (DragonFly), darwin, and mice, the fat libc. the
-# families: bsd is every BSD and darwin, wscons is where the console is wscons. the protocols are what several kernels speak: a file
-# that speaks one is named for it, not for the first kernel it ran on, and every kernel of its line has it. a system
-# joins a protocol by a line of tag_protocol_table, never by a test in code
-# the systems, a line each: NAME, the glob that the triple of the compiler matches (the first line that does is the system),
-# what uname -s says of it, and the families it is in, with commas (- for none of either). a system is added by its line
-tag_system_table="
+# the systems are the lines of tag_system_table, a line each: NAME, the glob that the triple of the compiler matches (the
+# first line that does is the system), what uname -s says of it, and the families it is in, with commas (- for none of
+# either). a system is added by its line. the families: bsd is every BSD and darwin, wscons is where the console is
+# wscons. the protocols are what several kernels speak: a file that speaks one is named for it, not for the first kernel
+# it ran on, and every kernel of its line has it. a system joins a protocol by a line of tag_protocol_table, never by a
+# test in code
+# a tree with a list of kernels of its own (scripts/kernels.sh next to this file, as pmusl) says its systems with it
+# instead, so that they are named in one place there; the table below is of the trees that have none
+case $0 in */*) tag_dir=${0%/*} ;; *) tag_dir=. ;; esac
+if [ -f "$tag_dir/kernels.sh" ]; then
+        tag_system_table=$(sh "$tag_dir/kernels.sh" systems) && [ -n "$tag_system_table" ] ||
+                { echo "tags.sh: $tag_dir/kernels.sh says no systems" >&2; exit 1; }
+else
+        tag_system_table="
 linux	*linux*	Linux	-
 fbsd	*freebsd*	FreeBSD	bsd
 obsd	*openbsd*	OpenBSD	bsd,wscons
@@ -24,6 +32,7 @@ nbsd	*netbsd*	NetBSD	bsd,wscons
 dbsd	*dragonfly*	DragonFly	bsd
 darwin	*darwin*	Darwin	bsd
 mice	*-mice-*	-	-"
+fi
 tag_known_os=$(printf '%s\n' "$tag_system_table" | awk 'NF { printf "%s%s", sep, $1; sep = " " }')
 tag_known_arch="amd64 arm64 386 arm riscv64 riscv32 mips mips64 mipsn32 ppc ppc64 s390x sh m68k microblaze or1k loongarch64 x32"
 tag_known_family=$(printf '%s\n' "$tag_system_table" | awk '$4 != "-" { n = split($4, f, ","); for (i = 1; i <= n; i++) if (!(f[i] in seen)) { seen[f[i]] = 1; printf "%s%s", sep, f[i]; sep = " " } }')
@@ -33,6 +42,9 @@ tag_protocol_table="
 evdev linux fbsd
 drm linux fbsd obsd nbsd dbsd
 kqueue fbsd obsd nbsd dbsd darwin"
+tag_known_protocol=$(printf '%s\n' "$tag_protocol_table" | awk 'NF { printf "%s%s", sep, $1; sep = " " }')
+# every word that is a tag, for the files that name them and the callers that tell a tag from a name
+tag_known="$tag_known_os $tag_known_arch $tag_known_family $tag_known_protocol"
 
 # OS and ARCH, from the compiler's target when the caller has not said: uname would describe the build machine, not
 # the one cross compiled for. tag_why says how they were settled
@@ -64,11 +76,22 @@ tag_target() {
         fi
 }
 
-# the protocols, in the table's order
-tag_known_protocols() {
-        printf '%s\n' "$tag_protocol_table" | while read -r _p _systems; do
-                [ -z "$_p" ] || printf '%s ' "$_p"
-        done
+# the machines a libc names as the compiler does and tags.sh names otherwise, one a line: the libc's name, then the tag. a
+# machine not in it is called the same by both
+tag_machine_pairs="x86_64 amd64
+aarch64 arm64
+i386 386
+powerpc ppc
+powerpc64 ppc64"
+
+# the tag of a machine the libc names as the compiler does (x86_64)
+tag_machine() {
+        printf '%s\n' "$tag_machine_pairs" | awk -v m="$1" '$1 == m { print $2; f = 1 } END { if (!f) print m }'
+}
+
+# the name the libc gives the machine of a tag: the other way of tag_machine
+tag_machine_name() {
+        printf '%s\n' "$tag_machine_pairs" | awk -v t="$1" '$2 == t { print $1; f = 1 } END { if (!f) print t }'
 }
 
 # the protocols the system $1 speaks
@@ -80,7 +103,7 @@ tag_protocols() {
 
 # is NAME one of the tags, and is it one of this system
 tag_is() {
-        case " $tag_known_os $tag_known_arch $tag_known_family $(tag_known_protocols)" in *" $1 "*) return 0 ;; esac
+        case " $tag_known " in *" $1 "*) return 0 ;; esac
         return 1
 }
 
@@ -94,14 +117,24 @@ tag_families() {
         printf '%s\n' "$tag_system_table" | awk -v os="$1" '$1 == os && $4 != "-" { n = split($4, f, ","); for (i = 1; i <= n; i++) printf "%s ", f[i] }'
 }
 
-# skip_STEM=1 on stdout for each tagged file under TAG_ROOTS that loses. TAG_FEATURES are the features there, best
+# skip_STEM=1 on stdout for each tagged file under TAG_ROOTS that loses, or with TAG_PATHS its path, which tells apart
+# files of one name. TAG_KINDS are the kinds of file that have tags (c and flags when it is not said, as a header or
+# an assembly file of a tree that does not name them so is not one). TAG_FEATURES are the features there, best
 # first, TAG_ALL_FEATURES every feature there could be (a name not in it is not a tag), both lower case
 tag_resolve() {
-        find $TAG_ROOTS \( -name '*_*.c' -o -name '*_*.flags' \) | sort | awk \
+        _kinds=${TAG_KINDS:-c flags}
+        _or=
+        set --
+        for _k in $_kinds; do
+                set -- "$@" $_or -name "*_*.$_k"
+                _or=-o
+        done
+        find $TAG_ROOTS \( "$@" \) | sort | awk -v kinds="$_kinds" -v paths="${TAG_PATHS:-}" \
                 -v os="$OS" -v arch="$ARCH" -v families="$(tag_families "$OS")" -v protocols="$(tag_protocols "$OS")" -v features="$TAG_FEATURES" \
-                -v known="$tag_known_os $tag_known_arch $tag_known_family $(tag_known_protocols)$TAG_ALL_FEATURES other" \
+                -v known="$tag_known $TAG_ALL_FEATURES other" \
                 -v family_names="$tag_known_family" -v plural="$TAG_PLURAL" -v prefix="$TAG_PREFIX" -v out="$TAG_BACKENDS" '
         BEGIN {
+                ending = kinds; gsub(/\./, "[.]", ending); gsub(/ +/, "|", ending); ending = "[.](" ending ")$"
                 n = split(known, k, " ")
                 for (i = 1; i <= n; i++) is_tag[k[i]] = 1
                 n = split(family_names, f, " ")
@@ -120,13 +153,13 @@ tag_resolve() {
         }
         {
                 path = $0
-                stem = path; sub(/.*\//, "", stem); sub(/\.(c|flags)$/, "", stem)
+                stem = path; sub(/.*\//, "", stem); sub(ending, "", stem)
                 dir = path; sub(/\/[^\/]*$/, "", dir)
                 # a directory named for a tag (net_bsd/) holds what only that tag needs: its files build with it
                 dn = dir; sub(/.*\//, "", dn)
                 nd = split(dn, dp, "_")
                 if (nd > 1 && (dp[nd] in is_tag) && !(dp[nd] in rank)) {
-                        total++; file_stem[total] = stem; scoped_out[total] = 1
+                        total++; file_stem[total] = stem; file_path[total] = path; scoped_out[total] = 1
                         next
                 }
                 m = split(stem, part, "_")
@@ -142,7 +175,7 @@ tag_resolve() {
                 }
                 if (ntags == 2 && score > 0) score = 1
                 total++
-                file_stem[total] = stem; file_noun[total] = noun; file_score[total] = score
+                file_stem[total] = stem; file_path[total] = path; file_noun[total] = noun; file_score[total] = score
                 plain = noun; sub(/.*\//, "", plain)
                 # what the systems of a family share builds on each, beside what is each system own
                 if (ntags == 1 && (part[m] in is_family) && score > 0) {
@@ -159,15 +192,19 @@ tag_resolve() {
                         best[noun] = score; winner[noun] = total
                 }
         }
+        function lost(i,    ident) {
+                if (paths) { print file_path[i]; return }
+                ident = file_stem[i]; gsub(/[-.]/, "_", ident)
+                printf "skip_%s=1\n", ident
+        }
         END {
                 for (i = 1; i <= total; i++) {
                         if (built[i]) continue
-                        if (scoped_out[i]) { ident = file_stem[i]; gsub(/[-.]/, "_", ident); printf "skip_%s=1\n", ident; continue }
+                        if (scoped_out[i]) { lost(i); continue }
                         # with no backend of a plural noun, its _other builds
                         if (winner[file_noun[i]] == i && !(file_noun[i] in any) \
                             && !(file_score[i] == 100 && (file_noun[i] in shared))) continue
-                        ident = file_stem[i]; gsub(/[-.]/, "_", ident)
-                        printf "skip_%s=1\n", ident
+                        lost(i)
                 }
                 if (out == "") exit
                 printf "" > out
