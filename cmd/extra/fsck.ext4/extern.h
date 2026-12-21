@@ -69,6 +69,8 @@ int                   xattr_inode(ino_t, const struct ext2fs_dinode *);
 void                  xattr_blocks(void);
 void                  xattr_release(const struct ext2fs_dinode *);
 void                  xattr_refcounts(void);
+void                  journal_replay(void);
+void                  journal_done(void);
 void                  pinode(ino_t);
 void                  propagate(void);
 int                   reply(const char *);

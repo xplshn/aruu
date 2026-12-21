@@ -130,6 +130,14 @@ setup(const char *dev)
   dev_bsize = secsize = DEV_BSIZE;
   if (!readsb(1))
     return 0;
+  if (sblock.e2fs.e2fs_features_incompat & EXT2F_INCOMPAT_REPLAY_JOURNAL) {
+    /* what the replay wrote is the file system: the superblock is read again, and the whole is checked, whatever it says of itself */
+    journal_replay();
+    journal_done();
+    skipclean = 0;
+    if (!readsb(1))
+      return 0;
+  }
   maxfsblock  = sblock.e2fs.e2fs_bcount;
   maxino      = sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg;
   sizepb      = sblock.e2fs_bsize;
@@ -272,8 +280,6 @@ readsb(int listerr)
     return 0;
   }
 
-  if (sblock.e2fs.e2fs_features_incompat & EXT2F_INCOMPAT_REPLAY_JOURNAL)
-    errexit("journal replay required");
   if ((sblock.e2fs.e2fs_features_incompat & ~EXT2F_INCOMPAT_SUPP_FSCK)
       || (sblock.e2fs.e2fs_features_rocompat & ~EXT2F_ROCOMPAT_SUPP_FSCK)
       || (sblock.e2fs.e2fs_features_compat & ~EXT2F_COMPAT_SUPP_FSCK))
@@ -282,7 +288,8 @@ readsb(int listerr)
       && (fs2h32(sblk.b_un.b_fs->e3fs_journal_inum) != 8 || sblk.b_un.b_fs->e3fs_journal_dev != 0))
     errexit("unsupported journal layout");
   /* what the kernel left half done is for this program to repair, but only when it may write; the orphan list it cannot */
-  if (sblk.b_un.b_fs->e3fs_last_orphan || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
+  if ((sblk.b_un.b_fs->e3fs_last_orphan && !(sblock.e2fs.e2fs_features_incompat & EXT2F_INCOMPAT_REPLAY_JOURNAL))
+      || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
     errexit("filesystem requires recovery");
   if (sblock.e2fs.e2fs_rev > E2FS_REV1
       || sblock.e2fs.e2fs_first_dblock != (sblock.e2fs.e2fs_log_bsize == 0)
