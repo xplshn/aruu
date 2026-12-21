@@ -11,12 +11,17 @@
 
 #define FSTAB     ARUU_PATH_FSTAB
 #define MAXPASSES 8
-#define CORRECTED 1 /* the first bit of the status of fsck(8): the checker repaired something */
+/* the bits of the status of fsck(8) */
+#define CORRECTED 1  /* the checker repaired something */
+#define FAILED    8  /* the check could not be made */
+#define USAGE     16 /* the command line is wrong */
+#define SIGNALLED 32 /* the checker was ended by a signal */
 
 static void
 usage(void)
 {
-  eprintf("usage: %s [-npy] [-R] -A | [-t type] source ...\n", argv0);
+  weprintf("usage: %s [-npy] [-R] -A | [-t type] source ...\n", argv0);
+  exit(USAGE);
 }
 
 /* the checker of a type is fsck.TYPE, but for the ones that one program checks, or that it names its own way */
@@ -38,16 +43,16 @@ check(const char *source, const char *type, const char *mode)
   const char *dev, *found;
   char       *args[4];
   size_t      i;
-  int         n = 0;
+  int         n = 0, r;
 
   if (!(dev = blockdev_resolve_source(source, devbuf, sizeof devbuf))) {
     weprintf("%s: no such device\n", source);
-    return 8;
+    return FAILED;
   }
   if (!type || !*type || !strcmp(type, "auto")) {
     if (!(found = blockdev_fs_type(dev, typebuf, sizeof typebuf))) {
       weprintf("%s: the type of the file system is not known\n", dev);
-      return 8;
+      return FAILED;
     }
     type = found;
   }
@@ -62,7 +67,11 @@ check(const char *source, const char *type, const char *mode)
     args[n++] = (char *)mode;
   args[n++] = (char *)dev;
   args[n]   = NULL;
-  return wexecvp(helper, args);
+  r = wexecvp(helper, args);
+  /* what a checker says is its own status; a failure to run it or its end by a signal is not one */
+  if (r < 0 || r == 126 || r == 127)
+    return FAILED;
+  return r > 128 ? SIGNALLED : r;
 }
 
 // ?man fsck: check file systems
@@ -120,8 +129,10 @@ main(int argc, char *argv[])
   }
   /* the numbers are passes: all of the 1s, then the 2s, and so on, and a 0 is not checked */
   for (pass = 1; pass <= MAXPASSES; pass++) {
-    if (!(fp = setmntent(FSTAB, "r")))
-      eprintf("setmntent %s:", FSTAB);
+    if (!(fp = setmntent(FSTAB, "r"))) {
+      weprintf("setmntent %s:", FSTAB);
+      return rc | FAILED;
+    }
     while ((me = getmntent(fp))) {
       if (me->mnt_passno != pass || hasmntopt(me, "noauto") || (noroot && !strcmp(me->mnt_dir, "/")))
         continue;

@@ -378,6 +378,14 @@
   (dep "cmd/extra/fsck.ext4/tests/run.sh" "cmd/extra/fsck.ext4/fsck.ext4" "cmd/extra/mkfs.ext4")
   (exec sh cmd/extra/fsck.ext4/tests/run.sh cmd/extra/fsck.ext4/fsck.ext4 cmd/extra/mkfs.ext4))
 
+; fsck.fat on images: the status it says, with mkfs.fat as the maker
+(rule FSCK_FAT_TEST
+  (in test)
+  (phony)
+  (gate build_extra_fsck_fat)
+  (dep "cmd/extra/fsck.fat/tests/run.sh" "cmd/extra/fsck.fat/fsck.fat" "cmd/extra/mkfs.fat")
+  (exec sh cmd/extra/fsck.fat/tests/run.sh cmd/extra/fsck.fat/fsck.fat cmd/extra/mkfs.fat))
+
 (rule CLEAN
   (in clean)
   (phony)

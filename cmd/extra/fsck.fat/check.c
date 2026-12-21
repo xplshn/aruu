@@ -53,7 +53,7 @@ checkfilesys(const char *fname)
   int                    finish_dosdirsection = 0;
   int                    flags                = O_RDWR;
   int                    mod                  = 0;
-  int                    ret                  = 8;
+  int                    ret                  = FSCK_FAILED;
   int64_t                freebytes;
   int64_t                badbytes;
 
@@ -68,7 +68,7 @@ checkfilesys(const char *fname)
     if (!preen)
       printf("\n");
     perr("`%s' is in use\n", fname);
-    return 8;
+    return FSCK_FAILED;
   }
   if (dosfs < 0 && !rdonly) {
     dosfs = open(fname, O_RDONLY, 0);
@@ -83,13 +83,13 @@ checkfilesys(const char *fname)
   if (dosfs < 0) {
     perr("Can't open `%s'", fname);
     printf("\n");
-    return 8;
+    return FSCK_FAILED;
   }
 
   if (readboot(dosfs, &boot) == FSFATAL) {
     close(dosfs);
     printf("\n");
-    return 8;
+    return FSCK_FAILED;
   }
 
   if (skipclean && preen && checkdirty(dosfs, &boot)) {
@@ -106,7 +106,7 @@ checkfilesys(const char *fname)
   mod |= readfat(dosfs, &boot, &fat);
   if (mod & FSFATAL) {
     close(dosfs);
-    return 8;
+    return FSCK_FAILED;
   }
 
   if (!preen)
@@ -198,10 +198,9 @@ checkfilesys(const char *fname)
     }
   }
 
-  if (mod & (FSFATAL | FSERROR))
-    goto out;
-
-  ret = 0;
+  /* as fsck(8) says: what was repaired, and what is left, both when both */
+  if (!(mod & FSFATAL))
+    ret = (mod & (FSBOOTMOD | FSFATMOD | FSDIRMOD) ? FSCK_CORRECTED : 0) | (mod & FSERROR ? FSCK_UNRESOLVED : 0);
 
 out:
   if (finish_dosdirsection)

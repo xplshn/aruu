@@ -75,6 +75,12 @@ int checkfilesys(const char *);
 #define FSFATAL   16 /* Some unrecoverable error occurred */
 #define FSDIRTY   32 /* File system is dirty */
 
+/* the status of fsck(8) */
+#define FSCK_CORRECTED  1  /* something was repaired */
+#define FSCK_UNRESOLVED 4  /* a fault is left */
+#define FSCK_FAILED     8  /* the check could not be made */
+#define FSCK_USAGE      16 /* the command line is wrong */
+
 /*
  * read a boot block in a machine independent fashion and translate
  * it into our struct bootblock.
