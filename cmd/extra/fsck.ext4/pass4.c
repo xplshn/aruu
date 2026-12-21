@@ -129,6 +129,7 @@ pass4(void)
         errexit("BAD STATE %d FOR INODE I=%llu", statemap[inumber], (unsigned long long)inumber);
     }
   }
+  xattr_refcounts();
 }
 
 int

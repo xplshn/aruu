@@ -220,7 +220,8 @@ getblk(struct bufarea *bp, daddr_t blk, long size)
 void
 flush(int fd, struct bufarea *bp)
 {
-  int i;
+  int   i, j, perblock;
+  char *gdbuf;
 
   if (!bp->b_dirty)
     return;
@@ -235,14 +236,23 @@ flush(int fd, struct bufarea *bp)
   bwrite(fd, bp->b_un.b_buf, bp->b_bno, (long)bp->b_size);
   if (bp != &sblk)
     return;
+  /* a descriptor is twice the size in memory that it is on disk: setup reads them so */
+  perblock = sblock.e2fs_bsize / E2FS_REV0_GD_SIZE;
+  gdbuf    = calloc(1, sblock.e2fs_bsize);
+  if (gdbuf == NULL)
+    errexit("out of memory");
   for (i = 0; i < sblock.e2fs_ngdb; i++) {
+    memset(gdbuf, 0, sblock.e2fs_bsize);
+    for (j = 0; j < perblock && i * perblock + j < sblock.e2fs_ncg; j++)
+      memcpy(gdbuf + j * E2FS_REV0_GD_SIZE, &sblock.e2fs_gd[i * perblock + j], E2FS_REV0_GD_SIZE);
     bwrite(
         fswritefd,
-        (char *)&sblock.e2fs_gd[i * sblock.e2fs_bsize / sizeof(struct ext2_gd)],
+        gdbuf,
         EXT2_FSBTODB(&sblock, ((sblock.e2fs_bsize > 1024) ? 0 : 1) + i + 1),
         sblock.e2fs_bsize
     );
   }
+  free(gdbuf);
 }
 
 void

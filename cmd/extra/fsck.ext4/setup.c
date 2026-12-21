@@ -315,30 +315,33 @@ void
 copyback_sb(struct bufarea *bp)
 {
   /* Copy the in-memory superblock back to buffer */
-  bp->b_un.b_fs->e2fs_icount        = h2fs32(sblock.e2fs.e2fs_icount);
-  bp->b_un.b_fs->e2fs_bcount        = h2fs32(sblock.e2fs.e2fs_bcount);
-  bp->b_un.b_fs->e2fs_rbcount       = h2fs32(sblock.e2fs.e2fs_rbcount);
-  bp->b_un.b_fs->e2fs_fbcount       = h2fs32(sblock.e2fs.e2fs_fbcount);
-  bp->b_un.b_fs->e2fs_ficount       = h2fs32(sblock.e2fs.e2fs_ficount);
-  bp->b_un.b_fs->e2fs_first_dblock  = h2fs32(sblock.e2fs.e2fs_first_dblock);
-  bp->b_un.b_fs->e2fs_log_bsize     = h2fs32(sblock.e2fs.e2fs_log_bsize);
-  bp->b_un.b_fs->e2fs_fsize         = h2fs32(sblock.e2fs.e2fs_fsize);
-  bp->b_un.b_fs->e2fs_bpg           = h2fs32(sblock.e2fs.e2fs_bpg);
-  bp->b_un.b_fs->e2fs_fpg           = h2fs32(sblock.e2fs.e2fs_fpg);
-  bp->b_un.b_fs->e2fs_ipg           = h2fs32(sblock.e2fs.e2fs_ipg);
-  bp->b_un.b_fs->e2fs_mtime         = h2fs32(sblock.e2fs.e2fs_mtime);
-  bp->b_un.b_fs->e2fs_wtime         = h2fs32(sblock.e2fs.e2fs_wtime);
-  bp->b_un.b_fs->e2fs_lastfsck      = h2fs32(sblock.e2fs.e2fs_lastfsck);
-  bp->b_un.b_fs->e2fs_fsckintv      = h2fs32(sblock.e2fs.e2fs_fsckintv);
-  bp->b_un.b_fs->e2fs_creator       = h2fs32(sblock.e2fs.e2fs_creator);
-  bp->b_un.b_fs->e2fs_rev           = h2fs32(sblock.e2fs.e2fs_rev);
-  bp->b_un.b_fs->e2fs_mnt_count     = h2fs16(sblock.e2fs.e2fs_mnt_count);
-  bp->b_un.b_fs->e2fs_max_mnt_count = h2fs16(sblock.e2fs.e2fs_max_mnt_count);
-  bp->b_un.b_fs->e2fs_magic         = h2fs16(sblock.e2fs.e2fs_magic);
-  bp->b_un.b_fs->e2fs_state         = h2fs16(sblock.e2fs.e2fs_state);
-  bp->b_un.b_fs->e2fs_beh           = h2fs16(sblock.e2fs.e2fs_beh);
-  bp->b_un.b_fs->e2fs_ruid          = h2fs16(sblock.e2fs.e2fs_ruid);
-  bp->b_un.b_fs->e2fs_rgid          = h2fs16(sblock.e2fs.e2fs_rgid);
+  bp->b_un.b_fs->e2fs_icount            = h2fs32(sblock.e2fs.e2fs_icount);
+  bp->b_un.b_fs->e2fs_bcount            = h2fs32(sblock.e2fs.e2fs_bcount);
+  bp->b_un.b_fs->e2fs_rbcount           = h2fs32(sblock.e2fs.e2fs_rbcount);
+  bp->b_un.b_fs->e2fs_fbcount           = h2fs32(sblock.e2fs.e2fs_fbcount);
+  bp->b_un.b_fs->e2fs_ficount           = h2fs32(sblock.e2fs.e2fs_ficount);
+  bp->b_un.b_fs->e2fs_first_dblock      = h2fs32(sblock.e2fs.e2fs_first_dblock);
+  bp->b_un.b_fs->e2fs_log_bsize         = h2fs32(sblock.e2fs.e2fs_log_bsize);
+  bp->b_un.b_fs->e2fs_fsize             = h2fs32(sblock.e2fs.e2fs_fsize);
+  bp->b_un.b_fs->e2fs_bpg               = h2fs32(sblock.e2fs.e2fs_bpg);
+  bp->b_un.b_fs->e2fs_fpg               = h2fs32(sblock.e2fs.e2fs_fpg);
+  bp->b_un.b_fs->e2fs_ipg               = h2fs32(sblock.e2fs.e2fs_ipg);
+  bp->b_un.b_fs->e2fs_mtime             = h2fs32(sblock.e2fs.e2fs_mtime);
+  bp->b_un.b_fs->e2fs_wtime             = h2fs32(sblock.e2fs.e2fs_wtime);
+  bp->b_un.b_fs->e2fs_lastfsck          = h2fs32(sblock.e2fs.e2fs_lastfsck);
+  bp->b_un.b_fs->e2fs_fsckintv          = h2fs32(sblock.e2fs.e2fs_fsckintv);
+  bp->b_un.b_fs->e2fs_creator           = h2fs32(sblock.e2fs.e2fs_creator);
+  bp->b_un.b_fs->e2fs_rev               = h2fs32(sblock.e2fs.e2fs_rev);
+  bp->b_un.b_fs->e2fs_features_compat   = h2fs32(sblock.e2fs.e2fs_features_compat);
+  bp->b_un.b_fs->e2fs_features_incompat = h2fs32(sblock.e2fs.e2fs_features_incompat);
+  bp->b_un.b_fs->e2fs_features_rocompat = h2fs32(sblock.e2fs.e2fs_features_rocompat);
+  bp->b_un.b_fs->e2fs_mnt_count         = h2fs16(sblock.e2fs.e2fs_mnt_count);
+  bp->b_un.b_fs->e2fs_max_mnt_count     = h2fs16(sblock.e2fs.e2fs_max_mnt_count);
+  bp->b_un.b_fs->e2fs_magic             = h2fs16(sblock.e2fs.e2fs_magic);
+  bp->b_un.b_fs->e2fs_state             = h2fs16(sblock.e2fs.e2fs_state);
+  bp->b_un.b_fs->e2fs_beh               = h2fs16(sblock.e2fs.e2fs_beh);
+  bp->b_un.b_fs->e2fs_ruid              = h2fs16(sblock.e2fs.e2fs_ruid);
+  bp->b_un.b_fs->e2fs_rgid              = h2fs16(sblock.e2fs.e2fs_rgid);
 }
 
 void

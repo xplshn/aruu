@@ -312,6 +312,9 @@ in a directory of its own and prints "ok NAME" or what differed: one file
 for each construct above, written with the helpers of lib.sh. A generated file describes the default group too, so
 building one set leaves the log of the others whole.
 
+cmd/extra/fsck.ext4/tests/run.sh FSCK MKFS does the same for fsck.ext4 and mkfs.ext4 on images, with e2fsck and
+debugfs as the judges, and skips with a line saying so where they are not installed. "ninqu test" runs both.
+
 TOOLS
 =====
 

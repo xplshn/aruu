@@ -401,7 +401,7 @@ format(const struct Volume *v, const char *label, const unsigned char uuid[16])
   le32(sb + 76, 1);
   le32(sb + 84, LOST); /* first non-reserved inode */
   le16(sb + 88, INODE);
-  le32(sb + 92, 4);     /* has_journal */
+  le32(sb + 92, 0xc);   /* has_journal | ext_attr */
   le32(sb + 96, 2);     /* filetype */
   le32(sb + 100, 0x43); /* sparse_super | large_file | extra_isize */
   memcpy(sb + 104, uuid, 16);
@@ -434,6 +434,8 @@ format(const struct Volume *v, const char *label, const unsigned char uuid[16])
 // ?man mkfs.ext4: create a MICE journaled filesystem for the Linux ext4 driver
 // ?man arguments: [-L label] [-U uuid] device|image
 // ?man Formats an existing image or Linux block device, 8 MiB to below 16 TiB with 4 KiB blocks.
+// ?man The ext_attr feature is set: the kernel keeps attributes without it, but e2fsck and debugfs refuse a file system
+// ?man that has them and does not say so.
 int
 main(int argc, char **argv)
 {

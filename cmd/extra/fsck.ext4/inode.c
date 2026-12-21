@@ -567,6 +567,7 @@ clri(struct inodesc *idesc, const char *type, int flag)
       printf(" (CLEARED)\n");
     n_files--;
     (void)ckinode(dp, idesc);
+    xattr_release(dp);
     clearinode(dp);
     statemap[idesc->id_number] = USTATE;
     inodirty();
@@ -727,6 +728,7 @@ freeino(ino_t ino)
   idesc.id_number = ino;
   dp              = ginode(ino);
   (void)ckinode(dp, &idesc);
+  xattr_release(dp);
   clearinode(dp);
   inodirty();
   statemap[ino] = USTATE;
