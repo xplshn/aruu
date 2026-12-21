@@ -12,15 +12,16 @@ image() {
 	dd if=/dev/null of="$1" bs=1M seek=16 2> /dev/null
 }
 
-# poke IMAGE OFFSET VALUE BYTES: VALUE as BYTES little endian bytes at OFFSET
+# poke IMAGE OFFSET VALUE BYTES: VALUE as BYTES little endian bytes at OFFSET (its variables have the prefix pk_: a
+# caller's loop counter named n or s was once set to 0 by it, and the loop never ended)
 poke() {
-	v=$3 n=$4 s=
-	while [ "$n" -gt 0 ]; do
-		s="$s$(printf '\\%03o' $((v & 255)))"
-		v=$((v >> 8))
-		n=$((n - 1))
+	pk_v=$3 pk_n=$4 pk_s=
+	while [ "$pk_n" -gt 0 ]; do
+		pk_s="$pk_s$(printf '\\%03o' $((pk_v & 255)))"
+		pk_v=$((pk_v >> 8))
+		pk_n=$((pk_n - 1))
 	done
-	printf "$s" | dd of="$1" bs=1 seek="$2" conv=notrunc 2> /dev/null
+	printf "$pk_s" | dd of="$1" bs=1 seek="$2" conv=notrunc 2> /dev/null
 }
 
 # dbg IMAGE COMMAND: one debugfs command that writes; it says a failure on its output, not by its status
@@ -125,12 +126,12 @@ layout() {
 
 # pokebe IMAGE OFFSET VALUE BYTES: as poke, big endian, as the journal is
 pokebe() {
-	v=$3 n=$4 s=
-	while [ "$n" -gt 0 ]; do
-		s="$s$(printf '\\%03o' $(((v >> (8 * (n - 1))) & 255)))"
-		n=$((n - 1))
+	pk_v=$3 pk_n=$4 pk_s=
+	while [ "$pk_n" -gt 0 ]; do
+		pk_s="$pk_s$(printf '\\%03o' $(((pk_v >> (8 * (pk_n - 1))) & 255)))"
+		pk_n=$((pk_n - 1))
 	done
-	printf "$s" | dd of="$1" bs=1 seek="$2" conv=notrunc 2> /dev/null
+	printf "$pk_s" | dd of="$1" bs=1 seek="$2" conv=notrunc 2> /dev/null
 }
 
 # the journal by hand, for logs a writer does not make: JB is the block of the disk of block 0 of the journal, whose

@@ -92,3 +92,31 @@ for img in loop far free; do
 	e2fsck -fn $img.img > e2.out 2>&1 || { cat e2.out >&2; fail "$img: e2fsck finds fault"; }
 	free $img.img "$ACL" || fail "$img: a, with no links, is not freed by the passes"
 done
+
+# a run that stops after any write of the repair, then run again, ends as one that did not stop: the list is read
+# whole and the inodes are changed from the last to the first, each written before the next (a changed inode has
+# lost the link to the one after it). Needs a C compiler for the preload that stops the run
+# (a build with the address sanitizer wants it first in the list of libraries: it is told not to look)
+ASAN_OPTIONS="${ASAN_OPTIONS:+$ASAN_OPTIONS:}verify_asan_link_order=0"
+export ASAN_OPTIONS
+if cc -shared -fPIC -o cut.so "$(dirname "$LIB")/kernel/cut.c" -ldl 2> /dev/null; then
+	cp orphans.was orphans.img
+	CUT_COUNT=$PWD/count LD_PRELOAD=$PWD/cut.so "$FSCK" -p orphans.img > /dev/null 2>&1 && rc=0 || rc=$?
+	writes=$(cat count)
+	[ "$writes" -gt 4 ] || fail "the repair of the orphans makes $writes writes"
+	k=0
+	while [ "$k" -le "$writes" ]; do
+		cp orphans.was orphans.img
+		CUT_AFTER=$k LD_PRELOAD=$PWD/cut.so "$FSCK" -p orphans.img > /dev/null 2>&1 && rc=0 || rc=$?
+		[ "$rc" = 99 ] || [ "$rc" = 1 ] || fail "a stop after $k writes: -p says $rc"
+		"$FSCK" -p orphans.img > o.out 2>&1 && rc=0 || rc=$?
+		[ "$rc" = 0 ] || [ "$rc" = 1 ] || { cat o.out >&2; fail "-p after a stop at write $k says $rc"; }
+		e2fsck -fn orphans.img > e2.out 2>&1 || { cat e2.out >&2; fail "stop at write $k: e2fsck finds fault"; }
+		debugfs -R "testi <$A>" orphans.img 2> /dev/null | grep -q "not in use" || fail "stop at write $k: a is not freed"
+		[ "$(blocksof orphans.img b)" = $((16 * 8)) ] || fail "stop at write $k: b is not cut"
+		[ "$(blocksof orphans.img c)" = $((5 * 8)) ] || fail "stop at write $k: c is not cut"
+		k=$((k + 1))
+	done
+else
+	echo "no stops of the repair: cc cannot make the preload" >&2
+fi

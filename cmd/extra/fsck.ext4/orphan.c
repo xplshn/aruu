@@ -43,20 +43,27 @@ cut(struct ext2fs_dinode *dp, uint64_t ndb)
   }
 }
 
+/* the list is read whole first, then the inodes are changed from the last to the first, each written before the
+ * next: a changed inode no longer has the link to the one after it (a deleted one has the time of deletion, a
+ * truncated one has none), so a run that stops anywhere leaves a list that still reaches every inode not changed
+ * yet, and ends at one that is: a deleted inode with a time of deletion between the last write of the file system and now is one that was changed */
 void
 orphans(void)
 {
   struct ext2fs        *raw = sblk.b_un.b_fs;
-  ino_t                 ino = fs2h32(raw->e3fs_last_orphan), next;
+  ino_t                 ino = fs2h32(raw->e3fs_last_orphan), next, *list;
   struct ext2fs_dinode *dp;
   char                 *seen;
   time_t                now;
+  size_t                n = 0, i;
 
   if (ino == 0)
     return;
   if (!preen)
     printf("** Phase 0 - Check Orphan Inodes\n");
-  if ((seen = calloc(maxino + 1, 1)) == NULL)
+  seen = calloc(maxino + 1, 1);
+  list = malloc(sizeof *list * (maxino + 1));
+  if (seen == NULL || list == NULL)
     errexit("out of memory");
   (void)time(&now);
   for (; ino != 0; ino = next) {
@@ -66,17 +73,24 @@ orphans(void)
       printf("\n");
       if (reply("CLEAR") == 0) {
         free(seen);
+        free(list);
         return;
       }
       break;
     }
     seen[ino] = 1;
+    list[n++] = ino;
     next      = fs2h32(dp->e2di_dtime);
+    if (dp->e2di_nlink == 0 && next > maxino && next >= fs2h32(raw->e2fs_wtime) && next <= (uint64_t)now)
+      next = 0;
+  }
+  for (i = n; i-- > 0;) {
+    dp = ginode(list[i]);
     if (dp->e2di_nlink == 0) {
-      pwarn("ORPHAN I=%llu DELETED", (unsigned long long)ino);
+      pwarn("ORPHAN I=%llu DELETED", (unsigned long long)list[i]);
       dp->e2di_dtime = h2fs32(now);
     } else {
-      pwarn("ORPHAN I=%llu TRUNCATED", (unsigned long long)ino);
+      pwarn("ORPHAN I=%llu TRUNCATED", (unsigned long long)list[i]);
       if ((fs2h16(dp->e2di_mode) & IFMT) == IFREG)
         cut(dp, howmany(inosize(dp), sblock.e2fs_bsize));
       dp->e2di_dtime = 0;
@@ -86,8 +100,10 @@ orphans(void)
     else
       printf("\n");
     inodirty();
+    inoflush();
   }
   free(seen);
+  free(list);
   raw->e3fs_last_orphan = 0;
   sbdirty();
 }

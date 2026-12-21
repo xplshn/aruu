@@ -53,6 +53,7 @@ int                   ftypeok(struct ext2fs_dinode *);
 void                  getpathname(char *, size_t, ino_t, ino_t);
 void                  inocleanup(void);
 void                  inodirty(void);
+void                  inoflush(void);
 u_int64_t             inosize(struct ext2fs_dinode *);
 void                  inossize(struct ext2fs_dinode *, u_int64_t);
 int                   linkup(ino_t, ino_t);
