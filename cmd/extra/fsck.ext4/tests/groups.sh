@@ -20,7 +20,8 @@ case_run() {
 	cp "$name.img" "$name.was"
 	debugfs -w -R "$damage" "$name.img" > /dev/null 2>&1
 	for mode in "$@"; do
-		"$FSCK" "$mode" "$name.img" > "$name.out" 2>&1 || { cat "$name.out" >&2; fail "$name: fsck.ext4 $mode fails"; }
+		"$FSCK" "$mode" "$name.img" > "$name.out" 2>&1 && rc=0 || rc=$?
+		[ "$rc" -le 1 ] || { cat "$name.out" >&2; fail "$name: fsck.ext4 $mode says $rc"; }
 		layout "$name.img" > "$name.after"
 		cmp "$name.before" "$name.after" || fail "$name: $mode changed the descriptors"
 		layout "$name.img" "$backup" "$bs" | cmp - "$name.backup" || fail "$name: $mode changed the backups"

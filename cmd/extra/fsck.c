@@ -11,6 +11,7 @@
 
 #define FSTAB     ARUU_PATH_FSTAB
 #define MAXPASSES 8
+#define CORRECTED 1 /* the first bit of the status of fsck(8): the checker repaired something */
 
 static void
 usage(void)
@@ -69,7 +70,8 @@ check(const char *source, const char *type, const char *mode)
 // ?man fsck runs the checker of the type of each file system on it: fsck.TYPE, or fsck.ext4 for ext2 and
 // ?man ext3 and fsck.fat for vfat. the type is the one the fstab gives, or what is on the device. a type with no
 // ?man checker is left to its kernel. with -A it checks every file system of the fstab that has a pass number,
-// ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said
+// ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said,
+// ?man or them all: 1 when one repaired something, 4 when one left a fault, 8 for any other failure of one
 int
 main(int argc, char *argv[])
 {
@@ -124,8 +126,8 @@ main(int argc, char *argv[])
       if (me->mnt_passno != pass || hasmntopt(me, "noauto") || (noroot && !strcmp(me->mnt_dir, "/")))
         continue;
       r = check(me->mnt_fsname, me->mnt_type, mode);
-      if (r && hasmntopt(me, "nofail"))
-        r = 0;
+      if ((r & ~CORRECTED) && hasmntopt(me, "nofail"))
+        r &= CORRECTED;
       rc |= r;
     }
     endmntent(fp);

@@ -56,36 +56,35 @@ clean() {
 	rm -f "$1.was"
 }
 
-# repaired IMAGE TEXT [safe]: fsck.ext4 -n sees a fault and changes nothing; -p stays out of it and changes nothing,
-# or when the fault is safe to repair (the word safe) repairs it; -y repairs what is left; then both judges and a
-# second -y find nothing (the word either: -p may repair it or not; the word unresolved: -y may say it left something unresolved, of what is not the attributes).
+# repaired IMAGE TEXT [safe|either]: fsck.ext4 -n sees a fault, says 4 and changes nothing; -p stays out of it and
+# changes nothing, or when the fault is safe to repair (the word safe) repairs it and says 1; -y repairs what is
+# left and says 1; then both judges and a second -y find nothing and say 0. The word either: -p may repair it or not.
 # TEXT is in what the repair said
 repaired() {
 	cp "$1" "$1.was"
-	if "$FSCK" -n "$1" > n.out 2>&1; then
-		cat n.out >&2
-		fail "$1: fsck.ext4 -n finds no fault"
-	fi
+	"$FSCK" -n "$1" > n.out 2>&1 && rc=0 || rc=$?
+	[ "$rc" = 4 ] || { cat n.out >&2; fail "$1: fsck.ext4 -n says $rc, not 4"; }
 	cmp "$1" "$1.was" || fail "$1: fsck.ext4 -n changed the image"
 	if [ "${3-}" = either ]; then
 		# some of what is wrong -p repairs and some it leaves for -y
 		"$FSCK" -p "$1" > p.out 2>&1 || true
 		"$FSCK" -y "$1" > y.out 2>&1 || true
-		cat p.out y.out > y.out.all
-		mv y.out.all y.out
+		cat p.out y.out > y.all
+		mv y.all y.out
 	elif [ "${3-}" = safe ]; then
-		"$FSCK" -p "$1" > y.out 2>&1 || { cat y.out >&2; fail "$1: fsck.ext4 -p cannot repair it"; }
+		"$FSCK" -p "$1" > y.out 2>&1 && rc=0 || rc=$?
+		[ "$rc" = 1 ] || { cat y.out >&2; fail "$1: fsck.ext4 -p says $rc, not 1"; }
 	else
 		if "$FSCK" -p "$1" > p.out 2>&1; then
 			cat p.out >&2
 			fail "$1: fsck.ext4 -p goes on with what it cannot repair safely"
 		fi
 		cmp "$1" "$1.was" || fail "$1: fsck.ext4 -p changed an image it refused"
-		# what other passes of the tool report as unresolved keeps the status of -y, as it did
-		"$FSCK" -y "$1" > y.out 2>&1 || [ "${3-}" = unresolved ] || { cat y.out >&2; fail "$1: fsck.ext4 -y fails"; }
+		"$FSCK" -y "$1" > y.out 2>&1 && rc=0 || rc=$?
+		[ "$rc" = 1 ] || { cat y.out >&2; fail "$1: fsck.ext4 -y says $rc, not 1"; }
 	fi
 	grep -q -- "$2" y.out || { cat y.out >&2; fail "$1: wanted \"$2\" of fsck.ext4"; }
-	"$FSCK" -y "$1" > again.out 2>&1 || { cat again.out >&2; fail "$1: a second fsck.ext4 -y fails"; }
+	"$FSCK" -y "$1" > again.out 2>&1 || { cat again.out >&2; fail "$1: a second fsck.ext4 -y says it is not clean"; }
 	if grep -q "MODIFIED" again.out; then
 		cat again.out >&2
 		fail "$1: a second fsck.ext4 -y changes it again"

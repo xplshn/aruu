@@ -80,6 +80,7 @@ __RCSID("$NetBSD: utilities.c,v 1.23 2013/06/23 02:06:04 dholland Exp $");
 #include "exitvalues.h"
 
 extern int unresolved;
+extern int fatalpending;
 
 long diskreads, totalreads; /* Disk cache statistics */
 
@@ -120,6 +121,8 @@ reply(const char *question)
   }
   if (yflag || (persevere && nflag)) {
     printf("%s? yes\n\n", question);
+    if (!persevere)
+      fatalpending = 0;
     return (1);
   }
   do {
@@ -131,8 +134,11 @@ reply(const char *question)
         return (0);
   } while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
   printf("\n");
-  if (c == 'y' || c == 'Y')
+  if (c == 'y' || c == 'Y') {
+    if (!persevere)
+      fatalpending = 0;
     return (1);
+  }
   return (0);
 }
 

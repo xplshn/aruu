@@ -21,8 +21,6 @@
 #include "extern.h"
 #include "fsutil.h"
 
-extern int unresolved;
-
 #define EA_MAGIC      0xEA020000U
 #define EA_PAD        4 /* names and values are padded to it */
 #define EA_NAMESHIFT  5
@@ -243,7 +241,6 @@ eadrop(ino_t inumber, daddr_t blk, const char *what, int adjust)
 {
   struct ext2fs_dinode *dp;
   uint64_t              nblock;
-  int                   was = unresolved;
 
   pfatal(
       "EXTENDED ATTRIBUTE BLOCK %lld %s I=%llu", (long long)blk, what, (unsigned long long)inumber
@@ -251,7 +248,6 @@ eadrop(ino_t inumber, daddr_t blk, const char *what, int adjust)
   printf("\n");
   if (reply("CLEAR") == 0)
     return 1;
-  unresolved         = was;
   dp                 = ginode(inumber);
   dp->e2di_facl      = 0;
   dp->e2di_facl_high = 0;
@@ -270,7 +266,6 @@ eaarea(ino_t inumber, const struct ext2fs_dinode *dp)
   const char           *area, *why;
   size_t                isize = EXT2_DINODE_SIZE(&sblock), extra = fs2h16(dp->e2di_extra_isize);
   uint32_t              bh;
-  int                   was = unresolved;
 
   if (isize <= EXT2_REV0_DINODE_SIZE)
     return;
@@ -278,7 +273,6 @@ eaarea(ino_t inumber, const struct ext2fs_dinode *dp)
     pfatal("BAD EXTRA INODE SIZE %zu I=%llu", extra, (unsigned long long)inumber);
     printf("\n");
     if (reply("CORRECT") == 1) {
-      unresolved           = was;
       wp                   = ginode(inumber);
       extra                = sizeof *dp - EXT2_REV0_DINODE_SIZE;
       wp->e2di_extra_isize = h2fs16(extra);
@@ -301,8 +295,7 @@ eaarea(ino_t inumber, const struct ext2fs_dinode *dp)
   pfatal("BAD EXTENDED ATTRIBUTES I=%llu", (unsigned long long)inumber);
   printf("\n");
   if (reply("CLEAR") == 1) {
-    unresolved = was;
-    wp         = ginode(inumber);
+    wp = ginode(inumber);
     memset((char *)wp + EXT2_REV0_DINODE_SIZE + extra, 0, isize - EXT2_REV0_DINODE_SIZE - extra);
     inodirty();
   }

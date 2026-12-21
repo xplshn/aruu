@@ -105,7 +105,7 @@ extern struct bufarea *pbp;     /* current inode block */
 extern struct bufarea *getdatablk(daddr_t, long);
 extern struct m_ext2fs sblock;
 
-#define dirty(bp) (bp)->b_dirty = 1
+#define dirty(bp) ((bp)->b_dirty = 1, fsmodified = 1)
 #define initbarea(bp)                                                                              \
   (bp)->b_dirty = 0;                                                                               \
   (bp)->b_bno   = (daddr_t) - 1;                                                                   \
@@ -113,7 +113,8 @@ extern struct m_ext2fs sblock;
 
 #define sbdirty()                                                                                  \
   copyback_sb(&sblk);                                                                              \
-  sblk.b_dirty = 1
+  sblk.b_dirty = 1;                                                                                \
+  fsmodified   = 1
 
 enum fixstate { DONTKNOW, NOFIX, FIX, IGNORE };
 

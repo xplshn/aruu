@@ -142,7 +142,7 @@ repaired gone.img "UNREF FILE" safe
 # a directory entry of an inode that is no more, with its block still taken
 cp base.img gone.img
 dbg gone.img "clri g"
-repaired gone.img "UNALLOCATED" unresolved
+repaired gone.img "UNALLOCATED"
 
 # no room in the inode: 128 bytes, 1 KiB blocks, every attribute in a block, first block of the file system 1
 image small.img

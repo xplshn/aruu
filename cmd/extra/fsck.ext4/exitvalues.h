@@ -29,6 +29,7 @@
  */
 
 #define FSCK_EXIT_OK           0
+#define FSCK_EXIT_CORRECTED    1
 #define FSCK_EXIT_UNRESOLVED   4
 #define FSCK_EXIT_CHECK_FAILED 8
 #define FSCK_EXIT_USAGE        16

@@ -123,7 +123,8 @@ struct ext2fs_dinode zino;
 
 static int  checkfilesys(const char *, char *, long, int);
 static void usage(void) __dead;
-int         unresolved;
+int         unresolved; /* a repair was refused */
+int         fatalpending; /* a fault was said and no repair has said yes since */
 
 int
 main(int argc, char *argv[])
@@ -163,7 +164,7 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
   daddr_t        n_bfree;
   struct dups   *dp;
   struct zlncnt *zlnp;
-  int            i;
+  int            i, left, modified;
 
   if (preen && child)
     (void)signal(SIGQUIT, voidquit);
@@ -270,17 +271,18 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     sblock.e2fs.e2fs_lastfsck = t;
     sbdirty();
   }
-  ckfini(!unresolved);
+  left     = unresolved || fatalpending;
+  modified = fsmodified;
+  ckfini(!left);
   free(blockmap);
   free(statemap);
   free((char *)lncntp);
-  if (!fsmodified)
-    return unresolved ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK;
-  if (!preen)
+  if (modified && !preen)
     printf("\n***** FILE SYSTEM WAS MODIFIED *****\n");
-  if (rerun)
+  if (modified && rerun)
     printf("\n***** PLEASE RERUN FSCK *****\n");
-  return unresolved ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK;
+  /* as fsck(8) says: what was repaired, and what is left, both when both */
+  return (modified ? FSCK_EXIT_CORRECTED : FSCK_EXIT_OK) | (left ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK);
 }
 
 static void
