@@ -70,6 +70,7 @@ times_free(struct KvStore *t)
     free(t->v[i].val);
   }
   free(t->v);
+  free(t->slot);
 }
 
 struct Sched {

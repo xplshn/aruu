@@ -41,9 +41,15 @@ struct Kv {
   char *val;
 };
 
+/* entries stay in the order they were set. past KV_LINEAR of them an open addressing table of their
+ * indexes plus one (0 is a free slot) finds a key without a scan, its size a power of two */
+#define KV_LINEAR 8
+
 struct KvStore {
   struct Kv *v;
   int        n, cap;
+  int       *slot;
+  int        nslot;
 };
 
 struct Map {

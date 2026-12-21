@@ -10,31 +10,89 @@ struct StrList  kv_locked;
 struct Map     *maps;
 int             nmaps, mapscap;
 
+static unsigned
+kv_hash(const char *key)
+{
+  unsigned h = 2166136261u;
+
+  for (; *key; key++)
+    h = (h ^ (unsigned char)*key) * 16777619u;
+  return h;
+}
+
+/* where key is in s->v, or -1 */
+static int
+kv_find(struct KvStore *s, const char *key)
+{
+  int i;
+
+  if (!s->nslot) {
+    for (i = 0; i < s->n; i++)
+      if (strcmp(s->v[i].key, key) == 0)
+        return i;
+    return -1;
+  }
+  for (i = (int)(kv_hash(key) & (unsigned)(s->nslot - 1)); s->slot[i]; i = (i + 1) & (s->nslot - 1))
+    if (strcmp(s->v[s->slot[i] - 1].key, key) == 0)
+      return s->slot[i] - 1;
+  return -1;
+}
+
+static void
+kv_slot_put(struct KvStore *s, int i)
+{
+  int j;
+
+  for (j = (int)(kv_hash(s->v[i].key) & (unsigned)(s->nslot - 1)); s->slot[j];
+       j = (j + 1) & (s->nslot - 1))
+    ;
+  s->slot[j] = i + 1;
+}
+
+/* called after an entry is added: the table is made when there are many, made larger when half full
+ * so a probe ends, and otherwise told of the one entry */
+static void
+kv_index(struct KvStore *s)
+{
+  int i;
+
+  if (s->n <= KV_LINEAR)
+    return;
+  if (s->nslot && s->n * 2 <= s->nslot) {
+    kv_slot_put(s, s->n - 1);
+    return;
+  }
+  free(s->slot);
+  s->nslot = 16;
+  while (s->nslot < s->n * 4)
+    s->nslot *= 2;
+  s->slot = ecalloc((size_t)s->nslot, sizeof *s->slot);
+  for (i = 0; i < s->n; i++)
+    kv_slot_put(s, i);
+}
+
 char *
 kv_get_raw(struct KvStore *s, const char *key)
 {
-  int i;
-  for (i = 0; i < s->n; i++)
-    if (strcmp(s->v[i].key, key) == 0)
-      return s->v[i].val;
-  return NULL;
+  int i = kv_find(s, key);
+  return i < 0 ? NULL : s->v[i].val;
 }
 
 void
 kv_set_raw(struct KvStore *s, const char *key, const char *val)
 {
-  int i;
-  for (i = 0; i < s->n; i++) {
-    if (strcmp(s->v[i].key, key) == 0) {
-      free(s->v[i].val);
-      s->v[i].val = estrdup(val);
-      return;
-    }
+  int i = kv_find(s, key);
+
+  if (i >= 0) {
+    free(s->v[i].val);
+    s->v[i].val = estrdup(val);
+    return;
   }
   GROW(s->v, s->n, s->cap, 16);
   s->v[s->n].key = estrdup(key);
   s->v[s->n].val = estrdup(val);
   s->n++;
+  kv_index(s);
 }
 
 /* overlay beats global beats environ, so a per-match $(BASESTEM) can
