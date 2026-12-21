@@ -107,3 +107,13 @@ eahash() {
 	done
 	echo "$h"
 }
+
+# layout IMAGE [SUPERBLOCK BLOCKSIZE]: where every group keeps its bitmaps and inode table, as the primary
+# descriptors say, or the backup ones at SUPERBLOCK
+layout() {
+	if [ $# -gt 1 ]; then
+		dumpe2fs -o superblock="$2" -o blocksize="$3" "$1" 2> /dev/null
+	else
+		dumpe2fs "$1" 2> /dev/null
+	fi | grep -E "^Group|bitmap at|Inode table at" | sed 's/ (+[0-9]*)//'
+}
