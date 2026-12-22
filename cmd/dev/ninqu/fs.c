@@ -9,13 +9,14 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-long
+/* in nanoseconds, as ninja has it: in seconds an input changed right after a step ran would not be seen */
+int64_t
 mtime_of(const char *path)
 {
   struct stat st;
   if (stat(path, &st) != 0)
     return -1;
-  return (long)st.st_mtime;
+  return (int64_t)st.st_mtim.tv_sec * 1000000000 + st.st_mtim.tv_nsec;
 }
 
 int

@@ -8,6 +8,7 @@
 #define _XOPEN_SOURCE 700
 #endif
 
+#include <stdint.h>
 #include <sys/types.h>
 
 #include "arg.h"
@@ -238,7 +239,7 @@ extern int          ninsts, instscap;
 /* insts[0, nwanted) are what was asked for and its deps, the rest only described */
 extern int          nwanted;
 
-long mtime_of(const char *path);
+int64_t mtime_of(const char *path);
 int  file_exists(const char *path);
 int  file_contains(const char *path, const char *needle);
 void brace_expand(const char *pattern, struct StrList *out);
