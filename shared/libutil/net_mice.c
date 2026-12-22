@@ -9,7 +9,7 @@
 #include <sys/links.h>
 
 /* the interfaces, their addresses and the routes are what the libc gives (sys/links.h), the same on every kernel
- * MICE runs on. what it does not give (tunnels, bridges, vlans, policy rules) is
+ * MICE runs on. what it does not give (tunnels and policy rules) is
  * said to be absent. the numbers of the flags are those of the libc */
 /* the number linux has for the main table, which the libc calls 0 */
 #define NET_MAIN_TABLE 254
@@ -276,7 +276,9 @@ link_each_one(void *arg, const struct iflink *l)
   strlcpy(n.lltype, lltype_of(l), sizeof n.lltype);
   n.flags   = l->flags | ((l->flags & IFLINK_RUNNING) ? NET_IF_LOWER_UP : 0);
   n.mtu     = l->mtu;
-  n.link    = -1;
+  n.link    = l->under ? l->under : -1;
+  n.master  = l->master;
+  strlcpy(n.kind, l->kind, sizeof n.kind);
   n.state   = link_state(l->flags);
   n.has_mac = l->has_mac;
   memcpy(n.mac, l->mac, sizeof n.mac);
@@ -616,26 +618,26 @@ net_set_lease(const char *name, const unsigned char ip[4], const unsigned char m
 int
 net_link_add(const char *name, const char *kind, int under, int id)
 {
-  (void)name;
-  (void)kind;
-  (void)under;
-  (void)id;
-  return absent();
+  return addlink(name, kind, under, id);
 }
 
 int
 net_link_del(const char *name)
 {
-  (void)name;
-  return absent();
+  int i = index_of(name);
+
+  return i ? dellink(i) : -1;
 }
 
 int
 net_link_set_master(const char *name, const char *master)
 {
-  (void)name;
-  (void)master;
-  return absent();
+  int i = index_of(name), m = 0;
+
+  /* an empty master takes it out of the bridge it is in */
+  if (!i || (*master && !(m = index_of(master))))
+    return -1;
+  return setlinkmaster(i, m);
 }
 
 int
