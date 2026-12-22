@@ -165,13 +165,14 @@
   (dep "cmd/posix/sh/mksyntax.c" "cmd/posix/sh/mknodes.c" "cmd/posix/sh/mkbuiltins" "cmd/posix/sh/mktokens")
   (exec sh scripts/genconfig.sh sh))
 
+; the target is what the compiler says it is for, which the mice target is named by alone
 (rule DEVCONF
   (in codegen)
   (req "cmd/dev/configure")
   (out "cmd/dev/config.h")
   (dep "cmd/dev/configure")
   (phony)
-  (exec sh cmd/dev/configure --target=$(MICE_TARGET_TRIPLE) --sysroot=$(MICE_TARGET_SYSROOT)))
+  (exec sh cmd/dev/configure --sysroot=$(MICE_TARGET_SYSROOT)))
 
 ; a tool of several objects in the box: a partial link (ld -r) resolves its own references, then main is renamed and
 ; every other global hidden, so helpers of two tools never collide. each joins boxparts, the box list

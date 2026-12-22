@@ -91,9 +91,10 @@ case "$target" in
 *) tc_platform=1 ;;
 esac
 
-# the brand a linked program carries: freebsd runs no program without its own, linux takes the unnamed one
+# the brand a linked program carries: freebsd runs no program without its own, linux takes the unnamed one. a program of
+# the mice target runs on both, so it carries that of freebsd
 case "$target" in
-*-freebsd*) elf_osabi=ELFOSABI_FREEBSD ;;
+*-freebsd* | *-mice-*) elf_osabi=ELFOSABI_FREEBSD ;;
 *) elf_osabi=ELFOSABI_NONE ;;
 esac
 
