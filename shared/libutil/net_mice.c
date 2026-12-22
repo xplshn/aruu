@@ -4,6 +4,7 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <net/if.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/links.h>
@@ -95,6 +96,26 @@ name_of(int index, char *buf)
     return NULL;
   strlcpy(buf, n.name, NET_IFNAME_MAX);
   return buf;
+}
+
+static int
+prefix_of(const unsigned char mask[4])
+{
+  int i, b, n = 0;
+
+  for (i = 0; i < 4; i++)
+    for (b = 0x80; mask[i] & b; b >>= 1)
+      n++;
+  return n;
+}
+
+static void
+broadcast_of(unsigned char *to, const unsigned char *addr, const unsigned char mask[4])
+{
+  int i;
+
+  for (i = 0; i < 4; i++)
+    to[i] = addr[i] | (unsigned char)~mask[i];
 }
 
 /* the link of a name, -1 and ENODEV when there is none */
@@ -489,6 +510,57 @@ net_get_stats(const char *ifname, struct NetStats *stats)
   return 0;
 }
 
+/* the first ipv4 address of an interface, the one ifconfig shows and sets the mask and broadcast of */
+struct first {
+  int              index;
+  struct ifaddress a;
+};
+
+static int
+first_found(void *arg, const struct ifaddress *a)
+{
+  struct first *f = arg;
+
+  if (a->index != f->index || a->version != 4)
+    return 0;
+  f->a = *a;
+  return 1;
+}
+
+static int
+first_address(const char *name, struct ifaddress *out)
+{
+  struct first f = { .index = index_of(name) };
+  int          r;
+
+  if (!f.index)
+    return -1;
+  if ((r = getaddresses(first_found, &f)) != 1) {
+    if (!r)
+      errno = EADDRNOTAVAIL;
+    return -1;
+  }
+  *out = f.a;
+  return 0;
+}
+
+/* an address is not changed in place: it is taken away and added as it is to be, and put back when that fails */
+static int
+readdress(const struct ifaddress *was, const struct ifaddress *is)
+{
+  int e;
+
+  if (deladdress(was) < 0)
+    return -1;
+  if (!addaddress(is))
+    return 0;
+  e = errno;
+  if (addaddress(was) < 0)
+    fprintf(stderr, "net: the address taken away could not be put back: %s\n", strerror(errno));
+  errno = e;
+  return -1;
+}
+
 int
 net_set_metric(const char *name, int metric)
 {
@@ -508,17 +580,44 @@ net_set_mac(const char *name, const unsigned char *mac)
 int
 net_set_mask(const char *name, const char *mask)
 {
-  (void)name;
-  (void)mask;
-  return absent();
+  struct ifaddress was, is;
+  struct NetAddr   m;
+  unsigned char    check[4];
+
+  if (net_addr_parse(mask, &m) < 0 || m.family != AF_INET) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (first_address(name, &was) < 0)
+    return -1;
+  is        = was;
+  is.prefix = prefix_of(m.b);
+  mask_of(check, is.prefix, 4);
+  if (memcmp(check, m.b, 4)) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (is.has_broadcast)
+    broadcast_of(is.broadcast, is.addr, check);
+  return readdress(&was, &is);
 }
 
 int
 net_set_broadcast(const char *name, const char *broadcast)
 {
-  (void)name;
-  (void)broadcast;
-  return absent();
+  struct ifaddress was, is;
+  struct NetAddr   b;
+
+  if (net_addr_parse(broadcast, &b) < 0 || b.family != AF_INET) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (first_address(name, &was) < 0)
+    return -1;
+  is               = was;
+  is.has_broadcast = 1;
+  memcpy(is.broadcast, b.b, 4);
+  return readdress(&was, &is);
 }
 
 int
@@ -597,16 +696,12 @@ net_set_lease(const char *name, const unsigned char ip[4], const unsigned char m
 {
   struct ifaddress a = { .version = 4, .has_broadcast = 1 };
   struct ifroute   r = { .version = 4, .has_gateway = 1 };
-  int              i, b;
 
   if (!(a.index = r.index = index_of(name)))
     return -1;
-  for (i = 0; i < 4; i++) {
-    a.addr[i]      = ip[i];
-    a.broadcast[i] = ip[i] | (unsigned char)~mask[i];
-    for (b = 0x80; mask[i] & b; b >>= 1)
-      a.prefix++;
-  }
+  broadcast_of(a.broadcast, ip, mask);
+  a.prefix = prefix_of(mask);
+  memcpy(a.addr, ip, 4);
   memcpy(r.gateway, gw, 4);
   /* a lease taken again finds what it put there */
   if ((addaddress(&a) < 0 && errno != EEXIST) || setlink(a.index, IFLINK_UP, IFLINK_UP, 0) < 0 ||
@@ -640,19 +735,75 @@ net_link_set_master(const char *name, const char *master)
   return setlinkmaster(i, m);
 }
 
+struct rule_each {
+  int   family;
+  int (*fn)(const struct NetRuleSpec *, void *);
+  void *arg;
+};
+
+static int
+rule_each_one(void *arg, const struct ifrule *r)
+{
+  struct rule_each  *e = arg;
+  struct NetRuleSpec s;
+
+  if (e->family && e->family != family_of(r->version))
+    return 0;
+  memset(&s, 0, sizeof s);
+  s.family = family_of(r->version);
+  if (r->from_bits)
+    addr_from(&s.from, r->version, r->from);
+  if (r->to_bits)
+    addr_from(&s.to, r->version, r->to);
+  s.from_len = r->from_bits;
+  s.to_len   = r->to_bits;
+  s.type     = r->action;
+  s.tos      = r->tos;
+  s.invert   = r->invert;
+  /* the libc says 0 for the main table and -1 for none */
+  s.table      = r->table < 0 ? 0 : r->table ? r->table : NET_MAIN_TABLE;
+  s.priority   = r->priority;
+  s.fwmark     = r->mark;
+  s.fwmask     = r->mark_mask;
+  s.has_fwmark = r->mark_mask != 0;
+  strlcpy(s.iif, r->in, sizeof s.iif);
+  strlcpy(s.oif, r->out, sizeof s.oif);
+  return e->fn(&s, e->arg);
+}
+
 int
 net_rule_each(int family, int (*fn)(const struct NetRuleSpec *, void *), void *arg)
 {
-  (void)family;
-  (void)fn;
-  (void)arg;
-  return absent();
+  struct rule_each e = { family, fn, arg };
+
+  return getrules(rule_each_one, &e);
 }
 
 int
 net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
 {
-  (void)op;
-  (void)s;
-  return absent();
+  struct ifrule r;
+  int           family = s->family ? s->family : AF_INET, bits = family == AF_INET ? 32 : 128;
+
+  memset(&r, 0, sizeof r);
+  r.version = version_of(family);
+  if (s->from.family) {
+    r.from_bits = s->from_len < 0 ? bits : s->from_len;
+    memcpy(r.from, s->from.b, sizeof r.from);
+  }
+  if (s->to.family) {
+    r.to_bits = s->to_len < 0 ? bits : s->to_len;
+    memcpy(r.to, s->to.b, sizeof r.to);
+  }
+  r.action = s->type > 0 ? s->type : 0;
+  /* a rule added with no table named asks the main one, unless it does something else */
+  r.table     = s->table > 0 ? table_of(s->table) : op != NET_CHANGE_DEL && !r.action ? 0 : -1;
+  r.priority  = s->priority > 0 ? s->priority : 0;
+  r.tos       = s->tos > 0 ? s->tos : 0;
+  r.invert    = s->invert;
+  r.mark      = s->fwmark;
+  r.mark_mask = s->has_fwmark ? s->fwmask : 0;
+  strlcpy(r.in, s->iif, sizeof r.in);
+  strlcpy(r.out, s->oif, sizeof r.out);
+  return op == NET_CHANGE_DEL ? delrule(&r) : addrule(&r);
 }
