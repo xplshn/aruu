@@ -754,7 +754,8 @@ net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
   request_init(&r, op == NET_CHANGE_DEL ? RTM_DELRULE : RTM_NEWRULE, flags, sizeof *m);
   m         = NLMSG_DATA(&r.head);
   m->family = family;
-  m->action = s->type > 0 ? s->type : FR_ACT_TO_TBL;
+  /* a rule taken away with no action said is found whatever it does */
+  m->action = s->type > 0 ? s->type : op == NET_CHANGE_DEL ? 0 : FR_ACT_TO_TBL;
   m->tos    = s->tos > 0 ? s->tos : 0;
   m->src_len = s->from.family ? (s->from_len < 0 ? addr_bits(family) : s->from_len) : 0;
   m->dst_len = s->to.family ? (s->to_len < 0 ? addr_bits(family) : s->to_len) : 0;

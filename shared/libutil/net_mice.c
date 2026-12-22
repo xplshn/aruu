@@ -245,22 +245,87 @@ net_set_mtu(const char *name, int mtu)
   return i ? setlink(i, 0, 0, mtu) : -1;
 }
 
+/* the first ipv4 address of an interface, the one ifconfig shows and sets the mask and broadcast of */
+struct first {
+  int              index;
+  struct ifaddress a;
+};
+
+static int
+first_found(void *arg, const struct ifaddress *a)
+{
+  struct first *f = arg;
+
+  if (a->index != f->index || a->version != 4)
+    return 0;
+  f->a = *a;
+  return 1;
+}
+
+static int
+first_address(const char *name, struct ifaddress *out)
+{
+  struct first f = { .index = index_of(name) };
+  int          r;
+
+  if (!f.index)
+    return -1;
+  if ((r = getaddresses(first_found, &f)) != 1) {
+    if (!r)
+      errno = EADDRNOTAVAIL;
+    return -1;
+  }
+  *out = f.a;
+  return 0;
+}
+
+/* an address is not changed in place: it is taken away and added as it is to be, and put back when that fails */
+static int
+readdress(const struct ifaddress *was, const struct ifaddress *is)
+{
+  int e;
+
+  if (deladdress(was) < 0)
+    return -1;
+  if (!addaddress(is))
+    return 0;
+  e = errno;
+  if (addaddress(was) < 0)
+    fprintf(stderr, "net: the address taken away could not be put back: %s\n", strerror(errno));
+  errno = e;
+  return -1;
+}
+
 int
 net_add_addr(const char *name, const char *addr, int prefix)
 {
-  struct NetAddr  a;
-  struct ifaddress x;
-  int             i = index_of(name);
+  struct NetAddr   a;
+  struct ifaddress x, was;
+  struct iflink    l;
+  unsigned char    mask[4];
 
-  if (!i)
-    return -1;
-  if (net_addr_parse(addr, &a) < 0)
+  if (link_of(name, &l) < 0 || net_addr_parse(addr, &a) < 0)
     return -1;
   memset(&x, 0, sizeof x);
-  x.index   = i;
+  x.index   = l.index;
   x.version = version_of(a.family);
-  x.prefix  = prefix;
   memcpy(x.addr, a.b, sizeof x.addr);
+  /* an address with no prefix said has that of its class, as ifconfig has it */
+  x.prefix = prefix >= 0 ? prefix : x.version == 6 ? 64 : x.addr[0] < 128 ? 8 : x.addr[0] < 192 ? 16 : 24;
+  if (x.version == 4 && (l.flags & IFLINK_BROADCAST)) {
+    mask_of(mask, x.prefix, 4);
+    broadcast_of(x.broadcast, x.addr, mask);
+    x.has_broadcast = 1;
+  }
+  if (setlink(l.index, IFLINK_UP, IFLINK_UP, 0) < 0)
+    return -1;
+  /* ifconfig names the one ipv4 address of an interface: it is replaced */
+  if (x.version == 4) {
+    if (!first_address(name, &was))
+      return readdress(&was, &x);
+    if (errno != EADDRNOTAVAIL)
+      return -1;
+  }
   return addaddress(&x);
 }
 
@@ -508,57 +573,6 @@ net_get_stats(const char *ifname, struct NetStats *stats)
     .tx_bytes = l.tx.bytes, .tx_packets = l.tx.packets, .tx_errs = l.tx.errors, .tx_drop = l.tx.dropped,
   };
   return 0;
-}
-
-/* the first ipv4 address of an interface, the one ifconfig shows and sets the mask and broadcast of */
-struct first {
-  int              index;
-  struct ifaddress a;
-};
-
-static int
-first_found(void *arg, const struct ifaddress *a)
-{
-  struct first *f = arg;
-
-  if (a->index != f->index || a->version != 4)
-    return 0;
-  f->a = *a;
-  return 1;
-}
-
-static int
-first_address(const char *name, struct ifaddress *out)
-{
-  struct first f = { .index = index_of(name) };
-  int          r;
-
-  if (!f.index)
-    return -1;
-  if ((r = getaddresses(first_found, &f)) != 1) {
-    if (!r)
-      errno = EADDRNOTAVAIL;
-    return -1;
-  }
-  *out = f.a;
-  return 0;
-}
-
-/* an address is not changed in place: it is taken away and added as it is to be, and put back when that fails */
-static int
-readdress(const struct ifaddress *was, const struct ifaddress *is)
-{
-  int e;
-
-  if (deladdress(was) < 0)
-    return -1;
-  if (!addaddress(is))
-    return 0;
-  e = errno;
-  if (addaddress(was) < 0)
-    fprintf(stderr, "net: the address taken away could not be put back: %s\n", strerror(errno));
-  errno = e;
-  return -1;
 }
 
 int
