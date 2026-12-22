@@ -659,38 +659,6 @@ net_set_name(const char *name, const char *newname)
 }
 
 int
-net_tun_open(void)
-{
-  return absent();
-}
-
-int
-net_tun_attach(int fd, char *name, size_t namesz, int tap)
-{
-  (void)fd;
-  (void)name;
-  (void)namesz;
-  (void)tap;
-  return absent();
-}
-
-int
-net_tun_persist(int fd, int on)
-{
-  (void)fd;
-  (void)on;
-  return absent();
-}
-
-int
-net_tun_owner(int fd, uid_t uid)
-{
-  (void)fd;
-  (void)uid;
-  return absent();
-}
-
-int
 net_get_hwaddr(int fd, const char *name, unsigned char *mac, size_t n)
 {
   struct iflink l;
@@ -728,6 +696,14 @@ int
 net_link_add(const char *name, const char *kind, int under, int id)
 {
   return addlink(name, kind, under, id);
+}
+
+int
+net_link_set_owner(const char *name, uid_t uid)
+{
+  int i = index_of(name);
+
+  return i ? setlinkowner(i, uid) : -1;
 }
 
 int

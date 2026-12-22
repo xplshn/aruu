@@ -1,17 +1,21 @@
 #include "../source.h"
 #include "../net.h"
 #include "../util.h"
+#include "../aruu_paths.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <linux/fib_rules.h>
 #include <linux/if_addr.h>
 #include <linux/if_link.h>
+#include <linux/if_tun.h>
 #include <linux/netlink.h>
 #include <linux/rtnetlink.h>
 #include <net/if.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -217,6 +221,43 @@ name_of(int index, char *buf)
 
 /* links */
 
+/* tun and tap are not made over netlink: the clone device is opened and attached to the name, which makes the device
+ * when there is none of it, and is told what to keep */
+static int
+tun_set(const char *name, int tap, unsigned long request, unsigned long argument)
+{
+  struct ifreq ifr;
+  int          fd, r, e;
+
+  if ((fd = open(ARUU_PATH_DEVTUN, O_RDWR)) < 0)
+    return -1;
+  memset(&ifr, 0, sizeof(ifr));
+  ifr.ifr_flags = (tap ? IFF_TAP : IFF_TUN) | IFF_NO_PI;
+  strlcpy(ifr.ifr_name, name, sizeof(ifr.ifr_name));
+  r = ioctl(fd, TUNSETIFF, (void *)&ifr);
+  if (r >= 0)
+    r = ioctl(fd, request, (void *)argument);
+  e = errno;
+  close(fd);
+  errno = e;
+  return r < 0 ? -1 : 0;
+}
+
+int
+net_link_set_owner(const char *name, uid_t uid)
+{
+  int r;
+
+  if (!if_nametoindex(name))
+    return -1;
+  /* the type is said on attaching, and the wrong one is refused as a link that is neither is */
+  if ((r = tun_set(name, 0, TUNSETOWNER, uid)) < 0 && errno == EINVAL)
+    r = tun_set(name, 1, TUNSETOWNER, uid);
+  if (r < 0 && errno == EINVAL)
+    errno = ENOTSUP;
+  return r;
+}
+
 /* a vlan is made over a link with its id; a vrf with the table it holds in id */
 int
 net_link_add(const char *name, const char *kind, int link, int id)
@@ -228,6 +269,13 @@ net_link_add(const char *name, const char *kind, int link, int id)
   if (strlen(name) >= NET_IFNAME_MAX) {
     errno = ENAMETOOLONG;
     return -1;
+  }
+  if (!strcmp(kind, "tun") || !strcmp(kind, "tap")) {
+    if (if_nametoindex(name)) {
+      errno = EEXIST;
+      return -1;
+    }
+    return tun_set(name, kind[1] == 'a', TUNSETPERSIST, 1);
   }
   request_init(&r, RTM_NEWLINK, NLM_F_ACK | NLM_F_CREATE | NLM_F_EXCL, sizeof(struct ifinfomsg));
   if (attr_str(&r, IFLA_IFNAME, name) < 0 || (link && attr_u32(&r, IFLA_LINK, link) < 0) ||

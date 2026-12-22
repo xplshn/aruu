@@ -61,10 +61,8 @@ int net_set_dstaddr(const char *, const char *);
 int net_add_addr(const char *, const char *, int);
 int net_set_txqueuelen(const char *, int);
 int net_set_name(const char *, const char *);
-int net_tun_open(void);
-int net_tun_attach(int, char *, size_t, int);
-int net_tun_persist(int, int);
-int net_tun_owner(int, uid_t);
+/* who may open a tun or a tap without privilege */
+int net_link_set_owner(const char *, uid_t);
 int net_get_hwaddr(int, const char *, unsigned char *, size_t);
 int
 net_set_lease(const char *, const unsigned char[4], const unsigned char[4], const unsigned char[4]);

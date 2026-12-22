@@ -115,42 +115,6 @@ net_set_name(const char *name, const char *newname)
 }
 
 int
-net_tun_open(void)
-{
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_tun_attach(int fd, char *name, size_t namesz, int tap)
-{
-  (void)fd;
-  (void)name;
-  (void)namesz;
-  (void)tap;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_tun_persist(int fd, int on)
-{
-  (void)fd;
-  (void)on;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_tun_owner(int fd, uid_t uid)
-{
-  (void)fd;
-  (void)uid;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
 net_get_hwaddr(int fd, const char *name, unsigned char *mac, size_t n)
 {
   (void)fd;
@@ -184,6 +148,15 @@ net_link_add(const char *name, const char *kind, int under, int id)
   (void)kind;
   (void)under;
   (void)id;
+  errno = ENOTSUP;
+  return -1;
+}
+
+int
+net_link_set_owner(const char *name, uid_t uid)
+{
+  (void)name;
+  (void)uid;
   errno = ENOTSUP;
   return -1;
 }
