@@ -1,1279 +1,1405 @@
-#include <assert.h>
-#include <stdarg.h>
+/* macro expansion by hide sets: every token carries the names of the macros that
+   made it, and none of those expands it again. tokens to be read again wait on
+   a stack of frames, above the files */
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include "util.h"
 #include "cc.h"
-#include "proc.h"
+#include "pp.h"
 
-struct macroparam {
-  char *name;
-  enum {
-    PARAMTOK = 1 << 0, /* the parameter is used normally */
-    PARAMSTR = 1 << 1, /* the parameter is used with the '#' operator */
-    PARAMVAR = 1 << 2, /* the parameter is __VA_ARGS__ */
-  } flags;
+enum macrokind {
+  MOBJECT,
+  MFUNC,
+  /* the built in ones, which only ask or answer */
+  MLINE,
+  MFILE,
+  MBASEFILE,
+  MFILENAME,
+  MLEVEL,
+  MCOUNTER,
+  MPRAGMA,
+  MHASINCLUDE,
+  MHASINCLUDENEXT,
+  MHASATTRIBUTE,
+  MHASCATTRIBUTE,
+  MHASBUILTIN,
 };
 
-struct macroarg {
-  struct token *token;
-  size_t        ntoken;
-  /* stringized argument */
-  struct token str;
-};
+/* a body token is a parameter, the start of __VA_OPT__, or itself */
+enum { REFNONE = -1, REFVAOPT = -2 };
 
 struct macro {
-  enum {
-    MACROOBJ,
-    MACROFUNC,
-  } kind;
-  char *name;
-  /* whether or not this macro is ineligible for expansion */
-  bool hide;
-  /* parameters of function-like macro */
-  struct macroparam *param;
-  size_t             nparam;
-  /* argument tokens of macro invocation */
-  struct macroarg *arg;
-  /* replacement list */
-  struct token *token;
-  size_t        ntoken;
+  unsigned char kind;
+  bool          variadic;
+  int           nparam;
+  int          *param;
+  struct token *body;
+  int          *ref;
+  size_t        nbody;
+};
+
+struct arg {
+  struct array raw, exp;
+  bool         expanded;
 };
 
 struct frame {
-  struct token *token;
-  size_t        ntoken;
-  struct macro *macro;
-  struct token *alloc;
-  bool          is_substituted;
+  struct token *tok;
+  size_t        len, pos;
+  /* reading stops here rather than going on to what is below */
+  bool barrier;
+};
+
+struct hsnode {
+  int      name;
+  unsigned next;
+};
+
+struct cond {
+  bool on, done, seenelse;
 };
 
 enum ppflags ppflags;
 
-static struct array ctx;
-static struct array macros;
-/* number of macros currently undergoing expansion */
-static size_t        macrodepth;
-static struct macro *macroget(enum tokenkind);
+static struct array macros, frames, hsnodes, conds;
+static int          idefined, ivaopt, icounter;
 
-static bool disexpand;
-static int  cppoff;
-static struct condstate {
-  int enabled;
-  int done;
-  int iselse;
-} condstack[64];
-static int conddepth;
+#define ELEM(a, type, i) ((type *)(a).val + (i))
+#define COUNT(a, type)   ((a).len / sizeof(type))
 
-static const char **incdirs;
-static size_t       nincdirs;
+/* hide sets are shared lists, 0 the empty one */
+
+static bool
+hshas(unsigned s, int name)
+{
+  for (; s; s = ELEM(hsnodes, struct hsnode, s)->next) {
+    if (ELEM(hsnodes, struct hsnode, s)->name == name)
+      return true;
+  }
+  return false;
+}
+
+static unsigned
+hsadd(unsigned s, int name)
+{
+  static unsigned lasts, lastr;
+  static int      lastname;
+  struct hsnode  *n;
+
+  if (hshas(s, name))
+    return s;
+  /* the tokens of one expansion ask for the same node */
+  if (lastr && lasts == s && lastname == name)
+    return lastr;
+  if (!hsnodes.len)
+    arrayadd(&hsnodes, sizeof(*n));
+  n        = arrayadd(&hsnodes, sizeof(*n));
+  n->name  = name;
+  n->next  = s;
+  lasts    = s;
+  lastname = name;
+  lastr    = COUNT(hsnodes, struct hsnode) - 1;
+  return lastr;
+}
+
+static unsigned
+hsunion(unsigned a, unsigned b)
+{
+  static unsigned lasta, lastb, lastr;
+  unsigned        r, s;
+
+  if (!a)
+    return b;
+  if (!b || a == b)
+    return a;
+  if (a == lasta && b == lastb)
+    return lastr;
+  for (r = a, s = b; s; s = ELEM(hsnodes, struct hsnode, s)->next)
+    r = hsadd(r, ELEM(hsnodes, struct hsnode, s)->name);
+  lasta = a, lastb = b;
+  return lastr = r;
+}
+
+static unsigned
+hsinter(unsigned a, unsigned b)
+{
+  unsigned r = 0;
+
+  if (a == b)
+    return a;
+  for (; a; a = ELEM(hsnodes, struct hsnode, a)->next) {
+    if (hshas(b, ELEM(hsnodes, struct hsnode, a)->name))
+      r = hsadd(r, ELEM(hsnodes, struct hsnode, a)->name);
+  }
+  return r;
+}
+
+static struct macro *
+lookup(int name)
+{
+  return name >= TPPIDENT ? arraygetptr(&macros, name - TPPIDENT) : NULL;
+}
+
+bool
+ppdefined(int name)
+{
+  return lookup(name) != NULL;
+}
+
+const char *
+ppspell(const struct token *t)
+{
+  if (t->kind == TNEWLINE)
+    return "\n";
+  if (t->kind == TPLACEMARK || t->kind == TEOF)
+    return "";
+  return t->lit ? t->lit : tokenstr(t->kind);
+}
+
+/* the stream */
 
 void
-addincdir(const char *dir)
+pppush(struct token *tok, size_t len, bool barrier)
 {
-  incdirs             = xreallocarray(incdirs, nincdirs + 1, sizeof(*incdirs));
-  incdirs[nincdirs++] = dir;
+  struct frame *f = arrayadd(&frames, sizeof(*f));
+
+  *f = (struct frame){.tok = tok, .len = len, .barrier = barrier};
+}
+
+void
+pppop(void)
+{
+  struct frame *f = arraylast(&frames, sizeof(*f));
+
+  free(f->tok);
+  frames.len -= sizeof(*f);
+}
+
+static void
+unread(const struct token *t, size_t n)
+{
+  struct token *copy;
+
+  if (!n)
+    return;
+  copy = xreallocarray(NULL, n, sizeof(*copy));
+  memcpy(copy, t, n * sizeof(*copy));
+  pppush(copy, n, false);
+}
+
+static void directive(const struct token *);
+
+/* whether a word after # begins a directive */
+static bool
+directivename(int kind)
+{
+  switch (kind) {
+    case TNEWLINE:
+    case TNUMBER:
+    case TIF:
+    case TIFDEF:
+    case TIFNDEF:
+    case TELIF:
+    case TELIFDEF:
+    case TELIFNDEF:
+    case TELSE:
+    case TENDIF:
+    case TINCLUDE:
+    case TINCLUDE_NEXT:
+    case TDEFINE:
+    case TUNDEF:
+    case TLINE:
+    case TERROR:
+    case TWARNING:
+    case TPRAGMA:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static bool
+skipping(void)
+{
+  return conds.len && !((struct cond *)arraylast(&conds, sizeof(struct cond)))->on;
+}
+
+/* the next token of the files, directives obeyed and skipped groups left out */
+static void
+fromfile(struct token *t)
+{
+  for (;;) {
+    scan(t);
+    if (t->kind == TEOF) {
+      if (COUNT(conds, struct cond) > *ppconds())
+        error(&t->loc, "unterminated conditional directive");
+      if (!ppincdepth)
+        return;
+      ppfileend(&t->loc);
+      continue;
+    }
+    if (t->bol && t->kind == THASH) {
+      struct token name, hash = *t;
+
+      scan(&name);
+      /* assembly has comments that begin like directives: they pass through */
+      if (scanasm && !directivename(name.kind)) {
+        unread(&name, 1);
+        if (skipping())
+          continue;
+        *t = hash;
+        return;
+      }
+      directive(&name);
+      /* a directive may leave tokens of its own to be read */
+      if (frames.len) {
+        ppraw(t);
+        return;
+      }
+      continue;
+    }
+    if (!skipping())
+      return;
+  }
+}
+
+void
+ppraw(struct token *t)
+{
+  struct frame *f;
+
+  while (frames.len) {
+    f = arraylast(&frames, sizeof(*f));
+    if (f->pos < f->len) {
+      *t = f->tok[f->pos++];
+      return;
+    }
+    if (f->barrier) {
+      *t = (struct token){.kind = TEOF};
+      if (f->len)
+        t->loc = f->tok[f->len - 1].loc;
+      return;
+    }
+    pppop();
+  }
+  fromfile(t);
+}
+
+/* the rest of a directive line, as it stands */
+void
+ppline(struct array *a)
+{
+  struct token t;
+
+  a->len = 0;
+  for (;;) {
+    scan(&t);
+    if (t.kind == TNEWLINE || t.kind == TEOF)
+      return;
+    arrayaddbuf(a, &t, sizeof(t));
+  }
+}
+
+static void
+skipline(void)
+{
+  struct token t;
+
+  do
+    scan(&t);
+  while (t.kind != TNEWLINE && t.kind != TEOF);
+}
+
+/* tokens of a string, for pasting and _Pragma */
+size_t
+pplex(const char *text, struct array *out)
+{
+  struct token t;
+  size_t       n = 0;
+
+  scanmem("<paste>", text, strlen(text));
+  for (;;) {
+    scan(&t);
+    if (t.kind == TNEWLINE || t.kind == TEOF)
+      break;
+    arrayaddbuf(out, &t, sizeof(t));
+    ++n;
+  }
+  scanpop();
+  return n;
+}
+
+static struct token
+mktoken(enum tokenkind kind, char *lit, const struct token *from)
+{
+  struct token t = *from;
+
+  t.kind = kind;
+  t.lit  = lit;
+  return t;
 }
 
 static char *
-strdup_internal(const char *s)
+copystr(const char *s)
 {
-  size_t len = strlen(s);
-  char  *d   = xmalloc(len + 1);
-  memcpy(d, s, len + 1);
-  return d;
+  size_t n = strlen(s) + 1;
+
+  return memcpy(xmalloc(n), s, n);
 }
 
 static void
-include(void)
+addstr(struct array *a, const char *s)
 {
-  bool  is_system;
-  char *name = scaninclude(&is_system);
-  if (!name) {
-    error(&tok.loc, "expected filename after #include");
+  arrayaddbuf(a, s, strlen(s));
+}
+
+/* a string literal of s */
+static char *
+quote(const char *s)
+{
+  struct array a = {0};
+
+  addstr(&a, "\"");
+  for (; *s; ++s) {
+    if (*s == '"' || *s == '\\')
+      addstr(&a, "\\");
+    arrayaddbuf(&a, s, 1);
+  }
+  arrayaddbuf(&a, "\"", 2);
+  return a.val;
+}
+
+/* what # makes of the tokens of an argument */
+static char *
+stringize(const struct array *tokens)
+{
+  const struct token *t = tokens->val;
+  struct array        a = {0};
+  const char         *s;
+  size_t              i, n = tokens->len / sizeof(*t);
+
+  addstr(&a, "\"");
+  for (i = 0; i < n; ++i, ++t) {
+    if (t->kind == TPLACEMARK)
+      continue;
+    if (a.len > 1 && (t->space || t->bol))
+      addstr(&a, " ");
+    for (s = ppspell(t); *s; ++s) {
+      if ((t->kind == TSTRINGLIT || t->kind == TCHARCONST) && (*s == '"' || *s == '\\'))
+        addstr(&a, "\\");
+      arrayaddbuf(&a, s, 1);
+    }
+  }
+  arrayaddbuf(&a, "\"", 2);
+  return a.val;
+}
+
+/* glue rhs onto the last token of out */
+static void
+paste(struct array *out, const struct token *rhs)
+{
+  struct array  lex = {0};
+  struct token *lhs = arraylast(out, sizeof(*lhs)), t;
+  const char   *a, *b;
+  char         *s;
+
+  if (!lhs) {
+    arrayaddbuf(out, rhs, sizeof(*rhs));
     return;
   }
+  if (rhs->kind == TPLACEMARK)
+    return;
+  if (lhs->kind == TPLACEMARK) {
+    t       = *rhs;
+    t.space = lhs->space;
+    *lhs    = t;
+    return;
+  }
+  a = ppspell(lhs);
+  b = ppspell(rhs);
+  s = xmalloc(strlen(a) + strlen(b) + 1);
+  strcpy(s, a);
+  strcat(s, b);
+  if (pplex(s, &lex) == 1 && ((struct token *)lex.val)->kind != TOTHER) {
+    t       = *(struct token *)lex.val;
+    t.space = lhs->space;
+    t.bol   = false;
+    t.loc   = lhs->loc;
+    t.hide  = hsinter(lhs->hide, rhs->hide);
+    *lhs    = t;
+  } else if (scanasm) {
+    t       = *rhs;
+    t.space = false;
+    arrayaddbuf(out, &t, sizeof(t));
+  } else {
+    error(&lhs->loc, "pasting '%s' and '%s' does not give one token", a, b);
+  }
+  free(s);
+  free(lex.val);
+}
 
-  char  path[FILENAME_MAX];
-  FILE *f = NULL;
+/* an argument with its macros expanded, done once and only when asked */
+static struct array *
+expanded(struct arg *a)
+{
+  if (!a->expanded) {
+    ppexpandlist(a->raw.val, COUNT(a->raw, struct token), &a->exp);
+    a->expanded = true;
+  }
+  return &a->exp;
+}
 
-  if (!is_system) {
-    const char *curfile = tok.loc.file;
-    const char *slash   = strrchr(curfile, '/');
-    if (slash) {
-      size_t len = slash - curfile;
-      if (len + 1 + strlen(name) < sizeof(path)) {
-        memcpy(path, curfile, len);
-        path[len] = '/';
-        strcpy(path + len + 1, name);
-        f = fopen(path, "r");
-      }
+/* n tokens onto out, the first spaced as told */
+static void
+append(struct array *out, const struct token *t, size_t n, bool space)
+{
+  size_t first = out->len;
+
+  if (!n)
+    return;
+  arrayaddbuf(out, t, n * sizeof(*t));
+  ((struct token *)((char *)out->val + first))->space = space;
+}
+
+static void
+placemark(struct array *out, const struct token *from)
+{
+  struct token t = mktoken(TPLACEMARK, NULL, from);
+
+  arrayaddbuf(out, &t, sizeof(t));
+}
+
+static size_t
+closing(const struct macro *m, size_t i)
+{
+  int depth = 0;
+
+  for (; i < m->nbody; ++i) {
+    if (m->body[i].kind == TLPAREN)
+      ++depth;
+    else if (m->body[i].kind == TRPAREN && !--depth)
+      break;
+  }
+  return i;
+}
+
+static void substitute(struct macro *, struct arg *, bool, size_t, size_t, struct array *);
+
+/* what one operand of # or ## at body[*i] stands for, onto out. *i is left at
+   its last token */
+static void
+operand_(struct macro *m, struct arg *args, bool omitted, size_t *i, struct array *out)
+{
+  struct token s;
+  struct array sub = {0}, *a;
+  size_t       close;
+
+  if (m->body[*i].kind == THASH && m->kind == MFUNC && *i + 1 < m->nbody
+      && m->ref[*i + 1] != REFNONE) {
+    ++*i;
+    if (m->ref[*i] == REFVAOPT) {
+      operand_(m, args, omitted, i, &sub);
+      s = mktoken(TSTRINGLIT, stringize(&sub), &m->body[*i]);
     } else {
-      if (strlen(name) < sizeof(path)) {
-        strcpy(path, name);
-        f = fopen(path, "r");
-      }
+      s = mktoken(TSTRINGLIT, stringize(&args[m->ref[*i]].raw), &m->body[*i]);
     }
+    s.space = m->body[*i - 1].space;
+    arrayaddbuf(out, &s, sizeof(s));
+  } else if (m->ref[*i] == REFVAOPT) {
+    close = closing(m, *i + 1);
+    if (expanded(&args[m->nparam - 1])->len)
+      substitute(m, args, omitted, *i + 2, close, out);
+    *i = close;
+  } else if (m->ref[*i] >= 0) {
+    a = &args[m->ref[*i]].raw;
+    append(out, a->val, a->len / sizeof(struct token), m->body[*i].space);
+  } else {
+    arrayaddbuf(out, &m->body[*i], sizeof(struct token));
   }
+  free(sub.val);
+}
 
-  if (!f) {
-    for (size_t i = 0; i < nincdirs; i++) {
-      if (strlen(incdirs[i]) + 1 + strlen(name) < sizeof(path)) {
-        sprintf(path, "%s/%s", incdirs[i], name);
-        f = fopen(path, "r");
-        if (f)
-          break;
-      }
-    }
-  }
+/* the body from i to end, parameters replaced, onto out */
+static void
+substitute(struct macro *m, struct arg *args, bool omitted, size_t i, size_t end, struct array *out)
+{
+  struct token *t;
+  struct array *a, sub;
+  size_t        k;
+  int           ref;
+  bool          glued;
 
-  /* freestanding headers (stddef.h etc) the libc may not ship: an include/
-     dir next to the compiler in a source tree, lib/aruu/include in a
-     system whose binaries are in bin/, or beside a lib/aruu/bin they sit in */
-  if (!f) {
-    static const char *const rel[] = {"include", "../lib/aruu/include", "../include"};
-    char                     self[FILENAME_MAX];
-    ssize_t                  n = proc_selfexe(self, sizeof(self) - 1);
-    if (n == -1) {
-      n = strlen(argv0);
-      if (n > (ssize_t)sizeof(self) - 1)
-        n = sizeof(self) - 1;
-      memcpy(self, argv0, n);
-    }
-    self[n] = '\0';
-
-    char *dir = strrchr(self, '/');
-    if (dir) {
-      *dir = '\0';
-      for (size_t i = 0; !f && i < sizeof(rel) / sizeof(*rel); i++) {
-        if (strlen(self) + 1 + strlen(rel[i]) + 1 + strlen(name) < sizeof(path)) {
-          snprintf(path, sizeof(path), "%s/%s/%s", self, rel[i], name);
-          f = fopen(path, "r");
+  for (; i < end; ++i) {
+    t   = &m->body[i];
+    ref = m->ref[i];
+    if (t->kind == THASHHASH && i + 1 < end) {
+      ++i;
+      ref = m->ref[i];
+      /* ", ## __VA_ARGS__" loses its comma when the arguments are left out */
+      if (m->variadic && ref == m->nparam - 1 && i >= 2 && m->body[i - 2].kind == TCOMMA) {
+        if (omitted) {
+          if (out->len)
+            out->len -= sizeof(struct token);
+        } else {
+          a = expanded(&args[ref]);
+          append(out, a->val, a->len / sizeof(struct token), m->body[i].space);
         }
+        continue;
+      }
+      sub = (struct array){0};
+      operand_(m, args, omitted, &i, &sub);
+      if (sub.len) {
+        t = sub.val;
+        paste(out, t);
+        k = sub.len / sizeof(*t) - 1;
+        append(out, t + 1, k, k && t[1].space);
+      }
+      free(sub.val);
+      continue;
+    }
+    glued = i + 1 < end && m->body[i + 1].kind == THASHHASH;
+    if (t->kind == THASH && m->kind == MFUNC && i + 1 < end && m->ref[i + 1] != REFNONE) {
+      operand_(m, args, omitted, &i, out);
+      continue;
+    }
+    if (ref >= 0) {
+      /* beside ## an argument stays as written, and an empty one holds its place */
+      a = glued ? &args[ref].raw : expanded(&args[ref]);
+      if (a->len)
+        append(out, a->val, a->len / sizeof(struct token), t->space);
+      else if (glued)
+        placemark(out, t);
+      continue;
+    }
+    if (ref == REFVAOPT) {
+      k = out->len;
+      operand_(m, args, omitted, &i, out);
+      if (out->len == k)
+        placemark(out, t);
+      else
+        ((struct token *)((char *)out->val + k))->space = t->space;
+      continue;
+    }
+    arrayaddbuf(out, t, sizeof(*t));
+  }
+}
+
+/* put the replacement of the macro named by the invocation on the stream */
+static void
+replace(struct macro *m, struct arg *args, bool omitted, unsigned hide, const struct token *inv)
+{
+  struct array  out = {0};
+  struct token *t;
+  size_t        i, n, k;
+
+  substitute(m, args, omitted, 0, m->nbody, &out);
+  t = out.val;
+  n = COUNT(out, struct token);
+  for (i = 0, k = 0; i < n; ++i) {
+    if (t[i].kind == TPLACEMARK)
+      continue;
+    t[k]      = t[i];
+    t[k].hide = hsunion(t[k].hide, hide);
+    t[k].loc  = inv->loc;
+    t[k].bol  = false;
+    if (!k) {
+      t[k].space = inv->space;
+      t[k].bol   = inv->bol;
+    }
+    ++k;
+  }
+  pppush(t, k, false);
+}
+
+/* true when the next token past newlines is a parenthesis, which is taken */
+static bool
+lparen(void)
+{
+  struct array seen = {0};
+  struct token t;
+  bool         found;
+
+  for (;;) {
+    ppraw(&t);
+    if (t.kind != TNEWLINE)
+      break;
+    arrayaddbuf(&seen, &t, sizeof(t));
+  }
+  found = t.kind == TLPAREN;
+  if (!found) {
+    /* the end of a barrier or of the input is found again by itself */
+    if (t.kind != TEOF)
+      arrayaddbuf(&seen, &t, sizeof(t));
+    unread(seen.val, COUNT(seen, struct token));
+  }
+  free(seen.val);
+  return found;
+}
+
+/* the arguments of a call, its parenthesis already taken */
+static struct arg *
+collect(struct macro *m, const struct token *name, struct token *rparen, bool *omitted)
+{
+  struct arg  *args;
+  struct token t;
+  int          n = 0, depth = 0, slots = m->nparam ? m->nparam : 1;
+  bool         newline = false;
+
+  args = xreallocarray(NULL, slots, sizeof(*args));
+  memset(args, 0, slots * sizeof(*args));
+  for (;;) {
+    ppraw(&t);
+    if (t.kind == TEOF)
+      error(&name->loc, "unterminated argument list of macro '%s'", tokenstr(name->kind));
+    if (t.kind == TNEWLINE) {
+      newline = true;
+      continue;
+    }
+    if (newline)
+      t.space = true, t.bol = false, newline = false;
+    if (!depth) {
+      if (t.kind == TRPAREN)
+        break;
+      if (t.kind == TCOMMA && !(m->variadic && n >= m->nparam - 1)) {
+        if (++n >= m->nparam)
+          error(&t.loc, "too many arguments for macro '%s'", tokenstr(name->kind));
+        continue;
       }
     }
+    if (t.kind == TLPAREN)
+      ++depth;
+    else if (t.kind == TRPAREN)
+      --depth;
+    if (!m->nparam)
+      error(&t.loc, "too many arguments for macro '%s'", tokenstr(name->kind));
+    arrayaddbuf(&args[n].raw, &t, sizeof(t));
   }
+  *rparen  = t;
+  *omitted = false;
+  if (n + 1 < m->nparam) {
+    if (!m->variadic || n + 1 != m->nparam - 1)
+      error(&t.loc, "not enough arguments for macro '%s'", tokenstr(name->kind));
+    *omitted = true;
+  } else if (m->variadic && m->nparam == 1 && !args[0].raw.len) {
+    *omitted = true;
+  }
+  return args;
+}
 
-  if (!f) {
-    error(&tok.loc, "included file '%s' not found", name);
-    free(name);
+static void
+freeargs(struct arg *args, int n)
+{
+  int i;
+
+  for (i = 0; i < n; ++i) {
+    free(args[i].raw.val);
+    free(args[i].exp.val);
+  }
+  free(args);
+}
+
+/* the parenthesised words after a __has_ name, as one text */
+static char *
+parenthesised(const struct token *name)
+{
+  struct array a = {0};
+  struct token t;
+  int          depth = 1;
+
+  if (!lparen())
+    error(&name->loc, "expected '(' after '%s'", tokenstr(name->kind));
+  for (;;) {
+    ppraw(&t);
+    if (t.kind == TEOF)
+      error(&name->loc, "missing ')' after '%s'", tokenstr(name->kind));
+    if (t.kind == TNEWLINE)
+      continue;
+    if (t.kind == TLPAREN)
+      ++depth;
+    else if (t.kind == TRPAREN && !--depth)
+      break;
+    if (t.space && a.len)
+      addstr(&a, " ");
+    addstr(&a, ppspell(&t));
+  }
+  arrayaddbuf(&a, "", 1);
+  return a.val;
+}
+
+/* whether __has_include(text) finds its header, the text maybe a macro */
+static bool
+hasinclude(const struct token *name, bool next)
+{
+  struct array lex = {0}, exp = {0}, joined = {0};
+  struct token *t;
+  size_t        i, len;
+  char         *s;
+  bool          found;
+
+  s = parenthesised(name);
+  if (*s != '<' && *s != '"') {
+    pplex(s, &lex);
+    ppexpandlist(lex.val, COUNT(lex, struct token), &exp);
+    t = exp.val;
+    for (i = 0; i < COUNT(exp, struct token); ++i)
+      addstr(&joined, ppspell(&t[i]));
+    arrayaddbuf(&joined, "", 1);
+    free(s);
+    s = joined.val;
+    free(lex.val);
+    free(exp.val);
+  }
+  len = strlen(s);
+  if (len < 2 || (*s != '<' && *s != '"'))
+    error(&name->loc, "expected a header name in '%s'", tokenstr(name->kind));
+  s[len - 1] = '\0';
+  found      = ppfound(s + 1, *s == '<', next);
+  free(s);
+  return found;
+}
+
+static void pragma(const struct token *, size_t, const struct location *);
+
+/* the next token past newlines, macros expanded */
+static void
+nextexpanded(struct token *t)
+{
+  do
+    ppraw(t);
+  while (t->kind == TNEWLINE || (t->kind >= TPPIDENT && ppexpand(t)));
+}
+
+/* _Pragma("...") is the line "#pragma ..." */
+static void
+pragmaop(const struct token *name)
+{
+  struct array a = {0};
+  struct token t;
+  char        *s, *d, *text;
+
+  if (!lparen())
+    error(&name->loc, "expected '(' after '_Pragma'");
+  nextexpanded(&t);
+  if (t.kind != TSTRINGLIT || !(s = strchr(t.lit, '"')))
+    error(&name->loc, "_Pragma takes a string literal");
+  text = copystr(s + 1);
+  for (s = d = text; s[0] && s[1]; ++s) {
+    if (*s == '\\' && (s[1] == '"' || s[1] == '\\'))
+      ++s;
+    *d++ = *s;
+  }
+  *d = '\0';
+  nextexpanded(&t);
+  if (t.kind != TRPAREN)
+    error(&name->loc, "expected ')' after _Pragma");
+  pplex(text, &a);
+  pragma(a.val, COUNT(a, struct token), &name->loc);
+  free(a.val);
+  free(text);
+}
+
+static void
+builtin(struct macro *m, const struct token *name)
+{
+  struct token *t;
+  char          buf[32], *s = NULL, *p;
+  const char   *file;
+  long          v = 0;
+
+  switch (m->kind) {
+    case MPRAGMA:
+      pragmaop(name);
+      return;
+    case MLINE:
+      v = name->loc.line;
+      break;
+    case MCOUNTER:
+      v = icounter++;
+      break;
+    case MLEVEL:
+      v = ppincdepth;
+      break;
+    case MFILE:
+      s = quote(name->loc.file);
+      break;
+    case MBASEFILE:
+      s = quote(ppmainfile());
+      break;
+    case MFILENAME:
+      file = strrchr(name->loc.file, '/');
+      s    = quote(file ? file + 1 : name->loc.file);
+      break;
+    case MHASINCLUDE:
+    case MHASINCLUDENEXT:
+      v = hasinclude(name, m->kind == MHASINCLUDENEXT);
+      break;
+    case MHASATTRIBUTE:
+    case MHASCATTRIBUTE:
+      p = parenthesised(name);
+      v = attrknown(p);
+      free(p);
+      break;
+    case MHASBUILTIN:
+      p = parenthesised(name);
+      v = builtinknown(p);
+      free(p);
+      break;
+    default:
+      break;
+  }
+  t = xmalloc(sizeof(*t));
+  if (s) {
+    *t = mktoken(TSTRINGLIT, s, name);
+  } else {
+    snprintf(buf, sizeof(buf), "%ld", v);
+    *t = mktoken(TNUMBER, copystr(buf), name);
+  }
+  pppush(t, 1, false);
+}
+
+/* replaces the macro t names, when it names one that may expand here */
+bool
+ppexpand(const struct token *t)
+{
+  struct token  name = *t, rparen;
+  struct macro *m;
+  struct arg   *args;
+  bool          omitted;
+
+  m = lookup(name.kind);
+  if (!m || hshas(name.hide, name.kind))
+    return false;
+  if (m->kind > MFUNC) {
+    builtin(m, &name);
+    return true;
+  }
+  if (m->kind == MOBJECT) {
+    replace(m, NULL, false, hsadd(name.hide, name.kind), &name);
+    return true;
+  }
+  if (!lparen())
+    return false;
+  args = collect(m, &name, &rparen, &omitted);
+  replace(m, args, omitted, hsadd(hsinter(name.hide, rparen.hide), name.kind), &name);
+  freeargs(args, m->nparam ? m->nparam : 1);
+  return true;
+}
+
+/* the macros of a list of tokens expanded by itself. in a condition, "defined"
+   keeps its operand from expanding, even when a macro made it */
+static void
+expandinto(const struct token *in, size_t n, struct array *out, bool condition)
+{
+  struct token *copy, t, u;
+  bool          paren;
+
+  copy = xreallocarray(NULL, n ? n : 1, sizeof(*copy));
+  if (n)
+    memcpy(copy, in, n * sizeof(*copy));
+  pppush(copy, n, true);
+  for (;;) {
+    ppraw(&t);
+    if (t.kind == TEOF)
+      break;
+    if (condition && t.kind == idefined) {
+      ppraw(&u);
+      paren = u.kind == TLPAREN;
+      if (paren)
+        ppraw(&u);
+      if (u.kind < TPPIDENT)
+        error(&t.loc, "'defined' takes a name");
+      t = mktoken(TNUMBER, ppdefined(u.kind) ? "1" : "0", &t);
+      if (paren) {
+        ppraw(&u);
+        if (u.kind != TRPAREN)
+          error(&t.loc, "missing ')' after 'defined'");
+      }
+    } else if (t.kind >= TPPIDENT && ppexpand(&t)) {
+      continue;
+    }
+    arrayaddbuf(out, &t, sizeof(t));
+  }
+  pppop();
+}
+
+void
+ppexpandlist(const struct token *in, size_t n, struct array *out)
+{
+  expandinto(in, n, out, false);
+}
+
+static bool
+samemacro(const struct macro *a, const struct macro *b)
+{
+  size_t i;
+
+  if (a->kind != b->kind || a->variadic != b->variadic || a->nparam != b->nparam
+      || a->nbody != b->nbody)
+    return false;
+  for (i = 0; i < a->nbody; ++i) {
+    if (a->body[i].kind != b->body[i].kind || a->ref[i] != b->ref[i]
+        || strcmp(ppspell(&a->body[i]), ppspell(&b->body[i])) != 0)
+      return false;
+  }
+  return true;
+}
+
+static void
+freemacro(struct macro *m)
+{
+  free(m->param);
+  free(m->body);
+  free(m->ref);
+  free(m);
+}
+
+static void
+undefine(int name)
+{
+  struct macro *m = lookup(name);
+
+  if (!m)
+    return;
+  freemacro(m);
+  ((void **)macros.val)[name - TPPIDENT] = NULL;
+}
+
+/* the tokens after "define" */
+static void
+define(struct token *t, size_t n, const struct location *loc)
+{
+  struct array  params = {0};
+  struct macro *m, *old;
+  size_t        i = 1, k;
+  int           name, p;
+
+  if (!n || t[0].kind < TPPIDENT)
+    error(loc, "expected a name after #define");
+  name = t[0].kind;
+  if (name == idefined)
+    error(loc, "'defined' cannot be a macro");
+  m  = xmalloc(sizeof(*m));
+  *m = (struct macro){.kind = MOBJECT};
+  if (n > 1 && t[1].kind == TLPAREN && !t[1].space) {
+    m->kind = MFUNC;
+    for (i = 2;; ++i) {
+      if (i >= n)
+        error(loc, "missing ')' after macro parameters");
+      if (t[i].kind == TRPAREN && !params.len)
+        break;
+      if (t[i].kind == TELLIPSIS) {
+        p           = T__VA_ARGS__;
+        m->variadic = true;
+      } else if (t[i].kind >= TPPIDENT) {
+        p = t[i].kind;
+        /* "name..." names the variadic ones */
+        if (i + 1 < n && t[i + 1].kind == TELLIPSIS)
+          m->variadic = true, ++i;
+      } else {
+        error(loc, "expected a macro parameter name");
+      }
+      arrayaddbuf(&params, &p, sizeof(p));
+      ++i;
+      if (i < n && t[i].kind == TRPAREN)
+        break;
+      if (i >= n || t[i].kind != TCOMMA || m->variadic)
+        error(loc, "expected ',' or ')' after macro parameter");
+    }
+    ++i;
+  }
+  m->param  = params.val;
+  m->nparam = COUNT(params, int);
+  m->nbody  = i < n ? n - i : 0;
+  m->body   = xreallocarray(NULL, m->nbody ? m->nbody : 1, sizeof(*m->body));
+  m->ref    = xreallocarray(NULL, m->nbody ? m->nbody : 1, sizeof(*m->ref));
+  if (m->nbody)
+    memcpy(m->body, t + i, m->nbody * sizeof(*m->body));
+  for (k = 0; k < m->nbody; ++k) {
+    m->body[k].bol = false;
+    m->ref[k]      = REFNONE;
+    for (p = 0; p < m->nparam; ++p) {
+      if (m->body[k].kind == m->param[p])
+        m->ref[k] = p;
+    }
+    if (m->body[k].kind == ivaopt && m->variadic)
+      m->ref[k] = REFVAOPT;
+  }
+  if (m->nbody) {
+    m->body[0].space = false;
+    if (m->body[0].kind == THASHHASH || m->body[m->nbody - 1].kind == THASHHASH)
+      error(loc, "'##' cannot begin or end a replacement");
+  }
+  for (k = 0; m->kind == MFUNC && !scanasm && k < m->nbody; ++k) {
+    if (m->body[k].kind == THASH && (k + 1 == m->nbody || m->ref[k + 1] == REFNONE))
+      error(loc, "'#' is not followed by a macro parameter");
+  }
+  old = lookup(name);
+  if (old && !samemacro(m, old)) {
+    diagloc(loc);
+    fprintf(stderr, "warning: macro '%s' redefined\n", tokenstr(name));
+  }
+  undefine(name);
+  arraysetptr(&macros, name - TPPIDENT, m);
+}
+
+static void
+pragma(const struct token *t, size_t n, const struct location *loc)
+{
+  struct token *out, from = {.loc = *loc};
+  size_t        i = 0;
+
+  if (n == 1 && t->kind >= TPPIDENT && strcmp(tokenstr(t->kind), "once") == 0) {
+    pponce();
     return;
   }
+  /* -E writes it for the compiler that reads the output */
+  if (!(ppflags & PPNEWLINE))
+    return;
+  out        = xreallocarray(NULL, n + 3, sizeof(*out));
+  out[i]     = mktoken(THASH, NULL, &from);
+  out[i++].bol = true;
+  out[i++]   = mktoken(TPRAGMA, NULL, &from);
+  for (; n; --n, ++t, ++i) {
+    out[i]       = *t;
+    out[i].loc   = *loc;
+    out[i].space = t->space || i == 2;
+    /* what it says is not expanded */
+    if (t->kind >= TPPIDENT)
+      out[i].hide = hsadd(0, t->kind);
+  }
+  out[i++] = mktoken(TNEWLINE, NULL, &from);
+  pppush(out, i, false);
+}
 
-  while (tok.kind != TNEWLINE && tok.kind != TEOF)
-    scan(&tok);
+static void
+diagnostic(const char *kind, const struct location *loc, const struct array *line)
+{
+  const struct token *t = line->val;
+  size_t              i, n = line->len / sizeof(*t);
 
-  scanfrom(strdup_internal(path), f);
+  diagloc(loc);
+  fprintf(stderr, "%s", kind);
+  for (i = 0; i < n; ++i)
+    fprintf(stderr, "%s%s", t[i].space || !i ? " " : "", ppspell(&t[i]));
+  fputc('\n', stderr);
+}
+
+/* "#line n "file"", the file optional */
+static void
+lineto(const struct token *t, size_t n, const struct location *loc)
+{
+  struct location to = *loc;
+  char           *s, *e;
+
+  if (!n || t[0].kind != TNUMBER)
+    error(loc, "expected a line number");
+  to.line = strtoull(t[0].lit, NULL, 10);
+  to.col  = 1;
+  if (n > 1 && t[1].kind == TSTRINGLIT && (s = strchr(t[1].lit, '"'))) {
+    s = copystr(s + 1);
+    if ((e = strrchr(s, '"')))
+      *e = '\0';
+    to.file = s;
+  }
+  scansetloc(to);
+}
+
+static void
+include(const struct location *loc, bool next)
+{
+  struct array  line = {0}, exp = {0}, joined = {0};
+  struct token *t;
+  char         *name;
+  size_t        i, n;
+  bool          angled = false;
+
+  name = scaninclude(&angled);
+  if (name) {
+    skipline();
+  } else {
+    /* the header is named by a macro */
+    ppline(&line);
+    ppexpandlist(line.val, COUNT(line, struct token), &exp);
+    t = exp.val;
+    n = COUNT(exp, struct token);
+    if (n && t->kind == TSTRINGLIT && *t->lit == '"') {
+      name                   = copystr(t->lit + 1);
+      name[strlen(name) - 1] = '\0';
+    } else if (n && t->kind == TLESS) {
+      angled = true;
+      for (i = 1; i < n && t[i].kind != TGREATER; ++i) {
+        if (t[i].space && joined.len)
+          addstr(&joined, " ");
+        addstr(&joined, ppspell(&t[i]));
+      }
+      arrayaddbuf(&joined, "", 1);
+      name = joined.val;
+    } else {
+      error(loc, "expected a file name after #include");
+    }
+    free(line.val);
+    free(exp.val);
+  }
+  if (ppinclude(name, angled, next, loc))
+    *ppconds() = COUNT(conds, struct cond);
   free(name);
 }
 
-struct PPVal {
-  enum tokenkind kind;
-  long long      val;
-};
+static bool
+evaluate(const struct array *line, const struct location *loc)
+{
+  struct array exp = {0};
+  bool         r;
 
-static struct PPVal *ppvals;
-static size_t        nppvals, capppvals;
-static size_t        validx;
+  expandinto(line->val, line->len / sizeof(struct token), &exp, true);
+  r = ppcondition(exp.val, COUNT(exp, struct token), loc);
+  free(exp.val);
+  return r;
+}
 
 static void
-addval(enum tokenkind kind, long long val)
+conditional(const struct token *name)
 {
-  if (nppvals >= capppvals) {
-    capppvals = capppvals ? capppvals * 2 : 16;
-    ppvals    = xreallocarray(ppvals, capppvals, sizeof(*ppvals));
-  }
-  ppvals[nppvals].kind = kind;
-  ppvals[nppvals].val  = val;
-  nppvals++;
-}
+  struct array  line = {0};
+  struct cond  *top, *c;
+  struct token *t;
+  int           kind = name->kind;
+  bool          v    = false;
 
-static long long eval_cond_expr(void);
-
-static long long
-eval_primary(void)
-{
-  if (validx >= nppvals)
-    return 0;
-  struct PPVal p = ppvals[validx++];
-  if (p.kind == TNUMBER) {
-    return p.val;
-  }
-  if (p.kind == TLPAREN) {
-    long long val = eval_cond_expr();
-    if (validx < nppvals && ppvals[validx].kind == TRPAREN) {
-      validx++;
-    }
-    return val;
-  }
-  if (p.kind == TADD) {
-    return eval_primary();
-  }
-  if (p.kind == TSUB) {
-    return -eval_primary();
-  }
-  if (p.kind == TLNOT) {
-    return !eval_primary();
-  }
-  if (p.kind == TBNOT) {
-    return ~eval_primary();
-  }
-  return 0;
-}
-
-static long long
-eval_mul(void)
-{
-  long long val = eval_primary();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TMUL || op == TDIV || op == TMOD) {
-      validx++;
-      long long rhs = eval_primary();
-      if (op == TMUL)
-        val *= rhs;
-      else if (op == TDIV)
-        val = rhs ? val / rhs : 0;
-      else
-        val = rhs ? val % rhs : 0;
+  ppline(&line);
+  t = line.val;
+  if (kind == TIF || kind == TIFDEF || kind == TIFNDEF) {
+    if (skipping()) {
+      c  = arrayadd(&conds, sizeof(*c));
+      *c = (struct cond){.done = true};
     } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_add(void)
-{
-  long long val = eval_mul();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TADD || op == TSUB) {
-      validx++;
-      long long rhs = eval_mul();
-      if (op == TADD)
-        val += rhs;
-      else
-        val -= rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_shift(void)
-{
-  long long val = eval_add();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TSHL || op == TSHR) {
-      validx++;
-      long long rhs = eval_add();
-      if (op == TSHL)
-        val <<= rhs;
-      else
-        val >>= rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_rel(void)
-{
-  long long val = eval_shift();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TLESS || op == TGREATER || op == TLEQ || op == TGEQ) {
-      validx++;
-      long long rhs = eval_shift();
-      if (op == TLESS)
-        val = val < rhs;
-      else if (op == TGREATER)
-        val = val > rhs;
-      else if (op == TLEQ)
-        val = val <= rhs;
-      else
-        val = val >= rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_eq(void)
-{
-  long long val = eval_rel();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TEQL || op == TNEQ) {
-      validx++;
-      long long rhs = eval_rel();
-      if (op == TEQL)
-        val = val == rhs;
-      else
-        val = val != rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_band(void)
-{
-  long long val = eval_eq();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TBAND) {
-      validx++;
-      long long rhs = eval_eq();
-      val &= rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_bxor(void)
-{
-  long long val = eval_band();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TXOR) {
-      validx++;
-      long long rhs = eval_band();
-      val ^= rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_bor(void)
-{
-  long long val = eval_bxor();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TBOR) {
-      validx++;
-      long long rhs = eval_bxor();
-      val |= rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_and(void)
-{
-  long long val = eval_bor();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TLAND) {
-      validx++;
-      long long rhs = eval_bor();
-      val           = val && rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_or(void)
-{
-  long long val = eval_and();
-  while (validx < nppvals) {
-    enum tokenkind op = ppvals[validx].kind;
-    if (op == TLOR) {
-      validx++;
-      long long rhs = eval_and();
-      val           = val || rhs;
-    } else {
-      break;
-    }
-  }
-  return val;
-}
-
-static long long
-eval_cond_expr(void)
-{
-  long long val = eval_or();
-  if (validx < nppvals && ppvals[validx].kind == TQUESTION) {
-    validx++;
-    long long true_val = eval_cond_expr();
-    if (validx < nppvals && ppvals[validx].kind == TCOLON) {
-      validx++;
-    }
-    long long false_val = eval_cond_expr();
-    val                 = val ? true_val : false_val;
-  }
-  return val;
-}
-
-static long long
-eval_if_expr(void)
-{
-  enum ppflags old_flags  = ppflags;
-  int          old_cppoff = cppoff;
-  cppoff                  = 0;
-  ppflags |= PPNEWLINE;
-  nppvals = 0;
-  next();
-  while (tok.kind != TNEWLINE && tok.kind != TEOF) {
-    if (tok.kind >= TPPIDENT && strcmp(tokenstr(tok.kind), "defined") == 0) {
-      bool paren = false;
-      disexpand  = true;
-      next();
-      if (tok.kind == TLPAREN) {
-        paren = true;
-        next();
+      if (kind == TIF) {
+        v = evaluate(&line, &name->loc);
+      } else {
+        if (!line.len)
+          error(&name->loc, "expected a name after #%s", tokenstr(kind));
+        v = ppdefined(t->kind) == (kind == TIFDEF);
       }
-      if (tok.kind < TPPIDENT) {
-        error(
-            &tok.loc,
-            "operator 'defined' requires "
-            "an identifier"
-        );
-      }
-      struct macro *m   = macroget(tok.kind);
-      long long     res = (m != NULL);
-      if (paren) {
-        next();
-        if (tok.kind != TRPAREN)
-          error(&tok.loc, "expected ')' in defined()");
-      }
-      disexpand = false;
-      addval(TNUMBER, res);
-      next();
-    } else if (tok.kind >= TPPIDENT) {
-      addval(TNUMBER, 0);
-      next();
-    } else if (tok.kind == TNUMBER) {
-      long long v = strtoull(tok.lit, NULL, 0);
-      addval(TNUMBER, v);
-      next();
-    } else {
-      addval(tok.kind, 0);
-      next();
+      c  = arrayadd(&conds, sizeof(*c));
+      *c = (struct cond){.on = v, .done = v};
+    }
+    free(line.val);
+    return;
+  }
+  if (COUNT(conds, struct cond) <= *ppconds())
+    error(&name->loc, "#%s without #if", tokenstr(kind));
+  top = arraylast(&conds, sizeof(*top));
+  if (kind == TENDIF) {
+    conds.len -= sizeof(*top);
+  } else {
+    if (top->seenelse)
+      error(&name->loc, "#%s after #else", tokenstr(kind));
+    top->on = false;
+    if (kind == TELSE) {
+      top->seenelse = true;
+      top->on       = !top->done;
+      top->done     = true;
+    } else if (!top->done) {
+      if (kind == TELIF)
+        v = evaluate(&line, &name->loc);
+      else if (!line.len)
+        error(&name->loc, "expected a name after #%s", tokenstr(kind));
+      else
+        v = ppdefined(t->kind) == (kind == TELIFDEF);
+      /* evaluating may have moved the stack */
+      top       = arraylast(&conds, sizeof(*top));
+      top->on   = v;
+      top->done = v;
     }
   }
-  cppoff  = old_cppoff;
-  ppflags = old_flags;
-  validx  = 0;
-  return eval_cond_expr();
+  free(line.val);
+}
+
+/* the line that began with #, its first word already read */
+static void
+directive(const struct token *name)
+{
+  struct array line = {0}, exp = {0};
+  int          kind = name->kind;
+
+  switch (kind) {
+    case TNEWLINE:
+      return;
+    case TIF:
+    case TIFDEF:
+    case TIFNDEF:
+    case TELIF:
+    case TELIFDEF:
+    case TELIFNDEF:
+    case TELSE:
+    case TENDIF:
+      conditional(name);
+      return;
+    default:
+      break;
+  }
+  if (skipping()) {
+    skipline();
+    return;
+  }
+  switch (kind) {
+    case TINCLUDE:
+    case TINCLUDE_NEXT:
+      include(&name->loc, kind == TINCLUDE_NEXT);
+      return;
+    case TNUMBER:
+      /* a line marker, "# 12 "file" flags" */
+      ppline(&line);
+      arrayaddbuf(&exp, name, sizeof(*name));
+      if (line.len)
+        arrayaddbuf(&exp, line.val, line.len);
+      lineto(exp.val, COUNT(exp, struct token), &name->loc);
+      break;
+    case TLINE:
+      ppline(&line);
+      ppexpandlist(line.val, COUNT(line, struct token), &exp);
+      lineto(exp.val, COUNT(exp, struct token), &name->loc);
+      break;
+    case TDEFINE:
+      ppline(&line);
+      define(line.val, COUNT(line, struct token), &name->loc);
+      break;
+    case TUNDEF:
+      ppline(&line);
+      if (!line.len)
+        error(&name->loc, "expected a name after #undef");
+      if (((struct token *)line.val)->kind >= TPPIDENT)
+        undefine(((struct token *)line.val)->kind);
+      break;
+    case TPRAGMA:
+      ppline(&line);
+      pragma(line.val, COUNT(line, struct token), &name->loc);
+      break;
+    case TERROR:
+    case TWARNING:
+      ppline(&line);
+      diagnostic(kind == TERROR ? "error: #error" : "warning: #warning", &name->loc, &line);
+      if (kind == TERROR)
+        exit(1);
+      break;
+    default:
+      if (kind >= TPPIDENT && strcmp(tokenstr(kind), "ident") == 0) {
+        skipline();
+        break;
+      }
+      error(&name->loc, "invalid preprocessing directive #%s", ppspell(name));
+  }
+  free(line.val);
+  free(exp.val);
+}
+
+static void
+addbuiltin(const char *name, enum macrokind kind)
+{
+  struct macro *m = xmalloc(sizeof(*m));
+
+  *m = (struct macro){.kind = kind};
+  arraysetptr(&macros, tokenget(name, strlen(name)) - TPPIDENT, m);
 }
 
 void
 ppinit(void)
 {
-  next();
-}
-
-static void
-macrodel(struct macro *m)
-{
-  free(m->param);
-  free(m->token);
-  free(m);
-}
-
-/* check if two macro definitions are equal, as in C11 6.10.3p2 */
-static bool
-macroequal(struct macro *m1, struct macro *m2)
-{
-  struct macroparam *p1, *p2;
-  struct token      *t1, *t2;
-
-  if (m1->kind != m2->kind)
-    return false;
-  if (m1->kind == MACROFUNC) {
-    if (m1->nparam != m2->nparam)
-      return false;
-    for (p1 = m1->param, p2 = m2->param; p1 < m1->param + m1->nparam; ++p1, ++p2) {
-      if (strcmp(p1->name, p2->name) != 0 || p1->flags != p2->flags)
-        return false;
-    }
-  }
-  if (m1->ntoken != m2->ntoken)
-    return false;
-  for (t1 = m1->token, t2 = m2->token; t1 < m1->token + m1->ntoken; ++t1, ++t2) {
-    if (t1->kind != t2->kind)
-      return false;
-    if (t1->lit && strcmp(t1->lit, t2->lit) != 0)
-      return false;
-  }
-  return true;
-}
-
-/* find the index of a macro parameter with the given name */
-static size_t
-macroparam(struct macro *m, struct token *t)
-{
+  static const struct {
+    const char    *name;
+    enum macrokind kind;
+  } builtins[] = {
+      {"__LINE__", MLINE},
+      {"__FILE__", MFILE},
+      {"__BASE_FILE__", MBASEFILE},
+      {"__FILE_NAME__", MFILENAME},
+      {"__INCLUDE_LEVEL__", MLEVEL},
+      {"__COUNTER__", MCOUNTER},
+      {"_Pragma", MPRAGMA},
+      {"__has_include", MHASINCLUDE},
+      {"__has_include_next", MHASINCLUDENEXT},
+      {"__has_attribute", MHASATTRIBUTE},
+      {"__has_c_attribute", MHASCATTRIBUTE},
+      {"__has_builtin", MHASBUILTIN},
+  };
   size_t i;
 
-  if (t->kind >= TPPIDENT) {
-    for (i = 0; i < m->nparam; ++i) {
-      if (strcmp(m->param[i].name, tokenstr(t->kind)) == 0)
-        return i;
-    }
-  }
-  return -1;
-}
-
-/* lookup a macro by name */
-static struct macro *
-macroget(enum tokenkind ident)
-{
-  return arraygetptr(&macros, ident - TPPIDENT);
-}
-
-static void
-macrodone(struct macro *m)
-{
-  m->hide = false;
-  if (m->kind == MACROFUNC && m->nparam > 0) {
-    free(m->arg[0].token);
-    free(m->arg);
-  }
-  --macrodepth;
-}
-
-static bool
-macrovarargs(struct macro *m)
-{
-  return m->kind == MACROFUNC && m->nparam > 0 && m->param[m->nparam - 1].flags & PARAMVAR;
-}
-
-static struct token *
-framenext(struct frame *f)
-{
-  return f->ntoken--, f->token++;
-}
-
-/* push a new context frame */
-static struct frame *
-ctxpush(struct token *t, size_t n, struct macro *m, bool space)
-{
-  struct frame *f;
-
-  f                 = arrayadd(&ctx, sizeof(*f));
-  f->token          = t;
-  f->ntoken         = n;
-  f->macro          = m;
-  f->alloc          = NULL;
-  f->is_substituted = false;
-  if (n > 0)
-    t[0].space = space;
-  return f;
-}
-
-static struct frame *
-ctxpush_alloc(struct token *t, size_t n, struct macro *m, bool space, struct token *alloc)
-{
-  struct frame *f;
-
-  f                 = arrayadd(&ctx, sizeof(*f));
-  f->token          = t;
-  f->ntoken         = n;
-  f->macro          = m;
-  f->alloc          = alloc;
-  f->is_substituted = true;
-  if (n > 0)
-    t[0].space = space;
-  return f;
-}
-
-/* get the next token from the context */
-static struct token *
-ctxnext(void)
-{
-  struct frame *f;
-  struct token *t;
-  struct macro *m;
-  bool          space;
-  size_t        i;
-
-again:
-  for (f = arraylast(&ctx, sizeof(*f)); ctx.len; --f, ctx.len -= sizeof(*f)) {
-    if (f->ntoken)
-      break;
-    if (f->macro)
-      macrodone(f->macro);
-    if (f->alloc)
-      free(f->alloc);
-  }
-  if (ctx.len == 0)
-    return NULL;
-  m = f->macro;
-  if (m && m->kind == MACROFUNC && !f->is_substituted) {
-    /* try to expand macro parameter */
-    space = f->token->space;
-    switch (f->token->kind) {
-      case THASH:
-        framenext(f);
-        t = framenext(f);
-        assert(t);
-        i = macroparam(m, t);
-        assert(i != (size_t)-1);
-        f = ctxpush(&m->arg[i].str, 1, NULL, space);
-        break;
-      default:
-        if (f->token->kind >= TPPIDENT) {
-          i = macroparam(m, f->token);
-          if (i == (size_t)-1)
-            break;
-          framenext(f);
-          if (m->arg[i].ntoken == 0)
-            goto again;
-          f = ctxpush(m->arg[i].token, m->arg[i].ntoken, NULL, space);
-        }
-        break;
-    }
-    /* XXX: token concatenation */
-  }
-  return framenext(f);
-}
-
-static void
-define(void)
-{
-  struct token      *t;
-  enum tokenkind     ident, prev;
-  struct macro      *m, *other;
-  struct macroparam *p;
-  struct array       params = {0}, repl = {0};
-  size_t             i;
-
-  m       = xmalloc(sizeof(*m));
-  ident   = tok.kind;
-  m->name = tokencheck(&tok, TPPIDENT, "after #define");
-  m->hide = false;
-  t       = arrayadd(&repl, sizeof(*t));
-  scan(t);
-  if (t->kind == TLPAREN && !t->space) {
-    m->kind = MACROFUNC;
-    /* read macro parameter names */
-    p = NULL;
-    while (scan(&tok), tok.kind != TRPAREN) {
-      if (p) {
-        if (p->flags & PARAMVAR)
-          tokencheck(&tok, TRPAREN, "after '...'");
-        tokencheck(&tok, TCOMMA, "or ')' after macro parameter");
-        scan(&tok);
-      }
-      p        = arrayadd(&params, sizeof(*p));
-      p->flags = 0;
-      if (tok.kind == TELLIPSIS) {
-        p->name = "__VA_ARGS__";
-        p->flags |= PARAMVAR;
-      } else {
-        p->name = tokencheck(&tok, TPPIDENT, "of macro parameter name or '...'");
-      }
-    }
-    scan(t); /* first token in replacement list */
-  } else {
-    m->kind = MACROOBJ;
-  }
-  m->param  = params.val;
-  m->nparam = params.len / sizeof(m->param[0]);
-
-  /* read macro body */
-  i = macroparam(m, t);
-  while (t->kind != TNEWLINE && t->kind != TEOF) {
-    prev = t->kind;
-    t    = arrayadd(&repl, sizeof(*t));
-    scan(t);
-    if (t->kind == T__VA_ARGS__ && !macrovarargs(m))
-      error(
-          &t->loc,
-          "__VA_ARGS__ can only be used in "
-          "variadic function-like macros"
-      );
-    if (m->kind != MACROFUNC)
-      continue;
-    if (i != (size_t)-1)
-      m->param[i].flags |= PARAMTOK;
-    i = macroparam(m, t);
-    if (prev == THASH) {
-      tokencheck(t, TPPIDENT, "after '#' operator");
-      if (i == (size_t)-1)
-        error(&t->loc, "'%s' is not a macro parameter name", t->lit);
-      m->param[i].flags |= PARAMSTR;
-      i = -1;
-    }
-  }
-  m->token  = repl.val;
-  m->ntoken = repl.len / sizeof(*t) - 1;
-  tok       = *t;
-
-  i     = ident - TPPIDENT;
-  other = arraysetptr(&macros, i, m);
-  if (other) {
-    if (!macroequal(m, other))
-      error(&tok.loc, "redefinition of macro '%s'", m->name);
-    macrodel(other);
-  }
-}
-
-static void
-undef(void)
-{
-  enum tokenkind ident;
-  struct macro  *m;
-
-  ident = tok.kind;
-  tokencheck(&tok, TPPIDENT, "after #undef");
-  m = macroget(ident);
-  if (m) {
-    macrodel(m);
-    ((void **)macros.val)[ident - TPPIDENT] = NULL;
-  }
-  scan(&tok);
-}
-
-static void
-directive(void)
-{
-  struct location newloc;
-  enum ppflags    oldflags;
-  enum tokenkind  kind;
-
-  scan(&tok);
-  if (tok.kind == TNEWLINE)
-    return; /* empty directive */
-  oldflags = ppflags;
-  ppflags |= PPNEWLINE;
-  kind = tok.kind;
-  switch (kind) {
-    case TNUMBER:
-      goto line; /* gcc line markers */
-    case TIF: {
-      int enabled = 0;
-      if (!cppoff) {
-        enabled = (eval_if_expr() != 0);
-      } else {
-        while (tok.kind != TNEWLINE && tok.kind != TEOF)
-          scan(&tok);
-      }
-      if (conddepth >= 64)
-        error(&tok.loc, "too many nested #if");
-      condstack[conddepth].iselse  = 0;
-      condstack[conddepth].done    = enabled || cppoff;
-      condstack[conddepth].enabled = enabled && !cppoff;
-      if (!condstack[conddepth].enabled)
-        cppoff++;
-      conddepth++;
-      break;
-    }
-    case TIFDEF:
-    case TIFNDEF: {
-      int enabled = 0;
-      if (!cppoff) {
-        scan(&tok);
-        struct macro *m = macroget(tok.kind);
-        enabled         = (m != NULL);
-        if (kind == TIFNDEF)
-          enabled = !enabled;
-      }
-      if (conddepth >= 64)
-        error(&tok.loc, "too many nested #if");
-      condstack[conddepth].iselse  = 0;
-      condstack[conddepth].done    = enabled || cppoff;
-      condstack[conddepth].enabled = enabled && !cppoff;
-      if (!condstack[conddepth].enabled)
-        cppoff++;
-      conddepth++;
-      while (tok.kind != TNEWLINE && tok.kind != TEOF)
-        scan(&tok);
-      break;
-    }
-    case TELIF: {
-      if (conddepth == 0)
-        error(&tok.loc, "#elif without #if");
-      if (condstack[conddepth - 1].iselse)
-        error(&tok.loc, "#elif after #else");
-      int enabled = 0;
-      if (cppoff == 1 && !condstack[conddepth - 1].enabled && !condstack[conddepth - 1].done) {
-        enabled = (eval_if_expr() != 0);
-        if (enabled) {
-          condstack[conddepth - 1].enabled = 1;
-          condstack[conddepth - 1].done    = 1;
-          cppoff                           = 0;
-        }
-      } else {
-        if (cppoff == 0) {
-          condstack[conddepth - 1].enabled = 0;
-          cppoff                           = 1;
-        }
-        while (tok.kind != TNEWLINE && tok.kind != TEOF)
-          scan(&tok);
-      }
-      break;
-    }
-    case TELSE:
-      if (conddepth == 0)
-        error(&tok.loc, "#else without #if");
-      if (condstack[conddepth - 1].iselse)
-        error(&tok.loc, "multiple #else");
-      condstack[conddepth - 1].iselse = 1;
-      if (cppoff == 1 && !condstack[conddepth - 1].enabled && !condstack[conddepth - 1].done) {
-        condstack[conddepth - 1].enabled = 1;
-        condstack[conddepth - 1].done    = 1;
-        cppoff                           = 0;
-      } else if (cppoff == 0) {
-        condstack[conddepth - 1].enabled = 0;
-        cppoff                           = 1;
-      }
-      while (tok.kind != TNEWLINE && tok.kind != TEOF)
-        scan(&tok);
-      break;
-    case TENDIF:
-      if (conddepth == 0)
-        error(&tok.loc, "#endif without #if");
-      conddepth--;
-      if (!condstack[conddepth].enabled) {
-        cppoff--;
-      }
-      while (tok.kind != TNEWLINE && tok.kind != TEOF)
-        scan(&tok);
-      break;
-    case TINCLUDE: {
-      if (cppoff) {
-        while (tok.kind != TNEWLINE && tok.kind != TEOF)
-          scan(&tok);
-        break;
-      }
-      include();
-      break;
-    }
-    case TDEFINE:
-      if (cppoff) {
-        while (tok.kind != TNEWLINE && tok.kind != TEOF)
-          scan(&tok);
-        break;
-      }
-      scan(&tok);
-      define();
-      break;
-    case TUNDEF:
-      if (cppoff) {
-        while (tok.kind != TNEWLINE && tok.kind != TEOF)
-          scan(&tok);
-        break;
-      }
-      scan(&tok);
-      undef();
-      break;
-    case TLINE:
-      if (cppoff) {
-        while (tok.kind != TNEWLINE && tok.kind != TEOF)
-          scan(&tok);
-        break;
-      }
-      scan(&tok);
-      tokencheck(&tok, TNUMBER, "after #line");
-    line:
-      newloc.line = strtoull(tok.lit, NULL, 0);
-      newloc.col  = 1;
-      scan(&tok);
-      newloc.file = tok.loc.file;
-      if (tok.kind == TSTRINGLIT) {
-        char *quote;
-
-        /* XXX: handle escape sequences (reuse string decoding
-         * from expr.c) */
-        quote = strchr(tok.lit, '"');
-        assert(quote);
-        newloc.file = quote + 1;
-        quote       = strchr(quote + 1, '"');
-        assert(quote);
-        *quote = '\0';
-        scan(&tok);
-      }
-      while (tok.kind == TNUMBER)
-        scan(&tok);
-      scansetloc(newloc);
-      break;
-    case TERROR:
-    case TWARNING:
-      if (cppoff) {
-        while (tok.kind != TNEWLINE && tok.kind != TEOF)
-          scan(&tok);
-        break;
-      }
-      diagloc(&tok.loc);
-      fprintf(stderr, "%s directive:", kind == TERROR ? "#error" : "#warning");
-      scan(&tok);
-      while (tok.kind != TNEWLINE && tok.kind != TEOF) {
-        tokenprint(&tok, stderr);
-        scan(&tok);
-      }
-      fputc('\n', stderr);
-      if (kind == TERROR)
-        exit(1);
-      break;
-    case TPRAGMA:
-      while (tok.kind != TNEWLINE && tok.kind != TEOF)
-        scan(&tok);
-      break;
-    default:
-      error(&tok.loc, "invalid preprocessor directive #%s", tokenstr(tok.kind));
-  }
-  tokencheck(&tok, TNEWLINE, "after preprocessing directive");
-  ppflags = oldflags;
-}
-
-/* get the next token without expanding it */
-static void
-nextinto(struct token *t)
-{
-  static bool newline = true;
-
-  for (;;) {
-    scan(t);
-    if (newline && t->kind == THASH) {
-      directive();
-      if (cppoff) {
-        newline = true;
-        continue;
-      }
-    } else {
-      newline = tok.kind == TNEWLINE;
-      if (cppoff) {
-        continue;
-      }
-      break;
-    }
-  }
-}
-
-static struct token *
-rawnext(void)
-{
-  struct token *t;
-
-  t = ctxnext();
-  if (!t) {
-    t = &tok;
-    nextinto(t);
-  }
-  return t;
-}
-
-static bool
-peekparen(void)
-{
-  static struct array pending;
-  struct token       *t;
-  struct frame       *f;
-
-  t = ctxnext();
-  if (t) {
-    if (t->kind == TLPAREN)
-      return true;
-    f = arraylast(&ctx, sizeof(*f));
-    --f->token;
-    ++f->ntoken;
-    return false;
-  }
-  pending.len = 0;
-  do
-    t = arrayadd(&pending, sizeof(*t)), nextinto(t);
-  while (t->kind == TNEWLINE);
-  if (t->kind == TLPAREN)
-    return true;
-  t = pending.val;
-  ctxpush(t, pending.len / sizeof(*t), NULL, t[0].space);
-  return false;
-}
-
-static void
-stringize(struct array *buf, struct token *t)
-{
-  const char *lit;
-
-  if ((t->space || t->kind == TNEWLINE) && buf->len > 1 && ((char *)buf->val)[buf->len - 1] != ' ')
-    arrayaddbuf(buf, " ", 1);
-  lit = t->lit ? t->lit : tokenstr(t->kind);
-  if (t->kind == TSTRINGLIT || t->kind == TCHARCONST) {
-    for (; *lit; ++lit) {
-      if (*lit == '\\' || *lit == '"')
-        arrayaddbuf(buf, "\\", 1);
-      arrayaddbuf(buf, lit, 1);
-    }
-  } else if (lit) {
-    arrayaddbuf(buf, lit, strlen(lit));
-  }
-}
-
-static void expandfunc(struct macro *);
-
-static void
-macroexpand(struct macro *m, bool space)
-{
-  struct array  repl = {0};
-  size_t        i, j;
-  struct token *t;
-  int           param_idx;
-
-  for (i = 0; i < m->ntoken; ++i) {
-    t = &m->token[i];
-    if (t->kind == THASH && m->kind == MACROFUNC && i + 1 < m->ntoken) {
-      struct token stringized;
-      struct array str = {0};
-      t                = &m->token[++i];
-      param_idx        = macroparam(m, t);
-      assert(param_idx != -1);
-      arrayaddbuf(&str, "\"", 1);
-      for (j = 0; j < m->arg[param_idx].ntoken; ++j)
-        stringize(&str, &m->arg[param_idx].token[j]);
-      arrayaddbuf(&str, "\"", 2);
-      stringized = (struct token){
-          .kind  = TSTRINGLIT,
-          .lit   = str.val,
-          .space = t->space,
-      };
-      arrayaddbuf(&repl, &stringized, sizeof(stringized));
-    } else if (m->kind == MACROFUNC && (param_idx = macroparam(m, t)) != -1) {
-      struct macroarg *arg = &m->arg[param_idx];
-      for (j = 0; j < arg->ntoken; ++j) {
-        struct token arg_t = arg->token[j];
-        if (j == 0)
-          arg_t.space = t->space;
-        arrayaddbuf(&repl, &arg_t, sizeof(arg_t));
-      }
-    } else {
-      arrayaddbuf(&repl, t, sizeof(*t));
-    }
-  }
-
-  struct array clean = {0};
-  t                  = repl.val;
-  size_t n           = repl.len / sizeof(*t);
-  for (i = 0; i < n; ++i) {
-    if (i + 1 < n && t[i + 1].kind == THASHHASH) {
-      struct token pasted = t[i];
-      if (i + 2 < n) {
-        struct token *right = &t[i + 2];
-        char         *s1    = pasted.lit ? pasted.lit : tokenstr(pasted.kind);
-        char         *s2    = right->lit ? right->lit : tokenstr(right->kind);
-        size_t        len1  = strlen(s1);
-        size_t        len2  = strlen(s2);
-        char         *s     = xmalloc(len1 + len2 + 1);
-        memcpy(s, s1, len1);
-        memcpy(s + len1, s2, len2);
-        s[len1 + len2] = '\0';
-
-        pasted.lit = s;
-        if (s[0] >= '0' && s[0] <= '9') {
-          pasted.kind = TNUMBER;
-        } else {
-          pasted.kind = tokenget(s, len1 + len2);
-        }
-        i += 2;
-      } else {
-        i += 1;
-      }
-      t[i] = pasted;
-      --i;
-    } else if (t[i].kind != THASHHASH) {
-      arrayaddbuf(&clean, &t[i], sizeof(t[i]));
-    }
-  }
-  free(repl.val);
-
-  struct token *allocated = clean.val;
-  size_t        n_clean   = clean.len / sizeof(*allocated);
-  ctxpush_alloc(allocated, n_clean, m, space, allocated);
-}
-
-static bool
-expand(struct token *t)
-{
-  struct macro *m;
-  bool          space;
-
-  if (disexpand)
-    return false;
-
-  if (t->kind < TPPIDENT)
-    return false;
-  m = macroget(t->kind);
-  if (!m || m->hide)
-    t->hide = true;
-  if (t->hide)
-    return false;
-  space = t->space;
-  if (m->kind == MACROFUNC) {
-    if (!peekparen())
-      return false;
-    expandfunc(m);
-  }
-  macroexpand(m, space);
-  m->hide = true;
-  ++macrodepth;
-  return true;
-}
-
-static void
-expandfunc(struct macro *m)
-{
-  struct macroparam *p;
-  struct macroarg   *arg;
-  struct array       str, tok;
-  size_t             i, depth, paren;
-  struct token      *t;
-
-  /* read macro arguments */
-  paren = 0;
-  depth = macrodepth;
-  tok   = (struct array){0};
-  arg   = xreallocarray(NULL, m->nparam, sizeof(*arg));
-  t     = rawnext();
-  for (i = 0; i < m->nparam; ++i) {
-    p = &m->param[i];
-    if (p->flags & PARAMSTR) {
-      str = (struct array){0};
-      arrayaddbuf(&str, "\"", 1);
-    }
-    arg[i].ntoken = 0;
-    for (;;) {
-      if (t->kind == TEOF)
-        error(&t->loc, "EOF when reading macro parameters");
-      if (macrodepth <= depth) {
-        /* adjust current macro depth, in case it got
-         * shallower */
-        depth = macrodepth;
-        if (paren == 0 && (t->kind == TRPAREN || (t->kind == TCOMMA && !(p->flags & PARAMVAR))))
-          break;
-        switch (t->kind) {
-          case TLPAREN:
-            ++paren;
-            break;
-          case TRPAREN:
-            --paren;
-            break;
-          default:
-            break;
-        }
-        if (p->flags & PARAMSTR)
-          stringize(&str, t);
-      }
-      if (p->flags & PARAMTOK && !expand(t)) {
-        arrayaddbuf(&tok, t, sizeof(*t));
-        ++arg[i].ntoken;
-      }
-      t = rawnext();
-    }
-    if (p->flags & PARAMSTR) {
-      arrayaddbuf(&str, "\"", 2);
-      arg[i].str = (struct token){
-          .kind = TSTRINGLIT,
-          .lit  = str.val,
-      };
-    }
-    if (t->kind == TRPAREN)
-      break;
-    t = rawnext();
-  }
-  if (i + 1 < m->nparam)
-    error(&t->loc, "not enough arguments for macro '%s'", m->name);
-  if (t->kind != TRPAREN)
-    error(&t->loc, "too many arguments for macro '%s'", m->name);
-  for (i = 0, t = tok.val; i < m->nparam; ++i) {
-    arg[i].token = t;
-    t += arg[i].ntoken;
-  }
-  m->arg = arg;
+  idefined = tokenget("defined", 7);
+  ivaopt   = tokenget("__VA_OPT__", 10);
+  for (i = 0; i < countof(builtins); ++i)
+    addbuiltin(builtins[i].name, builtins[i].kind);
 }
 
 void
 next(void)
 {
-  struct token *t;
+  static const struct {
+    int alias, kind;
+  } aliases[] = {
+      {ALIAS_ALIGNAS, TALIGNAS},
+      {ALIAS_ALIGNOF, TALIGNOF},
+      {ALIAS_BOOL, TBOOL},
+      {ALIAS_STATIC_ASSERT, TSTATIC_ASSERT},
+      {ALIAS_THREAD_LOCAL, TTHREAD_LOCAL},
+      {ALIAS__ALIGNOF, T__ALIGNOF__},
+      {ALIAS__ASM, T__ASM__},
+      {ALIAS_ASM, T__ASM__},
+      {ALIAS__ATTRIBUTE, T__ATTRIBUTE__},
+      {ALIAS__COMPLEX__, T_COMPLEX},
+      {ALIAS__CONST, TCONST},
+      {ALIAS__CONST__, TCONST},
+      {ALIAS__INLINE, TINLINE},
+      {ALIAS__INLINE__, TINLINE},
+      {ALIAS__RESTRICT, TRESTRICT},
+      {ALIAS__RESTRICT__, TRESTRICT},
+      {ALIAS__SIGNED, TSIGNED},
+      {ALIAS__SIGNED__, TSIGNED},
+      {ALIAS__THREAD, TTHREAD_LOCAL},
+      {ALIAS__TYPEOF, TTYPEOF},
+      {ALIAS__TYPEOF__, TTYPEOF},
+      {ALIAS__TYPEOF_UNQUAL__, TTYPEOF_UNQUAL},
+      {ALIAS__VOLATILE, TVOLATILE},
+      {ALIAS__VOLATILE__, TVOLATILE},
+  };
+  struct token t;
+  size_t       i;
 
-  do
-    t = rawnext();
-  while (expand(t) || (t->kind == TNEWLINE && !(ppflags & PPNEWLINE)));
-  tok = *t;
-
-  /* keyword aliases */
-  switch (tok.kind) {
-    case ALIAS_ALIGNAS:
-      tok.kind = TALIGNAS;
+  for (;;) {
+    ppraw(&t);
+    if (t.kind >= TPPIDENT && ppexpand(&t))
+      continue;
+    if (ppflags & PPNEWLINE)
       break;
-    case ALIAS_ALIGNOF:
-      tok.kind = TALIGNOF;
+    /* the grammar is told of no newlines and no extension marks */
+    if (t.kind != TNEWLINE && t.kind != T__EXTENSION__)
       break;
-    case ALIAS_BOOL:
-      tok.kind = TBOOL;
+  }
+  tok = t;
+  if ((ppflags & PPNEWLINE) || tok.kind < TPPIDENT)
+    return;
+  for (i = 0; i < countof(aliases); ++i) {
+    if ((int)tok.kind == aliases[i].alias) {
+      tok.kind = aliases[i].kind;
       break;
-    case ALIAS__INLINE:
-    case ALIAS__INLINE__:
-      tok.kind = TINLINE;
-      break;
-    case ALIAS__SIGNED:
-    case ALIAS__SIGNED__:
-      tok.kind = TSIGNED;
-      break;
-    case ALIAS_STATIC_ASSERT:
-      tok.kind = TSTATIC_ASSERT;
-      break;
-    case ALIAS_THREAD_LOCAL:
-    case ALIAS__THREAD:
-      tok.kind = TTHREAD_LOCAL;
-      break;
-    case ALIAS__TYPEOF:
-    case ALIAS__TYPEOF__:
-      tok.kind = TTYPEOF;
-      break;
-    case ALIAS__VOLATILE__:
-      tok.kind = TVOLATILE;
-      break;
-    case ALIAS__ASM:
-      tok.kind = T__ASM__;
-      break;
-    default:
-      break;
+    }
   }
 }
 
 bool
 peek(enum tokenkind kind)
 {
-  static struct token pending;
-  struct token        old;
+  struct token old = tok;
 
-  old = tok;
   next();
   if (tok.kind == kind) {
     next();
     return true;
   }
-  pending = tok;
-  tok     = old;
-  ctxpush(&pending, 1, NULL, pending.space);
+  unread(&tok, 1);
+  tok = old;
   return false;
 }
 

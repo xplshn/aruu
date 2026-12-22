@@ -59,6 +59,12 @@ static struct {
   bool verbose;
 } flags;
 
+/* what was asked about dependencies */
+static struct {
+  const char *also, *file;
+  bool        only, target;
+} deps;
+
 static struct stageinfo stages[] = {
     [PREPROCESS] = {.name = "preprocess"},
     [COMPILE]    = {.name = "compile"},
@@ -87,7 +93,7 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-nostdinc] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -118,6 +124,25 @@ detectfiletype(const char *name)
   }
 
   return OBJ;
+}
+
+/* name with its extension replaced, in the same directory */
+static char *
+withext(const char *name, const char *ext)
+{
+  const char *slash, *dot;
+  char       *result;
+  size_t      len;
+
+  slash = strrchr(name, '/');
+  dot   = strrchr(slash ? slash : name, '.');
+  len   = dot ? (size_t)(dot - name) : strlen(name);
+  result = xmalloc(len + strlen(ext) + 2);
+  memcpy(result, name, len);
+  result[len] = '.';
+  strcpy(result + len + 1, ext);
+
+  return result;
 }
 
 static char *
@@ -156,12 +181,14 @@ spawn(pid_t *pid, struct array *args, posix_spawn_file_actions_t *actions)
 }
 
 static int
-spawnphase(struct stageinfo *phase, int *fd, char *input, char *output, bool last)
+spawnphase(struct stageinfo *phase, int *fd, char *input, char *output, bool last, bool asmpp)
 {
   int                        ret, pipefd[2];
   posix_spawn_file_actions_t actions;
 
   phase->cmd.len = phase->cmdbase;
+  if (asmpp && phase == &stages[PREPROCESS])
+    arrayaddptr(&phase->cmd, "-lang-asm");
   if (last && output) {
     arrayaddptr(&phase->cmd, "-o");
     arrayaddptr(&phase->cmd, output);
@@ -266,7 +293,9 @@ buildobj(struct input *input, char *output)
     if (!(input->stages & 1 << i))
       continue;
     input->stages &= ~(1 << i);
-    ret = spawnphase(&stages[i], &fd, input->name, output, !input->stages);
+    ret = spawnphase(
+        &stages[i], &fd, input->name, output, !input->stages, input->filetype == ASMPP
+    );
     if (ret) {
       warn("%s: spawn \"%s\": %s", stages[i].name, *(char **)stages[i].cmd.val, strerror(ret));
       goto kill;
@@ -399,6 +428,8 @@ main(int argc, char *argv[])
   enum filetype filetype = 0;
   char         *arg, *end, *output = NULL, *arch, *qbearch;
   struct array  inputs = {0}, *cmd;
+  bool          nostdinc = false;
+  char         *name;
   struct input *input;
   size_t        i;
 
@@ -411,11 +442,6 @@ main(int argc, char *argv[])
   char *ld_path  = resolvepath(argv[0], "ld", "../ld/ld");
 
   arrayaddptr(&stages[PREPROCESS].cmd, cpp_path);
-  if (countof(preprocesscmd) > 1) {
-    arrayaddbuf(
-        &stages[PREPROCESS].cmd, preprocesscmd + 1, sizeof(preprocesscmd) - sizeof(preprocesscmd[0])
-    );
-  }
 
   arrayaddptr(&stages[COMPILE].cmd, cc1_path);
 
@@ -503,14 +529,17 @@ main(int argc, char *argv[])
         goto ignore;
     }
 
-    if (strncmp(arg, "--as-path=", 10) == 0) {
-      /* another assembler or linker than the one beside cc */
+    if (strncmp(arg, "--qbe-path=", 11) == 0) {
+      /* another code generator, assembler or linker than the one beside cc */
+      ((char **)stages[CODEGEN].cmd.val)[0] = arg + 11;
+    } else if (strncmp(arg, "--as-path=", 10) == 0) {
       ((char **)stages[ASSEMBLE].cmd.val)[0] = arg + 10;
     } else if (strncmp(arg, "--ld-path=", 10) == 0) {
       ((char **)stages[LINK].cmd.val)[0] = arg + 10;
     } else if (strcmp(arg, "-nostdlib") == 0) {
       flags.nostdlib = true;
     } else if (strcmp(arg, "-nostdinc") == 0) {
+      nostdinc = true;
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-static") == 0) {
       arrayaddptr(&stages[LINK].cmd, arg);
@@ -519,12 +548,38 @@ main(int argc, char *argv[])
         last = COMPILE;
     } else if (
         strcmp(arg, "-idirafter") == 0 || strcmp(arg, "-isystem") == 0
-        || strcmp(arg, "-iquote") == 0
+        || strcmp(arg, "-iquote") == 0 || strcmp(arg, "-include") == 0
     ) {
       if (!--argc)
         usage(NULL);
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
+    } else if (strcmp(arg, "-M") == 0 || strcmp(arg, "-MM") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      deps.only = true;
+      if (last > PREPROCESS)
+        last = PREPROCESS;
+    } else if (strcmp(arg, "-MD") == 0 || strcmp(arg, "-MMD") == 0) {
+      deps.also = arg;
+    } else if (strcmp(arg, "-MP") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+    } else if (strcmp(arg, "-MF") == 0 || strcmp(arg, "-MT") == 0 || strcmp(arg, "-MQ") == 0) {
+      if (!--argc)
+        usage(NULL);
+      if (arg[2] == 'F')
+        deps.file = argv[1];
+      else
+        deps.target = true;
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
+    } else if (strncmp(arg, "-Wp,-MD,", 8) == 0 || strncmp(arg, "-Wp,-MMD,", 9) == 0) {
+      /* the preprocessor form of -MD names its file, as the kernel writes it */
+      end           = strchr(arg + 4, ',');
+      *end          = '\0';
+      deps.also     = arg + 4;
+      deps.file     = end + 1;
+      arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
+      arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
     } else if (strncmp(arg, "-std=", 5) == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-pthread") == 0) {
@@ -636,6 +691,23 @@ main(int argc, char *argv[])
     }
   }
 
+  for (i = 0; !nostdinc && i < countof(sysincdirs); ++i) {
+    arrayaddptr(&stages[PREPROCESS].cmd, "-isystem");
+    arrayaddptr(&stages[PREPROCESS].cmd, strdup(sysincdirs[i]));
+  }
+  if (deps.also) {
+    /* the dependency file and its target follow the output that was asked for */
+    name = inputs.len == sizeof(*input) && output ? output : NULL;
+    arrayaddptr(&stages[PREPROCESS].cmd, deps.also);
+    if (!deps.file && name) {
+      arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
+      arrayaddptr(&stages[PREPROCESS].cmd, withext(name, "d"));
+    }
+    if (!deps.target && name && last != LINK) {
+      arrayaddptr(&stages[PREPROCESS].cmd, "-MQ");
+      arrayaddptr(&stages[PREPROCESS].cmd, name);
+    }
+  }
   for (i = 0; i < countof(stages); ++i)
     stages[i].cmdbase = stages[i].cmd.len;
   if (inputs.len == 0)

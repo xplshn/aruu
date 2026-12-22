@@ -1,63 +1,61 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "util.h"
-#include "arg.h"
 #include "cc.h"
 
 static void
 usage(void)
 {
-  fprintf(stderr, "usage: %s [input]\n", argv0);
+  fprintf(stderr, "usage: %s [-E] [-t target] [-o out] [preprocessor options] [input]\n", argv0);
   exit(2);
 }
 
 int
 main(int argc, char *argv[])
 {
-  bool  pponly = false;
-  char *output = NULL, *target = NULL;
+  const char *input = NULL, *output = NULL, *target = NULL;
+  bool        pponly = false;
+  int         i, n;
 
   argv0 = progname(argv[0], "cproc-qbe");
-  ARGBEGIN
-  {
-    case 'E':
+  for (i = 1; i < argc; i += n) {
+    n = ppoption(argc - i, argv + i);
+    if (n)
+      continue;
+    n = 1;
+    if (strcmp(argv[i], "-E") == 0) {
       pponly = true;
-      break;
-    case 't':
-      target = EARGF(usage());
-      break;
-    case 'o':
-      output = EARGF(usage());
-      break;
-    default:
+    } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
+      output = argv[i + 1];
+      n      = 2;
+    } else if (strcmp(argv[i], "-t") == 0 && i + 1 < argc) {
+      target = argv[i + 1];
+      n      = 2;
+    } else if ((argv[i][0] != '-' || !argv[i][1]) && !input) {
+      input = argv[i];
+    } else {
       usage();
+    }
   }
-  ARGEND
 
   targinit(target);
-
-  if (output && !freopen(output, "w", stdout))
+  if (output && strcmp(output, "-") != 0 && !freopen(output, "w", stdout))
     fatal("open %s:", output);
-
-  if (argc) {
-    while (argc--)
-      scanfrom(argv[argc], NULL);
-    scanopen();
-  } else {
-    scanfrom("<stdin>", stdin);
-  }
-
-  tokeninit();
-  ppinit();
-  if (pponly) {
+  ppopen(input);
+  if (pponly || ppdepsonly()) {
     ppflags |= PPNEWLINE;
-    while (tok.kind != TEOF) {
-      tokenprint(&tok, stdout);
-      next();
+    next();
+    if (ppdepsonly()) {
+      while (tok.kind != TEOF)
+        next();
+    } else {
+      ppwrite(stdout);
     }
   } else {
     scopeinit();
+    next();
     while (tok.kind != TEOF) {
       if (!decl(&filescope, NULL)) {
         if (tok.kind == TSEMICOLON)
@@ -71,9 +69,9 @@ main(int argc, char *argv[])
     }
     emittentativedefns();
   }
+  ppdeps(stdout);
 
-  fflush(stdout);
-  if (ferror(stdout))
+  if (fflush(stdout) != 0 || ferror(stdout))
     fatal("write failed");
   return 0;
 }

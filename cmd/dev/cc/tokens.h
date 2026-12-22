@@ -3,6 +3,8 @@ TOKEN(TNONE, )
 TOKEN(TEOF, )
 TOKEN(TNEWLINE, )
 TOKEN(TOTHER, )
+/* what an empty argument leaves beside ##, inside the preprocessor only */
+TOKEN(TPLACEMARK, )
 
 TOKEN(TNUMBER, )
 TOKEN(TCHARCONST, )
@@ -121,6 +123,9 @@ TOKEN(T__ATTRIBUTE__, "__attribute__")
 
 /* other identifiers */
 TOKEN(TDEFINE, "define")
+TOKEN(TELIFDEF, "elifdef")
+TOKEN(TELIFNDEF, "elifndef")
+TOKEN(TINCLUDE_NEXT, "include_next")
 TOKEN(TELIF, "elif")
 TOKEN(TENDIF, "endif")
 TOKEN(TERROR, "error")
@@ -133,20 +138,31 @@ TOKEN(TUNDEF, "undef")
 TOKEN(TWARNING, "warning")
 TOKEN(T__VA_ARGS__, "__VA_ARGS__")
 
-/* keyword aliases */
+/* other spellings of keywords, kept apart so that -E writes what was read */
 TOKEN(ALIAS_ALIGNAS, "_Alignas")
 TOKEN(ALIAS_ALIGNOF, "_Alignof")
 TOKEN(ALIAS_BOOL, "_Bool")
 TOKEN(ALIAS_STATIC_ASSERT, "_Static_assert")
 TOKEN(ALIAS_THREAD_LOCAL, "_Thread_local")
-
-/* compatibility keyword aliases */
-TOKEN(ALIAS__INLINE, "__inline")     /* XXX: what needs this? */
-TOKEN(ALIAS__INLINE__, "__inline__") /* XXX: what needs this? */
-TOKEN(ALIAS__SIGNED, "__signed")     /* XXX: what needs this? */
-TOKEN(ALIAS__SIGNED__, "__signed__") /* XXX: what needs this? */
+TOKEN(ALIAS__ALIGNOF, "__alignof")
+TOKEN(ALIAS__ASM, "__asm")
+TOKEN(ALIAS_ASM, "asm")
+TOKEN(ALIAS__ATTRIBUTE, "__attribute")
+TOKEN(ALIAS__COMPLEX__, "__complex__")
+TOKEN(ALIAS__CONST, "__const")
+TOKEN(ALIAS__CONST__, "__const__")
+TOKEN(ALIAS__INLINE, "__inline")
+TOKEN(ALIAS__INLINE__, "__inline__")
+TOKEN(ALIAS__RESTRICT, "__restrict")
+TOKEN(ALIAS__RESTRICT__, "__restrict__")
+TOKEN(ALIAS__SIGNED, "__signed")
+TOKEN(ALIAS__SIGNED__, "__signed__")
 TOKEN(ALIAS__THREAD, "__thread")
 TOKEN(ALIAS__TYPEOF, "__typeof")
 TOKEN(ALIAS__TYPEOF__, "__typeof__")
-TOKEN(ALIAS__VOLATILE__, "__volatile__") /* XXX: what needs this? */
-TOKEN(ALIAS__ASM, "__asm")
+TOKEN(ALIAS__TYPEOF_UNQUAL__, "__typeof_unqual__")
+TOKEN(ALIAS__VOLATILE, "__volatile")
+TOKEN(ALIAS__VOLATILE__, "__volatile__")
+
+/* says that what follows is an extension, which changes nothing here */
+TOKEN(T__EXTENSION__, "__extension__")

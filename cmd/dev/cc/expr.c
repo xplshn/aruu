@@ -599,7 +599,7 @@ hexval(int c)
   return -1;
 }
 
-static size_t
+size_t
 decodechar(
     const char *src, uint_least32_t *chr, bool *hexoct, const char *desc, struct location *loc
 )

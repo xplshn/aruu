@@ -3,7 +3,7 @@
 #
 # generates three headers:
 #   config.h        architecture and platform for as, ld, libtcutil
-#   cc/config.h     driver configuration (crt files, lib paths, defines)
+#   cc/config.h     driver configuration (crt files, lib and include paths)
 #   version.h       version string
 #
 # crt and runtime files are discovered, not assumed from the libc:
@@ -213,85 +213,6 @@ endfiles=$endfiles', "-l", ":crtn.o"'
 startfiles='"'"$startfiles"
 endfiles='"'"$endfiles"
 
-# target-specific defines (architecture, os, data model), not libc-specific:
-# the type and feature macros system headers expect from a hosted compiler
-defines='
-	"-D", "__STDC_ENDIAN_LITTLE__=1234",
-	"-D", "__STDC_ENDIAN_BIG__=4321",
-	"-D", "__STDC_ENDIAN_NATIVE__=__STDC_ENDIAN_LITTLE__",
-	"-D", "__ORDER_LITTLE_ENDIAN__=__STDC_ENDIAN_LITTLE__",
-	"-D", "__ORDER_BIG_ENDIAN__=__STDC_ENDIAN_BIG__",
-	"-D", "__BYTE_ORDER__=__STDC_ENDIAN_NATIVE__",
-	"-D", "__FLT_EVAL_METHOD__=1",
-	"-D", "__BITINT_MAXWIDTH__=64",
-'
-
-case "$target" in
-x86_64-*|amd64-*)
-	defines=$defines'
-	"-D", "__x86_64__",
-	"-D", "__amd64__",
-	'
-	;;
-aarch64-*)
-	defines=$defines'
-	"-D", "__aarch64__",
-	'
-	;;
-riscv64-*)
-	defines=$defines'
-	"-D", "__riscv",
-	"-D", "__riscv_i=2001000",
-	"-D", "__riscv_m=2000000",
-	"-D", "__riscv_a=2001000",
-	"-D", "__riscv_f=2002000",
-	"-D", "__riscv_d=2002000",
-	"-D", "__riscv_c=2000000",
-	"-D", "__riscv_xlen=64",
-	"-D", "__riscv_flen=64",
-	'
-	;;
-esac
-
-# lp64 data model
-defines=$defines'
-	"-D", "__LP64__",
-	"-D", "__SIZEOF_LONG__=8",
-	"-D", "__SIZEOF_POINTER__=8",
-	"-D", "__SIZEOF_SIZE_T__=8",
-	"-D", "__SIZEOF_PTRDIFF_T__=8",
-
-	/* standard integer type mappings, needed by system headers */
-	"-D", "__SIZE_TYPE__=unsigned long",
-	"-D", "__PTRDIFF_TYPE__=long",
-	"-D", "__WCHAR_TYPE__=int",
-	"-D", "__WINT_TYPE__=unsigned int",
-	"-D", "__INTMAX_TYPE__=long",
-	"-D", "__UINTMAX_TYPE__=unsigned long",
-
-	"-D", "__CHAR_BIT__=8",
-	"-D", "__SCHAR_MAX__=0x7f",
-	"-D", "__SHRT_MAX__=0x7fff",
-	"-D", "__INT_MAX__=0x7fffffff",
-	"-D", "__LONG_MAX__=0x7fffffffffffffffL",
-	"-D", "__LONG_LONG_MAX__=0x7fffffffffffffffL",
-'
-
-# os defines. the mice target has no kernel of its own, and is told it is mice
-case "$target" in
-*-mice-*)
-	defines=$defines'
-	"-D", "__MICE__",
-	'
-	;;
-*linux*)
-	defines=$defines'
-	"-D", "__linux__",
-	"-D", "__unix__",
-	'
-	;;
-esac
-
 if [ -n "$root" ]; then
 	sysincdirs=$(runpath "${root%/}${ARUU_PATH_INCLUDE:-/include}")
 else
@@ -300,9 +221,9 @@ else
 	x86_64-*|amd64-*) sysincdirs="$sysincdirs /usr/include/x86_64-linux-gnu" ;;
 	esac
 fi
-includeflags=
+includedirs=
 for dir in $sysincdirs; do
-	includeflags=$includeflags' "-I", "'$dir'",'
+	includedirs=$includedirs' "'$dir'",'
 	printf 'system include: %s\n' "$dir"
 done
 
@@ -354,13 +275,8 @@ cat >"$devdir/cc/config.h.new" <<EOF
 static const char target[]               = "$target";
 static const char *const startfiles[]    = {$startfiles};
 static const char *const endfiles[]      = {$endfiles};
-static const char *const preprocesscmd[] = {
-	$DEFAULT_CPP"-undef",
-	$includeflags
-	"-D", "__STDC_NO_COMPLEX__",
-
-	"-D", "__extension__=",
-$defines};
+static const char *const sysincdirs[]    = {$includedirs};
+static const char *const preprocesscmd[] = {$DEFAULT_CPP};
 static const char *const codegencmd[]    = {$DEFAULT_QBE};
 static const char *const assemblecmd[]   = {$DEFAULT_AS};
 static const char *const linkcmd[]       = {$DEFAULT_LD$linkflags};

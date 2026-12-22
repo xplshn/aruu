@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #ifndef noreturn
@@ -31,10 +32,12 @@ struct location {
 
 struct token {
   enum tokenkind kind;
-  /* whether or not the token is ineligible for expansion */
-  bool hide;
   /* whether or not the token was preceeded by a space */
-  bool            space;
+  bool space;
+  /* whether or not it is the first of its line */
+  bool bol;
+  /* the macros that made it, which may not expand it again */
+  unsigned        hide;
   struct location loc;
   char           *lit;
 };
@@ -332,8 +335,11 @@ noreturn void error(const struct location *, const char *, ...);
 
 /* scan */
 
+extern bool scanasm;
+
 void  scanfrom(const char *, FILE *);
-void  scanopen(void);
+void  scanmem(const char *, const char *, size_t);
+void  scanpop(void);
 void  scansetloc(struct location loc);
 void  scan(struct token *);
 char *scaninclude(bool *);
@@ -347,8 +353,14 @@ enum ppflags {
 
 extern enum ppflags ppflags;
 
+/* takes one option off the arguments and says how many words it was, or none */
+int  ppoption(int, char **);
+/* reads the input, after what the command line and the system define */
+void ppopen(const char *);
 void ppinit(void);
-void addincdir(const char *);
+void ppwrite(FILE *);
+bool ppdepsonly(void);
+void ppdeps(FILE *);
 
 void  next(void);
 bool  peek(enum tokenkind);
@@ -393,14 +405,23 @@ struct target {
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;
+  /* the lines that predefine its macros */
+  const char *macros;
 };
 
 extern const struct target *targ;
+/* the lines that name the system */
+extern const char *targosmacros;
 
 void targinit(const char *);
 
-/* the macros that name the system, from the ospredef file tagged for it */
-extern const char ospredef[];
+/* escapes */
+
+size_t decodechar(const char *, uint_least32_t *, bool *, const char *, struct location *);
+
+/* what __has_attribute and __has_builtin ask */
+bool attrknown(const char *);
+bool builtinknown(const char *);
 
 /* attr */
 

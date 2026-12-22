@@ -26,6 +26,26 @@ strip(const char *name, char *buf, size_t buflen)
   return name;
 }
 
+bool
+attrknown(const char *name)
+{
+  static const char *const known[] = {
+      "noreturn", "_Noreturn", "aligned", "constructor", "destructor", "packed", "section"
+  };
+  char   buf[32];
+  size_t i;
+
+  name = strip(name, buf, sizeof buf);
+  /* the gnu:: spelling names the same ones */
+  if (strncmp(name, "gnu::", 5) == 0)
+    name = strip(name + 5, buf, sizeof buf);
+  for (i = 0; i < countof(known); ++i) {
+    if (strcmp(known[i], name) == 0)
+      return true;
+  }
+  return false;
+}
+
 static bool
 parseattr(struct attr *a, enum attrkind allowed, enum attrprefix prefix)
 {

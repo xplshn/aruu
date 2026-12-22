@@ -6,37 +6,50 @@
 
 struct scope filescope;
 
+static struct decl builtins[] = {
+    {.name = "__builtin_alloca", .kind = DECLBUILTIN, .u.builtin = BUILTINALLOCA},
+    {.name = "__builtin_constant_p", .kind = DECLBUILTIN, .u.builtin = BUILTINCONSTANTP},
+    {.name = "__builtin_expect", .kind = DECLBUILTIN, .u.builtin = BUILTINEXPECT},
+    {.name = "__builtin_inff", .kind = DECLBUILTIN, .u.builtin = BUILTININFF},
+    {.name = "__builtin_nanf", .kind = DECLBUILTIN, .u.builtin = BUILTINNANF},
+    {.name = "__builtin_offsetof", .kind = DECLBUILTIN, .u.builtin = BUILTINOFFSETOF},
+    {.name      = "__builtin_types_compatible_p",
+     .kind      = DECLBUILTIN,
+     .u.builtin = BUILTINTYPESCOMPATIBLEP},
+    {.name = "__builtin_unreachable", .kind = DECLBUILTIN, .u.builtin = BUILTINUNREACHABLE},
+    {.name = "__builtin_va_arg", .kind = DECLBUILTIN, .u.builtin = BUILTINVAARG},
+    {.name = "__builtin_va_copy", .kind = DECLBUILTIN, .u.builtin = BUILTINVACOPY},
+    {.name = "__builtin_va_end", .kind = DECLBUILTIN, .u.builtin = BUILTINVAEND},
+    {.name = "__builtin_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
+    {.name = "__builtin_c23_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
+    {.name = "__atomic_load_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICLOAD},
+    {.name = "__atomic_store_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICSTORE},
+    {.name = "__atomic_exchange_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICEXCHANGE},
+    {.name      = "__atomic_compare_exchange_n",
+     .kind      = DECLBUILTIN,
+     .u.builtin = BUILTINATOMICCOMPAREEXCHANGE},
+    {.name = "__atomic_fetch_add", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHADD},
+    {.name = "__atomic_fetch_sub", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHSUB},
+    {.name = "__atomic_fetch_and", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHAND},
+    {.name = "__atomic_fetch_or", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHOR},
+    {.name = "__atomic_fetch_xor", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHXOR},
+};
+
+bool
+builtinknown(const char *name)
+{
+  size_t i;
+
+  for (i = 0; i < countof(builtins); ++i) {
+    if (strcmp(builtins[i].name, name) == 0)
+      return true;
+  }
+  return false;
+}
+
 void
 scopeinit(void)
 {
-  static struct decl builtins[] = {
-      {.name = "__builtin_alloca", .kind = DECLBUILTIN, .u.builtin = BUILTINALLOCA},
-      {.name = "__builtin_constant_p", .kind = DECLBUILTIN, .u.builtin = BUILTINCONSTANTP},
-      {.name = "__builtin_expect", .kind = DECLBUILTIN, .u.builtin = BUILTINEXPECT},
-      {.name = "__builtin_inff", .kind = DECLBUILTIN, .u.builtin = BUILTININFF},
-      {.name = "__builtin_nanf", .kind = DECLBUILTIN, .u.builtin = BUILTINNANF},
-      {.name = "__builtin_offsetof", .kind = DECLBUILTIN, .u.builtin = BUILTINOFFSETOF},
-      {.name      = "__builtin_types_compatible_p",
-       .kind      = DECLBUILTIN,
-       .u.builtin = BUILTINTYPESCOMPATIBLEP},
-      {.name = "__builtin_unreachable", .kind = DECLBUILTIN, .u.builtin = BUILTINUNREACHABLE},
-      {.name = "__builtin_va_arg", .kind = DECLBUILTIN, .u.builtin = BUILTINVAARG},
-      {.name = "__builtin_va_copy", .kind = DECLBUILTIN, .u.builtin = BUILTINVACOPY},
-      {.name = "__builtin_va_end", .kind = DECLBUILTIN, .u.builtin = BUILTINVAEND},
-      {.name = "__builtin_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
-      {.name = "__builtin_c23_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
-      {.name = "__atomic_load_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICLOAD},
-      {.name = "__atomic_store_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICSTORE},
-      {.name = "__atomic_exchange_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICEXCHANGE},
-      {.name      = "__atomic_compare_exchange_n",
-       .kind      = DECLBUILTIN,
-       .u.builtin = BUILTINATOMICCOMPAREEXCHANGE},
-      {.name = "__atomic_fetch_add", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHADD},
-      {.name = "__atomic_fetch_sub", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHSUB},
-      {.name = "__atomic_fetch_and", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHAND},
-      {.name = "__atomic_fetch_or", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHOR},
-      {.name = "__atomic_fetch_xor", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHXOR},
-  };
   static struct decl valist;
   struct decl       *d;
 

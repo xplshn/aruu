@@ -1,0 +1,56 @@
+The ARUU toolchain
+==================
+
+cpp, cc1 and cc (cmd/dev/cc), as, ld and ar. What they are for decides how
+they are built:
+
+  - compile C as the programmes of MICE and the linux kernel write it, which
+    is GNU C, without any GNU tool
+  - be the parts a second language is built from: the code generator is qbe
+    used as a library, the assembler and linker are to be libraries too
+
+Layers
+------
+
+    source -> preprocessor -> parser and checker -> IL -> qbe -> assembly
+           -> assembler -> object -> linker -> image
+
+The preprocessor and the parser are one programme (cc1), tokens are not
+printed and read again between them. cpp is the preprocessor alone.
+
+The IL is qbe's. cc1 writes it as text, so that any qbe serves. What plain
+qbe cannot say (inline assembly, weak and alias symbols, sections) needs a
+qbe that reads it, and fails there with the name of the instruction when it
+does not: nothing is silently left out.
+
+A second language shares everything below the IL. It builds the IL through
+the qbe library and assembles and links through the libraries of as and ld.
+
+Rules
+-----
+
+  - an extension the compiler accepts has its effect. one it cannot honour
+    is an error, and one that only advises the compiler (cold, unused) is
+    listed as such and ignored
+  - tables, not chains of names: keywords, attributes, builtins and
+    instructions are each one table with the facts about every entry
+  - tokens, macros and instructions are arrays in arenas, identifiers are
+    numbers that index their tables
+  - a target is data plus one file, named for it
+
+Order of work
+-------------
+
+  1. preprocessor: the standard macro algorithm with hide sets, the built in
+     macros, the GNU variadic forms, -include and dependency files
+  2. front end: GNU C spelling and expressions, attributes, builtins
+  3. inline assembly, through the IL to qbe
+  4. as: a table driven x86 encoder for AT&T syntax with macros
+  5. ld: linker scripts, partial links. ar: thin archives
+
+Tests
+-----
+
+cmd/dev/cc/tests/run.sh CC compiles and runs programmes that check
+themselves. The same programmes pass when CC is a host compiler, which is
+how a test is checked.
