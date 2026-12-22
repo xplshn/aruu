@@ -55,7 +55,7 @@ tag_target() {
         if [ -z "$OS" ]; then
                 OS=$(printf '%s\n' "$tag_system_table" | while read -r _n _g _; do
                         [ -n "$_n" ] || continue
-                        case "$triple" in $_g) echo "$_n"; break ;; esac
+                        case "$triple" in ($_g) echo "$_n"; break ;; esac
                 done)
                 if [ -z "$OS" ]; then
                         OS=$(printf '%s\n' "$tag_system_table" | while read -r _n _g _u _; do
