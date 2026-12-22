@@ -2,17 +2,16 @@
 
 /* xelf: records inside an executable, as ELF notes
  *
- * a record is one note owned by "xELF": type 1 a manifest (text), 2 the
- * rules the program serves to a plumber (text), 3 an icon (image(6)
- * qx) and 4 an icon in svg, the last two after a line "size <px>"
- * (0 for scalable). type 0 is a record that was taken out. readers walk
+ * a record is one note owned by "xELF": type 1 a manifest (text) and 2
+ * an icon, a qx (image(6)) or svg file as it is, which says its own
+ * size. type 0 is a record that was taken out. readers walk
  * the program headers and ignore any type or note they do not know, so
  * a strip that keeps the segments keeps the records
  *
- * adding records to a program that has none (or has them) works as
- * patchelf does: the notes go in a segment of their own at the end of
- * the file, with a copy of the program header table that has room for
- * it, so no section moves and nothing needs relocating. what was there
+ * add puts the notes at the end of the file, in a note segment that is
+ * read from the file and never loaded, so no section moves and nothing
+ * needs relocating. the program header table stays where it is: freebsd
+ * runs no program whose table is not in its first page. what was there
  * before is made type 0, and its segment becomes unused */
 
 #include "util.h"
@@ -34,7 +33,7 @@
 #define TOTAL_MAX  (5 * 1024 * 1024)
 #define PAGE_MIN   4096
 
-enum { T_DEAD, T_MANIFEST, T_PLUMB, T_ICON, T_SVG };
+enum { T_DEAD, T_MANIFEST, T_ICON };
 
 struct elf {
   unsigned char *b;
@@ -207,7 +206,7 @@ sh_write(const struct elf *e, unsigned char *at, const struct sh *s)
   }
 }
 
-/* the section table after the segment: a copy with the notes' section
+/* the section table after the notes: a copy with the notes' section
  * added and the table of names grown to hold its name. an earlier
  * section of the notes is emptied, so repeated adds do not pile them up.
  * the bytes go to *tail, from *at on (which they move past) */
@@ -215,7 +214,6 @@ static void
 sections_tail(
     struct elf     *e,
     uint64_t        note_off,
-    uint64_t        note_addr,
     size_t          note_len,
     unsigned char **tail,
     size_t         *tail_len,
@@ -252,8 +250,6 @@ sections_tail(
   memset(&add_sh, 0, sizeof add_sh);
   add_sh.name   = (uint32_t)name_off;
   add_sh.type   = SHT_NOTE;
-  add_sh.flags  = SHF_ALLOC;
-  add_sh.addr   = note_addr;
   add_sh.offset = note_off;
   add_sh.size   = note_len;
   add_sh.align  = 4;
@@ -350,7 +346,7 @@ note_at(
   return next;
 }
 
-/* calls f on each note of every PT_NOTE segment */
+/* calls f on each record of every PT_NOTE segment: one that was taken out is not one */
 typedef void (*note_fn)(struct elf *, size_t at, uint32_t type, size_t desc, size_t len, void *arg);
 
 static void
@@ -373,7 +369,7 @@ each_note(struct elf *e, note_fn f, void *arg)
       next = note_at(e, at, end, &type, &ours, &desc, &len);
       if (!next)
         break;
-      if (ours)
+      if (ours && type != T_DEAD)
         f(e, at, type, desc, len, arg);
     }
   }
@@ -417,22 +413,54 @@ drop_note_segments(struct elf *e)
   }
 }
 
+/* the width a qx file says it has, the third field of its first line,
+ * "QX version width height ...", 0 when the bytes are not qx */
+static unsigned long
+qx_width(const unsigned char *b, size_t n)
+{
+  unsigned long w = 0;
+  size_t        i = 3;
+
+  if (n < 4 || memcmp(b, "QX ", 3))
+    return 0;
+  while (i < n && b[i] >= '0' && b[i] <= '9')
+    i++;
+  if (i == 3 || i >= n || b[i++] != ' ')
+    return 0;
+  for (; i < n && b[i] >= '0' && b[i] <= '9' && w < 1UL << 30; i++)
+    w = w * 10 + (unsigned long)(b[i] - '0');
+  return i < n && b[i] == ' ' ? w : 0;
+}
+
+/* whether the bytes are a picture a record may hold: qx, or svg, which is markup */
+static int
+picture(const unsigned char *b, size_t n)
+{
+  size_t i = 0;
+
+  if (qx_width(b, n))
+    return 1;
+  if (n >= 3 && !memcmp(b, "\xef\xbb\xbf", 3))
+    i = 3;
+  while (i < n && (b[i] == ' ' || b[i] == '\t' || b[i] == '\r' || b[i] == '\n'))
+    i++;
+  return i < n && b[i] == '<';
+}
+
 static void
 dump_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, void *arg)
 {
   (void)at;
   (void)arg;
   printf("type %u\n", type);
-  if (type == T_MANIFEST || type == T_PLUMB || type == T_SVG) {
+  if (type == T_MANIFEST) {
     fwrite(e->b + desc, 1, len, stdout);
     if (!len || e->b[desc + len - 1] != '\n')
       putchar('\n');
+  } else if (type == T_ICON && qx_width(e->b + desc, len)) {
+    printf("qx, %lu px, %zu bytes\n", qx_width(e->b + desc, len), len);
   } else if (type == T_ICON) {
-    size_t n = 0;
-
-    while (n < len && e->b[desc + n] != '\n')
-      n++;
-    printf("%.*s (%zu bytes of qx)\n", (int)n, e->b + desc, len - n - 1);
+    printf("svg, %zu bytes\n", len);
   } else {
     printf("%zu bytes\n", len);
   }
@@ -472,54 +500,16 @@ write_out(
   }
 }
 
-/* the width a qx file says it has, the third field of its first line,
- * "QX version width height ...", 0 when the bytes are not qx */
-static unsigned long
-qx_width(const unsigned char *b, size_t n)
-{
-  unsigned long w = 0;
-  size_t        i = 3;
-
-  if (n < 4 || memcmp(b, "QX ", 3))
-    return 0;
-  while (i < n && b[i] >= '0' && b[i] <= '9')
-    i++;
-  if (i == 3 || i >= n || b[i++] != ' ')
-    return 0;
-  for (; i < n && b[i] >= '0' && b[i] <= '9' && w < 1UL << 30; i++)
-    w = w * 10 + (unsigned long)(b[i] - '0');
-  return i < n && b[i] == ' ' ? w : 0;
-}
-
-/* an icon file as a record: svg as it is, anything else must be qx, whose
- * width is the size the record says */
+/* an icon file as a record */
 static struct rec
 icon_rec(const char *path)
 {
-  struct rec     r;
-  size_t         n, len;
-  unsigned char *file = slurp(path, &len), *d;
-  char           head[32];
-  const char    *dot = strrchr(path, '.');
+  struct rec r;
 
-  if (dot && !strcmp(dot, ".svg")) {
-    r.type = T_SVG;
-    snprintf(head, sizeof head, "size 0\n");
-  } else {
-    unsigned long size = qx_width(file, len);
-
-    if (!size)
-      eprintf("%s: not an svg or a qx file\n", path);
-    r.type = T_ICON;
-    snprintf(head, sizeof head, "size %lu\n", size);
-  }
-  n = strlen(head);
-  d = emalloc(n + len);
-  memcpy(d, head, n);
-  memcpy(d + n, file, len);
-  free(file);
-  r.data = d;
-  r.len  = n + len;
+  r.type = T_ICON;
+  r.data = slurp(path, &r.len);
+  if (!picture(r.data, r.len))
+    eprintf("%s: not an svg or a qx file\n", path);
   return r;
 }
 
@@ -544,7 +534,7 @@ notes_of(const struct elf *e, const struct rec *r, int n, size_t *len)
   int            i;
 
   for (i = 0; i < n; i++) {
-    if ((r[i].type == T_ICON || r[i].type == T_SVG) && r[i].len > REC_BINARY)
+    if (r[i].type == T_ICON && r[i].len > REC_BINARY)
       eprintf("%s: an icon record is at most %d bytes\n", argv0, REC_BINARY);
     total += NHDR + 8 + ((r[i].len + 3) & ~(size_t)3);
   }
@@ -563,102 +553,143 @@ notes_of(const struct elf *e, const struct rec *r, int n, size_t *len)
   return buf;
 }
 
-/* the segment the notes go in: a copy of the program header table with
- * two more entries, then the notes. its address is above every segment
- * there is, and congruent to its place in the file by the biggest
- * alignment the file uses, so any page size maps it */
+/* whether the file has nothing in [at, end): no section and no segment but the ones that hold the headers, and zeros */
+static int
+unused(const struct elf *e, uint64_t at, uint64_t end)
+{
+  int i, n = shnum(e), ent = shentsize(e);
+
+  /* what a file with no section table keeps there cannot be told */
+  if (!n || shoff(e) + (uint64_t)n * ent > e->n || end > e->n)
+    return 0;
+  if (shoff(e) < end && shoff(e) + (uint64_t)n * ent > at)
+    return 0;
+  for (i = 0; i < n; i++) {
+    struct sh s = sh_read(e, e->b + shoff(e) + (size_t)i * ent);
+
+    if (s.type != SHT_NULL && s.type != SHT_NOBITS && s.size && s.offset < end && s.offset + s.size > at)
+      return 0;
+  }
+  for (i = 0; i < phnum(e); i++) {
+    struct ph p = ph_read(e, i);
+
+    if (p.type != PT_LOAD && p.type != PT_PHDR && p.filesz && p.offset < end && p.offset + p.filesz > at)
+      return 0;
+  }
+  while (at < end)
+    if (e->b[at++])
+      return 0;
+  return 1;
+}
+
+/* the entry of the program header table the note segment takes, made if there is room, or -1. an unused one first, then
+ * PT_PHDR where no loader is named (nothing reads it there), then room after the table */
+static int
+spare_entry(struct elf *e)
+{
+  int      i, n = phnum(e), phdr = -1, interp = 0, loaded = 0;
+  uint64_t tbl = phoff(e), end = tbl + (uint64_t)(n + 1) * phentsize(e);
+
+  for (i = 0; i < n; i++) {
+    struct ph p = ph_read(e, i);
+
+    if (p.type == PT_NULL)
+      return i;
+    if (p.type == PT_PHDR)
+      phdr = i;
+    if (p.type == PT_INTERP)
+      interp = 1;
+    if (p.type == PT_LOAD && !p.offset && p.filesz >= end)
+      loaded = 1;
+  }
+  if (phdr >= 0 && !interp)
+    return phdr;
+  if (!loaded || end > PAGE_MIN || !unused(e, end - phentsize(e), end))
+    return -1;
+  put(e, e->b + (e->wide ? 56 : 44), n + 1, 2);
+  if (phdr >= 0) {
+    struct ph p = ph_read(e, phdr);
+
+    p.filesz = p.memsz = end - tbl;
+    ph_write(e, e->b + tbl + (size_t)phdr * phentsize(e), &p);
+  }
+  return n;
+}
+
+/* a note segment of the program whose notes, without ours, can go along with the records to a new place: they are read
+ * where they are by nothing but what walks the table. -1 when there is none with the padding of the records */
+static int
+shared_entry(const struct elf *e)
+{
+  int i;
+
+  for (i = 0; i < phnum(e); i++) {
+    struct ph p = ph_read(e, i);
+
+    if (p.type == PT_NOTE && p.align <= 4 && p.offset + p.filesz <= e->n)
+      return i;
+  }
+  return -1;
+}
+
+/* the notes of others in the segment of entry i, in front of ours in *notes */
+static void
+keep_notes(const struct elf *e, int i, unsigned char **notes, size_t *len)
+{
+  struct ph      p    = ph_read(e, i);
+  unsigned char *buf  = emalloc(p.filesz + *len);
+  size_t         kept = 0, at, end = p.offset + p.filesz, next, desc, dlen;
+  uint32_t       type;
+  int            ours;
+
+  for (at = p.offset; at < end; at = next) {
+    next = note_at(e, at, end, &type, &ours, &desc, &dlen);
+    if (!next)
+      break;
+    if (ours)
+      continue;
+    memcpy(buf + kept, e->b + at, next - at);
+    kept += next - at;
+  }
+  memcpy(buf + kept, *notes, *len);
+  free(*notes);
+  *notes = buf;
+  *len += kept;
+}
+
+/* the records at the end of the file, and an entry of the table that names them */
 static void
 add(struct elf *e, const char *path, const struct rec *recs, int nrecs)
 {
-  int            n = phnum(e), i, last_load = -1, m;
-  uint64_t       top = 0, align = PAGE_MIN, off, vaddr, ptsz;
-  struct ph     *old = emalloc((n + 2) * sizeof *old), load_ph, note_ph;
-  unsigned char *table, *notes, *seg, *tail = NULL;
-  size_t         notes_len, seg_len, tail_len = 0, tail_at;
+  unsigned char *notes, *tail = NULL;
+  size_t         len, off, tail_len = 0, tail_at;
+  struct ph      p;
+  int            i;
 
   each_note(e, kill_note, NULL);
   drop_note_segments(e);
-  for (i = 0; i < n; i++) {
-    old[i] = ph_read(e, i);
-    if (old[i].type != PT_LOAD)
-      continue;
-    last_load = i;
-    if (old[i].vaddr + old[i].memsz > top)
-      top = old[i].vaddr + old[i].memsz;
-    if (old[i].align > align)
-      align = old[i].align;
+  notes = notes_of(e, recs, nrecs, &len);
+  i     = spare_entry(e);
+  if (i < 0) {
+    i = shared_entry(e);
+    if (i < 0)
+      eprintf("%s: no entry of the program header table is free and there is no room for one in the first page\n", path);
+    keep_notes(e, i, &notes, &len);
   }
-  if (last_load < 0)
-    eprintf("%s: no loadable segment\n", path);
-  m     = n + 2;
-  ptsz  = (uint64_t)m * phentsize(e);
-  notes = notes_of(e, recs, nrecs, &notes_len);
+  off     = (e->n + 3) & ~(size_t)3;
+  tail_at = off + len;
 
-  off   = (e->n + align - 1) & ~(align - 1);
-  vaddr = ((top + align - 1) & ~(align - 1)) + (off & (align - 1));
-  /* off is a multiple of align, so the low bits added to vaddr are none */
-  seg_len = ptsz + notes_len;
-  seg     = ecalloc(1, seg_len);
-  table   = seg;
-  tail_at = off + seg_len;
-
-  memset(&load_ph, 0, sizeof load_ph);
-  load_ph.type   = PT_LOAD;
-  load_ph.flags  = PF_R;
-  load_ph.offset = off;
-  load_ph.vaddr  = vaddr;
-  load_ph.paddr  = vaddr;
-  load_ph.filesz = seg_len;
-  load_ph.memsz  = seg_len;
-  load_ph.align  = align;
-  note_ph        = load_ph;
-  note_ph.type   = PT_NOTE;
-  note_ph.offset = off + ptsz;
-  note_ph.vaddr  = vaddr + ptsz;
-  note_ph.paddr  = vaddr + ptsz;
-  note_ph.filesz = notes_len;
-  note_ph.memsz  = notes_len;
-  note_ph.align  = 4;
-  note_ph.flags  = PF_R;
-
-  /* the new load follows the last old one, so loads stay in address order,
-   * the note segment goes at the end */
-  for (i = 0; i < m; i++) {
-    struct ph p;
-
-    if (i <= last_load)
-      p = old[i];
-    else if (i == last_load + 1)
-      p = load_ph;
-    else if (i == m - 1)
-      p = note_ph;
-    else
-      p = old[i - 1];
-    if (p.type == PT_PHDR) {
-      p.offset = off;
-      p.vaddr  = vaddr;
-      p.paddr  = vaddr;
-      p.filesz = ptsz;
-      p.memsz  = ptsz;
-    }
-    ph_write(e, table + (size_t)i * phentsize(e), &p);
-  }
-  memcpy(seg + ptsz, notes, notes_len);
-  sections_tail(e, off + ptsz, vaddr + ptsz, notes_len, &tail, &tail_len, &tail_at);
-
-  /* the header now points at the copy */
-  if (e->wide) {
-    put(e, e->b + 32, off, 8);
-    put(e, e->b + 56, m, 2);
-  } else {
-    put(e, e->b + 28, off, 4);
-    put(e, e->b + 44, m, 2);
-  }
-  write_out(e, path, seg, seg_len, off, tail, tail_len);
+  memset(&p, 0, sizeof p);
+  p.type   = PT_NOTE;
+  p.flags  = PF_R;
+  p.offset = off;
+  p.filesz = len;
+  p.align  = 4;
+  ph_write(e, e->b + phoff(e) + (size_t)i * phentsize(e), &p);
+  sections_tail(e, off, len, &tail, &tail_len, &tail_at);
+  write_out(e, path, notes, len, off, tail, tail_len);
   free(tail);
-  free(old);
   free(notes);
-  free(seg);
 }
 
 static void
@@ -688,6 +719,8 @@ check_load_order(const struct elf *e, const char *path)
       phdr_ok = 0;
     }
   }
+  if (tblend > PAGE_MIN)
+    eprintf("%s: the program header table is not in the first page, which freebsd asks\n", path);
   if (!phdr_ok)
     eprintf("%s: the PT_PHDR entry follows a load\n", path);
   if (!in_load)
@@ -698,18 +731,8 @@ static void
 check_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, void *arg)
 {
   (void)at;
-  if (type == T_ICON) {
-    size_t        n    = 0;
-    unsigned long said = 0;
-
-    while (n < len && e->b[desc + n] != '\n')
-      n++;
-    if (n < 6 || memcmp(e->b + desc, "size ", 5))
-      eprintf("%s: an icon record with no size line\n", argv0);
-    said = strtoul((char *)e->b + desc + 5, NULL, 10);
-    if (said != qx_width(e->b + desc + n + 1, len - n - 1))
-      eprintf("%s: an icon record whose size is not its picture's width\n", argv0);
-  }
+  if (type == T_ICON && !picture(e->b + desc, len))
+    eprintf("%s: an icon record that is neither qx nor svg\n", argv0);
   ++*(int *)arg;
 }
 
@@ -717,14 +740,14 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s add [-p plumb] bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0
+      "usage: %s add bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0
   );
 }
 
 // ?man xelf: records inside an executable
-// ?man arguments: add [-p plumb] bin manifest [icon ...] | dump bin | rm bin | check bin
-// ?man keeps records in ELF notes owned by xELF: a manifest, the rules the
-// ?man program serves to a plumber and icons (qx or svg). add
+// ?man arguments: add bin manifest [icon ...] | dump bin | rm bin | check bin
+// ?man keeps records in ELF notes owned by xELF: a manifest and icons
+// ?man (qx or svg). add
 // ?man replaces what the program carries, dump prints it, rm takes it
 // ?man out and check says whether the program is laid out as a loader
 // ?man needs it
@@ -732,7 +755,6 @@ int
 main(int argc, char *argv[])
 {
   struct elf  e;
-  const char *plumb = NULL;
   const char *verb;
   int         count = 0;
 
@@ -747,20 +769,11 @@ main(int argc, char *argv[])
     struct rec *recs;
     int         n = 0;
 
-    if (!strcmp(argv[0], "-p")) {
-      if (argc < 4)
-        usage();
-      plumb = argv[1];
-      argv += 2;
-      argc -= 2;
-    }
     if (argc < 2)
       usage();
     load(&e, argv[0]);
-    recs      = ecalloc(argc + 1, sizeof *recs);
+    recs      = ecalloc(argc, sizeof *recs);
     recs[n++] = text_rec(T_MANIFEST, argv[1]);
-    if (plumb)
-      recs[n++] = text_rec(T_PLUMB, plumb);
     for (int i = 2; i < argc; i++)
       recs[n++] = icon_rec(argv[i]);
     add(&e, argv[0], recs, n);

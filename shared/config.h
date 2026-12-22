@@ -1,5 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#include "paths.h"
+#include "aruu_paths.h"
 
 #define ENV_PATH  ARUU_PATH_BIN
 #define PW_CIPHER "$6$"
@@ -71,6 +71,9 @@
 #endif
 #ifndef FEATURE_SED_INPLACE
 #define FEATURE_SED_INPLACE 1
+#endif
+#ifndef FEATURE_GREP_RECURSIVE
+#define FEATURE_GREP_RECURSIVE 1
 #endif
 #ifndef FEATURE_GREP_CONTEXT
 #define FEATURE_GREP_CONTEXT 1

@@ -62,7 +62,7 @@ __RCSID("$NetBSD: fsutil.c,v 1.27 2020/04/03 19:36:32 joerg Exp $");
 #include "fsutil.h"
 #include "exitvalues.h"
 
-extern int unresolved;
+extern int fatalpending;
 
 volatile sig_atomic_t returntosingle;
 
@@ -139,7 +139,7 @@ pfatal(const char *fmt, ...)
 {
   va_list ap;
 
-  unresolved = 1;
+  fatalpending = 1;
 
   va_start(ap, fmt);
   vmsg(1, fmt, ap);

@@ -9,7 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 #define CONSOLE ARUU_PATH_DEVCONSOLE

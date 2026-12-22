@@ -12,21 +12,42 @@ usage(void)
   eprintf(
       "usage: %s [-jN] [-f manifest] [-C dir] [-Dvar=val]... [-S] [-F] [-G ninja] "
       "[target|meta.target ...]\n"
-      "       %s [-f manifest] [-C dir] [-Dvar=val]... query (features|groups|metas|rules|graph|outputs) [arg]\n",
+      "       %s [-f manifest] [-C dir] [-Dvar=val]... query (features|groups|metas|rules|graph|outputs|commands) [arg]\n",
       argv0,
       argv0
   );
 }
 
-/* a generated file describes the default group as well as what was asked for. the backend keeps
- * one log for every set of targets and drops the entries of outputs its file does not describe:
- * with the default group always there, building one set leaves the log of the others whole, and
- * outputs two sets share are not built again by each in turn */
-static void
-describe_default(void)
+/* whether a group has a rule that makes a file: the groups of what is run (clean, test) have none */
+static int
+makes_files(const char *group)
 {
+  struct Group *g = group_find(group);
+  struct Rule  *r;
+  int           i;
+
+  if (!g)
+    return 0;
+  for (i = 0; i < g->refs.n; i++)
+    if ((r = rule_find(g->refs.v[i])) ? !r->phony : makes_files(g->refs.v[i]))
+      return 1;
+  return 0;
+}
+
+/* a generated file describes every group that makes files, and the default one, as well as what was asked for.
+ * the backend keeps one log for every set of targets and drops the entries of outputs its file does not describe:
+ * with all of them there, building one set leaves the log of the others whole, and outputs two sets share are not
+ * built again by each in turn */
+static void
+describe_all(void)
+{
+  int i;
+
   if (group_find("default"))
     build_default_group();
+  for (i = 0; i < ngroups; i++)
+    if (makes_files(groups[i].name))
+      include_ref(groups[i].name);
   resolve_deps();
 }
 
@@ -94,11 +115,15 @@ main(int argc, char *argv[])
 
   /* what a build of arg (the default group without one) makes, its gates applied: a file a rule makes no
    * more, as one of a feature turned off, is not among them */
-  if (query_mode && strcmp(query_sub, "outputs") == 0) {
+  if (query_mode && (strcmp(query_sub, "outputs") == 0 || strcmp(query_sub, "commands") == 0)) {
     if (query_arg)
       resolve_wanted(query_arg);
     else
       build_default_group();
+    if (query_sub[0] == 'c') {
+      query_commands();
+      return 0;
+    }
     for (i = 0; i < ninsts; i++)
       if (!insts[i].phony && insts[i].out[0])
         printf("%s\n", insts[i].out);
@@ -124,7 +149,7 @@ main(int argc, char *argv[])
     const struct Backend *be = backend_by_name(generator);
     if (!be)
       eprintf("ninqu: unknown generator '%s'\n", generator);
-    describe_default();
+    describe_all();
     be->emit(be->file, &wanted);
     return failed_any ? 1 : 0;
   }
@@ -134,7 +159,7 @@ main(int argc, char *argv[])
     char                 *bin;
     const struct Backend *be = backend_resolve(&bin);
     if (be) {
-      describe_default();
+      describe_all();
       be->emit(be->file, &wanted);
       if (failed_any)
         return 1;

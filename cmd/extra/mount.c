@@ -21,7 +21,7 @@
 #include "diskutil.h"
 #include "filesystem.h"
 #include "loopdev.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "text.h"
 #include "util.h"
 #include "wexec.h"
@@ -37,16 +37,26 @@ struct {
     {"remount", NULL, MS_REMOUNT},
     {"ro", "rw", MS_RDONLY},
     {"sync", "async", MS_SYNCHRONOUS},
+#ifdef MS_DIRSYNC
     {"dirsync", NULL, MS_DIRSYNC},
+#endif
+#ifdef MS_NODEV
     {"nodev", "dev", MS_NODEV},
+#endif
     {"noatime", "atime", MS_NOATIME},
     {"noauto", "auto", 0},
     {"nofail", NULL, 0},
+#ifdef MS_NODIRATIME
     {"nodiratime", "diratime", MS_NODIRATIME},
+#endif
     {"noexec", "exec", MS_NOEXEC},
     {"nosuid", "suid", MS_NOSUID},
+#ifdef MS_MANDLOCK
     {"mand", "nomand", MS_MANDLOCK},
+#endif
+#ifdef MS_RELATIME
     {"relatime", "norelatime", MS_RELATIME},
+#endif
     {"bind", NULL, MS_BIND},
     {NULL, NULL, 0}
 };
@@ -168,10 +178,14 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
       eargv[i++] = eprog;
       if (argflags & MS_BIND)
         eargv[i++] = "-B";
+#ifdef MS_MOVE
       if (argflags & MS_MOVE)
         eargv[i++] = "-M";
+#endif
+#ifdef MS_REC
       if (argflags & MS_REC)
         eargv[i++] = "-R";
+#endif
 
       if (fsopts[0]) {
         eargv[i++] = "-o";
@@ -194,108 +208,6 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
       break;
   }
   return 0;
-}
-
-static const char *
-resolve_source(const char *src, char *buf, size_t bufsz)
-{
-  struct BlockDevInfo *list, *cur;
-  struct BlockDev      dev;
-  char                 dev_type[32], dev_label[128], dev_uuid[128];
-  const char          *target_val;
-  int                  is_label;
-
-  if (!src)
-    return NULL;
-
-  if (strncmp(src, "LABEL=", 6) == 0) {
-    target_val = src + 6;
-    is_label   = 1;
-  } else if (strncmp(src, "UUID=", 5) == 0) {
-    target_val = src + 5;
-    is_label   = 0;
-  } else {
-    return src;
-  }
-
-  list = blockdev_get_list();
-  if (!list)
-    return NULL;
-
-  /* the disks, and after each the partitions it holds: a filesystem is
-   * mostly on a partition, and only a disc or an unpartitioned stick is a
-   * whole disk */
-  for (cur = list; cur; cur = cur->next) {
-    struct BlockDevInfo *part;
-
-    for (part = cur->parts; part; part = part->next) {
-      if (blockdev_open(&dev, part->path, 0) != 0)
-        continue;
-      if (blockdev_detect_fs(
-              &dev,
-              dev_type,
-              sizeof(dev_type),
-              dev_label,
-              sizeof(dev_label),
-              dev_uuid,
-              sizeof(dev_uuid)
-          ) == 0
-          && ((is_label && strcmp(dev_label, target_val) == 0)
-              || (!is_label && strcasecmp(dev_uuid, target_val) == 0))) {
-        blockdev_close(&dev);
-        estrlcpy(buf, part->path, bufsz);
-        blockdev_free_list(list);
-        return buf;
-      }
-      blockdev_close(&dev);
-    }
-    if (blockdev_open(&dev, cur->path, 0) == 0) {
-      if (blockdev_detect_fs(
-              &dev,
-              dev_type,
-              sizeof(dev_type),
-              dev_label,
-              sizeof(dev_label),
-              dev_uuid,
-              sizeof(dev_uuid)
-          )
-          == 0) {
-        if (is_label && strcmp(dev_label, target_val) == 0) {
-          blockdev_close(&dev);
-          estrlcpy(buf, cur->path, bufsz);
-          blockdev_free_list(list);
-          return buf;
-        }
-        if (!is_label && strcasecmp(dev_uuid, target_val) == 0) {
-          blockdev_close(&dev);
-          estrlcpy(buf, cur->path, bufsz);
-          blockdev_free_list(list);
-          return buf;
-        }
-      }
-      blockdev_close(&dev);
-    }
-  }
-  blockdev_free_list(list);
-  return NULL;
-}
-
-static const char *
-detect_fstype(const char *devpath, char *buf, size_t bufsz)
-{
-  struct BlockDev dev;
-  char            label[128], uuid[128];
-
-  if (!devpath)
-    return NULL;
-  if (blockdev_open(&dev, devpath, 0) == 0) {
-    if (blockdev_detect_fs(&dev, buf, bufsz, label, sizeof(label), uuid, sizeof(uuid)) == 0) {
-      blockdev_close(&dev);
-      return buf;
-    }
-    blockdev_close(&dev);
-  }
-  return NULL;
 }
 
 /* what is mounted now, read once: the entries the lookups hand out stay in it until the program ends */
@@ -381,14 +293,18 @@ main(int argc, char *argv[])
     case 'B':
       argflags |= MS_BIND;
       break;
+#ifdef MS_MOVE
     // ?man -M: specify option flag
     case 'M':
       argflags |= MS_MOVE;
       break;
+#endif
+#ifdef MS_REC
     // ?man -R: operate recursively on directories
     case 'R':
       argflags |= MS_REC;
       break;
+#endif
     // ?man -a: print or show all entries
     case 'a':
       aflag = 1;
@@ -440,7 +356,7 @@ main(int argc, char *argv[])
   for (i = 0; i < 2; i++) {
     k  = 0;
     fp = NULL;
-    if (i == 1 && !(fp = setmntent("/etc/fstab", "r"))) {
+    if (i == 1 && !(fp = setmntent(ARUU_PATH_FSTAB, "r"))) {
       weprintf("setmntent /etc/fstab:");
       continue;
     }
@@ -474,7 +390,7 @@ mountsingle:
     char        typebuf[32];
     const char *realsrc;
 
-    realsrc = resolve_source(source, resbuf, sizeof(resbuf));
+    realsrc = blockdev_resolve_source(source, resbuf, sizeof(resbuf));
     if (!realsrc) {
       if (nofail_opt) {
         if (fp)
@@ -500,7 +416,7 @@ mountsingle:
     }
 
     if (!types || strcmp(types, "auto") == 0) {
-      const char *det = detect_fstype(source, typebuf, sizeof(typebuf));
+      const char *det = blockdev_fs_type(source, typebuf, sizeof(typebuf));
       if (det)
         types = (char *)det;
     }
@@ -521,8 +437,8 @@ mountsingle:
   }
 
 mountall:
-  if (!(fp = setmntent("/etc/fstab", "r")))
-    eprintf("setmntent %s:", "/etc/fstab");
+  if (!(fp = setmntent(ARUU_PATH_FSTAB, "r")))
+    eprintf("setmntent %s:", ARUU_PATH_FSTAB);
   while ((me = getmntent(fp))) {
     char        resbuf[PATH_MAX];
     char        typebuf[32];
@@ -552,7 +468,7 @@ mountall:
             || (!findtype(types, me->mnt_type))))
       continue;
 
-    realsrc = resolve_source(me->mnt_fsname, resbuf, sizeof(resbuf));
+    realsrc = blockdev_resolve_source(me->mnt_fsname, resbuf, sizeof(resbuf));
     if (!realsrc) {
       if (nofail_opt)
         continue;
@@ -573,7 +489,7 @@ mountall:
     }
 
     if (!mtype || strcmp(mtype, "auto") == 0) {
-      const char *det = detect_fstype(realsrc, typebuf, sizeof(typebuf));
+      const char *det = blockdev_fs_type(realsrc, typebuf, sizeof(typebuf));
       if (det)
         mtype = det;
     }

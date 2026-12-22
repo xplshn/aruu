@@ -7,12 +7,12 @@
 #include <string.h>
 #include <time.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "session.h"
 #include "text.h"
 #include "util.h"
 
-#define PASSWD "/etc/passwd"
+#define PASSWD ARUU_PATH_PASSWD
 
 static FILE *last;
 

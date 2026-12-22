@@ -41,9 +41,15 @@ struct Kv {
   char *val;
 };
 
+/* entries stay in the order they were set. past KV_LINEAR of them an open addressing table of their
+ * indexes plus one (0 is a free slot) finds a key without a scan, its size a power of two */
+#define KV_LINEAR 8
+
 struct KvStore {
   struct Kv *v;
   int        n, cap;
+  int       *slot;
+  int        nslot;
 };
 
 struct Map {
@@ -92,8 +98,8 @@ struct SNode *snode_clone(struct SNode *n);
 struct SNode *snode_parse(struct SLex *lx);
 int           s_is_list(struct SNode *n);
 const char   *s_head(struct SNode *n);
-char         *subst_tmpl(const char *s, struct StrList *params, char **vals);
-void          snode_subst(struct SNode *n, struct StrList *params, char **vals);
+char         *subst_tmpl(const char *s, struct StrList *params, struct SNode **bind);
+struct SNode *snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind);
 void          lex_swallow_dollar(struct SLex *lx, char *buf, size_t *blen, size_t bsz);
 void          lex_string(struct SLex *lx, char *buf, size_t bsz);
 const char   *find_dollar_close(const char *inner);
@@ -111,6 +117,7 @@ struct Gate {
 struct Gate *gate_new(enum GKind kind);
 void         gate_free(struct Gate *g);
 struct Gate *gate_parse(struct SNode *expr);
+struct Gate *gate_and(struct Gate *a, struct Gate *b);
 int          gate_has_dyn(struct Gate *g);
 int          gate_eval(struct Gate *g);
 struct Gate *gate_materialize(struct Gate *g);
@@ -137,9 +144,10 @@ struct Rule {
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
+  int            pool;   /* 1 + its index in pools, 0 for none */
   char           produces[128];
   char           description[256];
-  char           group_name[128];
+  char           depfile[1024]; /* what the step writes, naming the files it read: a make rule */
   char           member_of[128];
   char           member_alias[128];
   struct StrList features;
@@ -163,8 +171,22 @@ struct Meta {
 struct Template {
   char           name[128];
   struct StrList params;
+  struct StrList defaults; /* what a parameter is when its argument is left out, a word for each parameter */
+  int            ndefault; /* the last of the parameters that are not rest may be left out */
+  int            rest;     /* the index of the parameter that takes every argument left, or -1 */
   struct SNode  *body;
 };
+
+/* at most depth steps of a pool run at once, as in ninja */
+struct Pool {
+  char name[64];
+  int  depth;
+};
+
+int pool_use(const char *name, int depth);
+
+extern struct Pool *pools;
+extern int          npools, poolscap;
 
 struct Rule     *rule_find(const char *name);
 struct Rule     *rule_find_output(const char *path);
@@ -196,6 +218,9 @@ struct Inst {
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
+  int            pool;   /* 1 + its index in pools, 0 for none */
+  int            nice_inc; /* what the child adds to its niceness, set by the scheduler */
+  char           depfile[1024];
 
   struct StrList dep_rule_names;
   int           *dep_inst;
@@ -205,7 +230,6 @@ struct Inst {
 
 int  inst_new(int rule_idx);
 int  inst_stale(struct Inst *inst);
-int  is_cc_compile(struct Inst *inst);
 void dep_push(struct Inst *inst, int idx);
 void resolve_deps(void);
 
@@ -217,6 +241,7 @@ extern int          nwanted;
 long mtime_of(const char *path);
 int  file_exists(const char *path);
 int  file_contains(const char *path, const char *needle);
+void brace_expand(const char *pattern, struct StrList *out);
 void glob_expand(const char *pattern, struct StrList *out);
 void glob_all(struct Rule *r, struct StrList *out);
 int  is_wildcard_pattern(const char *pattern);
@@ -230,10 +255,17 @@ pid_t spawn_pipe(struct Inst *inst);
 void  mk_out_dir(const char *out);
 void  announce_inst(struct Inst *inst);
 void  run_inst_sync(int idx);
-void  run_batch(int *idxs, int n);
 void  run_inst_with_deps(int idx);
 void  materialize_if_missing(const char *path);
 char *capture_argv(struct StrList *argv);
+
+/* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too */
+#define NINQU_STATE_DIR  ".ninqu"
+#define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"
+#define NINJA_LOG_FILE   NINQU_STATE_DIR "/.ninja_log"
+/* what a step that is not on the critical path adds to its niceness, so the chain that decides the wall
+ * time gets the cpu first when jobs outnumber cores */
+#define NICE_OFF_CRITICAL 5
 
 extern int jobs_n;
 extern int summary_mode;
@@ -270,6 +302,7 @@ void backend_exec(const struct Backend *be, const char *bin, struct StrList *wan
 
 void do_features(void);
 void do_query(const char *sub, const char *arg);
+void query_commands(void);
 
 void include_ref(const char *name);
 void build_default_group(void);

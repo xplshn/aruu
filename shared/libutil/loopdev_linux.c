@@ -1,7 +1,7 @@
 /* see LICENSE file for copyright and license details */
 #include "../source.h"
 #include "../loopdev.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../util.h"
 
 #include <linux/loop.h>

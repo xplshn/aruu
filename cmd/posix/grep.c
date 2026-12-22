@@ -1,13 +1,17 @@
 
 #include "config.h"
+#include "fs.h"
 #include "queue.h"
 #include "util.h"
 
+#include <fcntl.h>
 #include <regex.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 enum { Match = 0, NoMatch = 1, Error = 2 };
 
@@ -30,6 +34,7 @@ static int Hflag;
 static int eflag;
 static int fflag;
 static int hflag;
+static int rflag;
 static int iflag;
 static int oflag;
 static int sflag;
@@ -289,8 +294,11 @@ grep(FILE *fp, const char *str)
     }
 #endif
   }
-  if (mode == 'c')
+  if (mode == 'c') {
+    if (Hflag || (many && !hflag))
+      printf("%s:", str);
     printf("%ld\n", c);
+  }
 end:
 #if FEATURE_GREP_CONTEXT
   if (before_buf) {
@@ -312,6 +320,9 @@ usage(void)
   enprintf(
       Error,
       "usage: %s [-EFHchilnoqsvwx]"
+#if FEATURE_GREP_RECURSIVE
+      " [-r]"
+#endif
 #if FEATURE_GREP_CONTEXT
       " [-A num] [-B num] [-C num]"
 #endif
@@ -323,6 +334,42 @@ usage(void)
   );
 }
 
+/* what one opened file adds to the answer of the whole run */
+static void
+search(FILE *fp, const char *name, int *match)
+{
+  int m = grep(fp, name);
+
+  if (m == Error || (*match != Error && m == Match))
+    *match = m;
+  if (fp != stdin && fshut(fp, name))
+    *match = Error;
+}
+
+#if FEATURE_GREP_RECURSIVE
+// a link and what is not a file, found below a directory, is not read: a fifo or a device would not end
+static void
+searchtree(int dirfd, const char *name, struct stat *st, void *data, struct recursor *r)
+{
+  FILE *fp = NULL;
+  int   fd;
+
+  if (S_ISDIR(st->st_mode)) {
+    recurse(dirfd, name, data, r);
+  } else if (S_ISREG(st->st_mode)) {
+    if ((fd = openat(dirfd, name, O_RDONLY | O_CLOEXEC)) < 0 || !(fp = fdopen(fd, "r"))) {
+      if (!sflag)
+        weprintf("open %s:", r->path);
+      if (fd >= 0)
+        close(fd);
+      *(int *)data = Error;
+      return;
+    }
+    search(fp, r->path, data);
+  }
+}
+#endif
+
 // ?man grep: search files for a pattern
 // ?man arguments: pattern [file ...]
 // ?man grep searches the named input files for lines matching the given pattern
@@ -332,7 +379,7 @@ int
 main(int argc, char *argv[])
 {
   struct pattern *pnode;
-  int             m, flags = REG_NOSUB, match = NoMatch;
+  int             flags = REG_NOSUB, match = NoMatch;
   FILE           *fp;
   char           *arg;
 
@@ -372,6 +419,12 @@ main(int argc, char *argv[])
     // ?man -m:num: stop reading a file after num matching lines
     case 'm':
       mval = estrtonum(EARGF(usage()), 0, LONG_MAX);
+      break;
+#endif
+#if FEATURE_GREP_RECURSIVE
+    // ?man -r: search every file below each directory named, or below the current one when none is
+    case 'r':
+      rflag = 1;
       break;
 #endif
     case 'E':
@@ -476,7 +529,37 @@ main(int argc, char *argv[])
     /* compile regex for all search patterns */
     SLIST_FOREACH(pnode, &phead, entry)
   enregcomp(Error, &pnode->preg, pnode->pattern, flags);
-  many = (argc > 1);
+  many = (argc > 1) || rflag;
+#if FEATURE_GREP_RECURSIVE
+  if (rflag) {
+    static char  dot[]     = ".";
+    static char *here[]    = {dot, NULL};
+    struct recursor walker = {.fn = searchtree, .follow = 'H'};
+
+    if (argc == 0) {
+      argv = here;
+      argc = 1;
+    }
+    for (; *argv; argc--, argv++) {
+      struct stat st;
+
+      if (strcmp(*argv, "-") && !stat(*argv, &st) && S_ISDIR(st.st_mode)) {
+        walker.flags = sflag ? SILENT : 0;
+        recurse(AT_FDCWD, *argv, &match, &walker);
+      } else if (!strcmp(*argv, "-")) {
+        search(stdin, "<stdin>", &match);
+      } else if ((fp = fopen(*argv, "r"))) {
+        search(fp, *argv, &match);
+      } else {
+        if (!sflag)
+          weprintf("fopen %s:", *argv);
+        match = Error;
+      }
+    }
+    if (recurse_status)
+      match = Error;
+  } else
+#endif
   if (argc == 0) {
     match = grep(stdin, "<stdin>");
   } else {
@@ -490,11 +573,7 @@ main(int argc, char *argv[])
         match = Error;
         continue;
       }
-      m = grep(fp, *argv);
-      if (m == Error || (match != Error && m == Match))
-        match = m;
-      if (fp != stdin && fshut(fp, *argv))
-        match = Error;
+      search(fp, *argv, &match);
     }
   }
 

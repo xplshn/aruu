@@ -1,6 +1,6 @@
 /* see license file for copyright and license details */
 #include "../tls.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../util.h"
 
 #include <errno.h>

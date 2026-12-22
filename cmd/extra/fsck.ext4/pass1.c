@@ -138,6 +138,7 @@ pass1(void)
     }
   }
   freeinodebuf();
+  xattr_blocks();
 }
 
 static void
@@ -145,7 +146,7 @@ checkinode(ino_t inumber, struct inodesc *idesc)
 {
   struct ext2fs_dinode *dp;
   struct zlncnt        *zlnp;
-  int                   ndb, j;
+  int                   ndb, j, ea;
   mode_t                mode;
 
   dp = getnextinode(inumber);
@@ -161,9 +162,6 @@ checkinode(ino_t inumber, struct inodesc *idesc)
           inumber == EXT2_RESIZEINO && (sblock.e2fs.e2fs_features_compat & EXT2F_COMPAT_RESIZE) != 0
       ))
     return;
-
-  if (dp->e2di_mode && (dp->e2di_facl || dp->e2di_facl_high))
-    errexit("inode %llu has an external attribute block", (unsigned long long)inumber);
 
   mode = fs2h16(dp->e2di_mode) & IFMT;
   if (mode == 0 || (dp->e2di_dtime != 0 && dp->e2di_nlink == 0)) {
@@ -298,8 +296,9 @@ checkinode(ino_t inumber, struct inodesc *idesc)
   typemap[inumber] = E2IFTODT(mode);
   badblk = dupblk  = 0;
   idesc->id_number = inumber;
+  ea = xattr_inode(inumber, dp);
   (void)ckinode(dp, idesc);
-  idesc->id_entryno *= btodb(sblock.e2fs_bsize);
+  idesc->id_entryno = (idesc->id_entryno + ea) * btodb(sblock.e2fs_bsize);
   if (inonblock(dp) != (uint32_t)idesc->id_entryno) {
     pwarn(
         "INCORRECT BLOCK COUNT I=%llu (%llu should be %d)",

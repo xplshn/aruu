@@ -96,11 +96,32 @@ snode_clone(struct SNode *n)
   return out;
 }
 
+/* what an argument says when it stands inside a word: an atom is its text, a group its words
+ * joined by blanks. a form in a group has no text, it can only stand where the reference is a whole node */
+static char *
+bind_text(struct SNode *b, const char *param)
+{
+  struct StrList words = {0};
+  char          *out;
+  int            i;
+
+  if (b->kind == S_ATOM)
+    return estrdup(b->atom);
+  for (i = 0; i < b->nkids; i++) {
+    if (b->kids[i]->kind != S_ATOM)
+      eprintf("manifest: line %d: $(%s) holds a form, it can only stand alone\n", b->line, param);
+    sl_push(&words, b->kids[i]->atom);
+  }
+  out = sl_join(&words);
+  free(words.v);
+  return out;
+}
+
 /* replace each $(PARAM) with its argument text. any other $(...) is
  * copied verbatim for the later kv_expand pass, so a template body
  * can reference $(BASESTEM) the same way a hand-written rule does */
 char *
-subst_tmpl(const char *s, struct StrList *params, char **vals)
+subst_tmpl(const char *s, struct StrList *params, struct SNode **bind)
 {
   size_t      cap = strlen(s) * 2 + 64, len = 0;
   char       *out = emalloc(cap);
@@ -114,6 +135,7 @@ subst_tmpl(const char *s, struct StrList *params, char **vals)
       if (close) {
         char   name[256];
         size_t nl = (size_t)(close - inner);
+        char  *text = NULL;
         size_t tokl;
         int    pi;
 
@@ -126,13 +148,16 @@ subst_tmpl(const char *s, struct StrList *params, char **vals)
           if (strcmp(params->v[pi], name) == 0)
             break;
 
-        tokl = (pi < params->n) ? strlen(vals[pi]) : (size_t)(close - p) + 1;
+        if (pi < params->n)
+          text = bind_text(bind[pi], name);
+        tokl = text ? strlen(text) : (size_t)(close - p) + 1;
         while (len + tokl + 1 >= cap) {
           cap *= 2;
           out = erealloc(out, cap);
         }
-        memcpy(out + len, pi < params->n ? vals[pi] : p, tokl);
+        memcpy(out + len, text ? text : p, tokl);
         len += tokl;
+        free(text);
         p = close + 1;
         continue;
       }
@@ -147,20 +172,59 @@ subst_tmpl(const char *s, struct StrList *params, char **vals)
   return out;
 }
 
-void
-snode_subst(struct SNode *n, struct StrList *params, char **vals)
+/* the index of the parameter an atom is, when the atom is nothing but its reference */
+static int
+param_ref(const char *atom, struct StrList *params)
 {
-  int i;
-  if (!n)
-    return;
+  const char *close;
+  size_t      len = strlen(atom);
+  int         i;
+
+  if (atom[0] != '$' || atom[1] != '(')
+    return -1;
+  close = find_dollar_close(atom + 2);
+  if (!close || (size_t)(close - atom) != len - 1)
+    return -1;
+  for (i = 0; i < params->n; i++)
+    if (strlen(params->v[i]) == len - 3 && strncmp(params->v[i], atom + 2, len - 3) == 0)
+      return i;
+  return -1;
+}
+
+/* a copy of n with its parameters replaced by their arguments (bind, one node a parameter). an
+ * argument is a word or a group, a list: the group a rest parameter makes of the arguments it takes,
+ * or one written in parentheses. a reference that is a whole node in a list is the argument itself: a
+ * word as it is, an empty one not at all (so a template that passes on what it was not given leaves
+ * the default of the next one to say), and a group as the nodes it holds, which may be forms, so a group is how a template is given the clauses of
+ * its rule. in a word an argument is its text */
+struct SNode *
+snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind)
+{
+  struct SNode *out;
+  char         *text;
+  int           i, k, p;
+
   if (n->kind == S_ATOM) {
-    char *out = subst_tmpl(n->atom, params, vals);
-    free(n->atom);
-    n->atom = out;
-    return;
+    text = subst_tmpl(n->atom, params, bind);
+    out  = snode_atom(text, n->line);
+    free(text);
+    return out;
   }
-  for (i = 0; i < n->nkids; i++)
-    snode_subst(n->kids[i], params, vals);
+  out = snode_list(n->line);
+  for (i = 0; i < n->nkids; i++) {
+    struct SNode *kid = n->kids[i];
+
+    p = kid->kind == S_ATOM ? param_ref(kid->atom, params) : -1;
+    if (p < 0) {
+      snode_push(out, snode_instantiate(kid, params, bind));
+    } else if (bind[p]->kind == S_LIST) {
+      for (k = 0; k < bind[p]->nkids; k++)
+        snode_push(out, snode_clone(bind[p]->kids[k]));
+    } else if (bind[p]->atom[0]) {
+      snode_push(out, snode_clone(bind[p]));
+    }
+  }
+  return out;
 }
 
 /* swallow a balanced $(...) inside a bare atom */

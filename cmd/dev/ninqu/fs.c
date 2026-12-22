@@ -81,9 +81,55 @@ recurse_glob(const char *dir, const char *suffix, struct StrList *out)
   recurse_dir(dir, rg_visit);
 }
 
-/* double-star-slash recurses, anything else goes to glob(3) */
+/* a word with {a,b} in it is a word for each choice, in the order written, as a shell makes
+ * them: a name list is written once and a pattern need not repeat what its files share. a
+ * brace never closed is a plain character */
 void
-glob_expand(const char *pattern, struct StrList *out)
+brace_expand(const char *pat, struct StrList *out)
+{
+  const char *open = strchr(pat, '{');
+  const char *close, *from, *p;
+  int         depth = 0;
+
+  if (!open) {
+    sl_push(out, pat);
+    return;
+  }
+  for (close = open; *close; close++) {
+    if (*close == '{')
+      depth++;
+    else if (*close == '}' && --depth == 0)
+      break;
+  }
+  if (!*close) {
+    sl_push(out, pat);
+    return;
+  }
+  depth = 0;
+  for (from = p = open + 1;; p++) {
+    if (*p == '{')
+      depth++;
+    else if (*p == '}' && p < close)
+      depth--;
+    if ((*p == ',' && depth == 0) || p == close) {
+      size_t pre = (size_t)(open - pat), alt = (size_t)(p - from), post = strlen(close + 1);
+      char  *word = emalloc(pre + alt + post + 1);
+
+      memcpy(word, pat, pre);
+      memcpy(word + pre, from, alt);
+      memcpy(word + pre + alt, close + 1, post + 1);
+      brace_expand(word, out);
+      free(word);
+      from = p + 1;
+    }
+    if (p == close)
+      break;
+  }
+}
+
+/* double-star-slash recurses, anything else goes to glob(3) */
+static void
+glob_word(const char *pattern, struct StrList *out)
 {
   const char *rec = strstr(pattern, "**/");
   if (rec) {
@@ -108,6 +154,20 @@ glob_expand(const char *pattern, struct StrList *out)
 }
 
 void
+glob_expand(const char *pattern, struct StrList *out)
+{
+  struct StrList words = {0};
+  int            i;
+
+  brace_expand(pattern, &words);
+  for (i = 0; i < words.n; i++)
+    glob_word(words.v[i], out);
+  for (i = 0; i < words.n; i++)
+    free(words.v[i]);
+  free(words.v);
+}
+
+void
 glob_all(struct Rule *r, struct StrList *out)
 {
   int i;
@@ -121,7 +181,7 @@ glob_all(struct Rule *r, struct StrList *out)
 int
 is_wildcard_pattern(const char *pattern)
 {
-  return strpbrk(pattern, "*?[") != NULL;
+  return strpbrk(pattern, "*?[{") != NULL;
 }
 
 /* true if every glob on r is a literal path */

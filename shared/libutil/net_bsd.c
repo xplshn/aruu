@@ -1,6 +1,7 @@
 #include "../source.h"
 #include "../net.h"
 #include "../util.h"
+#include "../aruu_paths.h"
 #include "net_bsd/net_bsd.h"
 
 /* the BSDs and macOS: getifaddrs for what is there, ioctls for the links and addresses, a routing
@@ -318,44 +319,6 @@ net_set_name(const char *name, const char *newname)
   errno = ENOTSUP;
   return -1;
 #endif
-}
-
-/* tun and tap devices are made and kept the BSD way (/dev/tun, ifconfig create): the Linux
- * persistence and owner calls have no counterpart */
-int
-net_tun_open(void)
-{
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_tun_attach(int fd, char *name, size_t namesz, int tap)
-{
-  (void)fd;
-  (void)name;
-  (void)namesz;
-  (void)tap;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_tun_persist(int fd, int on)
-{
-  (void)fd;
-  (void)on;
-  errno = ENOTSUP;
-  return -1;
-}
-
-int
-net_tun_owner(int fd, uid_t uid)
-{
-  (void)fd;
-  (void)uid;
-  errno = ENOTSUP;
-  return -1;
 }
 
 int
@@ -694,6 +657,20 @@ net_link_add(const char *name, const char *kind, int under, int id)
     return -1;
   }
   return 0;
+}
+
+/* a tun or a tap is opened by who owns its device node */
+int
+net_link_set_owner(const char *name, uid_t uid)
+{
+  char path[sizeof(ARUU_PATH_DEV) + 1 + IFNAMSIZ];
+
+  if (strncmp(name, "tun", 3) && strncmp(name, "tap", 3)) {
+    errno = ENOTSUP;
+    return -1;
+  }
+  snprintf(path, sizeof path, "%s/%s", ARUU_PATH_DEV, name);
+  return chown(path, uid, (gid_t)-1);
 }
 
 int

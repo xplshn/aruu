@@ -1,5 +1,5 @@
 #include "../source.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../sysinfo.h"
 #include "../util.h"
 

@@ -9,6 +9,7 @@
 
 #include "ld.h"
 #include "ld_arch.h"
+#include "../config.h"
 
 #include <ctype.h>
 #include <fcntl.h>
@@ -101,6 +102,7 @@ outelf_init(struct outelf *oe)
   oe->ehdr.e_ident[4]  = ELFCLASS;
   oe->ehdr.e_ident[5]  = ELFDATA2LSB;
   oe->ehdr.e_ident[6]  = EV_CURRENT;
+  oe->ehdr.e_ident[EI_OSABI] = TC_ELF_OSABI;
   oe->ehdr.e_type      = ET_EXEC;
   oe->ehdr.e_version   = EV_CURRENT;
   oe->ehdr.e_shstrndx  = SHN_UNDEF;
@@ -177,7 +179,9 @@ is_ldsym(char *name)
   return !strcmp(name, "__init_array_start") || !strcmp(name, "__init_array_end")
          || !strcmp(name, "__fini_array_start") || !strcmp(name, "__fini_array_end")
          || !strcmp(name, "__preinit_array_start") || !strcmp(name, "__preinit_array_end")
-         || !strcmp(name, "__ehdr_start") || !strcmp(name, "__executable_start");
+         || !strcmp(name, "__ehdr_start") || !strcmp(name, "__executable_start")
+         /* the end of the data a program is loaded with, where its break starts */
+         || !strcmp(name, "_end") || !strcmp(name, "end");
 }
 
 static unsigned long

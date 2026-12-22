@@ -9,7 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 #define KDGKBTYPE 0x4B33 /* get keyboard type */
@@ -21,7 +21,7 @@ static char *vt[] = {
     ARUU_LINUX_PATH_PROC "/self/fd/0",
     ARUU_PATH_DEVCONSOLE,
     ARUU_PATH_DEVTTY,
-    "/dev/tty0",
+    ARUU_PATH_DEVTTY0,
 };
 
 static void

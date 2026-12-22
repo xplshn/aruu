@@ -123,7 +123,8 @@ struct ext2fs_dinode zino;
 
 static int  checkfilesys(const char *, char *, long, int);
 static void usage(void) __dead;
-int         unresolved;
+int         unresolved; /* a repair was refused */
+int         fatalpending; /* a fault was said and no repair has said yes since */
 
 int
 main(int argc, char *argv[])
@@ -135,13 +136,20 @@ main(int argc, char *argv[])
     case 'n':
     case 'f':
       break;
+    case 'p':
+      preen = 1;
+      break;
+    case 'y':
+      yflag = 1;
+      break;
     default:
       usage();
   }
   ARGEND
   if (argc != 1)
     usage();
-  nflag  = 1;
+  /* a check that may not write is the default: what repairs asks to (-p for what is safe, -y for all) */
+  nflag = !(preen || yflag);
   result = checkfilesys(argv[0], NULL, 0, 0);
   return fshut(stdout, "<stdout>") ? FSCK_EXIT_CHECK_FAILED : result;
 }
@@ -156,7 +164,7 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
   daddr_t        n_bfree;
   struct dups   *dp;
   struct zlncnt *zlnp;
-  int            i;
+  int            i, left, modified;
 
   if (preen && child)
     (void)signal(SIGQUIT, voidquit);
@@ -169,6 +177,8 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     case -1:
       return FSCK_EXIT_OK;
   }
+  orphans();
+
   /*
    * 1: scan inodes tallying blocks used
    */
@@ -263,22 +273,23 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     sblock.e2fs.e2fs_lastfsck = t;
     sbdirty();
   }
-  ckfini(1);
+  left     = unresolved || fatalpending;
+  modified = fsmodified;
+  ckfini(!left);
   free(blockmap);
   free(statemap);
   free((char *)lncntp);
-  if (!fsmodified)
-    return unresolved ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK;
-  if (!preen)
+  if (modified && !preen)
     printf("\n***** FILE SYSTEM WAS MODIFIED *****\n");
-  if (rerun)
+  if (modified && rerun)
     printf("\n***** PLEASE RERUN FSCK *****\n");
-  return unresolved ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK;
+  /* as fsck(8) says: what was repaired, and what is left, both when both */
+  return (modified ? FSCK_EXIT_CORRECTED : FSCK_EXIT_OK) | (left ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK);
 }
 
 static void
 usage(void)
 {
-  (void)fprintf(stderr, "usage: %s [-fn] filesystem\n", argv0);
+  (void)fprintf(stderr, "usage: %s [-fnpy] filesystem\n", argv0);
   exit(FSCK_EXIT_USAGE);
 }

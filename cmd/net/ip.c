@@ -1202,7 +1202,6 @@ rule_modify(enum NetChange op, char **argv)
   memset(&s, 0, sizeof s);
   s.family   = want_family == AF_INET6 ? AF_INET6 : AF_INET;
   s.from_len = s.to_len = -1;
-  s.type     = 1;
   for (i = 0; argv[i]; i++) {
     int k = word(argv[i], keys);
 

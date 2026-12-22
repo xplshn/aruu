@@ -80,6 +80,7 @@ __RCSID("$NetBSD: utilities.c,v 1.23 2013/06/23 02:06:04 dholland Exp $");
 #include "exitvalues.h"
 
 extern int unresolved;
+extern int fatalpending;
 
 long diskreads, totalreads; /* Disk cache statistics */
 
@@ -120,6 +121,8 @@ reply(const char *question)
   }
   if (yflag || (persevere && nflag)) {
     printf("%s? yes\n\n", question);
+    if (!persevere)
+      fatalpending = 0;
     return (1);
   }
   do {
@@ -131,8 +134,11 @@ reply(const char *question)
         return (0);
   } while (c != 'y' && c != 'Y' && c != 'n' && c != 'N');
   printf("\n");
-  if (c == 'y' || c == 'Y')
+  if (c == 'y' || c == 'Y') {
+    if (!persevere)
+      fatalpending = 0;
     return (1);
+  }
   return (0);
 }
 
@@ -220,7 +226,8 @@ getblk(struct bufarea *bp, daddr_t blk, long size)
 void
 flush(int fd, struct bufarea *bp)
 {
-  int i;
+  int   i, j, perblock;
+  char *gdbuf;
 
   if (!bp->b_dirty)
     return;
@@ -235,14 +242,23 @@ flush(int fd, struct bufarea *bp)
   bwrite(fd, bp->b_un.b_buf, bp->b_bno, (long)bp->b_size);
   if (bp != &sblk)
     return;
+  /* a descriptor is twice the size in memory that it is on disk: setup reads them so */
+  perblock = sblock.e2fs_bsize / E2FS_REV0_GD_SIZE;
+  gdbuf    = calloc(1, sblock.e2fs_bsize);
+  if (gdbuf == NULL)
+    errexit("out of memory");
   for (i = 0; i < sblock.e2fs_ngdb; i++) {
+    memset(gdbuf, 0, sblock.e2fs_bsize);
+    for (j = 0; j < perblock && i * perblock + j < sblock.e2fs_ncg; j++)
+      memcpy(gdbuf + j * E2FS_REV0_GD_SIZE, &sblock.e2fs_gd[i * perblock + j], E2FS_REV0_GD_SIZE);
     bwrite(
         fswritefd,
-        (char *)&sblock.e2fs_gd[i * sblock.e2fs_bsize / sizeof(struct ext2_gd)],
+        gdbuf,
         EXT2_FSBTODB(&sblock, ((sblock.e2fs_bsize > 1024) ? 0 : 1) + i + 1),
         sblock.e2fs_bsize
     );
   }
+  free(gdbuf);
 }
 
 void
@@ -314,11 +330,13 @@ bread(int fd, char *buf, daddr_t blk, long size)
 void
 bwrite(int fd, char *buf, daddr_t blk, long size)
 {
-  (void)fd;
-  (void)buf;
-  (void)blk;
-  (void)size;
-  errexit("write requested in read-only checker");
+  off_t offset;
+
+  /* a failed write is not repaired by going on: what the file system has then is not what was checked */
+  offset = blk;
+  offset *= dev_bsize;
+  if (fd < 0 || blk < 0 || pwrite(fd, buf, size, offset) != size)
+    errexit("cannot write block %lld: %s", (long long)blk, strerror(errno));
 }
 
 /*

@@ -49,7 +49,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include "../../../shared/paths.h"
+#include "../../../shared/aruu_paths.h"
 #include "shell.h"
 #if JOBS
 #include <termios.h>

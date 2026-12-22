@@ -8,7 +8,7 @@
 
 #include "arg.h"
 #include "kmap.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "util.h"
 
 static void

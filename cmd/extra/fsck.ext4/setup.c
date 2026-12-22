@@ -76,6 +76,7 @@ __RCSID("$NetBSD: setup.c,v 1.39 2019/03/31 13:16:52 mlelstv Exp $");
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <unistd.h>
 
 #include "fsck.h"
 #include "extern.h"
@@ -99,9 +100,14 @@ setup(const char *dev)
   int             flags = O_RDONLY | O_NONBLOCK | O_NOCTTY;
 
   flags |= blockdev_claim_flags();
+  /* one descriptor, two uses: the claim of the device is exclusive, so it cannot be opened a second time to write */
+  if (!nflag)
+    flags = (flags & ~O_RDONLY) | O_RDWR;
   havesb    = 0;
   fswritefd = -1;
   if ((fsreadfd = open(dev, flags)) < 0 || fstat(fsreadfd, &statb) < 0)
+    enprintf(FSCK_EXIT_CHECK_FAILED, "%s:", dev);
+  if (!nflag && (fswritefd = dup(fsreadfd)) < 0)
     enprintf(FSCK_EXIT_CHECK_FAILED, "%s:", dev);
   if (S_ISREG(statb.st_mode))
     volume_bytes = statb.st_size;
@@ -112,7 +118,7 @@ setup(const char *dev)
   }
   if (!volume_bytes)
     errexit("%s: cannot determine volume size", dev);
-  printf("** %s (NO WRITE)\n", dev);
+  printf("** %s%s\n", dev, nflag ? " (NO WRITE)" : "");
   fsmodified = 0;
   lfdir      = 0;
   initbarea(&sblk);
@@ -124,6 +130,14 @@ setup(const char *dev)
   dev_bsize = secsize = DEV_BSIZE;
   if (!readsb(1))
     return 0;
+  if (sblock.e2fs.e2fs_features_incompat & EXT2F_INCOMPAT_REPLAY_JOURNAL) {
+    /* what the replay wrote is the file system: the superblock is read again, and the whole is checked, whatever it says of itself */
+    journal_replay();
+    journal_done();
+    skipclean = 0;
+    if (!readsb(1))
+      return 0;
+  }
   maxfsblock  = sblock.e2fs.e2fs_bcount;
   maxino      = sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg;
   sizepb      = sblock.e2fs_bsize;
@@ -266,8 +280,6 @@ readsb(int listerr)
     return 0;
   }
 
-  if (sblock.e2fs.e2fs_features_incompat & EXT2F_INCOMPAT_REPLAY_JOURNAL)
-    errexit("journal replay required");
   if ((sblock.e2fs.e2fs_features_incompat & ~EXT2F_INCOMPAT_SUPP_FSCK)
       || (sblock.e2fs.e2fs_features_rocompat & ~EXT2F_ROCOMPAT_SUPP_FSCK)
       || (sblock.e2fs.e2fs_features_compat & ~EXT2F_COMPAT_SUPP_FSCK))
@@ -275,7 +287,8 @@ readsb(int listerr)
   if ((sblock.e2fs.e2fs_features_compat & EXT2F_COMPAT_HASJOURNAL)
       && (fs2h32(sblk.b_un.b_fs->e3fs_journal_inum) != 8 || sblk.b_un.b_fs->e3fs_journal_dev != 0))
     errexit("unsupported journal layout");
-  if (sblk.b_un.b_fs->e3fs_last_orphan || sblock.e2fs.e2fs_state != E2FS_ISCLEAN)
+  /* what the kernel left half done is for this program to repair, but only when it may write */
+  if ((nflag && sblk.b_un.b_fs->e3fs_last_orphan) || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
     errexit("filesystem requires recovery");
   if (sblock.e2fs.e2fs_rev > E2FS_REV1
       || sblock.e2fs.e2fs_first_dblock != (sblock.e2fs.e2fs_log_bsize == 0)
@@ -308,30 +321,33 @@ void
 copyback_sb(struct bufarea *bp)
 {
   /* Copy the in-memory superblock back to buffer */
-  bp->b_un.b_fs->e2fs_icount        = h2fs32(sblock.e2fs.e2fs_icount);
-  bp->b_un.b_fs->e2fs_bcount        = h2fs32(sblock.e2fs.e2fs_bcount);
-  bp->b_un.b_fs->e2fs_rbcount       = h2fs32(sblock.e2fs.e2fs_rbcount);
-  bp->b_un.b_fs->e2fs_fbcount       = h2fs32(sblock.e2fs.e2fs_fbcount);
-  bp->b_un.b_fs->e2fs_ficount       = h2fs32(sblock.e2fs.e2fs_ficount);
-  bp->b_un.b_fs->e2fs_first_dblock  = h2fs32(sblock.e2fs.e2fs_first_dblock);
-  bp->b_un.b_fs->e2fs_log_bsize     = h2fs32(sblock.e2fs.e2fs_log_bsize);
-  bp->b_un.b_fs->e2fs_fsize         = h2fs32(sblock.e2fs.e2fs_fsize);
-  bp->b_un.b_fs->e2fs_bpg           = h2fs32(sblock.e2fs.e2fs_bpg);
-  bp->b_un.b_fs->e2fs_fpg           = h2fs32(sblock.e2fs.e2fs_fpg);
-  bp->b_un.b_fs->e2fs_ipg           = h2fs32(sblock.e2fs.e2fs_ipg);
-  bp->b_un.b_fs->e2fs_mtime         = h2fs32(sblock.e2fs.e2fs_mtime);
-  bp->b_un.b_fs->e2fs_wtime         = h2fs32(sblock.e2fs.e2fs_wtime);
-  bp->b_un.b_fs->e2fs_lastfsck      = h2fs32(sblock.e2fs.e2fs_lastfsck);
-  bp->b_un.b_fs->e2fs_fsckintv      = h2fs32(sblock.e2fs.e2fs_fsckintv);
-  bp->b_un.b_fs->e2fs_creator       = h2fs32(sblock.e2fs.e2fs_creator);
-  bp->b_un.b_fs->e2fs_rev           = h2fs32(sblock.e2fs.e2fs_rev);
-  bp->b_un.b_fs->e2fs_mnt_count     = h2fs16(sblock.e2fs.e2fs_mnt_count);
-  bp->b_un.b_fs->e2fs_max_mnt_count = h2fs16(sblock.e2fs.e2fs_max_mnt_count);
-  bp->b_un.b_fs->e2fs_magic         = h2fs16(sblock.e2fs.e2fs_magic);
-  bp->b_un.b_fs->e2fs_state         = h2fs16(sblock.e2fs.e2fs_state);
-  bp->b_un.b_fs->e2fs_beh           = h2fs16(sblock.e2fs.e2fs_beh);
-  bp->b_un.b_fs->e2fs_ruid          = h2fs16(sblock.e2fs.e2fs_ruid);
-  bp->b_un.b_fs->e2fs_rgid          = h2fs16(sblock.e2fs.e2fs_rgid);
+  bp->b_un.b_fs->e2fs_icount            = h2fs32(sblock.e2fs.e2fs_icount);
+  bp->b_un.b_fs->e2fs_bcount            = h2fs32(sblock.e2fs.e2fs_bcount);
+  bp->b_un.b_fs->e2fs_rbcount           = h2fs32(sblock.e2fs.e2fs_rbcount);
+  bp->b_un.b_fs->e2fs_fbcount           = h2fs32(sblock.e2fs.e2fs_fbcount);
+  bp->b_un.b_fs->e2fs_ficount           = h2fs32(sblock.e2fs.e2fs_ficount);
+  bp->b_un.b_fs->e2fs_first_dblock      = h2fs32(sblock.e2fs.e2fs_first_dblock);
+  bp->b_un.b_fs->e2fs_log_bsize         = h2fs32(sblock.e2fs.e2fs_log_bsize);
+  bp->b_un.b_fs->e2fs_fsize             = h2fs32(sblock.e2fs.e2fs_fsize);
+  bp->b_un.b_fs->e2fs_bpg               = h2fs32(sblock.e2fs.e2fs_bpg);
+  bp->b_un.b_fs->e2fs_fpg               = h2fs32(sblock.e2fs.e2fs_fpg);
+  bp->b_un.b_fs->e2fs_ipg               = h2fs32(sblock.e2fs.e2fs_ipg);
+  bp->b_un.b_fs->e2fs_mtime             = h2fs32(sblock.e2fs.e2fs_mtime);
+  bp->b_un.b_fs->e2fs_wtime             = h2fs32(sblock.e2fs.e2fs_wtime);
+  bp->b_un.b_fs->e2fs_lastfsck          = h2fs32(sblock.e2fs.e2fs_lastfsck);
+  bp->b_un.b_fs->e2fs_fsckintv          = h2fs32(sblock.e2fs.e2fs_fsckintv);
+  bp->b_un.b_fs->e2fs_creator           = h2fs32(sblock.e2fs.e2fs_creator);
+  bp->b_un.b_fs->e2fs_rev               = h2fs32(sblock.e2fs.e2fs_rev);
+  bp->b_un.b_fs->e2fs_features_compat   = h2fs32(sblock.e2fs.e2fs_features_compat);
+  bp->b_un.b_fs->e2fs_features_incompat = h2fs32(sblock.e2fs.e2fs_features_incompat);
+  bp->b_un.b_fs->e2fs_features_rocompat = h2fs32(sblock.e2fs.e2fs_features_rocompat);
+  bp->b_un.b_fs->e2fs_mnt_count         = h2fs16(sblock.e2fs.e2fs_mnt_count);
+  bp->b_un.b_fs->e2fs_max_mnt_count     = h2fs16(sblock.e2fs.e2fs_max_mnt_count);
+  bp->b_un.b_fs->e2fs_magic             = h2fs16(sblock.e2fs.e2fs_magic);
+  bp->b_un.b_fs->e2fs_state             = h2fs16(sblock.e2fs.e2fs_state);
+  bp->b_un.b_fs->e2fs_beh               = h2fs16(sblock.e2fs.e2fs_beh);
+  bp->b_un.b_fs->e2fs_ruid              = h2fs16(sblock.e2fs.e2fs_ruid);
+  bp->b_un.b_fs->e2fs_rgid              = h2fs16(sblock.e2fs.e2fs_rgid);
 }
 
 void

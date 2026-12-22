@@ -13,7 +13,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "paths.h"
+#include "aruu_paths.h"
 #include "proc.h"
 #include "sig.h"
 #include "util.h"

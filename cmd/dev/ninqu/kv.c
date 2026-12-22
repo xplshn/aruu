@@ -10,31 +10,89 @@ struct StrList  kv_locked;
 struct Map     *maps;
 int             nmaps, mapscap;
 
+static unsigned
+kv_hash(const char *key)
+{
+  unsigned h = 2166136261u;
+
+  for (; *key; key++)
+    h = (h ^ (unsigned char)*key) * 16777619u;
+  return h;
+}
+
+/* where key is in s->v, or -1 */
+static int
+kv_find(struct KvStore *s, const char *key)
+{
+  int i;
+
+  if (!s->nslot) {
+    for (i = 0; i < s->n; i++)
+      if (strcmp(s->v[i].key, key) == 0)
+        return i;
+    return -1;
+  }
+  for (i = (int)(kv_hash(key) & (unsigned)(s->nslot - 1)); s->slot[i]; i = (i + 1) & (s->nslot - 1))
+    if (strcmp(s->v[s->slot[i] - 1].key, key) == 0)
+      return s->slot[i] - 1;
+  return -1;
+}
+
+static void
+kv_slot_put(struct KvStore *s, int i)
+{
+  int j;
+
+  for (j = (int)(kv_hash(s->v[i].key) & (unsigned)(s->nslot - 1)); s->slot[j];
+       j = (j + 1) & (s->nslot - 1))
+    ;
+  s->slot[j] = i + 1;
+}
+
+/* called after an entry is added: the table is made when there are many, made larger when half full
+ * so a probe ends, and otherwise told of the one entry */
+static void
+kv_index(struct KvStore *s)
+{
+  int i;
+
+  if (s->n <= KV_LINEAR)
+    return;
+  if (s->nslot && s->n * 2 <= s->nslot) {
+    kv_slot_put(s, s->n - 1);
+    return;
+  }
+  free(s->slot);
+  s->nslot = 16;
+  while (s->nslot < s->n * 4)
+    s->nslot *= 2;
+  s->slot = ecalloc((size_t)s->nslot, sizeof *s->slot);
+  for (i = 0; i < s->n; i++)
+    kv_slot_put(s, i);
+}
+
 char *
 kv_get_raw(struct KvStore *s, const char *key)
 {
-  int i;
-  for (i = 0; i < s->n; i++)
-    if (strcmp(s->v[i].key, key) == 0)
-      return s->v[i].val;
-  return NULL;
+  int i = kv_find(s, key);
+  return i < 0 ? NULL : s->v[i].val;
 }
 
 void
 kv_set_raw(struct KvStore *s, const char *key, const char *val)
 {
-  int i;
-  for (i = 0; i < s->n; i++) {
-    if (strcmp(s->v[i].key, key) == 0) {
-      free(s->v[i].val);
-      s->v[i].val = estrdup(val);
-      return;
-    }
+  int i = kv_find(s, key);
+
+  if (i >= 0) {
+    free(s->v[i].val);
+    s->v[i].val = estrdup(val);
+    return;
   }
   GROW(s->v, s->n, s->cap, 16);
   s->v[s->n].key = estrdup(key);
   s->v[s->n].val = estrdup(val);
   s->n++;
+  kv_index(s);
 }
 
 /* overlay beats global beats environ, so a per-match $(BASESTEM) can
@@ -109,10 +167,31 @@ map_new(const char *name)
 #define KV_DEPTH_MAX 32
 static int depth;
 
+/* the first ':' of a reference that is not inside one nested in it, so $(MAP:$(a_$(B:c))) splits once */
+static char *
+top_colon(char *name)
+{
+  int depth = 0;
+
+  for (; *name; name++) {
+    if (name[0] == '$' && name[1] == '(') {
+      depth++;
+      name++;
+    } else if (*name == ')') {
+      depth--;
+    } else if (*name == ':' && depth == 0) {
+      return name;
+    }
+  }
+  return NULL;
+}
+
 /* $(NAME) and $(NAME:KEY). KEY is expanded first, and a value, a variable's or a
  * map entry's, is expanded in turn: $(LDLIBS_TLS) inside a map entry resolves, and
- * so does $(CC) inside a (set). a value expanded as it was read, as (list) and a
- * meta's (set) are, holds no $( left to expand */
+ * so does $(CC) inside a (set). a name with a reference in it is expanded before it
+ * is looked up, so $(cls_$(STEM)) is the variable the stem of a match names. a value
+ * expanded as it was read, as (list) and a meta's (set) are, holds no $( left to
+ * expand */
 
 char *
 kv_expand(const char *s)
@@ -140,7 +219,7 @@ kv_expand(const char *s)
         memcpy(name, inner, nl);
         name[nl] = '\0';
 
-        colon = strchr(name, ':');
+        colon = top_colon(name);
         if (colon) {
           char        mapname[128];
           char       *keypart;
@@ -163,7 +242,10 @@ kv_expand(const char *s)
         } else {
           /* a value that names other variables is expanded in turn, as a map's is, so a
            * (set NAME "...") can hold a command line written once */
-          val = kv_get(name);
+          char *real = strstr(name, "$(") ? kv_expand(name) : NULL;
+
+          val = kv_get(real ? real : name);
+          free(real);
           if (val && strstr(val, "$(")) {
             if (++depth > KV_DEPTH_MAX)
               eprintf("manifest: $(%s) names itself, %d deep\n", name, KV_DEPTH_MAX);

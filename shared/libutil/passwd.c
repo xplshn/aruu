@@ -6,7 +6,7 @@
 #endif
 #include "../source.h"
 #include "../passwd.h"
-#include "../paths.h"
+#include "../aruu_paths.h"
 #include "../text.h"
 #include "../util.h"
 

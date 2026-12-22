@@ -2,18 +2,17 @@
 
 #include <sys/types.h>
 
+#include <errno.h>
 #include <limits.h>
+#include <net/if.h>
 #include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
 
 #include "net.h"
 #include "util.h"
 
 static int   dflag;
-static int   tflag = 1;
 static int   Tflag;
 static char *owner;
 
@@ -29,28 +28,27 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char           name[NET_IFNAME_MAX] = "";
+  char           name[NET_IFNAME_MAX];
   struct passwd *pw;
   uid_t          owner_uid = 0;
-  int            fd;
+  const char    *kind;
+  int            i = 0;
 
   ARGBEGIN
   {
-    // ?man -d: specify directory
+    // ?man -d: take the device away
     case 'd':
       dflag = 1;
-      tflag = 0;
       break;
-    // ?man -t: sort or specify timestamp
+    // ?man -t: make the device, which stays until it is taken away
     case 't':
-      tflag = 1;
       dflag = 0;
       break;
-    // ?man -T: specify option flag
+    // ?man -T: a tap, which carries frames, and not a tun
     case 'T':
       Tflag = 1;
       break;
-    // ?man -u:str: unbuffered output
+    // ?man -u:str: the user who may open it without privilege
     case 'u':
       owner = EARGF(usage());
       break;
@@ -66,31 +64,27 @@ main(int argc, char *argv[])
     else
       owner_uid = pw->pw_uid;
   }
-
-  fd = net_tun_open();
-  if (fd < 0)
-    eprintf("open /dev/net/tun:");
+  kind = Tflag ? "tap" : "tun";
 
   if (argc > 0)
     estrlcpy(name, argv[0], sizeof(name));
+  else if (dflag)
+    usage();
+  else
+    do
+      snprintf(name, sizeof(name), "%s%d", kind, i++);
+    while (if_nametoindex(name));
 
-  if (net_tun_attach(fd, name, sizeof(name), Tflag) < 0)
-    eprintf("ioctl TUNSETIFF:");
-
-  if (tflag) {
-    if (net_tun_persist(fd, 1) < 0)
-      eprintf("ioctl TUNSETPERSIST:");
-    if (owner) {
-      if (net_tun_owner(fd, owner_uid) < 0)
-        eprintf("ioctl TUNSETOWNER:");
-    }
-    printf("Set '%s' persistent and owned by %u\n", name, owner_uid);
-  } else if (dflag) {
-    if (net_tun_persist(fd, 0) < 0)
-      eprintf("ioctl TUNSETPERSIST:");
+  if (dflag) {
+    if (net_link_del(name) < 0)
+      eprintf("%s:", name);
     printf("Set '%s' non-persistent\n", name);
+    return 0;
   }
-
-  close(fd);
+  if (net_link_add(name, kind, 0, 0) < 0 && errno != EEXIST)
+    eprintf("%s:", name);
+  if (owner && net_link_set_owner(name, owner_uid) < 0)
+    eprintf("%s: owner:", name);
+  printf("Set '%s' persistent and owned by %u\n", name, (unsigned)owner_uid);
   return 0;
 }

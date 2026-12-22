@@ -8,7 +8,7 @@
 #include "output.h"
 #include "process.h"
 #include "prompt.h"
-#include "paths.h"
+#include "aruu_paths.h"
 #include "term.h"
 #include "wexec.h"
 
@@ -80,7 +80,7 @@ initialize(int x)
      * make sure standard input is from the terminal
      */
     (void)close(0);
-    if (open("/dev/tty", O_RDONLY, 0) != 0) {
+    if (open(ARUU_PATH_DEVTTY, O_RDONLY, 0) != 0) {
       putline("Couldn't open terminal\n");
       flush();
       exit(1);

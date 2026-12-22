@@ -1,5 +1,4 @@
 /* see LICENSE file for copyright and license details */
-#include <sys/ioctl.h>
 #include <sys/types.h>
 
 #include <ctype.h>
@@ -460,7 +459,6 @@ main(int argc, char *argv[])
 {
   char          *name;
   int            i;
-  struct winsize w = {0};
 
   ARGBEGIN
   {
@@ -570,8 +568,7 @@ main(int argc, char *argv[])
     (void)name;
   }
   myuid = geteuid();
-  if (ioctl(1, TIOCGWINSZ, &w) == 0)
-    width = w.ws_col;
+  width = termcolumns(1);
 
   /* a header line, unless every column was given an empty header */
   if (allheadless < nchosen) {

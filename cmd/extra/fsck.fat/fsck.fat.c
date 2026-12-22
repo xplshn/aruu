@@ -53,7 +53,8 @@ static void usage(void) __dead2;
 static void
 usage(void)
 {
-  eprintf("usage: %s [-fMnpy] filesystem ...\n", argv0);
+  weprintf("usage: %s [-fMnpy] filesystem ...\n", argv0);
+  exit(FSCK_USAGE);
 }
 
 // ?man fsck.fat: check and repair FAT12, FAT16, and FAT32 filesystems
@@ -116,12 +117,11 @@ main(int argc, char **argv)
   while (--argc >= 0) {
     setcdevname(*argv, preen);
     erg = checkfilesys(*argv++);
-    if (erg > ret)
-      ret = erg;
+    ret |= erg;
   }
 
   if (fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>"))
-    ret = 8;
+    ret |= FSCK_FAILED;
   return ret;
 }
 

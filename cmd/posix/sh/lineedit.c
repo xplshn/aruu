@@ -38,7 +38,7 @@
 #endif
 #endif
 
-#include "../../../shared/paths.h"
+#include "../../../shared/aruu_paths.h"
 #include "alias.h"
 #include "builtins.h"
 #include "error.h"

@@ -2,7 +2,6 @@
 #include "wexec.h"
 
 #include <errno.h>
-#include <fcntl.h>
 #include <libgen.h>
 #include <limits.h>
 #include <stdio.h>
@@ -15,48 +14,29 @@ int jobs_n = 1;
 int summary_mode;
 int failed_any;
 
-/* whether compiler writes depfiles: asked of it once, as not every cc does */
-static int
-takes_mmd(const char *compiler)
+/* a step off the critical path yields the cpu. failing to is said and the step runs anyway, since it
+ * only changes when it finishes */
+static void
+child_renice(struct Inst *inst)
 {
-  static char last[PATH_MAX];
-  static int  takes;
-  pid_t       pid;
-  int         status;
-
-  if (strcmp(last, compiler) == 0)
-    return takes;
-  estrlcpy(last, compiler, sizeof last);
-  if ((pid = fork()) < 0)
-    eprintf("fork:");
-  if (pid == 0) {
-    char *av[] = {(char *)compiler, "-MMD", "-MF", "/dev/null", "-E", "-x", "c",
-                  "-o",             "/dev/null", "/dev/null", NULL};
-    int   null = open("/dev/null", O_WRONLY);
-
-    if (null >= 0)
-      dup2(null, STDERR_FILENO);
-    child_execvp(av);
-  }
-  if (waitpid(pid, &status, 0) < 0)
-    eprintf("waitpid:");
-  takes = WIFEXITED(status) && WEXITSTATUS(status) == 0;
-  return takes;
+  if (!inst->nice_inc)
+    return;
+  errno = 0;
+  if (nice(inst->nice_inc) == -1 && errno != 0)
+    weprintf("nice %d:", inst->nice_inc);
 }
 
 /* child _exit on error so parent never sees a stale pid */
 pid_t
 spawn_inst(struct Inst *inst, struct StrList *argv)
 {
-  /* asked before the fork, so the answer is kept */
-  int mmd = argv == &inst->cmd.argv && is_cc_compile(inst) && takes_mmd(argv->v[0]);
-
   pid_t pid = fork();
   if (pid < 0)
     eprintf("fork:");
   if (pid != 0)
     return pid;
 
+  child_renice(inst);
   if (inst->workdir[0] && chdir(inst->workdir) != 0)
     eprintf("chdir %s:", inst->workdir);
   if (inst->redirect) {
@@ -67,25 +47,7 @@ spawn_inst(struct Inst *inst, struct StrList *argv)
       _exit(127);
     fclose(f);
   }
-  {
-    char **av = sl_argv(argv);
-
-    /* a compile says which headers it read, for inst_stale() */
-    if (mmd) {
-      char **with = emalloc((size_t)(argv->n + 4) * sizeof *with);
-      size_t n    = strlen(inst->out) + sizeof ".d";
-      char  *dep  = emalloc(n);
-
-      snprintf(dep, n, "%s.d", inst->out);
-      with[0] = av[0];
-      with[1] = "-MMD";
-      with[2] = "-MF";
-      with[3] = dep;
-      memcpy(with + 4, av + 1, (size_t)argv->n * sizeof *with);
-      av = with;
-    }
-    child_execvp(av);
-  }
+  child_execvp(sl_argv(argv));
 }
 
 /* parent waits on supervisor so pipeline has one exit status */
@@ -98,6 +60,7 @@ spawn_pipe(struct Inst *inst)
   if (pid != 0)
     return pid;
 
+  child_renice(inst);
   if (inst->workdir[0] && chdir(inst->workdir) != 0)
     eprintf("chdir %s:", inst->workdir);
 
@@ -182,57 +145,6 @@ run_inst_sync(int idx)
     eprintf("waitpid:");
   if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
     eprintf("manifest: producer failed (rule %s)\n", rules[inst->rule_idx].name);
-}
-
-/* all instances in the batch are at the same kahn level */
-void
-run_batch(int *idxs, int n)
-{
-  int    next = 0, running = 0;
-  pid_t *pids = emalloc((size_t)(n > 0 ? n : 1) * sizeof *pids);
-  int   *slot = emalloc((size_t)(n > 0 ? n : 1) * sizeof *slot);
-
-  while (next < n || running > 0) {
-    while (running < jobs_n && next < n) {
-      struct Inst *inst = &insts[idxs[next]];
-      pid_t        pid;
-
-      if (!inst_stale(inst)) {
-        next++;
-        continue;
-      }
-      announce_inst(inst);
-
-      pid           = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
-      pids[running] = pid;
-      slot[running] = idxs[next];
-      running++;
-      next++;
-    }
-    if (running > 0) {
-      int   status;
-      pid_t done = wait(&status);
-      int   i;
-      if (done < 0)
-        eprintf("wait:");
-      for (i = 0; i < running; i++) {
-        if (pids[i] == done) {
-          if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0)) {
-            char *cmd = sl_join(&insts[slot[i]].cmd.argv);
-            weprintf("rule %s failed: %s\n", rules[insts[slot[i]].rule_idx].name, cmd);
-            free(cmd);
-            failed_any = 1;
-          }
-          pids[i] = pids[running - 1];
-          slot[i] = slot[running - 1];
-          running--;
-          break;
-        }
-      }
-    }
-  }
-  free(pids);
-  free(slot);
 }
 
 /* run transitive deps in order so a producer does not archive uncompiled files */

@@ -107,12 +107,72 @@ do_features(void)
     printf("  %s%s\n", r->name, r->globs.n > 0 ? "  (pattern rule)" : "");
     if (r->description[0])
       printf("      # %s\n", r->description);
-    if (r->group_name[0])
-      printf("      group: %s\n", r->group_name);
     if (r->member_of[0])
       printf("      member: %s/%s\n", r->member_of, r->member_alias[0] ? r->member_alias : r->name);
     for (j = 0; j < r->features.n; j++)
       printf("      feature: %s\n", r->features.v[j]);
+  }
+}
+
+/* a command may hold newlines or tabs: a step is one line, so two rule files can be compared with diff */
+static void
+put_escaped(const char *s)
+{
+  for (; *s; s++) {
+    if (*s == '\n')
+      fputs("\\n", stdout);
+    else if (*s == '\t')
+      fputs("\\t", stdout);
+    else
+      putchar(*s);
+  }
+}
+
+static int
+cmp_str(const void *a, const void *b)
+{
+  return strcmp(*(char *const *)a, *(char *const *)b);
+}
+
+/* a line for each step a build of the wanted targets makes: its output, its inputs, the outputs it waits
+ * for (sorted: which came first is not what a step is), the directory it runs in, whether its output is
+ * its standard output, its depfile and its command. two rule files that make the same steps print the
+ * same lines, whatever their rules are called, and a script can sort the lines to compare them */
+void
+query_commands(void)
+{
+  int i, k;
+
+  resolve_deps();
+  for (i = 0; i < ninsts; i++) {
+    struct Inst   *inst  = &insts[i];
+    struct StrList after = {0};
+    char          *in, *waits, *cmd;
+
+    for (k = 0; k < inst->n_dep; k++) {
+      struct Inst *dep = &insts[inst->dep_inst[k]];
+
+      if (dep->out[0] && !sl_has(&inst->in, dep->out))
+        sl_push(&after, dep->out);
+    }
+    qsort(after.v, (size_t)after.n, sizeof *after.v, cmp_str);
+    in    = sl_join(&inst->in);
+    waits = sl_join(&after);
+    cmd   = sl_join(&inst->cmd.argv);
+    printf(
+        "%s\tin=%s\tafter=%s\tdir=%s\t%s\tdepfile=%s\t",
+        inst->out[0] ? inst->out : "(phony)",
+        in,
+        waits,
+        inst->workdir,
+        inst->redirect ? "redirect" : "-",
+        inst->depfile
+    );
+    put_escaped(cmd);
+    putchar('\n');
+    free(in);
+    free(waits);
+    free(cmd);
   }
 }
 
@@ -151,8 +211,6 @@ do_query(const char *sub, const char *arg)
       }
       if (rules[i].produces[0])
         printf("  produces=%s", rules[i].produces);
-      if (rules[i].group_name[0])
-        printf("  group=%s", rules[i].group_name);
       if (rules[i].member_of[0])
         printf(
             "  member=%s/%s",
@@ -199,5 +257,5 @@ do_query(const char *sub, const char *arg)
     printf("}\n");
     return;
   }
-  eprintf("query: unknown subcommand '%s' (try features, groups, metas, rules, graph, outputs)\n", sub);
+  eprintf("query: unknown subcommand '%s' (try features, groups, metas, rules, graph, outputs, commands)\n", sub);
 }

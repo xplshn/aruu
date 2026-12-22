@@ -11,6 +11,8 @@
 #include "prompt.h"
 #include "term.h"
 
+#include <poll.h>
+
 #define BLOCKSIZE 2048 /* size of blocks */
 #define CHUNK     50   /* # of blockheaders allocated at a time */
 
@@ -377,10 +379,19 @@ do_clean(void)
   saved = 0;
 }
 
+/* 1 when a read of fd would not wait, 0 when it would, -1 when that is not known: a count of bytes is not asked for, since
+ * only whether there are any is used */
+static int
+input_waiting(int fd)
+{
+  struct pollfd p = {fd, POLLIN, 0};
+
+  return poll(&p, 1, 0) < 0 ? -1 : (p.revents & (POLLIN | POLLHUP)) != 0;
+}
+
 /*
  * get a character. if possible, do some workahead
  */
-
 int
 getch(void)
 {
@@ -435,13 +446,13 @@ getch(void)
         return c & 0x7f;
     }
   }
-  if (ioctl(0, FIONREAD, (char *)&bytes_ready) >= 0 && stdf >= 0) {
+  if ((bytes_ready = input_waiting(0)) >= 0 && stdf >= 0) {
     while (!ENDseen && bytes_ready == 0
            && (nopipe || (fstat(stdf, &buf) >= 0 && buf.st_size > 0))) {
       if (interrupt)
         return -1;
       new_block();
-      if (ioctl(0, FIONREAD, (char *)&bytes_ready) < 0) {
+      if ((bytes_ready = input_waiting(0)) < 0) {
         break;
       }
     }

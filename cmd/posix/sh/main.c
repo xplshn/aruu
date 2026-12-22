@@ -41,7 +41,8 @@
 #include <termios.h>
 #include <unistd.h>
 
-#include "../../../shared/paths.h"
+#include "../../../shared/aruu_paths.h"
+#include "../../../shared/util.h"
 #include "../../../shared/wexec.h"
 #include "builtins.h"
 #include "cd.h"
@@ -66,6 +67,7 @@
 #include "var.h"
 #ifndef NO_HISTORY
 #include "lineedit.h"
+#include "aruu_paths.h"
 #endif
 
 int           rootpid;
@@ -137,7 +139,7 @@ main(int argc, char *argv[])
     if (fcntl(STDIN_FILENO, F_GETFL, NULL) == -1 && errno == EBADF) {
       (void)open(ARUU_PATH_DEVCONSOLE, O_RDWR);
       (void)setsid();
-      (void)takectty(STDIN_FILENO);
+      (void)takectty(STDIN_FILENO, 0);
     }
     if (fcntl(STDOUT_FILENO, F_GETFL, NULL) == -1 && errno == EBADF)
       (void)dup2(STDIN_FILENO, STDOUT_FILENO);
@@ -157,13 +159,13 @@ main(int argc, char *argv[])
     chkmail(1);
   if (login) {
     state = 1;
-    read_profile("/etc/profile");
+    read_profile(ARUU_PATH_PROFILE);
   state1:
     state = 2;
     if (privileged == 0)
       read_profile("${HOME-}/.profile");
     else
-      read_profile("/etc/suid_profile");
+      read_profile(ARUU_PATH_SUID_PROFILE);
   }
 state2:
   state = 3;

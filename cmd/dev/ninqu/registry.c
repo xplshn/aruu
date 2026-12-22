@@ -1,5 +1,6 @@
 #include "ninqu.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -56,6 +57,34 @@ rule_find_produces(const char *name)
     if (rules[i].produces[0] && strcmp(rules[i].produces, name) == 0)
       return &rules[i];
   return NULL;
+}
+
+struct Pool *pools;
+int          npools, poolscap;
+
+/* every rule of a pool says its depth and ninja takes one line for it, so two answers are an error */
+int
+pool_use(const char *name, int depth)
+{
+  const char *c;
+  int         i;
+
+  for (c = name; *c; c++)
+    if (!isalnum((unsigned char)*c) && *c != '_' && *c != '-' && *c != '.')
+      eprintf("manifest: pool name '%s' has a character ninja does not take\n", name);
+  for (i = 0; i < npools; i++) {
+    if (strcmp(pools[i].name, name) != 0)
+      continue;
+    if (pools[i].depth != depth)
+      eprintf("manifest: pool %s is %d and %d\n", name, pools[i].depth, depth);
+    return i + 1;
+  }
+  if (strlen(name) >= sizeof pools[0].name)
+    eprintf("manifest: pool name '%s' is too long\n", name);
+  GROW(pools, npools, poolscap, 4);
+  strlcpy(pools[npools].name, name, sizeof pools[npools].name);
+  pools[npools].depth = depth;
+  return ++npools;
 }
 
 struct Rule *

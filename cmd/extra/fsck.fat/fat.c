@@ -1272,13 +1272,18 @@ checklost(struct fat_descriptor *fat)
             head,
             chainlength
         );
-        mod |= ret = reconnect(fat, head, chainlength);
+        ret = reconnect(fat, head, chainlength);
+        mod |= ret & ~FSERROR;
       }
       if (mod & FSFATAL)
         break;
-      if (ret == FSERROR && ask(0, "Clear")) {
-        clearchain(fat, head);
-        mod |= FSFATMOD;
+      /* a chain that is not reconnected is an error left unless it is cleared */
+      if (ret == FSERROR) {
+        if (ask(0, "Clear")) {
+          clearchain(fat, head);
+          mod |= FSFATMOD;
+        } else
+          mod |= FSERROR;
       }
       chains--;
     }
