@@ -20,7 +20,8 @@ size_t pplex(const char *, struct array *);
 bool ppcondition(struct token *, size_t, const struct location *);
 
 /* ppfile.c */
-extern int ppstd;      /* __STDC_VERSION__ */
+extern int  ppstd;      /* __STDC_VERSION__ */
+extern bool ppgnu;      /* gnu c, not the standard alone */
 extern int ppincdepth; /* files open above the main one */
 
 const char *ppmainfile(void);

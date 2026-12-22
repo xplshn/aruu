@@ -124,7 +124,7 @@ unary(struct cursor *c, bool live)
       /* a name no macro defines is 0 */
       if (k >= TPPIDENT) {
         ++c->t;
-        r.v = k == TTRUE;
+        r.v = k == WORD_TRUE && ppstd >= 202311;
         return r;
       }
       error(c->loc, "'%s' is not a value in #if", ppspell(c->t));

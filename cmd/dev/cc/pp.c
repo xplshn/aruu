@@ -1,6 +1,7 @@
 /* macro expansion by hide sets: every token carries the names of the macros that
    made it, and none of those expands it again. tokens to be read again wait on
    a stack of frames, above the files */
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -1333,39 +1334,58 @@ ppinit(void)
     addbuiltin(builtins[i].name, builtins[i].kind);
 }
 
+/* the keyword a word stands for, by the language asked for */
+static int
+keyword(int kind)
+{
+  static const struct {
+    int word, kind;
+    /* the first standard that reserves it, and whether gnu c does before */
+    int  since;
+    bool gnu;
+  } words[] = {
+      {WORD_ALIGNAS, TALIGNAS, 202311, false},
+      {WORD_ALIGNOF, TALIGNOF, 202311, false},
+      {WORD_BOOL, TBOOL, 202311, false},
+      {WORD_CONSTEXPR, TCONSTEXPR, 202311, false},
+      {WORD_FALSE, TFALSE, 202311, false},
+      {WORD_NULLPTR, TNULLPTR, 202311, false},
+      {WORD_STATIC_ASSERT, TSTATIC_ASSERT, 202311, false},
+      {WORD_THREAD_LOCAL, TTHREAD_LOCAL, 202311, false},
+      {WORD_TRUE, TTRUE, 202311, false},
+      {WORD_TYPEOF_UNQUAL, TTYPEOF_UNQUAL, 202311, false},
+      {WORD_TYPEOF, TTYPEOF, 202311, true},
+      {WORD_ASM, T__ASM__, INT_MAX, true},
+      {ALIAS__ALIGNOF, T__ALIGNOF__, 0, false},
+      {ALIAS__ASM, T__ASM__, 0, false},
+      {ALIAS__ATTRIBUTE, T__ATTRIBUTE__, 0, false},
+      {ALIAS__COMPLEX__, T_COMPLEX, 0, false},
+      {ALIAS__CONST, TCONST, 0, false},
+      {ALIAS__CONST__, TCONST, 0, false},
+      {ALIAS__INLINE, TINLINE, 0, false},
+      {ALIAS__INLINE__, TINLINE, 0, false},
+      {ALIAS__RESTRICT, TRESTRICT, 0, false},
+      {ALIAS__RESTRICT__, TRESTRICT, 0, false},
+      {ALIAS__SIGNED, TSIGNED, 0, false},
+      {ALIAS__SIGNED__, TSIGNED, 0, false},
+      {ALIAS__THREAD, TTHREAD_LOCAL, 0, false},
+      {ALIAS__TYPEOF, TTYPEOF, 0, false},
+      {ALIAS__VOLATILE, TVOLATILE, 0, false},
+      {ALIAS__VOLATILE__, TVOLATILE, 0, false},
+  };
+  size_t i;
+
+  for (i = 0; i < countof(words); ++i) {
+    if (words[i].word == kind)
+      return ppstd >= words[i].since || (words[i].gnu && ppgnu) ? words[i].kind : kind;
+  }
+  return kind;
+}
+
 void
 next(void)
 {
-  static const struct {
-    int alias, kind;
-  } aliases[] = {
-      {ALIAS_ALIGNAS, TALIGNAS},
-      {ALIAS_ALIGNOF, TALIGNOF},
-      {ALIAS_BOOL, TBOOL},
-      {ALIAS_STATIC_ASSERT, TSTATIC_ASSERT},
-      {ALIAS_THREAD_LOCAL, TTHREAD_LOCAL},
-      {ALIAS__ALIGNOF, T__ALIGNOF__},
-      {ALIAS__ASM, T__ASM__},
-      {ALIAS_ASM, T__ASM__},
-      {ALIAS__ATTRIBUTE, T__ATTRIBUTE__},
-      {ALIAS__COMPLEX__, T_COMPLEX},
-      {ALIAS__CONST, TCONST},
-      {ALIAS__CONST__, TCONST},
-      {ALIAS__INLINE, TINLINE},
-      {ALIAS__INLINE__, TINLINE},
-      {ALIAS__RESTRICT, TRESTRICT},
-      {ALIAS__RESTRICT__, TRESTRICT},
-      {ALIAS__SIGNED, TSIGNED},
-      {ALIAS__SIGNED__, TSIGNED},
-      {ALIAS__THREAD, TTHREAD_LOCAL},
-      {ALIAS__TYPEOF, TTYPEOF},
-      {ALIAS__TYPEOF__, TTYPEOF},
-      {ALIAS__TYPEOF_UNQUAL__, TTYPEOF_UNQUAL},
-      {ALIAS__VOLATILE, TVOLATILE},
-      {ALIAS__VOLATILE__, TVOLATILE},
-  };
   struct token t;
-  size_t       i;
 
   for (;;) {
     ppraw(&t);
@@ -1378,14 +1398,8 @@ next(void)
       break;
   }
   tok = t;
-  if ((ppflags & PPNEWLINE) || tok.kind < TPPIDENT)
-    return;
-  for (i = 0; i < countof(aliases); ++i) {
-    if ((int)tok.kind == aliases[i].alias) {
-      tok.kind = aliases[i].kind;
-      break;
-    }
-  }
+  if (!(ppflags & PPNEWLINE) && tok.kind >= TIDENT)
+    tok.kind = keyword(tok.kind);
 }
 
 bool

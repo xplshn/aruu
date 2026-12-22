@@ -40,7 +40,8 @@ struct fileid {
 
 enum depmode { DEPNONE, DEPONLY, DEPALSO };
 
-int ppstd = 201710;
+int  ppstd = 201710;
+bool ppgnu = true;
 int ppincdepth;
 
 static struct array incdirs, files, deps, onces, targets, forced;
@@ -106,7 +107,8 @@ setstd(const char *s)
   };
   size_t i;
 
-  if (strncmp(s, "gnu", 3) == 0)
+  ppgnu = strncmp(s, "gnu", 3) == 0;
+  if (ppgnu)
     s += 3;
   else if (*s == 'c')
     ++s;
