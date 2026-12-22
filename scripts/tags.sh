@@ -44,7 +44,7 @@ tag_known_family=$(printf '%s\n' "$tag_system_table" | awk '$4 != "-" { n = spli
 # bsd family: a family file builds beside the system's own, a protocol file is the one the system uses
 tag_protocol_table="
 evdev linux fbsd
-drm linux fbsd obsd nbsd dbsd
+drm linux fbsd obsd nbsd dbsd mice
 kqueue fbsd obsd nbsd dbsd darwin"
 tag_known_protocol=$(printf '%s\n' "$tag_protocol_table" | awk 'NF { printf "%s%s", sep, $1; sep = " " }')
 # every word that is a tag, for the files that name them and the callers that tell a tag from a name
