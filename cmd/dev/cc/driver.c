@@ -61,7 +61,8 @@ static struct {
 
 /* what was asked about dependencies */
 static struct {
-  const char *also, *file;
+  char       *also;
+  const char *file;
   bool        only, target;
 } deps;
 
@@ -76,6 +77,9 @@ static struct stageinfo stages[] = {
 static const char *const ignoreflags[] = {
     "fno-builtin", "ffreestanding", "pedantic", "pedantic-errors", "pipe"
 };
+
+/* what the preprocessor was told, told also to a compiler that reads c itself */
+static struct array ppargs;
 
 static void
 usage(const char *fmt, ...)
@@ -181,7 +185,9 @@ spawn(pid_t *pid, struct array *args, posix_spawn_file_actions_t *actions)
 }
 
 static int
-spawnphase(struct stageinfo *phase, int *fd, char *input, char *output, bool last, bool asmpp)
+spawnphase(
+    struct stageinfo *phase, int *fd, char *input, char *output, bool last, bool asmpp, bool csource
+)
 {
   int                        ret, pipefd[2];
   posix_spawn_file_actions_t actions;
@@ -189,6 +195,8 @@ spawnphase(struct stageinfo *phase, int *fd, char *input, char *output, bool las
   phase->cmd.len = phase->cmdbase;
   if (asmpp && phase == &stages[PREPROCESS])
     arrayaddptr(&phase->cmd, "-lang-asm");
+  if (csource && phase == &stages[COMPILE] && ppargs.len)
+    arrayaddbuf(&phase->cmd, ppargs.val, ppargs.len);
   if (last && output) {
     arrayaddptr(&phase->cmd, "-o");
     arrayaddptr(&phase->cmd, output);
@@ -294,7 +302,13 @@ buildobj(struct input *input, char *output)
       continue;
     input->stages &= ~(1 << i);
     ret = spawnphase(
-        &stages[i], &fd, input->name, output, !input->stages, input->filetype == ASMPP
+        &stages[i],
+        &fd,
+        input->name,
+        output,
+        !input->stages,
+        input->filetype == ASMPP,
+        input->filetype == C
     );
     if (ret) {
       warn("%s: spawn \"%s\": %s", stages[i].name, *(char **)stages[i].cmd.val, strerror(ret));
@@ -708,6 +722,12 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[PREPROCESS].cmd, name);
     }
   }
+  /* everything after the name of the preprocessor */
+  arrayaddbuf(
+      &ppargs,
+      (char **)stages[PREPROCESS].cmd.val + 1,
+      stages[PREPROCESS].cmd.len - sizeof(char *)
+  );
   for (i = 0; i < countof(stages); ++i)
     stages[i].cmdbase = stages[i].cmd.len;
   if (inputs.len == 0)
@@ -725,6 +745,9 @@ main(int argc, char *argv[])
   }
   arrayforeach(&inputs, input)
   {
+    /* cc1 preprocesses what it compiles */
+    if (input->filetype == C && last > PREPROCESS)
+      input->stages &= ~(1 << PREPROCESS);
     if (!(input->stages & 1 << last))
       continue;
     input->stages &= (1 << (last + 1)) - 1;
