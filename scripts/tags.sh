@@ -11,6 +11,8 @@
 # with no tag always builds. a noun the caller lists in TAG_PLURAL builds a file for every feature that is there, and says
 # which in TAG_BACKENDS (a line of TAG_PREFIX_NOUN_BACKENDS(X) X(feature) ...), a noun's _other building when none is
 #
+# on mice, the fat libc, a noun with no mice file and a file for every kernel of a fat program (tag_fat) builds them all:
+# each is the backend of its kernel, which the compiler of the fat libc joins into one program (pmusl, scripts/mice/join.sh)
 # the systems are the lines of tag_system_table, a line each: NAME, the glob that the triple of the compiler matches (the
 # first line that does is the system), what uname -s says of it, and the families it is in, with commas (- for none of
 # either). a system is added by its line. the families: bsd is every BSD and darwin, wscons is where the console is
@@ -23,7 +25,9 @@ case $0 in */*) tag_dir=${0%/*} ;; *) tag_dir=. ;; esac
 if [ -f "$tag_dir/kernels.sh" ]; then
         tag_system_table=$(sh "$tag_dir/kernels.sh" systems) && [ -n "$tag_system_table" ] ||
                 { echo "tags.sh: $tag_dir/kernels.sh says no systems" >&2; exit 1; }
+        tag_fat=$(sh "$tag_dir/kernels.sh" fat | while read -r _n _; do printf '%s ' "$_n"; done)
 else
+        tag_fat="linux fbsd"
         tag_system_table="
 linux	*linux*	Linux	-
 fbsd	*freebsd*	FreeBSD	bsd
@@ -132,7 +136,7 @@ tag_resolve() {
         find $TAG_ROOTS \( "$@" \) | sort | awk -v kinds="$_kinds" -v paths="${TAG_PATHS:-}" \
                 -v os="$OS" -v arch="$ARCH" -v families="$(tag_families "$OS")" -v protocols="$(tag_protocols "$OS")" -v features="$TAG_FEATURES" \
                 -v known="$tag_known $TAG_ALL_FEATURES other" \
-                -v family_names="$tag_known_family" -v plural="$TAG_PLURAL" -v prefix="$TAG_PREFIX" -v out="$TAG_BACKENDS" '
+                -v family_names="$tag_known_family" -v fat="$tag_fat" -v plural="$TAG_PLURAL" -v prefix="$TAG_PREFIX" -v out="$TAG_BACKENDS" '
         BEGIN {
                 ending = kinds; gsub(/\./, "[.]", ending); gsub(/ +/, "|", ending); ending = "[.](" ending ")$"
                 n = split(known, k, " ")
@@ -150,6 +154,8 @@ tag_resolve() {
                 rank["other"] = 100
                 n = split(plural, p, " ")
                 for (i = 1; i <= n; i++) is_plural[p[i]] = 1
+                nfat = split(fat, fats, " ")
+                for (i = 1; i <= nfat; i++) is_fat[fats[i]] = 1
         }
         {
                 path = $0
@@ -168,6 +174,12 @@ tag_resolve() {
                 if (ntags == 0) next
                 noun = dir "/" part[1]
                 for (i = 2; i <= m - ntags; i++) noun = noun "_" part[i]
+                if (os == "mice" && (part[m - ntags + 1] in is_fat) && (ntags == 1 || part[m] == arch)) {
+                        total++
+                        file_stem[total] = stem; file_path[total] = path; file_noun[total] = noun; backend_file[total] = 1
+                        covered[noun, part[m - ntags + 1]] = 1
+                        next
+                }
                 score = 0
                 for (i = m - ntags + 1; i <= m; i++) {
                         if (!(part[i] in rank)) { score = -1; break }
@@ -197,12 +209,19 @@ tag_resolve() {
                 ident = file_stem[i]; gsub(/[-.]/, "_", ident)
                 printf "skip_%s=1\n", ident
         }
+        # whether the backends of a noun are what a fat program builds of it: nothing but its _other would be built
+        function joined(noun,    k) {
+                if ((noun in best) && best[noun] < 100) return 0
+                for (k = 1; k <= nfat; k++) if (!((noun, fats[k]) in covered)) return 0
+                return nfat > 0
+        }
         END {
                 for (i = 1; i <= total; i++) {
+                        if (backend_file[i]) { if (!joined(file_noun[i])) lost(i); continue }
                         if (built[i]) continue
                         if (scoped_out[i]) { lost(i); continue }
                         # with no backend of a plural noun, its _other builds
-                        if (winner[file_noun[i]] == i && !(file_noun[i] in any) \
+                        if (winner[file_noun[i]] == i && !(file_noun[i] in any) && !(file_score[i] == 100 && joined(file_noun[i])) \
                             && !(file_score[i] == 100 && (file_noun[i] in shared))) continue
                         lost(i)
                 }
