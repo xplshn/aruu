@@ -9,8 +9,9 @@
 #include <sys/links.h>
 
 /* the interfaces, their addresses and the routes are what the libc gives (sys/links.h), the same on every kernel
- * MICE runs on. what it does not give (the counters, the hardware address of a link, tunnels, bridges, vlans, policy
- * rules, leases, the name of a link) is said to be absent: the numbers of the flags are the libc's own */
+ * MICE runs on. what it does not give (tunnels, bridges, vlans, policy rules) is
+ * said to be absent. the numbers of the flags are the libc's own */
+/* the number linux has for the main table, which the libc calls 0 */
 #define NET_MAIN_TABLE 254
 
 _Static_assert(NET_IF_UP == IFLINK_UP && NET_IF_BROADCAST == IFLINK_BROADCAST && NET_IF_DEBUG == IFLINK_DEBUG &&
@@ -94,6 +95,34 @@ name_of(int index, char *buf)
     return NULL;
   strlcpy(buf, n.name, NET_IFNAME_MAX);
   return buf;
+}
+
+/* the link of a name, -1 and ENODEV when there is none */
+struct wanted {
+  const char    *name;
+  struct iflink *link;
+};
+
+static int
+link_wanted(void *arg, const struct iflink *l)
+{
+  struct wanted *w = arg;
+
+  if (strcmp(l->name, w->name) != 0)
+    return 0;
+  *w->link = *l;
+  return 1;
+}
+
+static int
+link_of(const char *name, struct iflink *l)
+{
+  struct wanted w = { name, l };
+  int           r = getlinks(link_wanted, &w);
+
+  if (r == 0)
+    errno = ENODEV;
+  return r == 1 ? 0 : -1;
 }
 
 struct gathered {
@@ -357,7 +386,7 @@ route_each_one(void *arg, const struct ifroute *r)
     addr_from(&s.gw, r->version, r->gateway);
   s.prefix  = r->prefix;
   s.metric  = r->metric ? r->metric : -1;
-  s.table   = NET_MAIN_TABLE;
+  s.table   = r->table ? r->table : NET_MAIN_TABLE;
   s.scope   = r->has_gateway ? NET_SCOPE_GLOBAL : NET_SCOPE_LINK;
   s.proto   = -1;
   s.type    = 1;
@@ -366,16 +395,20 @@ route_each_one(void *arg, const struct ifroute *r)
   return e->fn(&s, e->arg);
 }
 
-/* only the main table is held: a route of another is said to be absent */
+/* a table as the libc numbers it: 0 for the main one, -1 for every one */
+static int
+table_of(int table)
+{
+  return table == NET_MAIN_TABLE ? 0 : table;
+}
+
 int
 net_route_each(int family, int table, int (*fn)(const struct NetRouteSpec *, void *), void *arg)
 {
   struct route_each e = { family, fn, arg };
   int               r;
 
-  if (table > 0 && table != NET_MAIN_TABLE)
-    return absent();
-  r = getroutes(route_each_one, &e);
+  r = getroutes(table_of(table), route_each_one, &e);
   return r < 0 ? -1 : r;
 }
 
@@ -384,9 +417,8 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *s)
 {
   struct ifroute r;
 
-  if (s->table > 0 && s->table != NET_MAIN_TABLE)
-    return absent();
   memset(&r, 0, sizeof r);
+  r.table   = s->table > 0 ? table_of(s->table) : 0;
   r.version = version_of(s->family);
   r.prefix  = s->prefix < 0 ? (r.version == 4 ? 32 : 128) : s->prefix;
   r.metric  = s->metric > 0 ? s->metric : 0;
@@ -444,9 +476,15 @@ net_route_get(const struct NetAddr *to, struct NetRouteSpec *out)
 int
 net_get_stats(const char *ifname, struct NetStats *stats)
 {
-  (void)ifname;
-  (void)stats;
-  return absent();
+  struct iflink l;
+
+  if (link_of(ifname, &l) < 0)
+    return -1;
+  *stats = (struct NetStats){
+    .rx_bytes = l.rx.bytes, .rx_packets = l.rx.packets, .rx_errs = l.rx.errors, .rx_drop = l.rx.dropped,
+    .tx_bytes = l.tx.bytes, .tx_packets = l.tx.packets, .tx_errs = l.tx.errors, .tx_drop = l.tx.dropped,
+  };
+  return 0;
 }
 
 int
@@ -460,9 +498,9 @@ net_set_metric(const char *name, int metric)
 int
 net_set_mac(const char *name, const unsigned char *mac)
 {
-  (void)name;
-  (void)mac;
-  return absent();
+  int i = index_of(name);
+
+  return i ? setlinkmac(i, mac) : -1;
 }
 
 int
@@ -500,9 +538,9 @@ net_set_txqueuelen(const char *name, int qlen)
 int
 net_set_name(const char *name, const char *newname)
 {
-  (void)name;
-  (void)newname;
-  return absent();
+  int i = index_of(name);
+
+  return i ? setlinkname(i, newname) : -1;
 }
 
 int
@@ -540,21 +578,39 @@ net_tun_owner(int fd, uid_t uid)
 int
 net_get_hwaddr(int fd, const char *name, unsigned char *mac, size_t n)
 {
+  struct iflink l;
+
   (void)fd;
-  (void)name;
-  (void)mac;
-  (void)n;
-  return absent();
+  if (link_of(name, &l) < 0)
+    return -1;
+  if (!l.has_mac)
+    return absent();
+  memset(mac, 0, n);
+  memcpy(mac, l.mac, n < sizeof l.mac ? n : sizeof l.mac);
+  return 0;
 }
 
 int
 net_set_lease(const char *name, const unsigned char ip[4], const unsigned char mask[4], const unsigned char gw[4])
 {
-  (void)name;
-  (void)ip;
-  (void)mask;
-  (void)gw;
-  return absent();
+  struct ifaddress a = { .version = 4, .has_broadcast = 1 };
+  struct ifroute   r = { .version = 4, .has_gateway = 1 };
+  int              i, b;
+
+  if (!(a.index = r.index = index_of(name)))
+    return -1;
+  for (i = 0; i < 4; i++) {
+    a.addr[i]      = ip[i];
+    a.broadcast[i] = ip[i] | (unsigned char)~mask[i];
+    for (b = 0x80; mask[i] & b; b >>= 1)
+      a.prefix++;
+  }
+  memcpy(r.gateway, gw, 4);
+  /* a lease taken again finds what it put there */
+  if ((addaddress(&a) < 0 && errno != EEXIST) || setlink(a.index, IFLINK_UP, IFLINK_UP, 0) < 0 ||
+      (addroute(&r) < 0 && errno != EEXIST))
+    return -1;
+  return 0;
 }
 
 int
