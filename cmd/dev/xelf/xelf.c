@@ -9,10 +9,10 @@
  * the program headers and ignore any type or note they do not know, so
  * a strip that keeps the segments keeps the records
  *
- * adding records to a program that has none (or has them) works as
- * patchelf does: the notes go in a segment of their own at the end of
- * the file, with a copy of the program header table that has room for
- * it, so no section moves and nothing needs relocating. what was there
+ * add puts the notes at the end of the file, in a note segment that is
+ * read from the file and never loaded, so no section moves and nothing
+ * needs relocating. the program header table stays where it is: freebsd
+ * runs no program whose table is not in its first page. what was there
  * before is made type 0, and its segment becomes unused */
 
 #include "util.h"
@@ -207,7 +207,7 @@ sh_write(const struct elf *e, unsigned char *at, const struct sh *s)
   }
 }
 
-/* the section table after the segment: a copy with the notes' section
+/* the section table after the notes: a copy with the notes' section
  * added and the table of names grown to hold its name. an earlier
  * section of the notes is emptied, so repeated adds do not pile them up.
  * the bytes go to *tail, from *at on (which they move past) */
@@ -215,7 +215,6 @@ static void
 sections_tail(
     struct elf     *e,
     uint64_t        note_off,
-    uint64_t        note_addr,
     size_t          note_len,
     unsigned char **tail,
     size_t         *tail_len,
@@ -252,8 +251,6 @@ sections_tail(
   memset(&add_sh, 0, sizeof add_sh);
   add_sh.name   = (uint32_t)name_off;
   add_sh.type   = SHT_NOTE;
-  add_sh.flags  = SHF_ALLOC;
-  add_sh.addr   = note_addr;
   add_sh.offset = note_off;
   add_sh.size   = note_len;
   add_sh.align  = 4;
@@ -350,7 +347,7 @@ note_at(
   return next;
 }
 
-/* calls f on each note of every PT_NOTE segment */
+/* calls f on each record of every PT_NOTE segment: one that was taken out is not one */
 typedef void (*note_fn)(struct elf *, size_t at, uint32_t type, size_t desc, size_t len, void *arg);
 
 static void
@@ -373,7 +370,7 @@ each_note(struct elf *e, note_fn f, void *arg)
       next = note_at(e, at, end, &type, &ours, &desc, &len);
       if (!next)
         break;
-      if (ours)
+      if (ours && type != T_DEAD)
         f(e, at, type, desc, len, arg);
     }
   }
@@ -563,102 +560,143 @@ notes_of(const struct elf *e, const struct rec *r, int n, size_t *len)
   return buf;
 }
 
-/* the segment the notes go in: a copy of the program header table with
- * two more entries, then the notes. its address is above every segment
- * there is, and congruent to its place in the file by the biggest
- * alignment the file uses, so any page size maps it */
+/* whether the file has nothing in [at, end): no section and no segment but the ones that hold the headers, and zeros */
+static int
+unused(const struct elf *e, uint64_t at, uint64_t end)
+{
+  int i, n = shnum(e), ent = shentsize(e);
+
+  /* what a file with no section table keeps there cannot be told */
+  if (!n || shoff(e) + (uint64_t)n * ent > e->n || end > e->n)
+    return 0;
+  if (shoff(e) < end && shoff(e) + (uint64_t)n * ent > at)
+    return 0;
+  for (i = 0; i < n; i++) {
+    struct sh s = sh_read(e, e->b + shoff(e) + (size_t)i * ent);
+
+    if (s.type != SHT_NULL && s.type != SHT_NOBITS && s.size && s.offset < end && s.offset + s.size > at)
+      return 0;
+  }
+  for (i = 0; i < phnum(e); i++) {
+    struct ph p = ph_read(e, i);
+
+    if (p.type != PT_LOAD && p.type != PT_PHDR && p.filesz && p.offset < end && p.offset + p.filesz > at)
+      return 0;
+  }
+  while (at < end)
+    if (e->b[at++])
+      return 0;
+  return 1;
+}
+
+/* the entry of the program header table the note segment takes, made if there is room, or -1. an unused one first, then
+ * PT_PHDR where no loader is named (nothing reads it there), then room after the table */
+static int
+spare_entry(struct elf *e)
+{
+  int      i, n = phnum(e), phdr = -1, interp = 0, loaded = 0;
+  uint64_t tbl = phoff(e), end = tbl + (uint64_t)(n + 1) * phentsize(e);
+
+  for (i = 0; i < n; i++) {
+    struct ph p = ph_read(e, i);
+
+    if (p.type == PT_NULL)
+      return i;
+    if (p.type == PT_PHDR)
+      phdr = i;
+    if (p.type == PT_INTERP)
+      interp = 1;
+    if (p.type == PT_LOAD && !p.offset && p.filesz >= end)
+      loaded = 1;
+  }
+  if (phdr >= 0 && !interp)
+    return phdr;
+  if (!loaded || end > PAGE_MIN || !unused(e, end - phentsize(e), end))
+    return -1;
+  put(e, e->b + (e->wide ? 56 : 44), n + 1, 2);
+  if (phdr >= 0) {
+    struct ph p = ph_read(e, phdr);
+
+    p.filesz = p.memsz = end - tbl;
+    ph_write(e, e->b + tbl + (size_t)phdr * phentsize(e), &p);
+  }
+  return n;
+}
+
+/* a note segment of the program whose notes, without ours, can go along with the records to a new place: they are read
+ * where they are by nothing but what walks the table. -1 when there is none with the padding of the records */
+static int
+shared_entry(const struct elf *e)
+{
+  int i;
+
+  for (i = 0; i < phnum(e); i++) {
+    struct ph p = ph_read(e, i);
+
+    if (p.type == PT_NOTE && p.align <= 4 && p.offset + p.filesz <= e->n)
+      return i;
+  }
+  return -1;
+}
+
+/* the notes of others in the segment of entry i, in front of ours in *notes */
+static void
+keep_notes(const struct elf *e, int i, unsigned char **notes, size_t *len)
+{
+  struct ph      p    = ph_read(e, i);
+  unsigned char *buf  = emalloc(p.filesz + *len);
+  size_t         kept = 0, at, end = p.offset + p.filesz, next, desc, dlen;
+  uint32_t       type;
+  int            ours;
+
+  for (at = p.offset; at < end; at = next) {
+    next = note_at(e, at, end, &type, &ours, &desc, &dlen);
+    if (!next)
+      break;
+    if (ours)
+      continue;
+    memcpy(buf + kept, e->b + at, next - at);
+    kept += next - at;
+  }
+  memcpy(buf + kept, *notes, *len);
+  free(*notes);
+  *notes = buf;
+  *len += kept;
+}
+
+/* the records at the end of the file, and an entry of the table that names them */
 static void
 add(struct elf *e, const char *path, const struct rec *recs, int nrecs)
 {
-  int            n = phnum(e), i, last_load = -1, m;
-  uint64_t       top = 0, align = PAGE_MIN, off, vaddr, ptsz;
-  struct ph     *old = emalloc((n + 2) * sizeof *old), load_ph, note_ph;
-  unsigned char *table, *notes, *seg, *tail = NULL;
-  size_t         notes_len, seg_len, tail_len = 0, tail_at;
+  unsigned char *notes, *tail = NULL;
+  size_t         len, off, tail_len = 0, tail_at;
+  struct ph      p;
+  int            i;
 
   each_note(e, kill_note, NULL);
   drop_note_segments(e);
-  for (i = 0; i < n; i++) {
-    old[i] = ph_read(e, i);
-    if (old[i].type != PT_LOAD)
-      continue;
-    last_load = i;
-    if (old[i].vaddr + old[i].memsz > top)
-      top = old[i].vaddr + old[i].memsz;
-    if (old[i].align > align)
-      align = old[i].align;
+  notes = notes_of(e, recs, nrecs, &len);
+  i     = spare_entry(e);
+  if (i < 0) {
+    i = shared_entry(e);
+    if (i < 0)
+      eprintf("%s: no entry of the program header table is free and there is no room for one in the first page\n", path);
+    keep_notes(e, i, &notes, &len);
   }
-  if (last_load < 0)
-    eprintf("%s: no loadable segment\n", path);
-  m     = n + 2;
-  ptsz  = (uint64_t)m * phentsize(e);
-  notes = notes_of(e, recs, nrecs, &notes_len);
+  off     = (e->n + 3) & ~(size_t)3;
+  tail_at = off + len;
 
-  off   = (e->n + align - 1) & ~(align - 1);
-  vaddr = ((top + align - 1) & ~(align - 1)) + (off & (align - 1));
-  /* off is a multiple of align, so the low bits added to vaddr are none */
-  seg_len = ptsz + notes_len;
-  seg     = ecalloc(1, seg_len);
-  table   = seg;
-  tail_at = off + seg_len;
-
-  memset(&load_ph, 0, sizeof load_ph);
-  load_ph.type   = PT_LOAD;
-  load_ph.flags  = PF_R;
-  load_ph.offset = off;
-  load_ph.vaddr  = vaddr;
-  load_ph.paddr  = vaddr;
-  load_ph.filesz = seg_len;
-  load_ph.memsz  = seg_len;
-  load_ph.align  = align;
-  note_ph        = load_ph;
-  note_ph.type   = PT_NOTE;
-  note_ph.offset = off + ptsz;
-  note_ph.vaddr  = vaddr + ptsz;
-  note_ph.paddr  = vaddr + ptsz;
-  note_ph.filesz = notes_len;
-  note_ph.memsz  = notes_len;
-  note_ph.align  = 4;
-  note_ph.flags  = PF_R;
-
-  /* the new load follows the last old one, so loads stay in address order,
-   * the note segment goes at the end */
-  for (i = 0; i < m; i++) {
-    struct ph p;
-
-    if (i <= last_load)
-      p = old[i];
-    else if (i == last_load + 1)
-      p = load_ph;
-    else if (i == m - 1)
-      p = note_ph;
-    else
-      p = old[i - 1];
-    if (p.type == PT_PHDR) {
-      p.offset = off;
-      p.vaddr  = vaddr;
-      p.paddr  = vaddr;
-      p.filesz = ptsz;
-      p.memsz  = ptsz;
-    }
-    ph_write(e, table + (size_t)i * phentsize(e), &p);
-  }
-  memcpy(seg + ptsz, notes, notes_len);
-  sections_tail(e, off + ptsz, vaddr + ptsz, notes_len, &tail, &tail_len, &tail_at);
-
-  /* the header now points at the copy */
-  if (e->wide) {
-    put(e, e->b + 32, off, 8);
-    put(e, e->b + 56, m, 2);
-  } else {
-    put(e, e->b + 28, off, 4);
-    put(e, e->b + 44, m, 2);
-  }
-  write_out(e, path, seg, seg_len, off, tail, tail_len);
+  memset(&p, 0, sizeof p);
+  p.type   = PT_NOTE;
+  p.flags  = PF_R;
+  p.offset = off;
+  p.filesz = len;
+  p.align  = 4;
+  ph_write(e, e->b + phoff(e) + (size_t)i * phentsize(e), &p);
+  sections_tail(e, off, len, &tail, &tail_len, &tail_at);
+  write_out(e, path, notes, len, off, tail, tail_len);
   free(tail);
-  free(old);
   free(notes);
-  free(seg);
 }
 
 static void
@@ -688,6 +726,8 @@ check_load_order(const struct elf *e, const char *path)
       phdr_ok = 0;
     }
   }
+  if (tblend > PAGE_MIN)
+    eprintf("%s: the program header table is not in the first page, which freebsd asks\n", path);
   if (!phdr_ok)
     eprintf("%s: the PT_PHDR entry follows a load\n", path);
   if (!in_load)

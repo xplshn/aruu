@@ -1,0 +1,42 @@
+#!/bin/sh
+# run.sh XELF CC: a program that is given records keeps its program header table where it was, in the first page as
+# freebsd asks, runs, and says the records it was given last. CC is the compiler of static programs that run here
+xelf=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+shift
+[ -x "$xelf" ] && [ $# -gt 0 ] || { echo "run.sh: XELF and the compiler are wanted" >&2; exit 2; }
+work=$(mktemp -d) || exit 2
+trap 'rm -rf "${work:?}"' EXIT
+cd "$work" || exit 2
+
+fail() {
+	echo "xelf test: $*" >&2
+	exit 1
+}
+
+# the eight bytes of an ELF file that say where its program header table is
+table_at() {
+	dd if="$1" bs=1 skip=32 count=8 2> /dev/null | od -An -tx1
+}
+
+echo 'int main(void) { return 0; }' > p.c
+"$@" -static -o p p.c || fail "no static program was made"
+at=$(table_at p)
+echo 'name = first' > one
+echo 'name = second' > two
+
+"$xelf" add p one || fail "add says no"
+"$xelf" check p > /dev/null || fail "check says no to what add made"
+[ "$(table_at p)" = "$at" ] || fail "add moved the program header table"
+./p || fail "a program with a record does not run"
+"$xelf" dump p | grep -qx 'name = first' || fail "the record is not said"
+
+"$xelf" add p two || fail "a second add says no"
+"$xelf" check p > /dev/null || fail "check says no after a second add"
+[ "$(table_at p)" = "$at" ] || fail "a second add moved the program header table"
+./p || fail "a program given records twice does not run"
+"$xelf" dump p | grep -qx 'name = second' || fail "the second record is not said"
+! "$xelf" dump p | grep -q first || fail "the first record is still said"
+
+"$xelf" rm p || fail "rm says no"
+./p || fail "a program whose records were taken out does not run"
+[ -z "$("$xelf" dump p)" ] || fail "records are said after rm"

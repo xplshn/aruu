@@ -379,6 +379,14 @@
   (dep "cmd/extra/fsck.ext4/tests/run.sh" "cmd/extra/fsck.ext4/fsck.ext4" "cmd/extra/mkfs.ext4")
   (exec sh cmd/extra/fsck.ext4/tests/run.sh cmd/extra/fsck.ext4/fsck.ext4 cmd/extra/mkfs.ext4))
 
+; xelf on a program the compiler makes: what it adds leaves a program that runs on every kernel
+(rule XELF_TEST
+  (in test)
+  (phony)
+  (gate build_dev_xelf)
+  (dep "cmd/dev/xelf/tests/run.sh" "cmd/dev/xelf/xelf")
+  (exec sh cmd/dev/xelf/tests/run.sh cmd/dev/xelf/xelf $(CC)))
+
 ; fsck.fat on images: the status it says, with mkfs.fat as the maker
 (rule FSCK_FAT_TEST
   (in test)
