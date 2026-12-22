@@ -37,6 +37,16 @@ echo 'name = second' > two
 "$xelf" dump p | grep -qx 'name = second' || fail "the second record is not said"
 ! "$xelf" dump p | grep -q first || fail "the first record is still said"
 
+# an icon is the picture file as it is, and says its own size
+printf 'QX 1 128 128 4 8 0\n' > icon.qx
+printf '<svg xmlns="http://www.w3.org/2000/svg"/>\n' > icon.svg
+echo nothing > junk
+"$xelf" add p two icon.qx icon.svg || fail "add says no to icons"
+"$xelf" check p > /dev/null || fail "check says no to icons"
+"$xelf" dump p | grep -qx 'qx, 128 px, 19 bytes' || fail "the qx icon is not said"
+"$xelf" dump p | grep -q '^svg, ' || fail "the svg icon is not said"
+! "$xelf" add p two junk 2> /dev/null || fail "add takes what is no picture"
+
 "$xelf" rm p || fail "rm says no"
 ./p || fail "a program whose records were taken out does not run"
 [ -z "$("$xelf" dump p)" ] || fail "records are said after rm"

@@ -2,10 +2,9 @@
 
 /* xelf: records inside an executable, as ELF notes
  *
- * a record is one note owned by "xELF": type 1 a manifest (text), 2 the
- * rules the program serves to a plumber (text), 3 an icon (image(6)
- * qx) and 4 an icon in svg, the last two after a line "size <px>"
- * (0 for scalable). type 0 is a record that was taken out. readers walk
+ * a record is one note owned by "xELF": type 1 a manifest (text) and 2
+ * an icon, a qx (image(6)) or svg file as it is, which says its own
+ * size. type 0 is a record that was taken out. readers walk
  * the program headers and ignore any type or note they do not know, so
  * a strip that keeps the segments keeps the records
  *
@@ -34,7 +33,7 @@
 #define TOTAL_MAX  (5 * 1024 * 1024)
 #define PAGE_MIN   4096
 
-enum { T_DEAD, T_MANIFEST, T_PLUMB, T_ICON, T_SVG };
+enum { T_DEAD, T_MANIFEST, T_ICON };
 
 struct elf {
   unsigned char *b;
@@ -414,22 +413,54 @@ drop_note_segments(struct elf *e)
   }
 }
 
+/* the width a qx file says it has, the third field of its first line,
+ * "QX version width height ...", 0 when the bytes are not qx */
+static unsigned long
+qx_width(const unsigned char *b, size_t n)
+{
+  unsigned long w = 0;
+  size_t        i = 3;
+
+  if (n < 4 || memcmp(b, "QX ", 3))
+    return 0;
+  while (i < n && b[i] >= '0' && b[i] <= '9')
+    i++;
+  if (i == 3 || i >= n || b[i++] != ' ')
+    return 0;
+  for (; i < n && b[i] >= '0' && b[i] <= '9' && w < 1UL << 30; i++)
+    w = w * 10 + (unsigned long)(b[i] - '0');
+  return i < n && b[i] == ' ' ? w : 0;
+}
+
+/* whether the bytes are a picture a record may hold: qx, or svg, which is markup */
+static int
+picture(const unsigned char *b, size_t n)
+{
+  size_t i = 0;
+
+  if (qx_width(b, n))
+    return 1;
+  if (n >= 3 && !memcmp(b, "\xef\xbb\xbf", 3))
+    i = 3;
+  while (i < n && (b[i] == ' ' || b[i] == '\t' || b[i] == '\r' || b[i] == '\n'))
+    i++;
+  return i < n && b[i] == '<';
+}
+
 static void
 dump_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, void *arg)
 {
   (void)at;
   (void)arg;
   printf("type %u\n", type);
-  if (type == T_MANIFEST || type == T_PLUMB || type == T_SVG) {
+  if (type == T_MANIFEST) {
     fwrite(e->b + desc, 1, len, stdout);
     if (!len || e->b[desc + len - 1] != '\n')
       putchar('\n');
+  } else if (type == T_ICON && qx_width(e->b + desc, len)) {
+    printf("qx, %lu px, %zu bytes\n", qx_width(e->b + desc, len), len);
   } else if (type == T_ICON) {
-    size_t n = 0;
-
-    while (n < len && e->b[desc + n] != '\n')
-      n++;
-    printf("%.*s (%zu bytes of qx)\n", (int)n, e->b + desc, len - n - 1);
+    printf("svg, %zu bytes\n", len);
   } else {
     printf("%zu bytes\n", len);
   }
@@ -469,54 +500,16 @@ write_out(
   }
 }
 
-/* the width a qx file says it has, the third field of its first line,
- * "QX version width height ...", 0 when the bytes are not qx */
-static unsigned long
-qx_width(const unsigned char *b, size_t n)
-{
-  unsigned long w = 0;
-  size_t        i = 3;
-
-  if (n < 4 || memcmp(b, "QX ", 3))
-    return 0;
-  while (i < n && b[i] >= '0' && b[i] <= '9')
-    i++;
-  if (i == 3 || i >= n || b[i++] != ' ')
-    return 0;
-  for (; i < n && b[i] >= '0' && b[i] <= '9' && w < 1UL << 30; i++)
-    w = w * 10 + (unsigned long)(b[i] - '0');
-  return i < n && b[i] == ' ' ? w : 0;
-}
-
-/* an icon file as a record: svg as it is, anything else must be qx, whose
- * width is the size the record says */
+/* an icon file as a record */
 static struct rec
 icon_rec(const char *path)
 {
-  struct rec     r;
-  size_t         n, len;
-  unsigned char *file = slurp(path, &len), *d;
-  char           head[32];
-  const char    *dot = strrchr(path, '.');
+  struct rec r;
 
-  if (dot && !strcmp(dot, ".svg")) {
-    r.type = T_SVG;
-    snprintf(head, sizeof head, "size 0\n");
-  } else {
-    unsigned long size = qx_width(file, len);
-
-    if (!size)
-      eprintf("%s: not an svg or a qx file\n", path);
-    r.type = T_ICON;
-    snprintf(head, sizeof head, "size %lu\n", size);
-  }
-  n = strlen(head);
-  d = emalloc(n + len);
-  memcpy(d, head, n);
-  memcpy(d + n, file, len);
-  free(file);
-  r.data = d;
-  r.len  = n + len;
+  r.type = T_ICON;
+  r.data = slurp(path, &r.len);
+  if (!picture(r.data, r.len))
+    eprintf("%s: not an svg or a qx file\n", path);
   return r;
 }
 
@@ -541,7 +534,7 @@ notes_of(const struct elf *e, const struct rec *r, int n, size_t *len)
   int            i;
 
   for (i = 0; i < n; i++) {
-    if ((r[i].type == T_ICON || r[i].type == T_SVG) && r[i].len > REC_BINARY)
+    if (r[i].type == T_ICON && r[i].len > REC_BINARY)
       eprintf("%s: an icon record is at most %d bytes\n", argv0, REC_BINARY);
     total += NHDR + 8 + ((r[i].len + 3) & ~(size_t)3);
   }
@@ -738,18 +731,8 @@ static void
 check_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, void *arg)
 {
   (void)at;
-  if (type == T_ICON) {
-    size_t        n    = 0;
-    unsigned long said = 0;
-
-    while (n < len && e->b[desc + n] != '\n')
-      n++;
-    if (n < 6 || memcmp(e->b + desc, "size ", 5))
-      eprintf("%s: an icon record with no size line\n", argv0);
-    said = strtoul((char *)e->b + desc + 5, NULL, 10);
-    if (said != qx_width(e->b + desc + n + 1, len - n - 1))
-      eprintf("%s: an icon record whose size is not its picture's width\n", argv0);
-  }
+  if (type == T_ICON && !picture(e->b + desc, len))
+    eprintf("%s: an icon record that is neither qx nor svg\n", argv0);
   ++*(int *)arg;
 }
 
@@ -757,14 +740,14 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s add [-p plumb] bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0
+      "usage: %s add bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0
   );
 }
 
 // ?man xelf: records inside an executable
-// ?man arguments: add [-p plumb] bin manifest [icon ...] | dump bin | rm bin | check bin
-// ?man keeps records in ELF notes owned by xELF: a manifest, the rules the
-// ?man program serves to a plumber and icons (qx or svg). add
+// ?man arguments: add bin manifest [icon ...] | dump bin | rm bin | check bin
+// ?man keeps records in ELF notes owned by xELF: a manifest and icons
+// ?man (qx or svg). add
 // ?man replaces what the program carries, dump prints it, rm takes it
 // ?man out and check says whether the program is laid out as a loader
 // ?man needs it
@@ -772,7 +755,6 @@ int
 main(int argc, char *argv[])
 {
   struct elf  e;
-  const char *plumb = NULL;
   const char *verb;
   int         count = 0;
 
@@ -787,20 +769,11 @@ main(int argc, char *argv[])
     struct rec *recs;
     int         n = 0;
 
-    if (!strcmp(argv[0], "-p")) {
-      if (argc < 4)
-        usage();
-      plumb = argv[1];
-      argv += 2;
-      argc -= 2;
-    }
     if (argc < 2)
       usage();
     load(&e, argv[0]);
-    recs      = ecalloc(argc + 1, sizeof *recs);
+    recs      = ecalloc(argc, sizeof *recs);
     recs[n++] = text_rec(T_MANIFEST, argv[1]);
-    if (plumb)
-      recs[n++] = text_rec(T_PLUMB, plumb);
     for (int i = 2; i < argc; i++)
       recs[n++] = icon_rec(argv[i]);
     add(&e, argv[0], recs, n);
