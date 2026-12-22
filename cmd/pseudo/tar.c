@@ -840,6 +840,10 @@ xt(int argc, char *argv[], int mode)
       safe_puts(fname);
   }
 
+  /* what follows the end of the archive is read too, or a decompressor on the other side of a pipe is killed writing it */
+  while (eread(tarfd, b, BLKSIZ) > 0)
+    ;
+
   if (mode == 'x' && !mflag) {
     while ((dirtime = popdirtime())) {
       times[0].tv_sec = times[1].tv_sec = dirtime->mtime;
