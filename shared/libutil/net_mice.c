@@ -10,7 +10,7 @@
 
 /* the interfaces, their addresses and the routes are what the libc gives (sys/links.h), the same on every kernel
  * MICE runs on. what it does not give (tunnels, bridges, vlans, policy rules) is
- * said to be absent. the numbers of the flags are the libc's own */
+ * said to be absent. the numbers of the flags are those of the libc */
 /* the number linux has for the main table, which the libc calls 0 */
 #define NET_MAIN_TABLE 254
 
