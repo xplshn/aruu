@@ -277,8 +277,13 @@ defines=$defines'
 	"-D", "__LONG_LONG_MAX__=0x7fffffffffffffffL",
 '
 
-# os defines
+# os defines. the mice target has no kernel of its own, and is told it is mice
 case "$target" in
+*-mice-*)
+	defines=$defines'
+	"-D", "__MICE__",
+	'
+	;;
 *linux*)
 	defines=$defines'
 	"-D", "__linux__",

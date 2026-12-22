@@ -179,7 +179,9 @@ is_ldsym(char *name)
   return !strcmp(name, "__init_array_start") || !strcmp(name, "__init_array_end")
          || !strcmp(name, "__fini_array_start") || !strcmp(name, "__fini_array_end")
          || !strcmp(name, "__preinit_array_start") || !strcmp(name, "__preinit_array_end")
-         || !strcmp(name, "__ehdr_start") || !strcmp(name, "__executable_start");
+         || !strcmp(name, "__ehdr_start") || !strcmp(name, "__executable_start")
+         /* the end of the data a program is loaded with, where its break starts */
+         || !strcmp(name, "_end") || !strcmp(name, "end");
 }
 
 static unsigned long
