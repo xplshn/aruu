@@ -249,7 +249,7 @@ exprassign(struct expr *e, struct type *t)
             "be compatible or void"
         );
       if ((et->qual & t->qual) != et->qual)
-        error(&tok.loc, "assignment to pointer discards qualifiers");
+        warnat(&tok.loc, "assignment to pointer discards qualifiers");
       break;
     case TYPENULLPTR:
       if (!nullpointer(e))

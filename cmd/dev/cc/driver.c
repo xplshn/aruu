@@ -672,6 +672,12 @@ main(int argc, char *argv[])
         usage(NULL);
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
+    } else if (
+        strncmp(arg, "-idirafter", 10) == 0 || strncmp(arg, "-isystem", 8) == 0
+        || strncmp(arg, "-iquote", 7) == 0 || strncmp(arg, "-include", 8) == 0
+    ) {
+      /* with what it names joined to it */
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-M") == 0 || strcmp(arg, "-MM") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       deps.only = true;

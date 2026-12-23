@@ -176,7 +176,7 @@ ppoption(int argc, char **argv)
     addtext(&cmdline, "\n");
     return used;
   }
-  if (strcmp(a, "-include") == 0) {
+  if (strncmp(a, "-include", 8) == 0) {
     VALUE(8);
     arrayaddptr(&forced, (void *)arg);
     return used;
