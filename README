@@ -283,7 +283,9 @@ the others). -j sets
 the jobs, -D sets a variable from the command line, -F lists the features,
 -S prints a summary, -G ninja writes the file and stops. A second build must
 do nothing: a step is stale when its output is missing or older than an
-input, or when a header its depfile names is newer.
+input, when a header its depfile names is newer, or when its command is not
+the one that made the output (.ninqu/commands, which the internal executor
+writes, as ninja keeps its own log).
 
 Order and priority. The weight of a step is what it took last time, in ms,
 read from ninja's log (.ninqu/.ninja_log) and from ninqu's own

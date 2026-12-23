@@ -256,6 +256,8 @@ pid_t spawn_pipe(struct Inst *inst);
 void  mk_out_dir(const char *out);
 void  announce_inst(struct Inst *inst);
 void  run_inst_sync(int idx);
+int   cmd_changed(const struct Inst *inst);
+void  cmd_record(const struct Inst *inst);
 void  run_inst_with_deps(int idx);
 void  materialize_if_missing(const char *path);
 char *capture_argv(struct StrList *argv);
@@ -263,6 +265,7 @@ char *capture_argv(struct StrList *argv);
 /* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too */
 #define NINQU_STATE_DIR  ".ninqu"
 #define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"
+#define NINQU_CMDS_FILE  NINQU_STATE_DIR "/commands"
 #define NINJA_LOG_FILE   NINQU_STATE_DIR "/.ninja_log"
 /* what a step that is not on the critical path adds to its niceness, so the chain that decides the wall
  * time gets the cpu first when jobs outnumber cores */

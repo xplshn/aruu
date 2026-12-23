@@ -102,7 +102,9 @@ inst_stale(struct Inst *inst)
     if (file_exists(inst->stale_extra.v[i])
         && mtime_of(inst->stale_extra.v[i]) > mtime_of(inst->out))
       return 1;
-  return inst->depfile[0] && headers_stale(inst);
+  if (inst->depfile[0] && headers_stale(inst))
+    return 1;
+  return cmd_changed(inst);
 }
 
 /* pure $(NAME) splits on whitespace so $(CFLAGS) becomes many flags, -I$(INCDIR) stays one token */

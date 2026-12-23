@@ -145,6 +145,7 @@ run_inst_sync(int idx)
     eprintf("waitpid:");
   if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
     eprintf("manifest: producer failed (rule %s)\n", rules[inst->rule_idx].name);
+  cmd_record(inst);
 }
 
 /* run transitive deps in order so a producer does not archive uncompiled files */

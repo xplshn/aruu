@@ -34,6 +34,7 @@ NINQU_SRC =\
         cmd/dev/ninqu/gate.c\
         cmd/dev/ninqu/registry.c\
         cmd/dev/ninqu/fs.c\
+        cmd/dev/ninqu/cmdlog.c\
         cmd/dev/ninqu/exec.c\
         cmd/dev/ninqu/backend.c\
         cmd/dev/ninqu/parse.c\

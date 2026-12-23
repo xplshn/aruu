@@ -215,6 +215,7 @@ run_ready(struct Sched *s)
                   + (t1.tv_nsec - run[i].t0.tv_nsec) / 1000000;
 
         if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+          cmd_record(inst);
           if (inst->out[0]) {
             char buf[32];
             snprintf(buf, sizeof buf, "%ld", ms > 0 ? ms : 1);
