@@ -1091,6 +1091,35 @@ pragmapack(const struct token *t, size_t n, const struct location *loc)
   pppush(out, 1, false);
 }
 
+static bool
+says(const struct token *t, const char *word)
+{
+  return t->kind >= TPPIDENT && strcmp(tokenstr(t->kind), word) == 0;
+}
+
+/* "#pragma GCC visibility" keeps a stack too, and tells the parser the same
+ * way whether what follows is hidden */
+static void
+pragmavisibility(const struct token *t, size_t n, const struct location *loc)
+{
+  static struct array stack;
+  static bool         now;
+  struct token       *out, from = {.loc = *loc};
+
+  if (n == 4 && says(t, "push") && t[1].kind == TLPAREN && t[3].kind == TRPAREN) {
+    arrayaddbuf(&stack, &now, sizeof(now));
+    now = t[2].kind >= TPPIDENT && (says(t + 2, "hidden") || says(t + 2, "internal"));
+  } else if (n == 1 && says(t, "pop") && stack.len) {
+    stack.len -= sizeof(now);
+    memcpy(&now, (char *)stack.val + stack.len, sizeof(now));
+  } else {
+    error(loc, "'#pragma GCC visibility' takes push(how) or pop");
+  }
+  out  = xmalloc(sizeof(*out));
+  *out = mktoken(TPRAGMAVISIBILITY, now ? "1" : "", &from);
+  pppush(out, 1, false);
+}
+
 static void
 pragma(const struct token *t, size_t n, const struct location *loc)
 {
@@ -1103,8 +1132,10 @@ pragma(const struct token *t, size_t n, const struct location *loc)
   }
   /* -E writes it for the compiler that reads the output */
   if (!(ppflags & PPNEWLINE)) {
-    if (n && t->kind >= TPPIDENT && strcmp(tokenstr(t->kind), "pack") == 0)
+    if (n && says(t, "pack"))
       pragmapack(t + 1, n - 1, loc);
+    else if (n > 1 && says(t, "GCC") && says(t + 1, "visibility"))
+      pragmavisibility(t + 2, n - 2, loc);
     return;
   }
   out        = xreallocarray(NULL, n + 3, sizeof(*out));
@@ -1466,6 +1497,7 @@ keyword(int kind)
 }
 
 unsigned packlimit;
+bool     pragmahidden;
 
 void
 next(void)
@@ -1480,6 +1512,10 @@ next(void)
       break;
     if (t.kind == TPRAGMAPACK) {
       packlimit = strtoul(t.lit, NULL, 10);
+      continue;
+    }
+    if (t.kind == TPRAGMAVISIBILITY) {
+      pragmahidden = *t.lit;
       continue;
     }
     /* the grammar is told of no newlines and no extension marks */

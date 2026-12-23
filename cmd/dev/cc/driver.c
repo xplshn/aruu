@@ -542,7 +542,7 @@ main(int argc, char *argv[])
   char         *arg, *end, *output = NULL, *arch, *qbearch;
   const char   *machine;
   bool          guard = false;
-  const char   *nopie = NULL;
+  const char   *direct = NULL;
   const char   *narrow = NULL;
   const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
   struct array  inputs = {0}, *cmd;
@@ -715,11 +715,12 @@ main(int argc, char *argv[])
       puts(arg + 17);
       return 0;
     } else if (strcmp(arg, "-fno-pie") == 0 || strcmp(arg, "-fno-PIE") == 0
-               || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0) {
-      nopie = arg;
-    } else if (strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0
-               || strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
-      nopie = NULL;
+               || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0
+               || strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0) {
+      /* an executable reaches what it names directly, wherever it is put */
+      direct = arg;
+    } else if (strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
+      direct = NULL;
     } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fstack-protector") == 0
@@ -853,8 +854,8 @@ main(int argc, char *argv[])
     }
   }
 
-  if (nopie)
-    arrayaddptr(&stages[COMPILE].cmd, (char *)nopie);
+  if (direct)
+    arrayaddptr(&stages[COMPILE].cmd, (char *)direct);
   if (narrow) {
     /* assembly alone, which says itself what size its code is */
     arrayforeach(&inputs, input)

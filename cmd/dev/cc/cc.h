@@ -392,6 +392,8 @@ struct init {
 extern struct token tok;
 /* the most a member is aligned to by "#pragma pack", 0 for no limit */
 extern unsigned packlimit;
+/* whether "#pragma GCC visibility" hides what is declared now */
+extern bool pragmahidden;
 
 void          tokeninit(void);
 int           tokenget(const void *, size_t);
@@ -485,8 +487,8 @@ struct target {
 extern const struct target *targ;
 /* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
 extern int charsign;
-/* "-fno-pie": symbols are reached directly, not through the got */
-extern bool nopie;
+/* "-fno-pie" and "-fpie": symbols are reached directly, not through the got */
+extern bool direct;
 /* "-ftrivial-auto-var-init=zero": what has no initializer is zeroed */
 extern bool autozero;
 /* "-fshort-wchar": wchar_t is of two bytes */

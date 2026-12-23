@@ -184,7 +184,7 @@ mkglobal(struct decl *d)
   v        = xmalloc(sizeof(*v));
   v->kind  = VALUE_GLOBAL;
   v->named = false;
-  if (d->linkage == LINKEXTERN && !nopie)
+  if (d->linkage == LINKEXTERN && !direct)
     v->kind |= VALUE_EXTERN;
   if (d->kind == DECLOBJECT && d->u.obj.storage == SDTHREAD)
     v->kind |= VALUE_THREAD;
@@ -209,7 +209,7 @@ static struct value *
 mkextfn(const char *name)
 {
   struct value *v = xmalloc(sizeof(*v));
-  v->kind         = VALUE_GLOBAL | (nopie ? 0 : VALUE_EXTERN);
+  v->kind         = VALUE_GLOBAL | (direct ? 0 : VALUE_EXTERN);
   v->id           = 0;
   v->u.name       = name;
   return v;
@@ -2899,15 +2899,16 @@ emitlinkage(const struct decl *d, const char *flags)
     fputs("hidden ", stdout);
 }
 
-/* whether qbe may copy it into its callers. it is then written where it is
- * defined, and qbe holds it back until something is seen to need it */
+/* whether qbe may copy it into its callers, which every static function may
+ * be. it is then written where it is defined, and qbe holds it back until
+ * something is seen to need it */
 static bool
 copyable(const struct decl *d)
 {
   if (d->attrs
       & (ATTRNOINLINE | ATTRWEAK | ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRALIAS))
     return false;
-  return d->attrs & ATTRALWAYSINLINE || d->u.func.isinline;
+  return d->attrs & ATTRALWAYSINLINE || d->u.func.isinline || d->linkage == LINKINTERN;
 }
 
 void

@@ -7,7 +7,7 @@
 
 const struct target *targ;
 int                  charsign = -1;
-bool                 nopie;
+bool                 direct;
 bool                 autozero;
 bool                 shortwchar;
 const char          *targosmacros, *targobjmacros;

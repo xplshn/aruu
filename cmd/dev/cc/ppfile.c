@@ -217,8 +217,9 @@ ppoption(int argc, char **argv)
     a += 19;
     arrayaddbuf(&prefixmaps, &a, sizeof(a));
   } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
-             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
-    nopie = true;
+             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0
+             || strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0) {
+    direct = true;
   } else if (strcmp(a, "-ftrivial-auto-var-init=zero") == 0) {
     autozero = true;
   } else if (strcmp(a, "-fsigned-char") == 0) {

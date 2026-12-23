@@ -14,6 +14,14 @@ static struct type typeauto = {.kind = TYPEVOID, .incomplete = true};
 
 static struct decl *tentativedefns, **tentativedefnsend = &tentativedefns;
 
+/* a weak symbol this unit defines is somewhere, so needs no got */
+static void
+definedhere(struct decl *d)
+{
+  if (direct && d->linkage == LINKEXTERN && d->attrs & ATTRWEAK)
+    valueextern(d->value, false);
+}
+
 bool msextensions;
 
 struct qualtype {
@@ -1661,9 +1669,11 @@ decl(struct scope *s, struct func *f)
             init = parseinit(s, d->type);
           }
           hasinit = true;
+          definedhere(d);
         } else if (sc & SCEXTERN) {
           break;
         } else if (d->linkage != LINKNONE && d->u.obj.storage == SDSTATIC) {
+          definedhere(d);
           if (!d->defined && !d->tentative) {
             d->tentative       = true;
             *tentativedefnsend = d;
@@ -1720,13 +1730,14 @@ decl(struct scope *s, struct func *f)
             error(&tok.loc, "function '%s' redefined", name);
           if (t->u.func.msabi)
             error(&tok.loc, "a function of the ms_abi convention is not compiled yet");
+          definedhere(d);
           /* re-open scope from function declarator */
           assert(funcscope);
           s = funcscope;
           f = mkfunc(d, name, t, s);
           if (peek(TRBRACE))
             d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)
-                                && (d->linkage == LINKINTERN || nopie || d->attrs & ATTRHIDDEN);
+                                && (d->linkage == LINKINTERN || direct || d->attrs & ATTRHIDDEN);
           else
             stmt(f, s);
           if (d->u.func.isnoreturn)
@@ -1759,13 +1770,15 @@ symbolattrs(struct decl *d, const struct attr *a)
   if (a->kind & (ATTRWEAK | ATTRHIDDEN | ATTRALIAS) && !(d->attrs & ATTRSYMBOL))
     addsymbol(d);
   d->attrs |= a->kind;
+  if (pragmahidden && d->linkage == LINKEXTERN)
+    d->attrs |= ATTRHIDDEN;
   if (a->section)
     d->section = a->section;
   if (a->alias)
     d->alias = a->alias;
   /* a weak symbol may be nowhere, which only the got can say, and a hidden
    * one is in this program, so is reached directly */
-  if (nopie && d->linkage == LINKEXTERN && a->kind & ATTRWEAK)
+  if (direct && d->linkage == LINKEXTERN && a->kind & ATTRWEAK)
     valueextern(d->value, true);
   else if (d->linkage == LINKEXTERN && d->attrs & ATTRHIDDEN && !(d->attrs & ATTRWEAK))
     valueextern(d->value, false);
