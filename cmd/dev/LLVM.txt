@@ -1,0 +1,88 @@
+Building without LLVM
+=====================
+
+LLVM is the default toolchain of MICE and stays it, and ours is a choice
+(TOOLCHAIN=aruu), so nothing here asks for the LLVM path to change.
+
+The goal of the choice is an image made with ARUU alone, which is also much
+sooner made than one that first builds LLVM. What such an image needs comes
+first in this list: the kernel, the libc and what systems/cli installs, all of
+it C. c++, and the ports that need it, come after.
+
+Every place a build reaches LLVM, and what stands in for it today. "boots"
+means cmd/dev/tests/linux.sh built a kernel with it that booted. "untried"
+means no build has been made that would show it works or fails.
+
+
+The linux kernel
+----------------
+
+  clang as CC                cc and qbe. boots from tinyconfig. of defconfig
+                             all compiles but the 32 bit vdso and the real
+                             mode code, which need an i386 backend in qbe
+  clang as HOSTCC            cc. boots from tinyconfig against glibc, with no
+                             gnu c claimed. against musl untried
+  clang as assembler         as. boots
+  ld.lld                     ld. vmlinux boots. modules and RELOCATABLE
+                             untried
+  llvm-ar                    ar. boots
+  llvm-nm                    nm. same lines as llvm-nm on a kernel build
+  llvm-objcopy               objcopy. the seven commands of the build
+  llvm-readelf               readelf, -r alone
+  llvm-objdump, llvm-strip   not reached from tinyconfig. modules_install
+                             strips when asked to
+  compiler-rt, clang headers the kernel links no compiler library and brings
+                             its own headers
+  objtool, built by HOSTCC   cmd/dev/objtool, so the build needs no libelf.
+  against libelf             it does what tinyconfig asks. --orc, --ibt,
+                             --mcount, --mnop, --cfi and --prefix are refused
+
+What the configuration MICE ships asks and cc or objtool do not do yet:
+
+  CFI_CLANG                  -fsanitize=kcfi
+  CALL_DEPTH_TRACKING,       -fpatchable-function-entry and objtool --prefix
+  FINEIBT
+  UNWINDER_ORC               objtool --orc, which needs an instruction decoder
+  LTO_CLANG_THIN             clang alone has it
+  DEBUG_INFO                 -g is taken and writes nothing
+
+RETPOLINE, RETHUNK and STACKPROTECTOR are done by cc, not booted with. Turning
+any of the others off to fit this compiler gives up what it protects or does,
+which is for whoever configures the kernel to decide.
+
+
+Userland ports
+--------------
+
+  cc, cpp, as, ld, ar        ccwrap picks ARUU's. no port has been built whole
+                             with all of them
+  llvm as a build dependency recipes name it outright, so a build with ARUU
+  in appma                   still makes LLVM first
+  c++, libc++, libc++abi,    nothing. ARUU has no c++, so a port with c++ in
+  libunwind                  it needs LLVM
+  clang, clang++ by name     always LLVM
+  ranlib                     ar s does it, no programme of the name
+  nm                         nm, which does not read archives
+  objcopy, readelf           as above
+  strip                      ARUU has one for executables and shared objects
+                             alone, which refuses the options the build
+                             library gives, on files and on archives
+  objdump, size, strings     nothing
+  compiler-rt builtins       ccwrap passes them on the clang path alone. what a
+                             libc built by clang asks of them is untried with
+                             ARUU's ld
+  the libc                   pmusl built by cc untried
+  headers of the compiler    ARUU has the freestanding ones. none for
+                             intrinsics (emmintrin.h and the like)
+  libLLVM                    mesa compiles shaders with it. a library a
+                             programme uses, not a toolchain
+
+What cc and ld refuse that ports ask for:
+
+  cc                         long double, _Complex operators, vector_size,
+                             _Float32 and the like when gnu c is claimed,
+                             -shared, -pie, -flto, sanitizers, debug and
+                             unwind tables
+  ld                         anything that needs a relocation at load, so no
+                             position independent programmes and no shared
+                             objects with them

@@ -9,6 +9,9 @@ they are built:
   - be the parts a second language is built from: the code generator is qbe
     used as a library, the assembler and linker are to be libraries too
 
+LLVM stays the default toolchain of MICE. Where a build still needs it with
+this one chosen is in LLVM.txt.
+
 Layers
 ------
 
@@ -121,3 +124,15 @@ like script with what lld makes of it.
 cmd/dev/tests/selfhost.sh QBE-SOURCE builds qbe with these tools and compares
 what it writes with what a host build writes. cmd/dev/tests/linux.sh SOURCE
 BUILD builds a kernel with them and boots it in qemu.
+
+The object tools
+----------------
+
+nm, readelf, objcopy and objtool share one reader and writer of elf files
+(obj/elfobj). What differs between machines is data: the list of relocations
+of each, obj/arch/NAME/relocs.def, which as and ld take their numbers from
+too. objtool knows instructions in one file per architecture, objtool/arch,
+and finds what it wants by relocations, so it decodes no section.
+
+The reference for nm and objcopy is what llvm writes for the same input, and
+for objtool what the one of a kernel tree does (tests of each).
