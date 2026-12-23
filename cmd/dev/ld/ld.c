@@ -11,8 +11,8 @@ int                errors;
 const struct Arch *arch;
 
 /* -T, -Ttext and their kind, kept until the machine is known */
-static const char **scripts;
-static size_t       nscripts;
+static const char **scripts, **version_scripts;
+static size_t       nscripts, nversion_scripts;
 
 /* inputs are read once every -L is known */
 static struct {
@@ -78,6 +78,7 @@ static void
 usage(void)
 {
   fputs("usage: ld [-r] [-static] [-o file] [-e entry] [-T script] [-L dir] [-l library]\n"
+        "          [-shared -Bsymbolic] [-soname name] [--version-script file]\n"
         "          [-m emulation] [-Ttext addr] [-Map file] [-s] [-S] [--gc-sections]\n"
         "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...\n",
         stderr);
@@ -193,8 +194,8 @@ ignored(char ***argv)
       "O1",            "O2",             "O0",          "sort-common",     "no-gc-sections-keep",
   };
   static const char *const valued[] = {
-      "plugin", "plugin-opt", "hash-style", "soname", "rpath", "rpath-link", "dynamic-linker",
-      "version-script", "orphan-handling", "sysroot",
+      "plugin", "plugin-opt", "rpath", "rpath-link", "dynamic-linker", "orphan-handling",
+      "sysroot",
   };
   const char *a = **argv;
 
@@ -204,7 +205,7 @@ ignored(char ***argv)
   for (size_t i = 0; i < sizeof(valued) / sizeof(valued[0]); ++i)
     if (value(argv, valued[i]))
       return 1;
-  return !strncmp(a, "--sort-section", 14) || !strncmp(a, "--hash-style", 12);
+  return !strncmp(a, "--sort-section", 14);
 }
 
 static void
@@ -235,8 +236,22 @@ arguments(char **argv)
       input(a, 0);
     } else if (is(a, "r") || is(a, "i") || is(a, "relocatable")) {
       opt.relocatable = 1;
-    } else if (is(a, "shared") || is(a, "Bshareable") || is(a, "pie")) {
-      fatal("%s: shared and position independent results are not made yet", a);
+    } else if (is(a, "pie")) {
+      fatal("%s: position independent programs are not made yet", a);
+    } else if (is(a, "shared") || is(a, "Bshareable")) {
+      opt.shared = 1;
+    } else if (is(a, "Bsymbolic")) {
+      opt.bsymbolic = 1;
+    } else if ((v = value(&argv, "soname")) || (v = value(&argv, "h"))) {
+      opt.soname = v;
+    } else if ((v = value(&argv, "hash-style"))) {
+      opt.hash_style = !strcmp(v, "sysv")   ? HASH_SYSV
+                       : !strcmp(v, "gnu") ? HASH_GNU
+                                           : HASH_SYSV | HASH_GNU;
+    } else if ((v = value(&argv, "version-script"))) {
+      version_scripts = ereallocarray(version_scripts, nversion_scripts + 1,
+                                      sizeof(*version_scripts));
+      version_scripts[nversion_scripts++] = v;
     } else if (is(a, "s") || is(a, "strip-all")) {
       opt.strip = 1;
     } else if (is(a, "S") || is(a, "strip-debug")) {
@@ -309,8 +324,6 @@ arguments(char **argv)
       keep_symbol(v);
     } else if ((v = value(&argv, "e"))) {
       opt.entry = v;
-    } else if ((v = value(&argv, "h"))) {
-      continue;
     } else {
       fatal("unknown option %s", a);
     }
@@ -330,10 +343,34 @@ build_id_note(void)
   s->size = sizeof(note);
 }
 
+static char *
+contents(const char *path)
+{
+  char *text = NULL;
+  FILE *f    = fopen(path, "r");
+
+  if (!f)
+    fatal("cannot open the script %s:", path);
+  for (size_t n = 0;; n += 4096) {
+    size_t got;
+
+    text          = erealloc(text, n + 4097);
+    got           = fread(text + n, 1, 4096, f);
+    text[n + got] = '\0';
+    if (got < 4096)
+      break;
+  }
+  if (ferror(f))
+    fatal("cannot read the script %s:", path);
+  fclose(f);
+  return text;
+}
+
 static void
 default_layout(void)
 {
-  if (!opt.image_base) {
+  /* a shared object is put anywhere, so is laid out from 0 */
+  if (!opt.image_base && !opt.shared) {
     opt.image_base = 0x400000;
     for (size_t i = 0; i < sizeof(emulations) / sizeof(emulations[0]); ++i)
       if (emulations[i].machine == opt.machine) {
@@ -341,27 +378,10 @@ default_layout(void)
         break;
       }
   }
-  for (size_t i = 0; i < nscripts; ++i) {
-    size_t      n;
-    char       *text = NULL;
-    FILE       *f    = fopen(scripts[i], "r");
-
-    if (!f)
-      fatal("cannot open the script %s:", scripts[i]);
-    for (n = 0;; n += 4096) {
-      size_t got;
-
-      text = erealloc(text, n + 4097);
-      got  = fread(text + n, 1, 4096, f);
-      text[n + got] = '\0';
-      if (got < 4096)
-        break;
-    }
-    if (ferror(f))
-      fatal("cannot read the script %s:", scripts[i]);
-    fclose(f);
-    script_parse(scripts[i], text);
-  }
+  for (size_t i = 0; i < nscripts; ++i)
+    script_parse(scripts[i], contents(scripts[i]));
+  for (size_t i = 0; i < nversion_scripts; ++i)
+    script_versions(version_scripts[i], contents(version_scripts[i]));
   if (!script.has_sections && !opt.relocatable)
     script_parse("the built in script", script_default());
   for (size_t i = 0; i < nplaced; ++i) {
@@ -395,6 +415,7 @@ main(int argc, char *argv[])
   argv0 = name;
   if (!argv[1])
     usage();
+  opt.hash_style = HASH_SYSV | HASH_GNU;
   arguments(argv + 1);
   for (size_t i = 0; i < ninputs; ++i) {
     opt.whole_archive = inputs[i].whole;
@@ -407,6 +428,8 @@ main(int argc, char *argv[])
     opt.output = "a.out";
   if (!opt.machine)
     fatal("nothing to link");
+  if (opt.shared && !opt.bsymbolic)
+    fatal("shared objects are only made with -Bsymbolic so far");
   arch = arch_find(opt.machine);
   symbols_resolve();
 
@@ -418,6 +441,8 @@ main(int argc, char *argv[])
   relocs_gc();
   merge_sections();
   relocs_scan();
+  if (opt.shared)
+    dynamic_prepare();
   layout_prepare();
   layout();
   if (opt.map)

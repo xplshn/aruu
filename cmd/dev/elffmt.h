@@ -34,6 +34,10 @@
 #define SHT_FINI_ARRAY    15
 #define SHT_PREINIT_ARRAY 16
 #define SHT_GROUP         17
+#define SHT_HASH          5
+#define SHT_GNU_HASH      0x6ffffff6u
+#define SHT_GNU_VERDEF    0x6ffffffdu
+#define SHT_GNU_VERSYM    0x6fffffffu
 #define SHT_LLVM_ADDRSIG  0x6fff4c03u
 #define SHT_X86_64_UNWIND 0x70000001u
 
@@ -87,6 +91,20 @@
 #define PT_TLS       7
 #define PT_GNU_STACK 0x6474e551
 #define PT_GNU_RELRO 0x6474e552
+
+#define DT_NULL       0
+#define DT_HASH       4
+#define DT_STRTAB     5
+#define DT_SYMTAB     6
+#define DT_STRSZ      10
+#define DT_SYMENT     11
+#define DT_SONAME     14
+#define DT_FLAGS      30
+#define DT_GNU_HASH   0x6ffffef5
+#define DT_VERSYM     0x6ffffff0
+#define DT_VERDEF     0x6ffffffc
+#define DT_VERDEFNUM  0x6ffffffd
+#define DF_SYMBOLIC   2
 
 #define PF_X 1
 #define PF_W 2

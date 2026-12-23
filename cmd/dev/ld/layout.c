@@ -28,8 +28,7 @@ align_up(uint64_t v, uint64_t a)
   return a > 1 ? (v + a - 1) / a * a : v;
 }
 
-/* * ? and [] as the shell has them */
-static int
+int
 matches(const char *p, const char *s)
 {
   for (; *p; ++p, ++s) {
@@ -451,6 +450,39 @@ script_symbol(const char *name, int provide, int hidden)
     s->visibility = STV_HIDDEN;
 }
 
+/* marks what an expression names, telling whether any of it is new */
+static int
+refer(const struct Expr *e)
+{
+  struct Symbol *s;
+  int            found = 0;
+
+  if (!e)
+    return 0;
+  if (e->op == E_SYM && !(s = symbol_get(e->name))->ref) {
+    s->ref = 1;
+    found  = 1;
+  }
+  return refer(e->a) | refer(e->b) | refer(e->c) | found;
+}
+
+/* the script asks for names too, a provide only once it is itself asked for */
+static int
+referred(struct Stmt *st)
+{
+  struct Symbol *s;
+  int            found = 0;
+
+  for (; st; st = st->next) {
+    if (st->kind == ST_OUTPUT)
+      found |= referred(st->out->body);
+    else if (st->kind == ST_ASSIGN
+             && (!st->provide || ((s = symbol_find(st->name)) && s->ref)))
+      found |= refer(st->expr);
+  }
+  return found;
+}
+
 static void
 declare(struct Stmt *st)
 {
@@ -504,6 +536,8 @@ layout_prepare(void)
   link_outputs();
   for (struct OutSec *o = outputs; o; o = o->next)
     describe(o);
+  while (referred(script.stmts))
+    ;
   declare(script.stmts);
   declare_bounds();
 }
@@ -923,6 +957,12 @@ segments_named(void)
     for (int k = 0; k < nuse; ++k)
       for (size_t i = 0; i < script.nphdr; ++i)
         if (!strcmp(script.phdr[i].name, use[k])) {
+          /* one that holds the headers starts where the file does */
+          if (empty[i] && script.phdr[i].filehdr && o->vma >= o->offset) {
+            segment[i].vma = o->vma - o->offset;
+            segment[i].lma = o->lma - o->offset;
+            empty[i]       = 0;
+          }
           cover(&segment[i], o, &empty[i]);
           if (!script.phdr[i].flags)
             segment[i].flags |= load_flags(o);
@@ -1031,6 +1071,11 @@ segments_made(void)
     }
     note = o;
     cover(s, o, &empty);
+  }
+  if (dynamic_section() && dynamic_section()->out) {
+    s     = new_segment(PT_DYNAMIC, PF_R | PF_W, arch->wordsize);
+    empty = 1;
+    cover(s, dynamic_section()->out, &empty);
   }
   new_segment(PT_GNU_STACK, PF_R | PF_W | (opt.exec_stack ? PF_X : 0), 16);
   return pos;

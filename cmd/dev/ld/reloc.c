@@ -84,6 +84,17 @@ relocs_scan(void)
           error("%s: relocation type %u in %s is not supported", o->name, s->rel[k].type, s->name);
           continue;
         }
+        /* an address written into a shared object is only right once it is
+         * moved to where the object is loaded, which nothing is told to do */
+        if (opt.shared
+            && (kind == R_ABS ? sym->kind != SYM_DEFINED || sym->sec || sym->script
+                              : kind == R_GOT_PC || kind == R_GOT_ABS || kind == R_GOT_PAGE
+                                    || kind == R_GOT_OFF || kind == R_GOTTP_PC
+                                    || kind == R_TLSGD || kind == R_TLSLD)) {
+          error("%s: %s needs a dynamic relocation, which is not made yet", o->name,
+                *sym->name ? sym->name : s->name);
+          continue;
+        }
         if (sym->type == STT_GNU_IFUNC && sym->kind == SYM_DEFINED)
           need_iplt(sym);
         switch (kind) {

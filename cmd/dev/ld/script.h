@@ -111,6 +111,8 @@ struct OutSec {
   uint64_t       flags, vma, lma, size, offset, alignment;
   int            orphan, used, removed, discard, has_data;
   struct InSec  *link_order;
+  struct OutSec *linked; /* what sh_link names, for the dynamic tables */
+  uint32_t       info;
   struct OutSec *next; /* in the order of the file */
 };
 
@@ -127,7 +129,16 @@ struct Region {
   uint64_t     dot;
 };
 
+/* one node of VERSION: what a shared object offers under a name */
+struct Version {
+  const char  *name; /* NULL for the one that names no version */
+  const char  *parent;
+  struct Names global, local;
+};
+
 struct Script {
+  struct Version  *version;
+  size_t           nversion;
   struct Stmt     *stmts, **tail;
   struct PhdrSpec *phdr;
   size_t           nphdr;
@@ -138,6 +149,10 @@ struct Script {
 
 extern struct Script script;
 
+/* * ? and [] as the shell has them */
+int matches(const char *pattern, const char *s);
+/* reads the nodes of a --version-script */
+void           script_versions(const char *name, const char *text);
 struct Stmt   *stmt_new(int kind);
 struct OutSec *outsec_new(const char *name);
 struct Region *region_find(const char *name);

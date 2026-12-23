@@ -860,6 +860,64 @@ memory(struct Lexer *lx)
 }
 
 static void
+add_name(struct Names *n, const char *name)
+{
+  n->v         = ereallocarray(n->v, n->n + 1, sizeof(*n->v));
+  n->v[n->n++] = name;
+}
+
+/* one node of a version script, its name already read unless it has none */
+static void
+version(struct Lexer *lx, const char *name)
+{
+  struct Version v = {.name = name};
+  struct Names  *into = &v.global;
+  const char    *w;
+
+  if (name)
+    expect(lx, "{");
+  while (!accept(lx, "}")) {
+    w = next(lx, 1);
+    if (!*w)
+      bad(lx, "a version is not closed", NULL);
+    if ((!strcmp(w, "global") || !strcmp(w, "local")) && accept(lx, ":")) {
+      into = *w == 'g' ? &v.global : &v.local;
+      continue;
+    }
+    if (!strcmp(w, "extern"))
+      bad(lx, "names of another language are not matched", NULL);
+    add_name(into, w);
+    accept(lx, ";");
+  }
+  if (!accept(lx, ";")) {
+    v.parent = next(lx, 1);
+    expect(lx, ";");
+  }
+  script.version = ereallocarray(script.version, script.nversion + 1, sizeof(v));
+  script.version[script.nversion++] = v;
+}
+
+static void
+versions(struct Lexer *lx, const char *end)
+{
+  const char *w;
+
+  while (strcmp(w = next(lx, 1), end)) {
+    if (!*w)
+      bad(lx, "VERSION is not closed", NULL);
+    version(lx, strcmp(w, "{") ? w : NULL);
+  }
+}
+
+void
+script_versions(const char *name, const char *text)
+{
+  struct Lexer lx = {.name = name, .p = text, .line = 1};
+
+  versions(&lx, "");
+}
+
+static void
 skip_group(struct Lexer *lx, const char *open, const char *close)
 {
   int depth = 1;
@@ -944,8 +1002,8 @@ script_parse(const char *name, const char *text)
                || !strcmp(w, "STARTUP")) {
       skip_group(&lx, "(", ")");
     } else if (!strcmp(w, "VERSION")) {
-      /* versions are of shared objects, which are not made yet */
-      skip_group(&lx, "{", "}");
+      expect(&lx, "{");
+      versions(&lx, "}");
     } else if ((s = common(&lx, w))) {
       add(s);
     } else {

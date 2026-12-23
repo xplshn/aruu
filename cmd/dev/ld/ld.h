@@ -82,8 +82,11 @@ struct Symbol {
   struct Symbol  *next;   /* in the order first seen */
 };
 
+enum { HASH_SYSV = 1, HASH_GNU = 2 };
+
 struct Options {
-  const char  *output, *entry, *map;
+  const char  *output, *entry, *map, *soname;
+  int          shared, bsymbolic, hash_style;
   int          machine; /* 0 until an input or -m says */
   int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
   int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;
@@ -153,7 +156,14 @@ uint64_t tls_size(void);
 uint64_t tls_align(void);
 uint64_t got_address(void);
 
+/* dynamic.c: what a shared object is found and bound by */
+void          dynamic_prepare(void);
+void          dynamic_fill(void);
+struct InSec *dynamic_section(void);
+
 /* output.c */
 void output_write(void);
+/* the section index and value of a symbol, 0 if it goes nowhere */
+int symbol_place(const struct Symbol *, uint32_t *shndx, uint64_t *value);
 
 #endif

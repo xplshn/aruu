@@ -90,9 +90,8 @@ emitted(const struct OutSec *o)
   return o->used || o->has_data || o->size;
 }
 
-/* 0 if the symbol goes nowhere */
-static int
-place_of(const struct Symbol *s, uint32_t *shndx, uint64_t *value)
+int
+symbol_place(const struct Symbol *s, uint32_t *shndx, uint64_t *value)
 {
   if (s->kind == SYM_COMMON) {
     *shndx = SHN_COMMON;
@@ -126,7 +125,7 @@ add_symbol(struct Symbol *s, int bind)
   uint32_t shndx;
   uint64_t value;
 
-  if (!place_of(s, &shndx, &value))
+  if (!symbol_place(s, &shndx, &value))
     return;
   s->out = symbol_entry(s->name, bind, s->type, s->visibility, shndx, value, s->size);
 }
@@ -361,7 +360,8 @@ entry_point(void)
   char          *end;
   uint64_t       v;
 
-  if (opt.relocatable)
+  /* nothing starts a shared object unless it is told what does */
+  if (opt.relocatable || (opt.shared && !opt.entry))
     return 0;
   if (s && s->kind == SYM_DEFINED)
     return symbol_address(s, 0);
@@ -386,7 +386,7 @@ file_header(uint64_t shoff, uint32_t shstrndx)
   p[4] = wide ? ELFCLASS64 : ELFCLASS32;
   p[5] = ELFDATA2LSB;
   p[6] = EV_CURRENT;
-  wr(p + 16, opt.relocatable ? ET_REL : ET_EXEC, 2);
+  wr(p + 16, opt.relocatable ? ET_REL : opt.shared ? ET_DYN : ET_EXEC, 2);
   wr(p + 18, opt.machine, 2);
   wr(p + 20, EV_CURRENT, 4);
   if (wide) {
@@ -499,6 +499,7 @@ output_write(void)
   for (struct OutSec *o = outputs; o; o = o->next)
     if (emitted(o))
       o->index = index++;
+  dynamic_fill();
   for (struct OutSec *o = outputs; o; o = o->next) {
     if (!o->index)
       continue;
@@ -509,6 +510,8 @@ output_write(void)
     h->size    = o->size;
     h->align   = o->alignment;
     h->entsize = o->entsize;
+    h->link    = o->linked ? o->linked->index : 0;
+    h->info    = o->info;
   }
   for (struct OutSec *o = outputs; o; o = o->next)
     if (o->index && o->link_order && o->link_order->link < o->link_order->obj->nsec) {

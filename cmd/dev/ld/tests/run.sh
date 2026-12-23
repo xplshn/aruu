@@ -63,6 +63,21 @@ machine aarch64 aarch64-linux-gnu qemu-aarch64 ""
 machine riscv64 riscv64-linux-gnu qemu-riscv64 ""
 machine arm armv7-linux-gnueabi qemu-arm "-marm"
 
+# a shared object, loaded by the c library of the host
+target=shared runner=
+if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; then
+	clang -O1 -fPIC -fno-asynchronous-unwind-tables -c "$src/shared.c"
+	before=$status
+	for hash in sysv gnu both; do
+		"$ld" -shared -Bsymbolic --hash-style=$hash --version-script "$src/shared.map" \
+			-soname shared.so -o shared.so shared.o &&
+			[ "$(./loads ./shared.so)" = "6 1" ] || fail shared "with $hash hashes"
+	done
+	[ $status = "$before" ] && echo "shared: ok"
+else
+	echo "shared: skipped"
+fi
+
 # the script, against lld when there is one. GNU ld also shares the tails of
 # strings, which moves what follows them
 target=script runner=
