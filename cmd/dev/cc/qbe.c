@@ -181,7 +181,7 @@ mkglobal(struct decl *d)
 
   v       = xmalloc(sizeof(*v));
   v->kind = VALUE_GLOBAL;
-  if (d->linkage == LINKEXTERN)
+  if (d->linkage == LINKEXTERN && !nopie)
     v->kind |= VALUE_EXTERN;
   if (d->kind == DECLOBJECT && d->u.obj.storage == SDTHREAD)
     v->kind |= VALUE_THREAD;
@@ -206,7 +206,7 @@ static struct value *
 mkextfn(const char *name)
 {
   struct value *v = xmalloc(sizeof(*v));
-  v->kind         = VALUE_GLOBAL | VALUE_EXTERN;
+  v->kind         = VALUE_GLOBAL | (nopie ? 0 : VALUE_EXTERN);
   v->id           = 0;
   v->u.name       = name;
   return v;
@@ -225,6 +225,12 @@ mkatomicfn(struct type *pointee, const char *base)
   name = xmalloc(strlen(base) + 3);
   sprintf(name, "%s_%d", base, size);
   return mkextfn(name);
+}
+
+void
+valueextern(struct value *v, bool got)
+{
+  v->kind = got ? v->kind | VALUE_EXTERN : v->kind & ~VALUE_EXTERN;
 }
 
 struct value *
@@ -2357,6 +2363,22 @@ zero(
   }
 }
 
+/* all of an object, by memset where the stores would be many */
+static void
+zeroobject(struct func *f, struct decl *d)
+{
+  if (d->type->prop & PROPVM)
+    error(&tok.loc, "a variable length array cannot be zeroed yet");
+  if (d->type->size <= 128) {
+    zero(f, d->value, d->type->align, 0, d->type->size);
+    return;
+  }
+  funcinst(f, ICALL, ptrclass, mkextfn("memset"), NULL);
+  funcinst(f, IARG, ptrclass, d->value, NULL);
+  funcinst(f, IARG, 'w', mkintconst(0), NULL);
+  funcinst(f, IARG, ptrclass, mkintconst(d->type->size), NULL);
+}
+
 void
 funcinit(struct func *func, struct decl *d, struct init *init, bool hasinit)
 {
@@ -2367,8 +2389,11 @@ funcinit(struct func *func, struct decl *d, struct init *init, bool hasinit)
 
   if (!d->value)
     funcalloc(func, d);
-  if (!hasinit)
+  if (!hasinit) {
+    if (autozero)
+      zeroobject(func, d);
     return;
+  }
   for (; init; init = init->next) {
     if (init->end > d->type->size)
       error(&tok.loc, "a flexible array member is initialized only in a static object");

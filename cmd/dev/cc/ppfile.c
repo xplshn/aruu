@@ -211,6 +211,11 @@ ppoption(int argc, char **argv)
     gnuc = a + 15;
   } else if (strcmp(a, "-fshort-wchar") == 0) {
     shortwchar = true;
+  } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
+             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
+    nopie = true;
+  } else if (strcmp(a, "-ftrivial-auto-var-init=zero") == 0) {
+    autozero = true;
   } else if (strcmp(a, "-fsigned-char") == 0) {
     charsign = 1;
   } else if (strcmp(a, "-funsigned-char") == 0) {

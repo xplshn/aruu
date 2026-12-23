@@ -34,4 +34,15 @@ printf 'int x __attribute__((no_such_thing(1, "a")));\n' > unknown.c
 grep -q 'warning:.*no_such_thing' err || fail "warning: $(cat err)"
 printf 'void f(void) { int x __attribute__((section("s"))); }\n' > local.c
 "$@" -c local.c 2>err && fail "a section on a local passed"
+# what a kernel asks of the code, where the target can
+printf 'extern int e;\nvoid s(void *);\nint f(int (*g)(void)) { char b[256]; s(b); return e + g(); }\n' > k.c
+if "$@" -fno-pie -mno-sse -mindirect-branch=thunk-extern -mfunction-return=thunk-extern \
+	-ftrivial-auto-var-init=zero -S -o k.s k.c 2>err; then
+	grep -q 'callq __x86_indirect_thunk_' k.s && grep -q 'jmp __x86_return_thunk' k.s ||
+		fail "no thunks"
+	grep -q 'gotpcrel' k.s && fail "-fno-pie still goes through the got"
+	grep -q 'callq memset' k.s || fail "-ftrivial-auto-var-init=zero left an array"
+else
+	grep -q 'no -m on the target' err || fail "kernel flags: $(cat err)"
+fi
 echo "flags: ok"

@@ -1758,6 +1758,9 @@ symbolattrs(struct decl *d, const struct attr *a)
     d->section = a->section;
   if (a->alias)
     d->alias = a->alias;
+  /* a weak symbol may be nowhere, which only the got can say */
+  if (nopie && d->linkage == LINKEXTERN && a->kind & ATTRWEAK)
+    valueextern(d->value, true);
 }
 
 struct decl *

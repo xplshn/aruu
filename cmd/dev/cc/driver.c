@@ -92,11 +92,55 @@ static const char *const ignoreflags[] = {
     "fno-asynchronous-unwind-tables",
     "fno-unwind-tables",
     "fno-allow-store-data-races",
-    "fno-PIE",
-    "fno-pie",
-    "fno-PIC",
-    "fno-pic",
+    /* what is asked for is what is done: no red zone, only the registers of
+     * x86-64 itself once without sse, functions that begin with endbr64 and
+     * are aligned to 16, and a stack aligned at least as much as asked */
+    "mno-red-zone",
+    "mcmodel=small",
+    "mcmodel=kernel",
+    "m64",
+    "march=x86-64",
+    "mtune=generic",
+    "mno-mmx",
+    "mno-sse2",
+    "mno-3dnow",
+    "mno-avx",
+    "mno-sse4a",
+    "mno-80387",
+    "mno-fp-ret-in-387",
+    "mskip-rax-setup",
+    "mstack-alignment=8",
+    "mpreferred-stack-boundary=3",
+    "mindirect-branch-register",
+    "fcf-protection=none",
+    "fcf-protection=branch",
+    "fno-jump-tables",
+    "fno-stack-check",
+    "fno-stack-clash-protection",
+    "falign-functions=16",
+    "falign-loops=1",
+    "fomit-frame-pointer",
 };
+
+/* what qbe is asked with -m for the flag that asks it of a compiler */
+static const char *
+machineflag(const char *flag)
+{
+  static const struct {
+    const char *flag, *machine;
+  } flags[] = {
+      {"-mno-sse", "nofp"},
+      {"-mindirect-branch=thunk-extern", "retpoline"},
+      {"-mfunction-return=thunk-extern", "retthunk"},
+  };
+  size_t i;
+
+  for (i = 0; i < countof(flags); ++i) {
+    if (strcmp(flags[i].flag, flag) == 0)
+      return flags[i].machine;
+  }
+  return NULL;
+}
 
 /* what the preprocessor was told, told also to a compiler that reads c itself */
 static struct array ppargs;
@@ -461,6 +505,7 @@ main(int argc, char *argv[])
   enum stage    last     = LINK;
   enum filetype filetype = 0;
   char         *arg, *end, *output = NULL, *arch, *qbearch;
+  const char   *machine;
   struct array  inputs = {0}, *cmd;
   bool          nostdinc = false;
   char         *name;
@@ -618,6 +663,13 @@ main(int argc, char *argv[])
                || strcmp(arg, "-fsigned-char") == 0 || strcmp(arg, "-fshort-wchar") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-fno-pie") == 0 || strcmp(arg, "-fno-PIE") == 0
+               || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0
+               || strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
+      arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if ((machine = machineflag(arg))) {
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
     } else if (strcmp(arg, "-fms-extensions") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strncmp(arg, "-std=", 5) == 0) {

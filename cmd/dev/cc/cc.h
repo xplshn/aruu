@@ -475,6 +475,10 @@ struct target {
 extern const struct target *targ;
 /* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
 extern int charsign;
+/* "-fno-pie": symbols are reached directly, not through the got */
+extern bool nopie;
+/* "-ftrivial-auto-var-init=zero": what has no initializer is zeroed */
+extern bool autozero;
 /* "-fshort-wchar": wchar_t is of two bytes */
 extern bool shortwchar;
 /* the lines that name the system */
@@ -675,6 +679,8 @@ struct block *funcgotoblock(struct func *, struct cleanup *, struct gotolabel *)
 void funcgotos(struct func *);
 void              funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
 void            funcalloc(struct func *, struct decl *);
+/* whether the address of a global comes from the got */
+void            valueextern(struct value *, bool);
 void              funcinit(struct func *, struct decl *, struct init *, bool);
 
 /* inline assembly */
