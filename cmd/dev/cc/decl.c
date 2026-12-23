@@ -1693,7 +1693,8 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRALIAS | ATTRUSED | ATTRGNUINLINE | ATTRALWAYSINLINE | ATTRNOINLINE,
+                | ATTRHIDDEN | ATTRALIAS | ATTRUSED | ATTRGNUINLINE | ATTRALWAYSINLINE | ATTRNOINLINE
+                | ATTRNOGUARD,
             "on a function"
         );
         d        = declcommon(s, kind, name, asmname, t, tq, sc, prior);

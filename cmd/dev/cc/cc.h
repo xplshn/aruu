@@ -522,6 +522,7 @@ enum attrkind {
   ATTRALWAYSINLINE = 1 << 14,
   ATTRNOINLINE     = 1 << 15,
   ATTRMSABI        = 1 << 16,
+  ATTRNOGUARD      = 1 << 17,
 };
 
 struct attr {

@@ -88,7 +88,6 @@ static const char *const ignoreflags[] = {
     "fno-common",
     "fno-delete-null-pointer-checks",
     "fno-omit-frame-pointer",
-    "fno-stack-protector",
     "fno-asynchronous-unwind-tables",
     "fno-unwind-tables",
     "fno-allow-store-data-races",
@@ -121,6 +120,25 @@ static const char *const ignoreflags[] = {
     "falign-loops=1",
     "fomit-frame-pointer",
 };
+
+/* what qbe is asked with -m for a canary, naming the place on amd64 only,
+ * where it is not the thread block the c library fills */
+static char *
+guardflag(const char *qbearch, const char *reg, const char *sym, const char *off)
+{
+  char  *s;
+  size_t n;
+
+  if (strncmp(qbearch, "amd64", 5) != 0)
+    return "guard";
+  n = strlen(reg) + strlen(sym ? sym : off) + 24;
+  s = xmalloc(n);
+  if (sym)
+    snprintf(s, n, "guard=%%%s:%s(%%rip)", reg, sym);
+  else
+    snprintf(s, n, "guard=%%%s:%s", reg, off);
+  return s;
+}
 
 /* what qbe is asked with -m for the flag that asks it of a compiler */
 static const char *
@@ -506,6 +524,8 @@ main(int argc, char *argv[])
   enum filetype filetype = 0;
   char         *arg, *end, *output = NULL, *arch, *qbearch;
   const char   *machine;
+  bool          guard = false;
+  const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
   struct array  inputs = {0}, *cmd;
   bool          nostdinc = false;
   char         *name;
@@ -667,6 +687,18 @@ main(int argc, char *argv[])
                || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0
                || strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-fstack-protector") == 0
+               || strcmp(arg, "-fstack-protector-strong") == 0) {
+      guard = true;
+    } else if (strcmp(arg, "-fno-stack-protector") == 0) {
+      guard = false;
+    } else if (strcmp(arg, "-mstack-protector-guard=tls") == 0) {
+    } else if (strncmp(arg, "-mstack-protector-guard-reg=", 28) == 0) {
+      guardreg = arg + 28;
+    } else if (strncmp(arg, "-mstack-protector-guard-symbol=", 31) == 0) {
+      guardsym = arg + 31;
+    } else if (strncmp(arg, "-mstack-protector-guard-offset=", 31) == 0) {
+      guardoff = arg + 31;
     } else if ((machine = machineflag(arg))) {
       arrayaddptr(&stages[CODEGEN].cmd, "-m");
       arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
@@ -783,6 +815,10 @@ main(int argc, char *argv[])
     }
   }
 
+  if (guard) {
+    arrayaddptr(&stages[CODEGEN].cmd, "-m");
+    arrayaddptr(&stages[CODEGEN].cmd, guardflag(qbearch, guardreg, guardsym, guardoff));
+  }
   for (i = 0; !nostdinc && i < countof(sysincdirs); ++i) {
     arrayaddptr(&stages[PREPROCESS].cmd, "-isystem");
     arrayaddptr(&stages[PREPROCESS].cmd, strdup(sysincdirs[i]));

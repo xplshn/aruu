@@ -2823,6 +2823,8 @@ emitfunc(struct func *f, bool global)
   if (global)
     puts("export");
   emitlinkage(f->decl, "ax");
+  if (f->decl->attrs & ATTRNOGUARD)
+    fputs("noguard ", stdout);
   if (copyable(f->decl)) {
     fputs(f->decl->attrs & ATTRALWAYSINLINE ? "alwaysinline " : "inline ", stdout);
     /* the name is defined by another object */

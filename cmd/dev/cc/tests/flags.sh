@@ -45,4 +45,10 @@ if "$@" -fno-pie -mno-sse -mindirect-branch=thunk-extern -mfunction-return=thunk
 else
 	grep -q 'no -m on the target' err || fail "kernel flags: $(cat err)"
 fi
+# a canary where there are stack objects, unless the function says not
+printf 'void s(void *);\nvoid f(void) { char b[16]; s(b); }\n__attribute__((no_stack_protector)) void g(void) { char b[16]; s(b); }\n' > ssp.c
+"$@" -fstack-protector-strong -S -o ssp.s ssp.c || fail "-fstack-protector-strong"
+[ "$(grep -c 'call[q]*[ 	]*__stack_chk_fail' ssp.s)" = 1 ] || fail "one canary: $(grep -c chk ssp.s)"
+"$@" -fstack-protector-strong -fno-stack-protector -S -o ssp.s ssp.c || fail "-fno-stack-protector"
+grep -q __stack_chk_fail ssp.s && fail "a canary with -fno-stack-protector"
 echo "flags: ok"

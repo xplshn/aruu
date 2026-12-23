@@ -29,6 +29,7 @@ static const struct attrinfo {
     {"gnu_inline", ATTRGNUINLINE, ARGNONE},
     {"mode", ATTRMODE, ARGMODE},
     {"ms_abi", ATTRMSABI, ARGNONE},
+    {"no_stack_protector", ATTRNOGUARD, ARGNONE},
     {"noinline", ATTRNOINLINE, ARGNONE},
     {"noreturn", ATTRNORETURN, ARGNONE},
     {"packed", ATTRPACKED, ARGNONE},
