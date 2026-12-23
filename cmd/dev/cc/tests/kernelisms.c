@@ -28,6 +28,22 @@ tail(int *p)
 
 struct self { struct self *first, *second; };
 
+/* the other convention is taken where a type is only declared, and marks no
+ * type that a typedef shares */
+typedef long efi_fn(int);
+struct services { efi_fn __attribute__((ms_abi)) *get; };
+int takes(int (__attribute__((unused)) *f)(void));
+
+static char           stack[64];
+static unsigned long  top = (unsigned long)&stack + sizeof(stack) - 16;
+static unsigned long  low = (unsigned long)&stack - 8;
+
+static long
+twice(int x)
+{
+  return 2 * x;
+}
+
 _Static_assert('\e' == 27, "the escape of a terminal");
 _Static_assert(__alignof__(((struct flex *)0)->items) == __alignof__(int), "of no length");
 
@@ -64,6 +80,12 @@ main(void)
   CHECK((void *)&n != nothing);
   i ? nothing(&n) : 0;
   CHECK(n == 2);
+  {
+    efi_fn *plain = twice;
+
+    CHECK(plain(4) == 8);
+  }
+  CHECK(top == (unsigned long)stack + 48 && low == (unsigned long)stack - 8);
   {
     struct self head = {&head, ({ &head; })};
 

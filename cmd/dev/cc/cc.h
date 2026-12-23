@@ -127,6 +127,8 @@ struct type {
     } array;
     struct {
       bool         isvararg;
+      /* of the convention of the other system, which is not compiled */
+      bool         msabi;
       struct decl *params;
       size_t       nparam;
     } func;
@@ -515,6 +517,7 @@ enum attrkind {
   ATTRTRANSPARENT = 1 << 13,
   ATTRALWAYSINLINE = 1 << 14,
   ATTRNOINLINE     = 1 << 15,
+  ATTRMSABI        = 1 << 16,
 };
 
 struct attr {

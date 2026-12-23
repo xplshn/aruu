@@ -28,6 +28,7 @@ static const struct attrinfo {
     {"destructor", ATTRDESTRUCTOR, ARGPRIORITY},
     {"gnu_inline", ATTRGNUINLINE, ARGNONE},
     {"mode", ATTRMODE, ARGMODE},
+    {"ms_abi", ATTRMSABI, ARGNONE},
     {"noinline", ATTRNOINLINE, ARGNONE},
     {"noreturn", ATTRNORETURN, ARGNONE},
     {"packed", ATTRPACKED, ARGNONE},
@@ -58,7 +59,7 @@ static const char *const advisory[] = {
  * a wrong program */
 static const char *const unsupported[] = {
     "dllexport", "dllimport", "fastcall", "force_align_arg_pointer", "function_return",
-    "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_abi", "ms_struct", "naked",
+    "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_struct", "naked",
     "no_caller_saved_registers", "regparm", "scalar_storage_order", "shared", "sseregparm",
     "stdcall", "symver", "target", "target_clones", "thiscall",
     "vector_size", "weakref",

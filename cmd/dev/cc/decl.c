@@ -839,8 +839,7 @@ declaratortypes(
   switch (tok.kind) {
     case TLPAREN:
       next();
-      if (!allowabstract)
-        attributes(s, a);
+      attributes(s, a);
       if (allowabstract) {
         switch (tok.kind) {
           case TMUL:
@@ -877,6 +876,7 @@ declaratortypes(
         t                  = mktype(TYPEFUNC, 0);
         t->qual            = QUALNONE;
         t->u.func.isvararg = false;
+        t->u.func.msabi    = false;
         t->u.func.params   = NULL;
         t->u.func.nparam   = 0;
         paramend           = &t->u.func.params;
@@ -944,6 +944,24 @@ declaratortypes(
         return;
     }
   }
+}
+
+/* t with the functions in it of the other convention. what a typedef names
+ * is shared, so it is copied */
+static struct type *
+msabitype(const struct type *t)
+{
+  struct type *n;
+
+  if (t->kind != TYPEPOINTER && t->kind != TYPEARRAY && t->kind != TYPEFUNC)
+    return (struct type *)t;
+  n  = xmalloc(sizeof(*n));
+  *n = *t;
+  if (t->kind == TYPEFUNC)
+    n->u.func.msabi = true;
+  else
+    n->base = msabitype(t->base);
+  return n;
 }
 
 static struct qualtype
@@ -1038,6 +1056,12 @@ declarator(
     base.qual = tq;
   }
 
+  if (a && a->kind & ATTRMSABI) {
+    /* told apart so that a call or a definition can be refused, and a type
+     * that is only declared can be taken */
+    a->kind &= ~ATTRMSABI;
+    base.type = msabitype(base.type);
+  }
   return base;
 }
 
@@ -1693,6 +1717,8 @@ decl(struct scope *s, struct func *f)
             );
           if (d->defined)
             error(&tok.loc, "function '%s' redefined", name);
+          if (t->u.func.msabi)
+            error(&tok.loc, "a function of the ms_abi convention is not compiled yet");
           /* re-open scope from function declarator */
           assert(funcscope);
           s = funcscope;

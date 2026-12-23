@@ -333,13 +333,18 @@ eval(struct expr *expr)
           if (l->kind == EXPRCONST) {
             binary(expr, expr->op, l, r);
           } else if (
-              l->kind == EXPRBINARY && l->type->kind == TYPEPOINTER && l->op == TADD
+              l->kind == EXPRBINARY && !(expr->type->prop & PROPFLOAT) && l->op == TADD
               && l->u.binary.r->kind == EXPRCONST
           ) {
-            /* (p + C1) C2 -> p + (C1 C2) */
+            /* (p + C1) C2 -> p + (C1 C2), also of an address kept in an
+             * integer */
             binary(expr->u.binary.r, expr->op, l->u.binary.r, r);
             expr->op         = TADD;
             expr->u.binary.l = l->u.binary.l;
+          } else if (expr->op == TSUB && l->kind == EXPRUNARY && l->op == TBAND) {
+            /* a relocation is only ever added to */
+            r->u.constant.u = -r->u.constant.u;
+            expr->op        = TADD;
           }
           break;
         case TLOR:

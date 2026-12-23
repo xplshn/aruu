@@ -266,6 +266,11 @@ const struct Form x64_forms[] = {
     LIT("swapgs", F_0F, 0x01, 0xf8),
     LIT("rdtscp", F_0F, 0x01, 0xf9),
 
+    /* far, through a pointer of a selector and an offset */
+    {"lcall", {O_STAR}, 0, 0xff, 3},
+    {"lcalll", {O_STAR}, 0, 0xff, 3},
+    {"ljmp", {O_STAR}, 0, 0xff, 5},
+    {"ljmpl", {O_STAR}, 0, 0xff, 5},
     MEMORY("sgdt", F_0F, 0x01, 0),
     MEMORY("sidt", F_0F, 0x01, 1),
     MEMORY("lgdt", F_0F, 0x01, 2),

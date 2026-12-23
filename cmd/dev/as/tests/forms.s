@@ -732,3 +732,7 @@ movl %eax, %ds
 movl %r9d, %es
 subl $-3221291777, %eax
 addl $-2147483649, %ebx
+ljmpl *(%rax)
+ljmp *(%rbx)
+lcall *(%rax)
+lcalll *(%rax)
