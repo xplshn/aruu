@@ -51,4 +51,12 @@ printf 'void s(void *);\nvoid f(void) { char b[16]; s(b); }\n__attribute__((no_s
 [ "$(grep -c 'call[q]*[ 	]*__stack_chk_fail' ssp.s)" = 1 ] || fail "one canary: $(grep -c chk ssp.s)"
 "$@" -fstack-protector-strong -fno-stack-protector -S -o ssp.s ssp.c || fail "-fno-stack-protector"
 grep -q __stack_chk_fail ssp.s && fail "a canary with -fno-stack-protector"
+# what is passed to the linker stays between the files it was written between
+printf '#!/bin/sh\necho "$@"\n' > ld && chmod +x ld
+"$@" --ld-path="$work/ld" -pthread -Wl,--whole-archive a.a -Wl,--no-whole-archive > order || fail "link order"
+grep -q -- '--whole-archive a.a --no-whole-archive .*-l pthread\|--whole-archive a.a --no-whole-archive -l pthread' order ||
+	fail "link order: $(cat order)"
+"$@" --ld-path="$work/ld" -L/asked/for -lx > order || fail "-L order"
+# before any directory of this system
+case $(sed "s|/asked/for.*||" order) in *"-L /"*) fail "-L order: $(cat order)" ;; esac
 echo "flags: ok"

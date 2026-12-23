@@ -2307,6 +2307,10 @@ funcexpr(struct func *f, struct expr *e)
         case BUILTINMEMCPY:
         case BUILTINMEMSET:
           return memoryinline(f, e);
+        case BUILTINCOMPLEX:
+          l = funcexpr(f, e->base);
+          r = funcexpr(f, e->u.builtin.val);
+          return storecomplex(f, e->type, l, r);
         case BUILTINCONSTANTP:
           l = funcexpr(f, e->base);
           return funcinst(f, IISCON, qbetype(e->base->type).base, l, NULL);

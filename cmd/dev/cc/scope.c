@@ -13,6 +13,7 @@ static struct decl builtins[] = {
     {.name = "__builtin_frame_address", .kind = DECLBUILTIN, .u.builtin = BUILTINFRAMEADDRESS},
     {.name = "__builtin_return_address", .kind = DECLBUILTIN, .u.builtin = BUILTINRETURNADDRESS},
     {.name = "__builtin_extract_return_addr", .kind = DECLBUILTIN, .u.builtin = BUILTINEXTRACTRETURNADDRESS},
+    {.name = "__builtin_complex", .kind = DECLBUILTIN, .u.builtin = BUILTINCOMPLEX},
     {.name = "__builtin_constant_p", .kind = DECLBUILTIN, .u.builtin = BUILTINCONSTANTP},
     {.name = "__builtin_expect", .kind = DECLBUILTIN, .u.builtin = BUILTINEXPECT},
     {.name = "__builtin_expect_with_probability", .kind = DECLBUILTIN, .u.builtin = BUILTINEXPECT},

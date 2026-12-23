@@ -71,7 +71,11 @@ Userland ports
   compiler-rt builtins       ccwrap passes them on the clang path alone. what a
                              libc built by clang asks of them is untried with
                              ARUU's ld
-  the libc                   pmusl built by cc untried
+  the libc                   pmusl builds on amd64 with cc, qbe, as and ar
+                             once its GNU vector string routines are left
+                             out, and a programme linked against it by ld
+                             runs. its build does not notice a source added
+                             or removed: gen.set wants removing
   headers of the compiler    ARUU has the freestanding ones. none for
                              intrinsics (emmintrin.h and the like)
   libLLVM                    mesa compiles shaders with it. a library a
@@ -79,7 +83,7 @@ Userland ports
 
 What cc and ld refuse that ports ask for:
 
-  cc                         long double, _Complex operators, vector_size,
+  cc                         long double off amd64, vector_size,
                              _Float32 and the like when gnu c is claimed,
                              -shared, -pie, -flto, sanitizers, debug and
                              unwind tables

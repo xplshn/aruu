@@ -978,6 +978,18 @@ generic(struct scope *s)
   return match;
 }
 
+/* the complex number with these two parts, both of one floating type */
+static struct expr *
+mkcomplex(struct expr *re, struct expr *im)
+{
+  struct expr *e;
+
+  e = mkexpr(EXPRBUILTIN, typecommonreal(re->type, -1, &typefloatcomplex, -1), re);
+  e->u.builtin.kind = BUILTINCOMPLEX;
+  e->u.builtin.val  = im;
+  return e;
+}
+
 /* 6.5 expressions */
 static struct expr *
 primaryexpr(struct scope *s)
@@ -1060,20 +1072,37 @@ primaryexpr(struct scope *s)
       }
       if (strpbrk(tok.lit, base == 16 ? ".pP" : ".eE")) {
         /* floating constant */
+        char  suffix[4] = "";
+        bool  imaginary = false;
+        char *p;
+
         e->u.constant.f = strtod(tok.lit, &end);
         if (end == tok.lit)
           error(&tok.loc, "invalid floating constant '%s'", tok.lit);
-        if (!end[0])
+        /* gnu c marks an imaginary one with an i or a j beside the other */
+        for (p = end; *p && strlen(suffix) < sizeof(suffix) - 1; p++) {
+          if (strchr("iIjJ", *p) && !imaginary)
+            imaginary = true;
+          else
+            suffix[strlen(suffix)] = *p;
+        }
+        if (!*p && !suffix[0])
           e->type = &typedouble;
-        else if ((end[0] == 'f' || end[0] == 'F') && !end[1])
+        else if (!*p && (suffix[0] == 'f' || suffix[0] == 'F') && !suffix[1])
           e->type = &typefloat;
-        else if ((end[0] == 'l' || end[0] == 'L') && !end[1]) {
+        else if (!*p && (suffix[0] == 'l' || suffix[0] == 'L') && !suffix[1]) {
           /* read once more, with all its digits */
           e->u.constant.f = strtold(tok.lit, NULL);
           e->type         = &typeldouble;
-        }
-        else
+        } else {
           error(&tok.loc, "invalid floating constant suffix '%s'", end);
+        }
+        if (imaginary) {
+          struct expr *zero = mkexpr(EXPRCONST, e->type, NULL);
+
+          zero->u.constant.f = 0;
+          e                  = mkcomplex(zero, e);
+        }
       } else {
         src = tok.lit;
         if (base == 2)
@@ -1341,6 +1370,14 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
     case BUILTINMEMCPY:
     case BUILTINMEMSET:
       e = membuiltin(s, kind);
+      break;
+    case BUILTINCOMPLEX:
+      val = assignexpr(s);
+      expect(TCOMMA, "after the real part");
+      val2 = assignexpr(s);
+      if (!(val->type->prop & PROPFLOAT) || val2->type != val->type)
+        error(&tok.loc, "__builtin_complex wants two of the same floating type");
+      e = mkcomplex(val, val2);
       break;
     case BUILTINATOMICLOAD:
       ptr     = atomicptrarg(s, "first argument to __atomic_load_n");

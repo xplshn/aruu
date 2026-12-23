@@ -52,10 +52,13 @@ struct input {
   unsigned      stages;
   enum filetype filetype;
   bool          lib;
+  /* what "-Wl," passes to the linker, which keeps its place among the files */
+  bool          option;
 };
 
 static struct {
   bool nostdlib;
+  bool pthread;
   bool verbose;
 } flags;
 
@@ -460,12 +463,20 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
 
   arrayaddptr(&s->cmd, "-o");
   arrayaddptr(&s->cmd, output);
+  /* the directories of this system are searched after those asked for */
+  if (countof(linkcmd) > 1)
+    arrayaddbuf(&s->cmd, linkcmd + 1, sizeof(linkcmd) - sizeof(linkcmd[0]));
   if (!flags.nostdlib && startfiles[0])
     arrayaddbuf(&s->cmd, startfiles, sizeof(startfiles));
   for (i = 0; i < ninputs; ++i) {
     if (inputs[i].lib)
       arrayaddptr(&s->cmd, "-l");
     arrayaddptr(&s->cmd, inputs[i].name);
+  }
+  /* a library is searched for what was asked before it */
+  if (flags.pthread) {
+    arrayaddptr(&s->cmd, "-l");
+    arrayaddptr(&s->cmd, "pthread");
   }
   if (!flags.nostdlib && endfiles[0])
     arrayaddbuf(&s->cmd, endfiles, sizeof(endfiles));
@@ -550,7 +561,7 @@ main(int argc, char *argv[])
   bool          nostdinc = false;
   char         *name;
   struct input *input;
-  size_t        i;
+  size_t        i, files;
 
   argv0 = progname(argv[0], "cc");
 
@@ -577,9 +588,6 @@ main(int argc, char *argv[])
   }
 
   arrayaddptr(&stages[LINK].cmd, ld_path);
-  if (countof(linkcmd) > 1) {
-    arrayaddbuf(&stages[LINK].cmd, linkcmd + 1, sizeof(linkcmd) - sizeof(linkcmd[0]));
-  }
 
   if (hasprefix(target, "x86_64-apple-")) {
     arch    = "x86_64-sysv";
@@ -611,6 +619,7 @@ main(int argc, char *argv[])
       input           = arrayadd(&inputs, sizeof(*input));
       input->name     = arg;
       input->lib      = false;
+      input->option   = false;
       input->filetype = filetype == NONE && arg[1] ? detectfiletype(arg) : filetype;
       switch (input->filetype) {
         case ASM:
@@ -750,8 +759,7 @@ main(int argc, char *argv[])
     } else if (strncmp(arg, "-std=", 5) == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-pthread") == 0) {
-      arrayaddptr(&stages[LINK].cmd, "-l");
-      arrayaddptr(&stages[LINK].cmd, "pthread");
+      flags.pthread = true;
     } else if (strcmp(arg, "-dumpmachine") == 0) {
       puts(target);
       return 0;
@@ -788,6 +796,7 @@ main(int argc, char *argv[])
           input           = arrayadd(&inputs, sizeof(*input));
           input->name     = nextarg(&argv);
           input->lib      = true;
+          input->option   = false;
           input->filetype = OBJ;
           input->stages   = 1 << LINK;
           break;
@@ -823,7 +832,7 @@ main(int argc, char *argv[])
                 cmd = &stages[ASSEMBLE].cmd;
                 break;
               case 'l':
-                cmd = &stages[LINK].cmd;
+                cmd = NULL;
                 break;
               default:
                 usage(NULL);
@@ -832,7 +841,14 @@ main(int argc, char *argv[])
               end = strchr(arg, ',');
               if (end)
                 *end = '\0';
-              arrayaddptr(cmd, arg);
+              if (cmd) {
+                arrayaddptr(cmd, arg);
+                continue;
+              }
+              input  = arrayadd(&inputs, sizeof(*input));
+              *input = (struct input){
+                  .name = arg, .filetype = OBJ, .stages = 1 << LINK, .option = true
+              };
             }
           }
           break;
@@ -885,7 +901,9 @@ main(int argc, char *argv[])
   }
   if (deps.also) {
     /* the dependency file and its target follow the output that was asked for */
-    name = inputs.len == sizeof(*input) && output ? output : NULL;
+    files = 0;
+    arrayforeach(&inputs, input) files += !input->option;
+    name = files == 1 && output ? output : NULL;
     arrayaddptr(&stages[PREPROCESS].cmd, deps.also);
     if (!deps.file && name) {
       arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
@@ -904,13 +922,15 @@ main(int argc, char *argv[])
   );
   for (i = 0; i < countof(stages); ++i)
     stages[i].cmdbase = stages[i].cmd.len;
-  if (inputs.len == 0)
+  files = 0;
+  arrayforeach(&inputs, input) files += !input->option;
+  if (files == 0)
     usage(NULL);
   if (output) {
     if (strcmp(output, "-") == 0) {
       if (last >= ASSEMBLE)
         usage("cannot write object to stdout");
-    } else if (last != LINK && inputs.len > sizeof(*input)) {
+    } else if (last != LINK && files > 1) {
       usage(
           "cannot specify -o with multiple input files "
           "without linking"

@@ -207,6 +207,24 @@ static int constraints(void) { return 0; }
 #endif
 
 static int
+imaginary(void)
+{
+	double _Complex d = 2 + 3.0i;
+	long double _Complex l = 1.5Li * 2;
+	float _Complex f = __builtin_complex(1.0f, -1.0f);
+	double *p = (double *)&d;
+	long double *q = (long double *)&l;
+	float *r = (float *)&f;
+
+	CHECK(p[0] == 2 && p[1] == 3);
+	d *= 1.0fi;
+	CHECK(p[0] == -3 && p[1] == 2);
+	CHECK(q[0] == 0 && q[1] == 3);
+	CHECK(r[0] == 1 && r[1] == -1);
+	return 0;
+}
+
+static int
 mix(void)
 {
 	double _Complex d = 2;
@@ -242,6 +260,7 @@ complexes(void)
 	c += a;
 	CHECK(c == 4 && p[0] == 4);
 	CHECK(mix() == 0);
+	CHECK(imaginary() == 0);
 	CHECK(constraints() == 0);
 	return 0;
 }
