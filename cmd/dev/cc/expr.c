@@ -681,6 +681,10 @@ decodechar(
         c = '\b';
         ++s;
         break;
+      case 'e': /* gnu c, the escape of a terminal */
+        c = 27;
+        ++s;
+        break;
       case 'f':
         c = '\f';
         ++s;
@@ -720,7 +724,8 @@ decodechar(
         ++s;
         c = 0;
         v = hexval(*s);
-        assert(v >= 0);
+        if (v < 0)
+          error(loc, "%s has a \\x with no digits", desc);
         do {
           if (c > 0xffffffff / 16)
             error(
@@ -736,7 +741,8 @@ decodechar(
       default:
         c = 0;
         v = octval(*s);
-        assert(v >= 0);
+        if (v < 0)
+          error(loc, "%s has an unknown escape '\\%c'", desc, *s);
         i = 0;
         do {
           if (c > 0xffffffff / 8)
@@ -1876,7 +1882,8 @@ unaryexpr(struct scope *s)
         e = mkconstexpr(&typeulong, 1);
         break;
       }
-      if (t->incomplete)
+      /* an array of unknown length has the alignment of its elements */
+      if (t->incomplete && !(op != TSIZEOF && t->kind == TYPEARRAY))
         error(&tok.loc, "%s operator applied to incomplete type", tokenstr(op));
       if (t->kind == TYPEFUNC)
         error(&tok.loc, "%s operator applied to function type", tokenstr(op));

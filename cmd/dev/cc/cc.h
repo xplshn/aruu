@@ -671,6 +671,7 @@ struct block *funcgotoblock(struct func *, struct cleanup *, struct gotolabel *)
 /* fills the blocks of the gotos, now that every label is known */
 void funcgotos(struct func *);
 void              funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
+void            funcalloc(struct func *, struct decl *);
 void              funcinit(struct func *, struct decl *, struct init *, bool);
 
 /* inline assembly */

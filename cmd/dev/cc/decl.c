@@ -1629,6 +1629,11 @@ decl(struct scope *s, struct func *f)
                 0, d->type->size, (struct bitfield){0}, exprassign(autoinit, d->type)
             );
           } else {
+            /* the initializer may name the address of what it initializes, in
+             * code that is emitted as it is read */
+            if (f && d->u.obj.storage == SDAUTO && !d->type->incomplete
+                && !(d->type->prop & PROPVM))
+              funcalloc(f, d);
             init = parseinit(s, d->type);
           }
           hasinit = true;

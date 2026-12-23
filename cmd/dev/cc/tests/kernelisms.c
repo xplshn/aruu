@@ -26,6 +26,11 @@ tail(int *p)
   return nothing(p);
 }
 
+struct self { struct self *first, *second; };
+
+_Static_assert('\e' == 27, "the escape of a terminal");
+_Static_assert(__alignof__(((struct flex *)0)->items) == __alignof__(int), "of no length");
+
 _Static_assert(__builtin_strlen("ab"
                                 "c") == 3,
                "length of a literal");
@@ -59,5 +64,10 @@ main(void)
   CHECK((void *)&n != nothing);
   i ? nothing(&n) : 0;
   CHECK(n == 2);
+  {
+    struct self head = {&head, ({ &head; })};
+
+    CHECK(head.first == &head && head.second == &head);
+  }
   return 0;
 }

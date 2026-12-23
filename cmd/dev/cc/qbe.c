@@ -926,7 +926,7 @@ calcvla(struct func *f, struct type *t)
   }
 }
 
-static void
+void
 funcalloc(struct func *f, struct decl *d)
 {
   enum instkind op;
@@ -2365,7 +2365,8 @@ funcinit(struct func *func, struct decl *d, struct init *init, bool hasinit)
   unsigned long long offset = 0, max = 0;
   size_t             i, w;
 
-  funcalloc(func, d);
+  if (!d->value)
+    funcalloc(func, d);
   if (!hasinit)
     return;
   for (; init; init = init->next) {
