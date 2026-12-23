@@ -13,6 +13,29 @@ pass(struct none x)
 	return x;
 }
 
+/* nothing defines these: what names them has to be dropped */
+void nothing_defines_this(void);
+extern int nothing_defines_that[];
+
+static void
+ignores(int *p)
+{
+}
+
+static int
+dead_references(void)
+{
+	static int seen;
+
+	ignores(nothing_defines_that);
+	ignores((seen++, nothing_defines_that));
+	CHECK(seen == 1);
+	if (__builtin_strcmp("<", "<") || __builtin_strcmp("a", "b") >= 0 ||
+	    __builtin_strncmp("abc", "abd", 2) || __builtin_memcmp("ab\0c", "ab\0d", 4) >= 0)
+		nothing_defines_this();
+	return 0;
+}
+
 static int
 empty_structs(void)
 {
@@ -80,6 +103,33 @@ counted(int v)
 	return v;
 }
 
+/* known sizes are moved in place, others by the library */
+static int
+memory_builtins(void)
+{
+	unsigned char a[160], b[160];
+	unsigned long n = 7;
+	int i, bad = 0;
+
+	for (i = 0; i < 160; ++i)
+		a[i] = i, b[i] = 200;
+	CHECK(__builtin_memcpy(b + 1, a + 3, 15) == b + 1);
+	CHECK(b[0] == 200 && b[1] == 3 && b[15] == 17 && b[16] == 200);
+	CHECK(__builtin_memset(b + 1, 0x1ab, 11) == b + 1);
+	CHECK(b[0] == 200 && b[1] == 0xab && b[11] == 0xab && b[12] == 14);
+	__builtin_memcpy(b, a, sizeof(a));
+	__builtin_memcpy(b, a + 1, n);
+	CHECK(b[0] == 1 && b[6] == 7 && b[7] == 7);
+	__builtin_memset(b, counted(5), 4);
+	__builtin_memset(b + 4, 6, n);
+	CHECK(b[3] == 5 && b[4] == 6 && b[10] == 6 && b[11] == 11);
+	__builtin_memcpy(b, a, 0);
+	for (i = 11; i < 160; ++i)
+		bad += b[i] != i;
+	CHECK(!bad && b[0] == 5);
+	return 0;
+}
+
 static int
 other_builtins(void)
 {
@@ -113,7 +163,9 @@ main(void)
 {
 	int r;
 
-	if ((r = empty_structs()) || (r = overflow()) || (r = bits()) || (r = other_builtins()))
+	if ((r = empty_structs()) || (r = overflow()) || (r = bits()) || (r = other_builtins())
+	    || (r = memory_builtins())
+	    || (r = dead_references()))
 		return r;
 	return 0;
 }

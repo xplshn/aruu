@@ -36,6 +36,8 @@ struct token {
   bool space;
   /* whether or not it is the first of its line */
   bool bol;
+  /* it stood right after the one before it in the body of a macro */
+  bool touch;
   /* the macros that made it, which may not expand it again */
   unsigned        hide;
   struct location loc;
@@ -187,6 +189,8 @@ enum builtinkind {
   BUILTINCHOOSEEXPR,
   BUILTINPREFETCH,
   BUILTINOBJECTSIZE,
+  BUILTINMEMCPY,
+  BUILTINMEMSET,
   BUILTINASSUMEALIGNED,
   BUILTINTRAP,
   BUILTINISNAN,
@@ -248,6 +252,9 @@ struct decl {
       bool isnoreturn;
       /* one of its declarations said "inline" */
       bool isinline;
+      /* defined with nothing in it and not replaceable, so a call does
+       * nothing but work out its arguments */
+      bool isempty;
     } func;
     /* what a typedef asks of the objects and members it names */
     int                typealign;
@@ -422,6 +429,9 @@ void ppopen(const char *);
 void ppinit(void);
 void ppwrite(FILE *);
 bool ppdepsonly(void);
+bool ppdumpsmacros(void);
+/* the macros that stand, as -dM writes them */
+void ppdumpmacros(FILE *);
 void ppdeps(FILE *);
 
 void  next(void);

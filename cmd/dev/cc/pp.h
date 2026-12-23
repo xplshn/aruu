@@ -25,6 +25,8 @@ extern bool ppgnu;      /* gnu c, not the standard alone */
 extern int ppincdepth; /* files open above the main one */
 
 const char *ppmainfile(void);
+/* a file name as __FILE__ tells it */
+const char *ppmapped(const char *);
 bool        ppinclude(const char *name, bool angled, bool next, const struct location *);
 bool        ppfound(const char *name, bool angled, bool next);
 void        ppfileend(const struct location *);

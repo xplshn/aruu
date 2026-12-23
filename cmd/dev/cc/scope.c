@@ -8,6 +8,8 @@ struct scope filescope;
 
 static struct decl builtins[] = {
     {.name = "__builtin_alloca", .kind = DECLBUILTIN, .u.builtin = BUILTINALLOCA},
+    {.name = "__builtin_memcpy", .kind = DECLBUILTIN, .u.builtin = BUILTINMEMCPY},
+    {.name = "__builtin_memset", .kind = DECLBUILTIN, .u.builtin = BUILTINMEMSET},
     {.name = "__builtin_frame_address", .kind = DECLBUILTIN, .u.builtin = BUILTINFRAMEADDRESS},
     {.name = "__builtin_return_address", .kind = DECLBUILTIN, .u.builtin = BUILTINRETURNADDRESS},
     {.name = "__builtin_extract_return_addr", .kind = DECLBUILTIN, .u.builtin = BUILTINEXTRACTRETURNADDRESS},
@@ -79,18 +81,18 @@ static struct decl builtins[] = {
 
 /* the functions of the library that have a __builtin_ name, with what they
  * return and take: v void, p pointer, s string, i int, l long, x long long,
- * n size_t, d double, f float and . for more */
+ * n size_t, d double, f float and . for more. P and S point at what is const */
 static const struct {
   const char *name, *type;
 } library[] = {
     {"abort", "v:"},        {"abs", "i:i"},        {"calloc", "p:nn"},     {"exit", "v:i"},
     {"fabs", "d:d"},        {"fabsf", "f:f"},      {"free", "v:p"},        {"labs", "l:l"},
-    {"llabs", "x:x"},       {"malloc", "p:n"},     {"memchr", "p:pin"},    {"memcmp", "i:ppn"},
-    {"memcpy", "p:ppn"},    {"memmove", "p:ppn"},  {"memset", "p:pin"},    {"printf", "i:s."},
-    {"realloc", "p:pn"},    {"snprintf", "i:sns."}, {"sprintf", "i:ss."},  {"strcat", "s:ss"},
-    {"strchr", "s:si"},     {"strcmp", "i:ss"},    {"strcpy", "s:ss"},     {"strlen", "n:s"},
-    {"strncat", "s:ssn"},   {"strncmp", "i:ssn"},  {"strncpy", "s:ssn"},   {"strnlen", "n:sn"},
-    {"strrchr", "s:si"},    {"strstr", "s:ss"},
+    {"llabs", "x:x"},       {"malloc", "p:n"},     {"memchr", "p:Pin"},    {"memcmp", "i:PPn"},
+    {"memcpy", "p:pPn"},    {"memmove", "p:pPn"},  {"memset", "p:pin"},    {"printf", "i:S."},
+    {"realloc", "p:pn"},    {"snprintf", "i:snS."}, {"sprintf", "i:sS."},  {"strcat", "s:sS"},
+    {"strchr", "s:Si"},     {"strcmp", "i:SS"},    {"strcpy", "s:sS"},     {"strlen", "n:S"},
+    {"strncat", "s:sSn"},   {"strncmp", "i:SSn"},  {"strncpy", "s:sSn"},   {"strnlen", "n:Sn"},
+    {"strrchr", "s:Si"},    {"strstr", "s:SS"},
 };
 
 static struct type *
@@ -101,6 +103,10 @@ libtype(char c)
       return mkpointertype(&typevoid, QUALNONE);
     case 's':
       return mkpointertype(&typechar, QUALNONE);
+    case 'P':
+      return mkpointertype(&typevoid, QUALCONST);
+    case 'S':
+      return mkpointertype(&typechar, QUALCONST);
     case 'i':
       return &typeint;
     case 'l':

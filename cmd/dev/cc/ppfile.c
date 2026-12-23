@@ -44,7 +44,7 @@ int  ppstd = 201710;
 bool ppgnu = true;
 int ppincdepth;
 
-static struct array incdirs, files, deps, onces, targets, forced;
+static struct array incdirs, files, deps, onces, targets, forced, prefixmaps;
 /* the gcc a program is told it is compiled by. headers ask before they use an
  * attribute, and glibc takes every one away from a compiler that says none */
 static const char *gnuc = "4.2.1";
@@ -52,7 +52,7 @@ static struct ppbuf predefs, cmdline;
 static const char  *mainfile = "<stdin>";
 
 static enum depmode depmode;
-static bool         depsystem = true, depphony, nostdinc, noos, nomarkers;
+static bool         depsystem = true, depphony, nostdinc, noos, nomarkers, dumpmacros;
 static const char  *depfile;
 
 #define ELEM(a, type, i) ((type *)(a).val + (i))
@@ -211,6 +211,11 @@ ppoption(int argc, char **argv)
     gnuc = a + 15;
   } else if (strcmp(a, "-fshort-wchar") == 0) {
     shortwchar = true;
+  } else if (strcmp(a, "-dM") == 0) {
+    dumpmacros = true;
+  } else if (strncmp(a, "-fmacro-prefix-map=", 19) == 0 && strchr(a + 19, '=')) {
+    a += 19;
+    arrayaddbuf(&prefixmaps, &a, sizeof(a));
   } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
              || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
     nopie = true;
@@ -228,6 +233,28 @@ ppoption(int argc, char **argv)
   }
   return 1;
 #undef VALUE
+}
+
+const char *
+ppmapped(const char *file)
+{
+  const char *map, *eq;
+  char       *s;
+  size_t      i, n;
+
+  /* the last map given is the first that applies */
+  for (i = prefixmaps.len / sizeof(map); i > 0; --i) {
+    map = *((const char **)prefixmaps.val + i - 1);
+    eq  = strrchr(map, '=');
+    n   = eq - map;
+    if (strncmp(file, map, n) != 0)
+      continue;
+    s = xmalloc(strlen(eq + 1) + strlen(file + n) + 1);
+    strcpy(s, eq + 1);
+    strcat(s, file + n);
+    return s;
+  }
+  return file;
 }
 
 static void
@@ -604,6 +631,8 @@ ppwrite(FILE *f)
 {
   const char *file = mainfile, *prev = NULL, *s;
   size_t      line = 1;
+  /* where the last token would end if it stood in the source */
+  struct location end = {0};
   bool        bol = true, marked = false;
 
   for (; tok.kind != TEOF; next()) {
@@ -630,14 +659,26 @@ ppwrite(FILE *f)
     /* a pragma made by _Pragma has a line of its own */
     if (!bol && tok.bol && tok.kind == THASH)
       fputc('\n', f), ++line, bol = true;
-    if (!bol && (tok.space || glued(prev, s)))
+    /* tokens which touch in their source may touch in the output */
+    if (!bol && (tok.space
+                 || (glued(prev, s) && !tok.touch
+                     && !(tok.loc.file == end.file && tok.loc.line == end.line
+                          && tok.loc.col == end.col))))
       fputc(' ', f);
     fputs(s, f);
+    end      = tok.loc;
+    end.col += strlen(s);
     prev = s;
     bol  = false;
   }
   if (!bol)
     fputc('\n', f);
+}
+
+bool
+ppdumpsmacros(void)
+{
+  return dumpmacros;
 }
 
 bool

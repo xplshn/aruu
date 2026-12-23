@@ -119,6 +119,23 @@ static const char *const ignoreflags[] = {
     "falign-functions=16",
     "falign-loops=1",
     "fomit-frame-pointer",
+    /* every object has one section of code and one of each kind of data */
+    "fno-function-sections",
+    "fno-data-sections",
+    /* hints about code, which nothing here has to follow */
+    "foptimize-sibling-calls",
+    /* only a code generator of 32 bits would read these, and there is none */
+    "mregparm=3",
+    "march=i386",
+    "mstack-alignment=4",
+    "mpreferred-stack-boundary=2",
+    "fstrict-flex-arrays=1",
+    "fstrict-flex-arrays=2",
+    "fstrict-flex-arrays=3",
+    "fconserve-stack",
+    "fverbose-asm",
+    /* none are written yet, which only those who unwind the vdso would miss */
+    "fasynchronous-unwind-tables",
 };
 
 /* what qbe is asked with -m for a canary, naming the place on amd64 only,
@@ -525,6 +542,8 @@ main(int argc, char *argv[])
   char         *arg, *end, *output = NULL, *arch, *qbearch;
   const char   *machine;
   bool          guard = false;
+  const char   *nopie = NULL;
+  const char   *narrow = NULL;
   const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
   struct array  inputs = {0}, *cmd;
   bool          nostdinc = false;
@@ -683,9 +702,25 @@ main(int argc, char *argv[])
                || strcmp(arg, "-fsigned-char") == 0 || strcmp(arg, "-fshort-wchar") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-m16") == 0 || strcmp(arg, "-m32") == 0) {
+      narrow = arg;
+    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strcmp(arg, "-dM") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      if (arg[1] == 'f')
+        arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strncmp(arg, "-fno-builtin-", 13) == 0) {
+      /* no call is made into another, as with -fno-builtin */
+    } else if (strncmp(arg, "-print-file-name=", 17) == 0) {
+      /* none of the files asked for this way is ours, as told by the name */
+      puts(arg + 17);
+      return 0;
     } else if (strcmp(arg, "-fno-pie") == 0 || strcmp(arg, "-fno-PIE") == 0
-               || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0
-               || strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
+               || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0) {
+      nopie = arg;
+    } else if (strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0
+               || strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
+      nopie = NULL;
+    } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fstack-protector") == 0
                || strcmp(arg, "-fstack-protector-strong") == 0) {
@@ -716,6 +751,9 @@ main(int argc, char *argv[])
       if (arg[2] != '\0' && strchr("cESsv", arg[1]))
         usage(NULL);
       switch (arg[1]) {
+        case 'C':
+          /* comments are not kept, which linker scripts do not mind */
+          break;
         case 'c':
           if (last > ASSEMBLE)
             last = ASSEMBLE;
@@ -815,6 +853,20 @@ main(int argc, char *argv[])
     }
   }
 
+  if (nopie)
+    arrayaddptr(&stages[COMPILE].cmd, (char *)nopie);
+  if (narrow) {
+    /* assembly alone, which says itself what size its code is */
+    arrayforeach(&inputs, input)
+    {
+      if (input->filetype != ASM && input->filetype != ASMPP && input->filetype != OBJ)
+        usage("%s: only assembly is taken with %s, there is no 32 bit code generator",
+              input->name, narrow);
+    }
+    arrayaddptr(&stages[PREPROCESS].cmd, "-t");
+    arrayaddptr(&stages[PREPROCESS].cmd, "i386");
+    arrayaddptr(&stages[ASSEMBLE].cmd, "--32");
+  }
   if (guard) {
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
     arrayaddptr(&stages[CODEGEN].cmd, guardflag(qbearch, guardreg, guardsym, guardoff));

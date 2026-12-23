@@ -1724,7 +1724,11 @@ decl(struct scope *s, struct func *f)
           assert(funcscope);
           s = funcscope;
           f = mkfunc(d, name, t, s);
-          stmt(f, s);
+          if (peek(TRBRACE))
+            d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)
+                                && (d->linkage == LINKINTERN || nopie || d->attrs & ATTRHIDDEN);
+          else
+            stmt(f, s);
           if (d->u.func.isnoreturn)
             funchlt(f);
           funcgotos(f);
@@ -1759,9 +1763,12 @@ symbolattrs(struct decl *d, const struct attr *a)
     d->section = a->section;
   if (a->alias)
     d->alias = a->alias;
-  /* a weak symbol may be nowhere, which only the got can say */
+  /* a weak symbol may be nowhere, which only the got can say, and a hidden
+   * one is in this program, so is reached directly */
   if (nopie && d->linkage == LINKEXTERN && a->kind & ATTRWEAK)
     valueextern(d->value, true);
+  else if (d->linkage == LINKEXTERN && d->attrs & ATTRHIDDEN && !(d->attrs & ATTRWEAK))
+    valueextern(d->value, false);
 }
 
 struct decl *
@@ -1770,6 +1777,7 @@ stringdecl(struct expr *expr)
   static struct map strings;
   struct mapkey     key;
   struct decl      *d;
+  struct expr      *copy;
   size_t            i;
 
   if (!strings.len)
@@ -1779,7 +1787,10 @@ stringdecl(struct expr *expr)
   if (mapput(&strings, &key, &i)) {
     d        = mkdecl("string", DECLOBJECT, expr->type, QUALNONE, LINKNONE);
     d->value = mkglobal(d);
-    emitdata(d, mkinit(0, expr->type->size, (struct bitfield){0}, expr));
+    /* the data may be written after the expression it came from is freed */
+    copy  = xmalloc(sizeof(*copy));
+    *copy = *expr;
+    emitdata(d, mkinit(0, expr->type->size, (struct bitfield){0}, copy));
     strings.vals[i].p = d;
   } else {
     d = strings.vals[i].p;

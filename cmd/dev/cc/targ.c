@@ -47,6 +47,16 @@ const char          *targosmacros, *targobjmacros;
   "#define __BIGGEST_ALIGNMENT__ 16\n"                                \
   "#define __STDC_NO_ATOMICS__ 1\n#define __STDC_NO_COMPLEX__ 1\n"
 
+/* i386 is only preprocessed and assembled, so it needs no type of it */
+#define I386MACROS                                                      \
+  "#define __i386__ 1\n#define __i386 1\n#define _ILP32 1\n"             \
+  "#define __ILP32__ 1\n#define __CHAR_BIT__ 8\n"                        \
+  "#define __SIZEOF_SHORT__ 2\n#define __SIZEOF_INT__ 4\n"               \
+  "#define __SIZEOF_LONG__ 4\n#define __SIZEOF_LONG_LONG__ 8\n"          \
+  "#define __SIZEOF_POINTER__ 4\n#define __SIZEOF_SIZE_T__ 4\n"          \
+  "#define __ORDER_LITTLE_ENDIAN__ 1234\n#define __ORDER_BIG_ENDIAN__ 4321\n" \
+  "#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__\n"
+
 static const struct target alltargs[] = {
     {
         .name      = "x86_64-sysv",
@@ -66,6 +76,19 @@ static const struct target alltargs[] = {
         .signedchar = 1,
         .macros     = LP64MACROS "#define __x86_64__ 1\n#define __x86_64 1\n"
                                  "#define __amd64__ 1\n#define __amd64 1\n",
+    },
+    {
+        .name       = "i386",
+        .typewchar  = &typeint,
+        .typevalist = &(struct type){
+            .kind  = TYPEPOINTER,
+            .prop  = PROPSCALAR,
+            .align = 4,
+            .size  = 4,
+            .base  = &typevoid,
+        },
+        .signedchar = 1,
+        .macros     = I386MACROS,
     },
     {
         .name = "aarch64",

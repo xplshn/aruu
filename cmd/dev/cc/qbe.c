@@ -24,6 +24,8 @@ struct value {
     VALUE_QUOTE  = 1 << 6,
   } kind;
   unsigned id;
+  /* something that was written names this global */
+  bool named;
   union {
     const char        *name;
     unsigned long long i;
@@ -179,8 +181,9 @@ mkglobal(struct decl *d)
   static unsigned id;
   struct value   *v;
 
-  v       = xmalloc(sizeof(*v));
-  v->kind = VALUE_GLOBAL;
+  v        = xmalloc(sizeof(*v));
+  v->kind  = VALUE_GLOBAL;
+  v->named = false;
   if (d->linkage == LINKEXTERN && !nopie)
     v->kind |= VALUE_EXTERN;
   if (d->kind == DECLOBJECT && d->u.obj.storage == SDTHREAD)
@@ -1560,7 +1563,7 @@ emitasmfile(const char *text)
   putchar('\n');
 }
 
-static void reference(const char *);
+static void mark(struct value *);
 
 char *
 asmconst(const struct expr *e)
@@ -1591,8 +1594,7 @@ asmconst(const struct expr *e)
     return NULL;
   v = d->value;
   /* the name as emitname gives it to qbe, which writes it as it is */
-  if (!v->id)
-    reference(v->u.name);
+  mark(v);
   quote = v->kind & VALUE_QUOTE ? "\"" : "";
   local = v->id ? ".L" : "";
   len   = strlen(v->u.name) + 64;
@@ -1740,6 +1742,54 @@ funcasm(struct func *f, const struct asmstmt *a)
   free(out);
 }
 
+/* __builtin_memcpy and __builtin_memset of a known size, as loads and stores
+ * of up to eight bytes. the addresses need not be aligned */
+static struct value *
+memoryinline(struct func *f, struct expr *e)
+{
+  static const enum instkind load[] = {
+      [1] = ILOADUB, [2] = ILOADUH, [4] = ILOADW, [8] = ILOADL,
+  };
+  static const enum instkind store[] = {
+      [1] = ISTOREB, [2] = ISTOREH, [4] = ISTOREW, [8] = ISTOREL,
+  };
+  int                copy = e->u.builtin.kind == BUILTINMEMCPY;
+  unsigned long long n    = e->u.builtin.val2->u.constant.u, i;
+  uint64_t           fill = 0;
+  struct value      *dst, *src = NULL, *at, *v;
+  unsigned           w;
+
+  dst = funcexpr(f, e->base);
+  if (copy)
+    src = funcexpr(f, e->u.builtin.val);
+  else
+    fill = (e->u.builtin.val->u.constant.u & 0xff) * UINT64_C(0x0101010101010101);
+  for (i = 0; i < n; i += w) {
+    for (w = 8; w > n - i; w >>= 1)
+      ;
+    if (copy) {
+      at = i ? funcinst(f, IADD, ptrclass, src, mkintconst(i)) : src;
+      v  = funcinst(f, load[w], w == 8 ? 'l' : 'w', at, NULL);
+    } else {
+      v = mkintconst(w == 8 ? fill : fill & ((UINT64_C(1) << 8 * w) - 1));
+    }
+    at = i ? funcinst(f, IADD, ptrclass, dst, mkintconst(i)) : dst;
+    funcinst(f, store[w], 0, v, at);
+  }
+  return dst;
+}
+
+/* the function a call names, when it names one */
+static const struct decl *
+callee(const struct expr *e)
+{
+  e = e->base;
+  if (e->kind != EXPRUNARY || e->op != TBAND || e->base->kind != EXPRIDENT
+      || e->base->u.ident.decl->kind != DECLFUNC)
+    return NULL;
+  return e->base->u.ident.decl;
+}
+
 struct value *
 funcexpr(struct func *f, struct expr *e)
 {
@@ -1821,6 +1871,12 @@ funcexpr(struct func *f, struct expr *e)
       v = funcstore(f, e->type, e->qual, lval, v);
       return e->u.incdec.post ? l : v;
     case EXPRCALL:
+      d = (struct decl *)callee(e);
+      if (d && d->u.func.isempty) {
+        for (arg = e->u.call.args; arg; arg = arg->next)
+          funcexpr(f, arg);
+        return NULL;
+      }
       argvals = xreallocarray(NULL, e->u.call.nargs, sizeof(argvals[0]));
       for (arg = e->u.call.args, i = 0; arg; arg = arg->next, ++i) {
         emittype(arg->type);
@@ -1836,12 +1892,8 @@ funcexpr(struct func *f, struct expr *e)
         t = arg->type;
         funcinst(f, IARG, qbetype(t).base, argvals[i], t->value);
       }
-      e = e->base;
-      if (e->kind == EXPRUNARY && e->op == TBAND) {
-        e = e->base;
-        if (e->kind == EXPRIDENT && e->u.ident.decl->u.func.isnoreturn)
-          funchlt(f);
-      }
+      if (d && d->u.func.isnoreturn)
+        funchlt(f);
       return v;
     case EXPRUNARY:
       switch (e->op) {
@@ -2224,6 +2276,9 @@ funcexpr(struct func *f, struct expr *e)
       return funcexpr(f, e);
     case EXPRBUILTIN:
       switch (e->u.builtin.kind) {
+        case BUILTINMEMCPY:
+        case BUILTINMEMSET:
+          return memoryinline(f, e);
         case BUILTINCONSTANTP:
           l = funcexpr(f, e->base);
           return funcinst(f, IISCON, qbetype(e->base->type).base, l, NULL);
@@ -2551,11 +2606,32 @@ reference(const char *name)
     referenced.vals[i].p = (void *)name;
 }
 
+/* what a static function qbe may copy names counts only once something
+ * names the function, as qbe writes it only then */
+struct owner {
+  const char  *name;
+  struct array uses;
+};
+static struct array  owners;
+static struct owner *owner;
+
+static void
+mark(struct value *v)
+{
+  if (owner) {
+    arrayaddptr(&owner->uses, v);
+    return;
+  }
+  v->named = true;
+  if (!v->id)
+    reference(v->u.name);
+}
+
 static void
 emitname(struct value *v)
 {
-  if ((v->kind & 0xf) == VALUE_GLOBAL && !v->id)
-    reference(v->u.name);
+  if ((v->kind & 0xf) == VALUE_GLOBAL)
+    mark(v);
   static const char sigil[] = {
       [VALUE_TEMP]   = '%',
       [VALUE_GLOBAL] = '$',
@@ -2922,7 +2998,14 @@ define(struct func *f)
 {
   struct decl *d = f->decl;
 
+  if (d->linkage == LINKINTERN && copyable(d)
+      && !(d->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR))) {
+    owner       = arrayadd(&owners, sizeof(*owner));
+    owner->name = d->value->u.name;
+    owner->uses = (struct array){0};
+  }
   emitfunc(f, d->linkage == LINKEXTERN && !d->u.func.inlinedefn);
+  owner = NULL;
   if (d->attrs & ATTRCONSTRUCTOR)
     emitstructor(d, ".init_array");
   if (d->attrs & ATTRDESTRUCTOR)
@@ -2944,48 +3027,6 @@ defunc(struct func *f)
     define(f);
 }
 
-void
-emitpending(void)
-{
-  struct decl **d, **dend;
-  struct func **f, **fend;
-  bool          again;
-
-  dend = (struct decl **)((char *)symbols.val + symbols.len);
-  for (d = symbols.val; d != dend; ++d) {
-    if ((*d)->attrs & ATTRALIAS)
-      reference((*d)->alias);
-  }
-
-  /* a static function is written only once something that was written names it */
-  fend = (struct func **)((char *)deferred.val + deferred.len);
-  do {
-    again = false;
-    for (f = deferred.val; f != fend; ++f) {
-      if (*f && isreferenced((*f)->decl->value->u.name)) {
-        define(*f);
-        *f    = NULL;
-        again = true;
-      }
-    }
-  } while (again);
-
-  for (d = symbols.val; d != dend; ++d) {
-    /* a definition carries its own linkage, and hiding a name nothing uses
-     * would ask the linker for it */
-    if (!((*d)->attrs & ATTRALIAS)
-        && ((*d)->defined || !isreferenced((*d)->value->u.name)))
-      continue;
-    if ((*d)->linkage == LINKEXTERN)
-      fputs("export ", stdout);
-    emitlinkage(*d, NULL);
-    fputs("symbol ", stdout);
-    emitname((*d)->value);
-    if ((*d)->attrs & ATTRALIAS)
-      printf(" = $%s", (*d)->alias);
-    putchar('\n');
-  }
-}
 
 static void
 dataitem(struct expr *expr, unsigned long long size)
@@ -3054,8 +3095,15 @@ dataitem(struct expr *expr, unsigned long long size)
   }
 }
 
-void
-emitdata(struct decl *d, struct init *init)
+/* a static object nothing may ever name, held until the end */
+struct deferreddata {
+  struct decl *d;
+  struct init *init;
+};
+static struct array unnamed;
+
+static void
+writedata(struct decl *d, struct init *init)
 {
   struct init       *cur;
   struct type       *t;
@@ -3064,8 +3112,6 @@ emitdata(struct decl *d, struct init *init)
   int                align;
 
   align = d->u.obj.align;
-  for (cur = init; cur; cur = cur->next)
-    cur->expr = eval(cur->expr);
   if (d->u.obj.storage == SDTHREAD)
     fputs("thread ", stdout);
   if (d->linkage == LINKEXTERN)
@@ -3142,4 +3188,87 @@ emitdata(struct decl *d, struct init *init)
   if (offset < d->type->size)
     printf("z %llu ", d->type->size - offset);
   puts("}");
+}
+
+void
+emitdata(struct decl *d, struct init *init)
+{
+  struct init         *cur;
+  struct deferreddata *x;
+
+  for (cur = init; cur; cur = cur->next)
+    cur->expr = eval(cur->expr);
+  if (d->linkage != LINKEXTERN && !(d->attrs & (ATTRUSED | ATTRALIAS))) {
+    x       = arrayadd(&unnamed, sizeof(*x));
+    x->d    = d;
+    x->init = init;
+    return;
+  }
+  writedata(d, init);
+}
+
+void
+emitpending(void)
+{
+  struct decl        **d, **dend;
+  struct func        **f, **fend;
+  struct deferreddata *x, *xend;
+  struct owner        *o, *oend;
+  struct value       **use;
+  const char          *name;
+  bool                 again;
+
+  dend = (struct decl **)((char *)symbols.val + symbols.len);
+  for (d = symbols.val; d != dend; ++d) {
+    if ((*d)->attrs & ATTRALIAS)
+      reference((*d)->alias);
+  }
+
+  /* a static function or object is written only once something that was
+   * written names it */
+  fend = (struct func **)((char *)deferred.val + deferred.len);
+  xend = (struct deferreddata *)((char *)unnamed.val + unnamed.len);
+  oend = (struct owner *)((char *)owners.val + owners.len);
+  do {
+    again = false;
+    for (o = owners.val; o != oend; ++o) {
+      if (o->name && isreferenced(o->name)) {
+        arrayforeach(&o->uses, use)
+          mark(*use);
+        o->name = NULL;
+        again   = true;
+      }
+    }
+    for (x = unnamed.val; x != xend; ++x) {
+      name = x->d ? x->d->value->u.name : NULL;
+      if (x->d && (x->d->value->named || (!x->d->value->id && isreferenced(name)))) {
+        writedata(x->d, x->init);
+        x->d  = NULL;
+        again = true;
+      }
+    }
+    for (f = deferred.val; f != fend; ++f) {
+      if (*f && isreferenced((*f)->decl->value->u.name)) {
+        define(*f);
+        *f    = NULL;
+        again = true;
+      }
+    }
+  } while (again);
+
+  for (d = symbols.val; d != dend; ++d) {
+    /* a definition carries its own linkage, and hiding a name nothing uses
+     * would ask the linker for it */
+    if (!((*d)->attrs & ATTRALIAS)
+        && ((*d)->defined || !isreferenced((*d)->value->u.name)))
+      continue;
+    if ((*d)->linkage == LINKEXTERN)
+      fputs("export ", stdout);
+    emitlinkage(*d, NULL);
+    fputs("symbol ", stdout);
+    emitname((*d)->value);
+    if ((*d)->attrs & ATTRALIAS)
+      printf(" = $%s", (*d)->alias);
+    putchar('\n');
+  }
 }

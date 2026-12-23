@@ -1285,6 +1285,44 @@ plain(const struct expr *e)
   }
 }
 
+/* the most bytes a memory builtin of a known size moves without a call */
+#define INLINEMEM 128
+
+/* __builtin_memcpy and __builtin_memset: stores in place for a small known
+ * size, which code that may not call the library counts on, else the call */
+static struct expr *
+membuiltin(struct scope *s, enum builtinkind kind)
+{
+  int                copy = kind == BUILTINMEMCPY;
+  struct decl       *d    = libbuiltin(copy ? "__builtin_memcpy" : "__builtin_memset");
+  struct type       *ptr  = mkpointertype(&typevoid, QUALNONE);
+  struct expr       *dst, *src, *len, *n, *e, *callee;
+
+  dst = exprassign(assignexpr(s), ptr);
+  expect(TCOMMA, "after the destination");
+  src = exprassign(assignexpr(s), copy ? mkpointertype(&typevoid, QUALCONST) : &typeint);
+  expect(TCOMMA, "after the second argument");
+  len = exprassign(assignexpr(s), &typeulong);
+  n   = eval(len);
+  if (n->kind == EXPRCONST && n->u.constant.u <= INLINEMEM
+      && (copy || (src = eval(src))->kind == EXPRCONST)) {
+    e                  = mkexpr(EXPRBUILTIN, ptr, dst);
+    e->u.builtin.kind  = kind;
+    e->u.builtin.val   = src;
+    e->u.builtin.val2  = n;
+    return e;
+  }
+  callee          = mkexpr(EXPRIDENT, d->type, NULL);
+  callee->u.ident.decl = d;
+  e               = mkexpr(EXPRCALL, d->type->base, decay(callee));
+  dst->next       = src;
+  src->next       = n;
+  n->next         = NULL;
+  e->u.call.args  = dst;
+  e->u.call.nargs = 3;
+  return e;
+}
+
 static struct expr *
 builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
 {
@@ -1296,6 +1334,10 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
   unsigned long long offset;
 
   switch (kind) {
+    case BUILTINMEMCPY:
+    case BUILTINMEMSET:
+      e = membuiltin(s, kind);
+      break;
     case BUILTINATOMICLOAD:
       ptr     = atomicptrarg(s, "first argument to __atomic_load_n");
       pointee = ptr->type->base;
@@ -1623,11 +1665,49 @@ literal(const struct expr *e)
   return &e->base->u.string;
 }
 
+/* what a comparison of two literals comes to, so that a test of one can be
+ * dropped with all it guards */
+static struct expr *
+foldcompare(const struct expr *call)
+{
+  const struct expr      *arg = call->u.call.args;
+  const struct stringlit *a, *b;
+  const unsigned char    *x, *y;
+  unsigned long long      n = -1, i;
+  bool                    str;
+
+  str = !isfunc(call->base, "memcmp");
+  if (str && !isfunc(call->base, "strcmp") && !isfunc(call->base, "strncmp"))
+    return NULL;
+  if (call->u.call.nargs != (isfunc(call->base, "strcmp") ? 2 : 3))
+    return NULL;
+  if (!(a = literal(arg)) || !(b = literal(arg->next)))
+    return NULL;
+  if (call->u.call.nargs == 3) {
+    struct expr *len = eval(arg->next->next);
+
+    if (len->kind != EXPRCONST)
+      return NULL;
+    n = len->u.constant.u;
+  }
+  x = (const unsigned char *)a->data;
+  y = (const unsigned char *)b->data;
+  for (i = 0; i < n; ++i) {
+    if (i >= a->size || i >= b->size)
+      return NULL;
+    if (x[i] != y[i])
+      return mkconstexpr(call->type, x[i] < y[i] ? -1ull : 1);
+    if (str && !x[i])
+      break;
+  }
+  return mkconstexpr(call->type, 0);
+}
+
 static struct expr *
 postfixexpr(struct scope *s, struct expr *r)
 {
   const struct stringlit *lit;
-  struct expr       *e, *arr, *idx, *tmp, **end;
+  struct expr       *e, *arr, *idx, *tmp, **end, *folded;
   struct type       *t;
   struct decl       *p;
   struct member     *m;
@@ -1705,8 +1785,11 @@ postfixexpr(struct scope *s, struct expr *r)
         if (p && !t->u.func.isvararg)
           error(&tok.loc, "not enough arguments for function call");
         /* the length of a literal is known, and a constant may need it */
-        if (e->u.call.nargs == 1 && isfunc(r, "strlen") && (lit = literal(e->u.call.args)))
+        if (e->u.call.nargs == 1 && isfunc(r, "strlen")
+            && (lit = literal(e->u.call.args)))
           e = mkconstexpr(t->base, strnlen(lit->data, lit->size));
+        else if ((folded = foldcompare(e)))
+          e = folded;
         e = decay(e);
         next();
         break;

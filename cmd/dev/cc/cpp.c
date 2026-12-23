@@ -52,9 +52,11 @@ main(int argc, char *argv[])
   ppopen(input);
   ppflags |= PPNEWLINE;
   next();
-  if (ppdepsonly()) {
+  if (ppdepsonly() || ppdumpsmacros()) {
     while (tok.kind != TEOF)
       next();
+    if (ppdumpsmacros())
+      ppdumpmacros(stdout);
   } else {
     ppwrite(stdout);
   }

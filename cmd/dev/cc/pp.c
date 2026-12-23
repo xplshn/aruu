@@ -824,10 +824,10 @@ builtin(struct macro *m, const struct token *name)
       v = ppincdepth;
       break;
     case MFILE:
-      s = quote(name->loc.file);
+      s = quote(ppmapped(name->loc.file));
       break;
     case MBASEFILE:
-      s = quote(ppmainfile());
+      s = quote(ppmapped(ppmainfile()));
       break;
     case MFILENAME:
       file = strrchr(name->loc.file, '/');
@@ -1019,7 +1019,8 @@ define(struct token *t, size_t n, const struct location *loc)
   if (m->nbody)
     memcpy(m->body, t + i, m->nbody * sizeof(*m->body));
   for (k = 0; k < m->nbody; ++k) {
-    m->body[k].bol = false;
+    m->body[k].bol   = false;
+    m->body[k].touch = k && !m->body[k].space;
     m->ref[k]      = REFNONE;
     for (p = 0; p < m->nparam; ++p) {
       if (m->body[k].kind == m->param[p])
@@ -1342,6 +1343,41 @@ directive(const struct token *name)
   }
   free(line.val);
   free(exp.val);
+}
+
+/* the macros that stand, as -dM writes them */
+void
+ppdumpmacros(FILE *f)
+{
+  struct macro *m;
+  size_t        i, k;
+  int           p;
+
+  for (i = 0; i < macros.len / sizeof(m); ++i) {
+    m = arraygetptr(&macros, i);
+    if (!m || m->kind > MFUNC)
+      continue;
+    fprintf(f, "#define %s", tokenstr(TPPIDENT + (int)i));
+    if (m->kind == MFUNC) {
+      fputc('(', f);
+      for (p = 0; p < m->nparam; ++p) {
+        if (p)
+          fputc(',', f);
+        if (m->param[p] != T__VA_ARGS__)
+          fputs(tokenstr(m->param[p]), f);
+        if (m->variadic && p == m->nparam - 1)
+          fputs("...", f);
+      }
+      fputc(')', f);
+    }
+    fputc(' ', f);
+    for (k = 0; k < m->nbody; ++k) {
+      if (m->body[k].space)
+        fputc(' ', f);
+      fputs(ppspell(&m->body[k]), f);
+    }
+    fputc('\n', f);
+  }
 }
 
 static void
