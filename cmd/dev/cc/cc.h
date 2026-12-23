@@ -447,6 +447,9 @@ struct type *mktype(enum typekind, enum typeprop);
 struct type *mkpointertype(struct type *, enum typequal);
 bool         isvla(const struct type *);
 struct type *mkarraytype(struct type *, enum typequal, unsigned long long);
+/* an array of unknown length as one object declares it, whose initializer
+ * gives the length to it and not to the type it was named by */
+struct type *ownarray(struct type *);
 struct type *mkbitinttype(int width, bool sign);
 
 bool           typecompatible(struct type *, struct type *);

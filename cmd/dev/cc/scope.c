@@ -187,6 +187,13 @@ scopeinit(void)
 
   for (d = builtins; d < builtins + countof(builtins); ++d)
     scopeputdecl(&filescope, d);
+  static struct decl int128[2] = {
+      {.name = "__int128_t", .kind = DECLTYPE, .type = &typeint128},
+      {.name = "__uint128_t", .kind = DECLTYPE, .type = &typeuint128},
+  };
+
+  for (d = int128; d < int128 + countof(int128); ++d)
+    scopeputdecl(&filescope, d);
   valist.name = "__builtin_va_list";
   valist.kind = DECLTYPE;
   valist.type = targ->typevalist;

@@ -126,6 +126,18 @@ mkarraytype(struct type *base, enum typequal qual, unsigned long long len)
 }
 
 struct type *
+ownarray(struct type *t)
+{
+  struct type *own;
+
+  if (t->kind != TYPEARRAY || !t->incomplete)
+    return t;
+  own  = xmalloc(sizeof(*own));
+  *own = *t;
+  return own;
+}
+
+struct type *
 mkbitinttype(int width, bool sign)
 {
   struct type *t;

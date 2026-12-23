@@ -1506,7 +1506,9 @@ decl(struct scope *s, struct func *f)
     return true;
   }
   for (;;) {
-    a  = specattr;
+    a = specattr;
+    /* one of a list may have attributes of its own, before its name */
+    attributes(s, &a);
     qt = declarator(s, base, &name, &a, &funcscope, false);
     if (consume(T__ASM__)) {
       struct stringlit lit;
@@ -1666,7 +1668,8 @@ decl(struct scope *s, struct func *f)
             if (f && d->u.obj.storage == SDAUTO && !d->type->incomplete
                 && !(d->type->prop & PROPVM))
               funcalloc(f, d);
-            init = parseinit(s, d->type);
+            d->type = ownarray(d->type);
+            init    = parseinit(s, d->type);
           }
           hasinit = true;
           definedhere(d);

@@ -2012,6 +2012,7 @@ castexpr(struct scope *s)
     }
     expect(TRPAREN, "after type name");
     if (tok.kind == TLBRACE) {
+      t                  = ownarray(t);
       e                  = mkexpr(EXPRCOMPOUND, t, NULL);
       e->toeval          = toeval;
       e->qual            = tq;
@@ -2110,9 +2111,25 @@ binaryexpr(struct scope *s, struct expr *l, int i)
   return l;
 }
 
+/* whether a condition is known where it stands: a constant of any scalar, or
+ * the address of something that cannot be missing, as a string is. else -1 */
+static int
+truth(const struct expr *e)
+{
+  const struct decl *d;
+
+  if (e->kind == EXPRCONST && !(e->type->prop & PROPFLOAT))
+    return e->u.constant.u != 0;
+  if (e->kind != EXPRUNARY || e->op != TBAND || e->base->kind != EXPRIDENT)
+    return -1;
+  d = e->base->u.ident.decl;
+  return d->attrs & ATTRWEAK ? -1 : 1;
+}
+
 struct expr *
 condexpr(struct scope *s)
 {
+  int           known;
   struct expr  *e, *l, *r;
   struct type  *t, *lt, *rt;
   enum typequal tq;
@@ -2165,8 +2182,8 @@ condexpr(struct scope *s)
     }
   }
   e = eval(e);
-  if (e->kind == EXPRCONST && e->type->prop & PROPINT)
-    return exprconvert(e->u.constant.u ? l : r, t);
+  if ((known = truth(e)) >= 0)
+    return exprconvert(known ? l : r, t);
   e           = mkexpr(EXPRCOND, t, e);
   e->u.cond.t = l;
   e->u.cond.f = r;

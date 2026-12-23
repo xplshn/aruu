@@ -158,6 +158,29 @@ other_builtins(void)
 	return 0;
 }
 
+typedef struct {
+	int token;
+	const char *pattern;
+} table_t[];
+
+static const table_t two = {{1, "a"}, {2, "b"}};
+static const table_t four = {{1, "a"}, {2, "b"}, {3, "c"}, {4, 0}};
+
+static int
+declarations(void)
+{
+	static const int named = "lit" ? sizeof("lit") - 1 : 0, none = (void *)0 ? 7 : 3;
+	int __attribute__((unused)) a = 1, __attribute__((unused)) b = 2;
+	__uint128_t wide = (__uint128_t)0xffffffffu * 0xffffffffu * 16;
+
+	/* each object of an array type of unknown length has its own length */
+	CHECK(sizeof(two) / sizeof(two[0]) == 2 && sizeof(four) / sizeof(four[0]) == 4);
+	CHECK(sizeof((table_t){{0, 0}}) == sizeof(two[0]));
+	CHECK(named == 3 && none == 3 && a + b == 3);
+	CHECK((unsigned long)(wide >> 64) == 15);
+	return 0;
+}
+
 int
 main(void)
 {
@@ -165,7 +188,7 @@ main(void)
 
 	if ((r = empty_structs()) || (r = overflow()) || (r = bits()) || (r = other_builtins())
 	    || (r = memory_builtins())
-	    || (r = dead_references()))
+	    || (r = dead_references()) || (r = declarations()))
 		return r;
 	return 0;
 }
