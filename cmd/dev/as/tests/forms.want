@@ -268,7 +268,13 @@
  e9 d8 ea dc eb dc ec de ed de ee d8 f1 d8 f2 dc
  f3 dc f4 de f5 de f6 d8 f9 d8 fa dc fb dc fc de
  fd de fe 9b d9 38 9b df e0 9b dd 39 9b db e3 9b
- d9 74 24 08 9b dd 32 9b db e2
+ d9 74 24 08 9b dd 32 9b db e2 67 48 0f b9 3a 0f
+ 3a cc d1 03 0f 38 c8 d1 0f 38 c9 10 44 0f 38 ca
+ e1 0f 38 cb d1 44 0f 38 cb 0e 0f 38 cc d1 0f 38
+ cd d1 8b 05 32 00 00 00 f3 0f 6f 24 07 66 0f fe
+ e4 48 89 07 ff c0 ff c8 eb fe 67 e6 09 6a 85 ae
+ 67 bb 72 f3 6e 3c 3a f5 4f a5 05 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 0000000000000037 R_X86_64_PC32 sym-0x0000000000000004
 0000000000000071 R_X86_64_PC32 sym+0x0000000000000003
 000000000000008a R_X86_64_32 sym+0x0000000000000004

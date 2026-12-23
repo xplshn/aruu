@@ -116,6 +116,7 @@ struct Symbol {
   struct Frag       *frag;
   uint64_t           off;
   struct Expr       *equ; /* the value .set gave it */
+  const char        *reg; /* the register it was set to stand for, or null */
   struct Expr       *size;
   uint64_t           common_size, common_align;
   int                binding, type, visibility;
@@ -133,6 +134,8 @@ void           symbol_file(const struct Name *);
 /* a label at the current position that no source can name */
 struct Symbol *symbol_here(void);
 void           symbol_set(struct Symbol *, struct Expr *);
+/* makes the symbol stand for the register the text names, or 0 */
+int            symbol_alias(struct Symbol *, const char *);
 /* the symbol a numbered local label defines, or 1b and 1f refer to */
 struct Symbol *symbol_numbered(long, int which);
 #define NUMBERED_DEFINE 0
@@ -153,6 +156,9 @@ struct Expr *expr_number(int64_t);
 int expr_value(const struct Expr *, struct Value *, int laid_out);
 /* the value of an expression with no symbol in it, 0 if it has one */
 int expr_constant(const struct Expr *, int64_t *);
+/* set while a condition is read, where a register is a value of its own, so
+ * that a macro can ask which one it was given */
+extern int expr_registers;
 /* reads an expression that must be a number now */
 int expr_absolute(const char **, int64_t *);
 

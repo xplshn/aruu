@@ -37,6 +37,7 @@
 /* sse: the prefix picks the kind of the operand */
 #define SSE(name, prefix, code) {name, {O_XM, O_X}, (prefix) | F_0F, code, EXT_R}
 #define SSE38(name, code) {name, {O_XM, O_X}, F_P66 | F_0F | F_38, code, EXT_R}
+#define SHA(name, code) {name, {O_XM, O_X}, F_0F | F_38, code, EXT_R}
 #define FLOATS(name, code)                                            \
   SSE(name "ps", 0, code), SSE(name "pd", F_P66, code),               \
   SSE(name "ss", F_PF3, code), SSE(name "sd", F_PF2, code)
@@ -659,6 +660,18 @@ const struct Form x64_forms[] = {
     SSE38("aesenclast", 0xdd),
     SSE38("aesdec", 0xde),
     SSE38("aesdeclast", 0xdf),
+
+    {"ud1", {O_RM, O_R}, WLQ | F_0F, 0xb9, EXT_R},
+
+    /* sha, whose sha256rnds2 reads %xmm0 whether it is written or not */
+    SHA("sha1nexte", 0xc8),
+    SHA("sha1msg1", 0xc9),
+    SHA("sha1msg2", 0xca),
+    SHA("sha256rnds2", 0xcb),
+    {"sha256rnds2", {O_XMM0, O_XM, O_X}, F_0F | F_38, 0xcb, EXT_R},
+    SHA("sha256msg1", 0xcc),
+    SHA("sha256msg2", 0xcd),
+    {"sha1rnds4", {O_U8, O_XM, O_X}, F_0F | F_3A, 0xcc, EXT_R},
 };
 
 const int x64_nforms = (int)(sizeof(x64_forms) / sizeof(x64_forms[0]));

@@ -70,6 +70,7 @@ enum OperandClass {
   O_X,   /* xmm in the reg field */
   O_XR,  /* xmm in the rm field */
   O_XM,  /* xmm or memory */
+  O_XMM0, /* %xmm0, where an instruction has it as a fixed operand */
   O_REL, /* a branch target */
   O_STAR,
   O_ST0, /* the top of the x87 stack */

@@ -432,8 +432,10 @@ test(const char *kind, const char *p)
     return same(p);
   if (!strcmp(kind, "nc") || !strcmp(kind, "nes"))
     return !same(p);
+  expr_registers = 1;
   if (!expr_absolute(&p, &n))
-    return 0;
+    n = 0;
+  expr_registers = 0;
   if (!*kind || !strcmp(kind, "ne"))
     return n != 0;
   if (!strcmp(kind, "eq"))
@@ -495,10 +497,44 @@ conditional(const char *s)
   return 1;
 }
 
+/* "x = %eax", or "y = x" of such a name, makes a name for a register */
+int
+symbol_alias(struct Symbol *sym, const char *p)
+{
+  const struct Name *other;
+  struct Symbol     *s;
+  const char        *q = skip_space(p);
+  char              *text;
+  size_t             n;
+
+  if (*q == '%') {
+    for (n = 1; isalnum((unsigned char)q[n]) || q[n] == '(' || q[n] == ')'; ++n)
+      ;
+    if (*skip_space(q + n))
+      return 0;
+    if (!(text = malloc(n + 1))) {
+      as_error("out of memory");
+      return 1;
+    }
+    memcpy(text, q, n);
+    text[n] = 0;
+  } else {
+    if (!(other = read_name(&q)) || *skip_space(q) || !(s = symbol_find(other)) || !s->reg)
+      return 0;
+    text = (char *)s->reg;
+  }
+  sym->reg = text;
+  return 1;
+}
+
 static void
 assign(const struct Name *name, const char *p)
 {
-  struct Expr *e = expr_read(&p);
+  struct Expr *e;
+
+  if (symbol_alias(symbol_get(name), p))
+    return;
+  e = expr_read(&p);
 
   if (!e)
     return;
@@ -530,6 +566,7 @@ statement(char *text)
       char *end;
       long  number = strtol(q, &end, 10);
 
+      end = (char *)skip_space(end);
       if (*end != ':')
         break;
       symbol_label(symbol_numbered(number, NUMBERED_DEFINE));

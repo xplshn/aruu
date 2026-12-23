@@ -91,6 +91,19 @@ word(const char **pp, char *buf, size_t size)
   return n > 0;
 }
 
+/* whether p begins with a register, or a name set to stand for one */
+static int
+is_register(const char *p)
+{
+  const struct Name *name;
+  struct Symbol     *s;
+
+  if (*p == '%')
+    return 1;
+  return is_name_start((unsigned char)*p) && (name = read_name(&p)) && (s = symbol_find(name))
+         && s->reg;
+}
+
 /* reads %name into o, 0 if it names no register */
 static int
 reg(const char **pp, struct Operand *o)
@@ -99,7 +112,15 @@ reg(const char **pp, struct Operand *o)
   char        s[8];
   int         n, len;
 
-  if (*p++ != '%' || !word(&p, s, sizeof(s)))
+  if (*p != '%' && is_register(p)) {
+    const char *text = symbol_find(read_name(pp))->reg;
+
+    return reg(&text, o);
+  }
+  if (*p++ != '%')
+    return 0;
+  p = skip_space(p);
+  if (!word(&p, s, sizeof(s)))
     return 0;
   *pp     = p;
   o->type = T_REG;
@@ -193,7 +214,7 @@ memory(const char **pp, struct Operand *o)
   q       = *p == '(' ? skip_space(p + 1) : p;
   *pp     = p;
   /* a parenthesis opens the registers only before a register or a comma */
-  if (*p != '(' || (*q != '%' && *q != ',')) {
+  if (*p != '(' || (!is_register(q) && *q != ',')) {
     if (!expression(pp, o))
       return 0;
     *pp = skip_space(*pp);
@@ -201,7 +222,7 @@ memory(const char **pp, struct Operand *o)
   if (**pp != '(')
     return o->expr != NULL;
   *pp = skip_space(*pp + 1);
-  if (**pp == '%') {
+  if (is_register(*pp)) {
     struct Operand r = {0};
 
     if (!reg(pp, &r) || r.type != T_REG || r.size == 1)
@@ -220,7 +241,7 @@ memory(const char **pp, struct Operand *o)
   }
   if (**pp == ',') {
     *pp = skip_space(*pp + 1);
-    if (**pp == '%') {
+    if (is_register(*pp)) {
       struct Operand r = {0};
 
       /* %riz spells an absent index */
@@ -270,7 +291,7 @@ operand(const char **pp, struct Operand *o)
     o->type = T_IMM;
     return expression(pp, o) && !star;
   }
-  if (**pp == '%') {
+  if (is_register(*pp)) {
     if (!reg(pp, o) || o->rip)
       return 0;
     if (o->type == T_SEG && *skip_space(*pp) == ':') {
@@ -370,6 +391,8 @@ matches(int class, const struct Operand *o, int size)
       return gpr && o->size == size && o->reg == 0;
     case O_DX:
       return gpr && o->size == 2 && o->reg == 2;
+    case O_XMM0:
+      return o->type == T_XMM && o->reg == 0 && !o->star;
     case O_X:
     case O_XR:
       return o->type == T_XMM && !o->star;

@@ -872,3 +872,33 @@ finit
 fstenv 8(%rsp)
 fsave (%rdx)
 fclex
+ud1 (%edx), %rdi
+sha1rnds4 $3, %xmm1, %xmm2
+sha1nexte %xmm1, %xmm2
+sha1msg1 (%rax), %xmm2
+sha1msg2 %xmm1, %xmm12
+sha256rnds2 %xmm1, %xmm2
+sha256rnds2 %xmm0, (%rsi), %xmm9
+sha256msg1 %xmm1, %xmm2
+sha256msg2 %xmm1, %xmm2
+movl forms_rip(% rip), %eax
+X0 = %xmm4
+.set out, %rdi
+Y0 = X0
+movdqu (out, %rax), X0
+paddd Y0, X0
+movq %rax, (out)
+.macro pick reg=%rax
+.if \reg == %rsp
+incl %eax
+.else
+decl %eax
+.endif
+.endm
+pick %rsp
+pick %rbx
+9 :
+jmp 9b
+.octa 0xA54FF53A3C6EF372BB67AE856A09E667, 5
+forms_rip:
+.long 0

@@ -115,6 +115,49 @@ data(const char *p, int width)
   end(p);
 }
 
+/* numbers of 128 bits, which no expression holds, so only as written */
+static void
+d_octa(const char *p, int width)
+{
+  (void)width;
+  p = skip_space(p);
+  while (*p) {
+    uint64_t    half[2] = {0, 0};
+    uint32_t    limb[4] = {0};
+    unsigned    base = 10, d;
+    const char *q;
+
+    if (p[0] == '0' && (p[1] | 32) == 'x') {
+      base = 16;
+      p += 2;
+    }
+    for (q = p; isxdigit((unsigned char)*p); ++p) {
+      uint64_t carry;
+
+      d = isdigit((unsigned char)*p) ? *p - '0' : (*p | 32) - 'a' + 10;
+      if (d >= base)
+        break;
+      carry = d;
+      for (int i = 0; i < 4; ++i) {
+        carry += (uint64_t)limb[i] * base;
+        limb[i] = (uint32_t)carry;
+        carry >>= 32;
+      }
+    }
+    if (p == q) {
+      as_error("number expected");
+      return;
+    }
+    half[0] = limb[0] | (uint64_t)limb[1] << 32;
+    half[1] = limb[2] | (uint64_t)limb[3] << 32;
+    emit_value(half[0], 8);
+    emit_value(half[1], 8);
+    if (!comma(&p))
+      break;
+  }
+  end(p);
+}
+
 static void
 d_data(const char *p, int width)
 {
@@ -416,6 +459,8 @@ d_set(const char *p, int once)
     as_error("value expected");
     return;
   }
+  if (!once && symbol_alias(s, p))
+    return;
   if (once && s->defined) {
     as_error("%.*s is already defined", NAMES(s->name));
     return;
@@ -831,6 +876,7 @@ static const struct Directive {
     {"local", d_binding, BIND_LOCAL},
     {"long", d_data, 4},
     {"no_dead_strip", d_ignore, 0},
+    {"octa", d_octa, 16},
     {"org", d_org, 0},
     {"p2align", d_align, 1},
     {"popsection", d_previous, 1},

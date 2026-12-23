@@ -359,6 +359,8 @@ character(const char **pp)
 
 static struct Expr *binary(const char **, int);
 
+int expr_registers;
+
 static struct Expr *
 primary(const char **pp)
 {
@@ -392,6 +394,16 @@ primary(const char **pp)
     case '\'':
       *pp = p;
       return expr_number(character(pp));
+    case '%': {
+      uint64_t h = 0xcbf29ce484222325u;
+
+      if (!expr_registers)
+        break;
+      for (p = skip_space(p + 1); isalnum((unsigned char)*p); ++p)
+        h = (h ^ (uint64_t)tolower((unsigned char)*p)) * 0x100000001b3u;
+      *pp = p;
+      return expr_number(h);
+    }
     default:
       break;
   }
