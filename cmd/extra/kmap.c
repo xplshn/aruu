@@ -109,7 +109,7 @@ nth(char *buf, size_t sz, const char *list, int n)
 // ?man and vt).
 // ?man with no layout it loads what /etc/kmap names ("layout variant").
 // ?man with -x it writes the layouts as one xkb keymap instead, a group
-// ?man each, for wayland compositors and x: what wlde's keyboard is made from
+// ?man each, for wayland compositors and x: what a compositor keyboard is made from
 int
 main(int argc, char *argv[])
 {

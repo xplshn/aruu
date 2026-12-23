@@ -125,8 +125,8 @@ protocol several kernels speak (evdev, drm, kqueue) or other. A file that
 speaks a protocol is named for it, not for the first kernel it ran on, and a
 system joins a protocol by a line of tag_protocol_table. One file of a noun
 builds, the best ranked: noun_OS_ARCH, noun_OS, noun_PROTOCOL, noun_ARCH,
-noun_other. A family file (noun_bsd.c) builds beside it. WLDE vendors
-tags.sh with scripts/vendor-aruu: change it here.
+noun_other. A family file (noun_bsd.c) builds beside it. Other trees
+vendor tags.sh: change it here.
 
 Why files and not #ifdef: a kernel that is added is new files and no edit to
 what is common, a reader sees the whole of one system's code in files of its
@@ -140,10 +140,6 @@ file that speaks evdev or drm is named for the protocol and every kernel that
 speaks it uses it; a system joins a protocol by a line of the table and never
 by a test in code. A noun_other.c is the POSIX way, or says the facility is
 absent, and builds only when no family file of the noun does.
-
-The rules every project of MICE follows for tags (what a noun is, naming,
-the order, what an _other may do) are MICE's docs/PORTABILITY.txt. This
-README says how ARUU applies them; that document owns them.
 
 THE BOX
 =======
@@ -181,9 +177,8 @@ LIBUTIL
 =======
 
 shared/libutil is the small library every tool and ninqu link, and the part
-of ARUU that MICE's tools and WLDE vendor (WLDE's scripts/vendor-aruu, MICE's
-ninqu.rules compile a list of its files straight from here and keep no
-copy). It has two kinds of file.
+of ARUU that other trees vendor or compile straight from here. It has two
+kinds of file.
 
 The helpers that every program wants and no standard has: eprintf and the
 e-functions that report and exit (ealloc, estrtol and kin), strlcpy and
@@ -209,11 +204,8 @@ the same reason: one job each.
 NINQU
 =====
 
-ninqu is ARUU's build tool, in cmd/dev/ninqu, and replaces make for every
-project of MICE. A Makefile is a shim that compiles ninqu and forwards the
-target to it; the knowledge of a build is in ninqu.rules. MICE's tools,
-WLDE, ARUU and the libc fork each have one. MICE's docs/DESIGN.txt
-points here for its design.
+ninqu is ARUU's build tool, in cmd/dev/ninqu, and replaces make. A Makefile is a shim that compiles ninqu and forwards the
+target to it; the knowledge of a build is in ninqu.rules.
 
 The rules file is s-expressions (sexpr.c) so that one grammar and one
 parser serve everything, with no second language for conditions or
@@ -297,9 +289,7 @@ pool has room; with more than one job, a step off that chain is started with
 NICE_OFF_CRITICAL (5) more niceness, so when steps outnumber cores the
 chain that decides the wall time gets them. A handed-off build keeps its
 backend's own order and gets the pools (pool NAME, depth = N in build.ninja)
-but not the niceness. Neither WLDE's nor ndraw's link rules are in a pool
-yet: a pool is one clause, (pool link 2), on each of them once a link of
-those is seen to starve the machine of memory.
+but not the niceness.
 
 Depfiles. A step that says (depfile PATH) has the headers it read written
 there by its command, in the form of make, and the ninja backend is told

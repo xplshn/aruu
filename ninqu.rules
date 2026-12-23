@@ -76,7 +76,7 @@
      (use OBJ -Ishared -Ishared/libdisk))
 
 ; file(1) magic: tests read from file's own databases. self contained (c99 and posix, none of aruu's headers) because
-; the same sources are copied verbatim into other MICE components that tell types by bytes
+; the same sources are copied verbatim into other trees that tell types by bytes
 (use LIB LIBMAGIC libmagic "the file(1) magic engine, linked into file, not embedded in it"
      (gate (not skip_$(IDENT)))
      (dep "shared/libmagic/magic.h" "shared/libmagic/mgint.h")
@@ -252,7 +252,7 @@
 (join extra EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4)
 
 ; dev: the aruu toolchain. ar, as and ld are standalone and cc shares one object pool linked into three frontends,
-; every one static: these tools run inside whatever rootfs they target via nac, not just the host that built
+; every one static: these tools run inside whatever rootfs they target, not just the host that built
 ; them, and never need the project-wide LDLIBS
 (template STATIC (RULE GATE OUTP DEPS)
   (rule $(RULE)
@@ -351,7 +351,7 @@
 (use STATIC CC1 build_dev_cc cmd/dev/cc/cc1 (CC1_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 (use STATIC CPP build_dev_cc cmd/dev/cc/cpp (CPP_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
-; driver.c's own quoted #include "config.h" needs cmd/dev/config.h (DEVCONF's own output), not shared/config.h, MICE's
+; driver.c's own quoted #include "config.h" needs cmd/dev/config.h (DEVCONF's own output), not shared/config.h, the
 ; unrelated project-wide one that $(CPPFLAGS)'s own -Ishared would otherwise win on: -Icmd/dev goes first, ahead of
 ; $(CPPFLAGS), so it wins the search
 (rule CCDRV_OBJ
@@ -468,9 +468,9 @@
   "))
 
 ; install every built executable and generated man page, plus shared/libutil itself as a real linkable library:
-; other MICE components (ports/pkgtools, nac) should link against this, not carry their own copy of
+; other programmes should link against this, not carry their own copy of
 ; ealloc/eprintf/wexec/etc alongside it. install-base is the same minus the dev category (the compiler toolchain):
-; what a MICE port needs to put a shell and coreutils on a rootfs, not a hard dependency on the separate,
+; what it takes to put a shell and coreutils on a rootfs, not a hard dependency on the separate,
 ; not-yet-portable dev build
 (template INSTALL (NAME CMD EXCLUDE AFTER)
   (rule $(NAME)

@@ -4,13 +4,10 @@ The ARUU toolchain
 cpp, cc1 and cc (cmd/dev/cc), as, ld and ar. What they are for decides how
 they are built:
 
-  - compile C as the programmes of MICE and the linux kernel write it, which
-    is GNU C, without any GNU tool
+  - compile C as the linux kernel and ordinary programmes write it, which is
+    GNU C, without any GNU tool
   - be the parts a second language is built from: the code generator is qbe
     used as a library, the assembler and linker are to be libraries too
-
-LLVM stays the default toolchain of MICE. Where a build still needs it with
-this one chosen is in LLVM.txt.
 
 Layers
 ------
