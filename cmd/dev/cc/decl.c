@@ -1373,6 +1373,22 @@ declcommon(
 static void symbolattrs(struct decl *, const struct attr *);
 
 static void
+addcleanup(struct scope *s, struct decl *object, const char *name)
+{
+  struct cleanup *c;
+  struct decl    *function;
+
+  function = scopegetdecl(s, name, true);
+  if (!function || function->kind != DECLFUNC)
+    error(&tok.loc, "cleanup of '%s' wants a function, not '%s'", object->name, name);
+  c           = xmalloc(sizeof(*c));
+  c->object   = object;
+  c->function = function;
+  c->next     = s->cleanups;
+  s->cleanups = c;
+}
+
+static void
 defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
 {
   if (d->type->incomplete)
@@ -1603,6 +1619,8 @@ decl(struct scope *s, struct func *f)
           break;
         }
         defineobj(d, init, hasinit, f);
+        if (a.kind & ATTRCLEANUP)
+          addcleanup(s, d, a.cleanup);
         break;
       case DECLFUNC:
         if (align)
@@ -1652,6 +1670,7 @@ decl(struct scope *s, struct func *f)
           stmt(f, s);
           if (d->u.func.isnoreturn)
             funchlt(f);
+          funcgotos(f);
           /* XXX: need to keep track of function in case a
            * later declaration specifies extern */
           s = delscope(s);

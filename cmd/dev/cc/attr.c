@@ -210,7 +210,6 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
     case ARGIDENT:
       expect(TLPAREN, "after attribute name");
       a->cleanup = expect(TIDENT, "naming the cleanup function");
-      next();
       expect(TRPAREN, "after attribute argument");
       break;
     case ARGMODE:

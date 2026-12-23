@@ -257,6 +257,9 @@ struct scope {
   struct scope       *parent;
   /* whose body this scope is in, NULL outside one */
   struct func        *func;
+  /* what runs on the way out: all that is pending here, and what of it was
+   * already when the loop or switch to break or continue began */
+  struct cleanup     *cleanups, *breakclean, *continueclean;
 };
 
 enum exprkind {
@@ -575,12 +578,21 @@ struct expr *stmtexpr(struct scope *);
 
 /* backend */
 
+/* a variable whose function is called when its scope is left, the newest of
+ * those pending first */
+struct cleanup {
+  struct decl    *object, *function;
+  struct cleanup *next;
+};
+
 struct gotolabel {
-  struct block *label;
-  bool          defined;
+  struct block   *label;
+  bool            defined;
+  struct cleanup *cleanups; /* pending where the label is */
 };
 
 struct switchcases {
+  struct cleanup *cleanups; /* pending where the switch is */
   void         *root;
   struct type  *type;
   struct block *defaultlabel;
@@ -610,6 +622,14 @@ struct gotolabel *funcgoto(struct func *, char *);
  * the blocks it made and goes back */
 struct block *funcdetach(struct func *, struct block **);
 struct block *funcattach(struct func *, struct block *);
+/* calls what is pending from the first and not yet at the second */
+void funccleanup(struct func *, struct cleanup *, struct cleanup *);
+/* a value that outlives the cleanups run after it was made */
+struct value *funckeep(struct func *, struct type *, struct value *);
+/* where to jump for a goto made with those cleanups pending */
+struct block *funcgotoblock(struct func *, struct cleanup *, struct gotolabel *);
+/* fills the blocks of the gotos, now that every label is known */
+void funcgotos(struct func *);
 void              funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
 void              funcinit(struct func *, struct decl *, struct init *, bool);
 

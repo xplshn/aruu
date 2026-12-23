@@ -196,6 +196,9 @@ mkscope(struct scope *parent)
   s->continuelabel = parent->continuelabel;
   s->switchcases   = parent->switchcases;
   s->func          = parent->func;
+  s->cleanups      = parent->cleanups;
+  s->breakclean    = parent->breakclean;
+  s->continueclean = parent->continueclean;
   s->parent        = parent;
 
   return s;

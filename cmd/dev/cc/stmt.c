@@ -7,6 +7,20 @@
 #include "cc.h"
 
 /* 6.8.1 labeled statements */
+static struct scope *
+leave(struct func *f, struct scope *s)
+{
+  funccleanup(f, s->cleanups, s->parent->cleanups);
+  return delscope(s);
+}
+
+static void
+incase(struct scope *s)
+{
+  if (s->cleanups != s->switchcases->cleanups)
+    error(&tok.loc, "a case in the scope of a variable with a cleanup");
+}
+
 static bool
 label(struct func *f, struct scope *s)
 {
@@ -21,6 +35,7 @@ label(struct func *f, struct scope *s)
       next();
       if (!s->switchcases)
         error(&tok.loc, "'case' label must be in switch");
+      incase(s);
       b = mkblock("switch_case");
       funclabel(f, b);
       i = hi = intconstexpr(s, true);
@@ -35,6 +50,7 @@ label(struct func *f, struct scope *s)
         error(&tok.loc, "'default' label must be in switch");
       if (s->switchcases->defaultlabel)
         error(&tok.loc, "multiple 'default' labels");
+      incase(s);
       expect(TCOLON, "after 'default'");
       s->switchcases->defaultlabel = mkblock("switch_default");
       funclabel(f, s->switchcases->defaultlabel);
@@ -46,7 +62,8 @@ label(struct func *f, struct scope *s)
       if (!peek(TCOLON))
         return false;
       g          = funcgoto(f, name);
-      g->defined = true;
+      g->defined  = true;
+      g->cleanups = s->cleanups;
       funclabel(f, g->label);
       break;
   }
@@ -120,7 +137,9 @@ stmtexpr(struct scope *s)
     }
     delexpr(e);
   }
-  s = delscope(s);
+  if (v && s->cleanups != s->parent->cleanups)
+    v = funckeep(f, t, v);
+  s = leave(f, s);
   next();
 
   e               = xmalloc(sizeof(*e));
@@ -152,7 +171,7 @@ stmt(struct func *f, struct scope *s)
         if (!label(f, s) && !decl(s, f))
           stmt(f, s);
       }
-      s = delscope(s);
+      s = leave(f, s);
       next();
       break;
 
@@ -189,7 +208,7 @@ stmt(struct func *f, struct scope *s)
       funclabel(f, b[0]);
       s = mkscope(s);
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
 
       if (consume(TELSE)) {
         b[2] = mkblock("if_join");
@@ -197,12 +216,12 @@ stmt(struct func *f, struct scope *s)
         funclabel(f, b[1]);
         s = mkscope(s);
         labelstmt(f, s);
-        s = delscope(s);
+        s = leave(f, s);
         funclabel(f, b[2]);
       } else {
         funclabel(f, b[1]);
       }
-      s = delscope(s);
+      s = leave(f, s);
       break;
     case TSWITCH:
       next();
@@ -231,16 +250,18 @@ stmt(struct func *f, struct scope *s)
       funcjmp(f, b[0]);
       s              = mkscope(s);
       s->breaklabel  = b[1];
+      s->breakclean = s->cleanups;
       s->switchcases = &swtch;
+      swtch.cleanups = s->cleanups;
       labelstmt(f, s);
       funcjmp(f, b[1]);
 
       funclabel(f, b[0]);
       funcswitch(f, v, &swtch, swtch.defaultlabel ? swtch.defaultlabel : b[1]);
-      s = delscope(s);
+      s = leave(f, s);
 
       funclabel(f, b[1]);
-      s = delscope(s);
+      s = leave(f, s);
       break;
 
     /* 6.8.5 iteration statements */
@@ -267,12 +288,14 @@ stmt(struct func *f, struct scope *s)
       funclabel(f, b[1]);
       s                = mkscope(s);
       s->continuelabel = b[0];
+      s->continueclean = s->cleanups;
       s->breaklabel    = b[2];
+      s->breakclean = s->cleanups;
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
       funcjmp(f, b[0]);
       funclabel(f, b[2]);
-      s = delscope(s);
+      s = leave(f, s);
       break;
     case TDO:
       next();
@@ -284,10 +307,12 @@ stmt(struct func *f, struct scope *s)
       s                = mkscope(s);
       s                = mkscope(s);
       s->continuelabel = b[1];
+      s->continueclean = s->cleanups;
       s->breaklabel    = b[2];
+      s->breakclean = s->cleanups;
       funclabel(f, b[0]);
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
 
       expect(TWHILE, "after 'do' statement");
       expect(TLPAREN, "after 'while'");
@@ -304,7 +329,7 @@ stmt(struct func *f, struct scope *s)
 
       funcbranch(f, e, b[0], b[2]);
       funclabel(f, b[2]);
-      s = delscope(s);
+      s = leave(f, s);
       expect(TSEMICOLON, "after 'do' statement");
       break;
     case TFOR:
@@ -345,9 +370,11 @@ stmt(struct func *f, struct scope *s)
       funclabel(f, b[1]);
       s                = mkscope(s);
       s->breaklabel    = b[3];
+      s->breakclean = s->cleanups;
       s->continuelabel = b[2];
+      s->continueclean = s->cleanups;
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
 
       funclabel(f, b[2]);
       if (e) {
@@ -356,20 +383,21 @@ stmt(struct func *f, struct scope *s)
       }
       funcjmp(f, b[0]);
       funclabel(f, b[3]);
-      s = delscope(s);
+      s = leave(f, s);
       break;
 
     /* 6.8.6 jump statements */
     case TGOTO:
       next();
       name = expect(TIDENT, "after 'goto'");
-      funcjmp(f, funcgoto(f, name)->label);
+      funcjmp(f, funcgotoblock(f, s->cleanups, funcgoto(f, name)));
       expect(TSEMICOLON, "after 'goto' statement");
       break;
     case TCONTINUE:
       next();
       if (!s->continuelabel)
         error(&tok.loc, "'continue' statement must be in loop");
+      funccleanup(f, s->cleanups, s->continueclean);
       funcjmp(f, s->continuelabel);
       expect(TSEMICOLON, "after 'continue' statement");
       break;
@@ -377,6 +405,7 @@ stmt(struct func *f, struct scope *s)
       next();
       if (!s->breaklabel)
         error(&tok.loc, "'break' statement must be in loop or switch");
+      funccleanup(f, s->cleanups, s->breakclean);
       funcjmp(f, s->breaklabel);
       expect(TSEMICOLON, "after 'break' statement");
       break;
@@ -387,9 +416,12 @@ stmt(struct func *f, struct scope *s)
         e = exprassign(expr(s), t->base);
         v = funcexpr(f, e);
         delexpr(e);
+        if (s->cleanups)
+          v = funckeep(f, t->base, v);
       } else {
         v = NULL;
       }
+      funccleanup(f, s->cleanups, NULL);
       funcret(f, v);
       expect(TSEMICOLON, "after 'return' statement");
       break;

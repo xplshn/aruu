@@ -96,6 +96,14 @@ struct switchcase {
   struct block      *body;
 };
 
+struct funcjump {
+  struct block     *tramp;
+  struct cleanup   *from;
+  struct gotolabel *to;
+  struct location   loc;
+  struct funcjump  *next;
+};
+
 struct func {
   struct decl  *decl, *namedecl;
   char         *name;
@@ -103,6 +111,8 @@ struct func {
   struct type  *type;
   struct block *start, *end;
   struct map    gotos;
+  /* every goto, to run cleanups and to refuse a jump past one */
+  struct funcjump *jumps;
   unsigned      lastid;
 };
 
@@ -1118,6 +1128,7 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
 
   funclabel(f, mkblock("body"));
 
+  f->jumps = NULL;
   s->func = f;
 
   return f;
@@ -1214,6 +1225,76 @@ funcret(struct func *f, struct value *v)
   if (!b->jump.kind) {
     b->jump.kind = JUMP_RET;
     b->jump.arg  = v;
+  }
+}
+
+/* main returns 0 when its end is reached, the others nothing */
+static void
+implicitreturn(struct func *f)
+{
+  struct value *v = NULL;
+
+  if (f->end->jump.kind)
+    return;
+  if (strcmp(f->name, "main") == 0 && f->type->base == &typeint)
+    v = mkintconst(0);
+  funcret(f, v);
+}
+
+void
+funccleanup(struct func *f, struct cleanup *from, struct cleanup *to)
+{
+  for (; from && from != to && !f->end->jump.kind; from = from->next) {
+    funcinst(f, ICALL, 0, from->function->value, NULL);
+    funcinst(f, IARG, ptrclass, from->object->value, NULL);
+  }
+}
+
+struct value *
+funckeep(struct func *f, struct type *t, struct value *v)
+{
+  struct value *slot;
+
+  if (t->kind != TYPESTRUCT && t->kind != TYPEUNION && t->kind != TYPEINT128
+      && t->kind != TYPECOMPLEX)
+    return v;
+  slot = funcslot(f, t->align, t->size);
+  funccopy(f, slot, v, t->size, t->align, false);
+  return slot;
+}
+
+struct block *
+funcgotoblock(struct func *f, struct cleanup *from, struct gotolabel *to)
+{
+  struct funcjump *j = xmalloc(sizeof(*j));
+
+  j->tramp = from ? mkblock("goto_cleanup") : NULL;
+  j->from  = from;
+  j->to    = to;
+  j->loc   = tok.loc;
+  j->next  = f->jumps;
+  f->jumps = j;
+  return from ? j->tramp : to->label;
+}
+
+void
+funcgotos(struct func *f)
+{
+  struct funcjump *j;
+  struct cleanup  *c;
+
+  if (f->jumps)
+    implicitreturn(f);
+  for (j = f->jumps; j; j = j->next) {
+    for (c = j->from; c && c != j->to->cleanups; c = c->next)
+      ;
+    if (c != j->to->cleanups)
+      error(&j->loc, "a jump into the scope of a variable with a cleanup");
+    if (j->tramp) {
+      funclabel(f, j->tramp);
+      funccleanup(f, j->from, j->to->cleanups);
+      funcjmp(f, j->to->label);
+    }
   }
 }
 
@@ -2555,14 +2636,7 @@ emitfunc(struct func *f, bool global)
   struct decl  *p;
   struct value *v;
 
-  if (f->end->jump.kind == JUMP_NONE) {
-    v = NULL;
-    /* implicitly return 0 from main if we reach the end of the
-     * function */
-    if (strcmp(f->name, "main") == 0 && f->type->base == &typeint)
-      v = mkintconst(0);
-    funcret(f, v);
-  }
+  implicitreturn(f);
   if (global)
     puts("export");
   emitlinkage(f->decl, "ax");
