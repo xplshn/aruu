@@ -1,5 +1,7 @@
 /* arithmetic and bits */
 OP(IASM, "asm")
+OP(IASMARG, "asmarg")
+OP(IISCON, "iscon")
 OP(IADD, "add")
 OP(ISUB, "sub")
 OP(INEG, "neg")

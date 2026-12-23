@@ -1648,6 +1648,20 @@ funcasm(struct func *f, const struct asmstmt *a)
       funcinst(f, qbetype(t).store, 0, v, slot);
   }
 
+  /* in the order of the operands, right before what takes them */
+  for (i = 0; i < a->nop; i++) {
+    if (!a->op[i].defer)
+      continue;
+    e     = a->op[i].expr;
+    out[i].addr = funcexpr(f, e);
+    if (e->type->size < 8)
+      out[i].addr = funcinst(f, IEXTSW, 'l', out[i].addr, NULL);
+  }
+  for (i = 0; i < a->nop; i++) {
+    if (a->op[i].defer)
+      funcinst(f, IASMARG, 0, out[i].addr, NULL);
+  }
+
   funcinst(f, IASM, 0, block, NULL);
   inst = ((struct inst **)f->end->insts.val)[f->end->insts.len / sizeof(inst) - 1];
   inst->code = memcpy(xmalloc(sizeof(*a)), a, sizeof(*a));
@@ -2171,6 +2185,9 @@ funcexpr(struct func *f, struct expr *e)
       return funcexpr(f, e);
     case EXPRBUILTIN:
       switch (e->u.builtin.kind) {
+        case BUILTINCONSTANTP:
+          l = funcexpr(f, e->base);
+          return funcinst(f, IISCON, qbetype(e->base->type).base, l, NULL);
         case BUILTINVASTART:
           l = funcexpr(f, e->base);
           funcinst(f, IVASTART, 0, l, NULL);
@@ -2744,6 +2761,17 @@ emitlinkage(const struct decl *d, const char *flags)
     fputs("hidden ", stdout);
 }
 
+/* whether qbe may copy it into its callers. it is then written where it is
+ * defined, and qbe holds it back until something is seen to need it */
+static bool
+copyable(const struct decl *d)
+{
+  if (d->attrs
+      & (ATTRNOINLINE | ATTRWEAK | ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRALIAS))
+    return false;
+  return d->attrs & ATTRALWAYSINLINE || d->u.func.isinline;
+}
+
 void
 emitfunc(struct func *f, bool global)
 {
@@ -2756,6 +2784,12 @@ emitfunc(struct func *f, bool global)
   if (global)
     puts("export");
   emitlinkage(f->decl, "ax");
+  if (copyable(f->decl)) {
+    fputs(f->decl->attrs & ATTRALWAYSINLINE ? "alwaysinline " : "inline ", stdout);
+    /* the name is defined by another object */
+    if (f->decl->u.func.inlinedefn)
+      fputs("extern ", stdout);
+  }
   fputs("function ", stdout);
   if (f->type->base != &typevoid) {
     emitclass(qbetype(f->type->base).base, f->type->base->value);
@@ -2824,7 +2858,7 @@ define(struct func *f)
 {
   struct decl *d = f->decl;
 
-  emitfunc(f, d->linkage == LINKEXTERN);
+  emitfunc(f, d->linkage == LINKEXTERN && !d->u.func.inlinedefn);
   if (d->attrs & ATTRCONSTRUCTOR)
     emitstructor(d, ".init_array");
   if (d->attrs & ATTRDESTRUCTOR)
@@ -2835,8 +2869,12 @@ define(struct func *f)
 void
 defunc(struct func *f)
 {
-  if (f->decl->linkage == LINKINTERN
-      && !(f->decl->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR)))
+  if (copyable(f->decl))
+    define(f);
+  else if (f->decl->u.func.inlinedefn)
+    delfunc(f);
+  else if (f->decl->linkage == LINKINTERN
+           && !(f->decl->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR)))
     arrayaddptr(&deferred, f);
   else
     define(f);

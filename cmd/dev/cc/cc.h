@@ -245,6 +245,8 @@ struct decl {
        * (C11 6.7.4p7) */
       bool inlinedefn;
       bool isnoreturn;
+      /* one of its declarations said "inline" */
+      bool isinline;
     } func;
     /* what a typedef asks of the objects and members it names */
     int                typealign;
@@ -509,6 +511,8 @@ enum attrkind {
   ATTRMODE        = 1 << 11,
   ATTRGNUINLINE   = 1 << 12,
   ATTRTRANSPARENT = 1 << 13,
+  ATTRALWAYSINLINE = 1 << 14,
+  ATTRNOINLINE     = 1 << 15,
 };
 
 struct attr {
@@ -673,6 +677,8 @@ struct asmoperand {
   char        *name, *cons, *imm;
   struct expr *expr;
   bool         out, in, mem, flag;
+  /* its immediate is told to qbe by an instruction */
+  bool defer;
   int          size;
 };
 

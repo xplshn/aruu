@@ -136,6 +136,13 @@ operand(struct scope *s, struct asmstmt *a, bool output)
     p = finish(&cons);
   } else if (!output) {
     op->imm = immediate(p, &op->expr);
+    /* what only takes a constant may have one once copied into a caller */
+    if (!op->imm && strpbrk(p, ANYIMM) && !strpbrk(p, ANYREG) && !strpbrk(p, ANYMEM)
+        && s != &filescope && op->expr->type->size <= 8
+        && (op->expr->type->prop & PROPINT || op->expr->type->kind == TYPEPOINTER)) {
+      op->imm   = "?";
+      op->defer = true;
+    }
   }
   if (*p == '@') {
     op->flag = true;

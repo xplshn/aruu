@@ -1666,7 +1666,7 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRALIAS | ATTRUSED | ATTRGNUINLINE,
+                | ATTRHIDDEN | ATTRALIAS | ATTRUSED | ATTRGNUINLINE | ATTRALWAYSINLINE | ATTRNOINLINE,
             "on a function"
         );
         d        = declcommon(s, kind, name, asmname, t, tq, sc, prior);
@@ -1680,6 +1680,7 @@ decl(struct scope *s, struct func *f)
                                && !(sc & SCEXTERN) == !(d->attrs & ATTRGNUINLINE)
                                && (!prior || prior->u.func.inlinedefn);
         d->u.func.isnoreturn |= fs & FUNCNORETURN || a.kind & ATTRNORETURN;
+        d->u.func.isinline |= !!(fs & FUNCINLINE);
         if (tok.kind == TLBRACE) {
           if (!allowfunc)
             error(
@@ -1700,10 +1701,7 @@ decl(struct scope *s, struct func *f)
           /* XXX: need to keep track of function in case a
            * later declaration specifies extern */
           s = delscope(s);
-          if (d->u.func.inlinedefn)
-            delfunc(f);
-          else
-            defunc(f);
+          defunc(f);
           d->defined = true;
           return true;
         } else if (funcscope) {

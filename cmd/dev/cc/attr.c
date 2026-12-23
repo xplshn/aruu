@@ -21,12 +21,14 @@ static const struct attrinfo {
   enum attrarg  arg;
 } semantic[] = {
     {"aligned", ATTRALIGNED, ARGALIGN},
+    {"always_inline", ATTRALWAYSINLINE, ARGNONE},
     {"alias", ATTRALIAS, ARGSTRING},
     {"cleanup", ATTRCLEANUP, ARGIDENT},
     {"constructor", ATTRCONSTRUCTOR, ARGPRIORITY},
     {"destructor", ATTRDESTRUCTOR, ARGPRIORITY},
     {"gnu_inline", ATTRGNUINLINE, ARGNONE},
     {"mode", ATTRMODE, ARGMODE},
+    {"noinline", ATTRNOINLINE, ARGNONE},
     {"noreturn", ATTRNORETURN, ARGNONE},
     {"packed", ATTRPACKED, ARGNONE},
     {"section", ATTRSECTION, ARGSTRING},
@@ -39,14 +41,14 @@ static const struct attrinfo {
 /* requests a compiler may decline and notes for other tools: taken, and
  * they change nothing */
 static const char *const advisory[] = {
-    "access", "alloc_align", "alloc_size", "always_inline", "artificial", "assume_aligned",
+    "access", "alloc_align", "alloc_size", "artificial", "assume_aligned",
     "btf_decl_tag", "btf_type_tag", "cold", "const", "copy", "counted_by", "deprecated",
     "designated_init", "error", "externally_visible", "fallthrough", "fd_arg", "flatten",
     "format", "format_arg", "hot", "leaf", "malloc", "may_alias", "no_address_safety_analysis",
     "no_instrument_function", "no_profile_instrument_function", "no_randomize_layout",
     "no_reorder", "no_sanitize", "no_sanitize_address", "no_sanitize_coverage",
     "no_sanitize_thread", "no_sanitize_undefined", "no_split_stack", "no_stack_protector",
-    "noclone", "noinline", "noipa", "nonnull", "nonstring", "nothrow", "null_terminated_string_arg",
+    "noclone", "noipa", "nonnull", "nonstring", "nothrow", "null_terminated_string_arg",
     "optimize", "patchable_function_entry", "pure", "randomize_layout", "returns_nonnull",
     "returns_twice", "sentinel", "tls_model", "unused", "uninitialized", "warn_unused_result",
     "warning", "zero_call_used_regs",

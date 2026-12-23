@@ -10,6 +10,9 @@
 #include "pp.h"
 #include "utf.h"
 
+/* above zero while what is read has to be a constant */
+static int needconstant;
+
 static struct expr *
 mkexpr(enum exprkind k, struct type *t, struct expr *b)
 {
@@ -1230,6 +1233,31 @@ overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, 
   return mkcomma(e, mkcomma(stored, exprconvert(lost, &typebool)));
 }
 
+/* whether a value is a whole number or an address that can be had again with
+ * nothing happening */
+static bool
+plain(const struct expr *e)
+{
+  if (!(e->type->prop & PROPINT) && e->type->kind != TYPEPOINTER)
+    return false;
+  if (e->type->size > 8)
+    return false;
+  switch (e->kind) {
+    case EXPRCONST:
+      return true;
+    case EXPRIDENT:
+      return !(e->qual & QUALVOLATILE);
+    case EXPRCAST:
+      return plain(e->base);
+    case EXPRUNARY:
+      return e->op != TMUL && plain(e->base);
+    case EXPRBINARY:
+      return plain(e->u.binary.l) && plain(e->u.binary.r);
+    default:
+      return false;
+  }
+}
+
 static struct expr *
 builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
 {
@@ -1314,7 +1342,15 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       e = exprassign(assignexpr(s), mkpointertype(&typevoid, QUALNONE));
       break;
     case BUILTINCONSTANTP:
-      e = mkconstexpr(&typeint, eval(condexpr(s))->kind == EXPRCONST);
+      val = eval(condexpr(s));
+      /* in a function a value may be known only once it is copied into a
+       * caller, unless a constant is asked for right here */
+      if (val->kind != EXPRCONST && s != &filescope && !needconstant && plain(val)) {
+        e                 = mkexpr(EXPRBUILTIN, &typeint, val);
+        e->u.builtin.kind = kind;
+      } else {
+        e = mkconstexpr(&typeint, val->kind == EXPRCONST);
+      }
       break;
     case BUILTINEXPECT:
       /* just a no-op for now */
@@ -1992,7 +2028,9 @@ intconstexpr(struct scope *s, bool allowneg)
 {
   struct expr *e;
 
+  needconstant++;
   e = eval(condexpr(s));
+  needconstant--;
   if (e->kind != EXPRCONST || !(e->type->prop & PROPINT))
     error(&tok.loc, "not an integer constant expression");
   if (!allowneg && e->type->u.arith.issigned && e->u.constant.u >> 63)
