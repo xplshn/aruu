@@ -6,6 +6,7 @@
 #include "config.h"
 
 const struct target *targ;
+int                  charsign = -1;
 const char          *targosmacros;
 
 /* every target is little endian and lp64 */
@@ -119,7 +120,7 @@ targinit(const char *name)
   for (i = 0; !strstr(target, systems[i].word); ++i)
     ;
   targosmacros           = systems[i].macros;
-  typechar.u.arith.issigned = targ->signedchar;
+  typechar.u.arith.issigned = charsign >= 0 ? charsign : targ->signedchar;
   qual                      = QUALNONE;
   typeadjvalist             = typeadjust(targ->typevalist, &qual);
 }

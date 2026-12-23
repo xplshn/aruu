@@ -614,6 +614,9 @@ main(int argc, char *argv[])
       deps.file     = end + 1;
       arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
       arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
+    } else if (strcmp(arg, "-funsigned-char") == 0 || strcmp(arg, "-fsigned-char") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fms-extensions") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strncmp(arg, "-std=", 5) == 0) {

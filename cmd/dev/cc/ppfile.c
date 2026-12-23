@@ -204,6 +204,10 @@ ppoption(int argc, char **argv)
     nomarkers = true;
   } else if (strcmp(a, "-lang-asm") == 0) {
     scanasm = true;
+  } else if (strcmp(a, "-fsigned-char") == 0) {
+    charsign = 1;
+  } else if (strcmp(a, "-funsigned-char") == 0) {
+    charsign = 0;
   } else if (strncmp(a, "-std=", 5) == 0) {
     if (!setstd(a + 5))
       fatal("unknown standard '%s'", a + 5);
@@ -480,6 +484,8 @@ ppopen(const char *input)
   if (!noos)
     addtext(&predefs, targosmacros);
   addtext(&predefs, targ->macros);
+  if (!typechar.u.arith.issigned)
+    predefine("__CHAR_UNSIGNED__", "1");
 
   if (input && strcmp(input, "-") != 0) {
     f = fopen(input, "r");

@@ -467,6 +467,8 @@ struct target {
 };
 
 extern const struct target *targ;
+/* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
+extern int charsign;
 /* the lines that name the system */
 extern const char *targosmacros;
 
@@ -578,6 +580,7 @@ struct expr *eval(struct expr *);
 
 struct init *mkinit(unsigned long long, unsigned long long, struct bitfield, struct expr *);
 struct init *parseinit(struct scope *, struct type *);
+struct init *initmember(const struct type *, struct expr *);
 
 /* stmt */
 

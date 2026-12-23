@@ -41,6 +41,19 @@ mkinit(unsigned long long start, unsigned long long end, struct bitfield bits, s
   return init;
 }
 
+/* what "(union u)x" makes of x: a union with the member that has its type */
+struct init *
+initmember(const struct type *t, struct expr *e)
+{
+  const struct member *m;
+
+  for (m = t->u.structunion.members; m; m = m->next) {
+    if (typecompatible(m->type, e->type))
+      return mkinit(m->offset, m->offset + m->type->size, m->bits, exprassign(e, m->type));
+  }
+  error(&tok.loc, "cast to a union with no member of the type given");
+}
+
 static void
 initadd(struct initparser *p, struct init *new)
 {
@@ -67,12 +80,28 @@ initadd(struct initparser *p, struct init *new)
   p->last   = &new->next;
 }
 
+/* a flexible array member grows the object, so only one that ends the whole
+ * object is given an initializer. it is counted in a type of its own */
+static struct type *
+flexible(const struct initparser *p, const struct type *t)
+{
+  const struct object *o;
+
+  for (o = p->obj; o < p->sub; ++o) {
+    if ((o->type->kind != TYPESTRUCT && o->type->kind != TYPEUNION) || o->u.mem->name)
+      error(&tok.loc, "a flexible array member is initialized only in the outermost struct");
+  }
+  return mkarraytype(t->base, t->qual, 0);
+}
+
 static void
 subobj(struct initparser *p, struct type *t, unsigned long long off)
 {
-  /* the subobject could be incomplete if its a flexible array member */
-  if (t->incomplete)
-    error(&tok.loc, "initializer specified for incomplete type");
+  if (t->incomplete) {
+    if (t->kind != TYPEARRAY || p->sub->type->kind == TYPEARRAY)
+      error(&tok.loc, "initializer specified for incomplete type");
+    t = flexible(p, t);
+  }
   off += p->sub->offset;
   if (++p->sub == p->obj + countof(p->obj))
     fatal("internal error: too many designators");
@@ -95,6 +124,7 @@ findmember(struct initparser *p, const char *name)
         return true;
       }
     } else {
+      p->sub->u.mem = m;
       subobj(p, m->type, m->offset);
       if (findmember(p, name))
         return true;

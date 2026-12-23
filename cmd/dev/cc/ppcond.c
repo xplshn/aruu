@@ -71,7 +71,7 @@ character(struct cursor *c, const char *s)
       r.v = chr;
     ++n;
   }
-  if (ordinary && n == 1 && targ->signedchar)
+  if (ordinary && n == 1 && typechar.u.arith.issigned)
     r.v = (r.v ^ 0x80) - 0x80;
   return r;
 }

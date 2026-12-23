@@ -2339,6 +2339,8 @@ funcinit(struct func *func, struct decl *d, struct init *init, bool hasinit)
   if (!hasinit)
     return;
   for (; init; init = init->next) {
+    if (init->end > d->type->size)
+      error(&tok.loc, "a flexible array member is initialized only in a static object");
     zero(func, d->value, d->type->align, offset, init->start);
     dst.bits = init->bits;
     if (init->expr->kind == EXPRSTRING) {
@@ -3031,7 +3033,7 @@ emitdata(struct decl *d, struct init *init)
     printf("b %u, ", (unsigned)bits);
     ++offset;
   }
-  assert(offset <= d->type->size);
+  /* a flexible array member goes on past the size of the type */
   if (offset < d->type->size)
     printf("z %llu ", d->type->size - offset);
   puts("}");

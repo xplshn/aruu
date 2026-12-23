@@ -1823,6 +1823,16 @@ castexpr(struct scope *s)
       e                  = postfixexpr(s, decay(e));
       goto done;
     }
+    if (t->kind == TYPEUNION) {
+      e                  = mkexpr(EXPRCOMPOUND, t, NULL);
+      e->lvalue          = true;
+      d                  = mkdecl(NULL, DECLOBJECT, t, tq, LINKNONE);
+      d->u.obj.storage   = s == &filescope ? SDSTATIC : SDAUTO;
+      e->u.compound.decl = d;
+      e->u.compound.init = initmember(t, castexpr(s));
+      e                  = decay(e);
+      goto done;
+    }
     if (t != &typevoid && t->kind != TYPECOMPLEX && !(t->prop & PROPSCALAR))
       error(&tok.loc, "cast type must be scalar");
     e         = mkexpr(EXPRCAST, t, NULL);
