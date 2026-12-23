@@ -2085,15 +2085,13 @@ funcexpr(struct func *f, struct expr *e)
         case BUILTINVAARG:
           if (e->toeval)
             funcexpr(f, e->toeval);
-          /* https:// todo.sr.ht/~mcf/cproc/52 */
-          if (!(e->type->prop & PROPSCALAR))
-            error(
-                &tok.loc,
-                "va_arg with non-scalar type "
-                "is not yet supported"
-            );
+          /* what calls pass as an aggregate type is fetched as one, which
+           * gives its address */
+          emittype(e->type);
+          if (!e->type->value && !(e->type->prop & PROPSCALAR))
+            error(&tok.loc, "va_arg cannot fetch this type");
           l = funcexpr(f, e->base);
-          return funcinst(f, IVAARG, qbetype(e->type).base, l, NULL);
+          return funcinst(f, IVAARG, qbetype(e->type).base, l, e->type->value);
         case BUILTINALLOCA:
           l = funcexpr(f, e->base);
           return funcinst(f, IALLOC16, ptrclass, l, NULL);
@@ -2571,7 +2569,8 @@ emitinst(struct inst **instp, struct inst **instend)
       putchar(')');
       break;
     default:
-      if (inst->arg[1]) {
+      /* the type of vaarg was said with its result */
+      if (inst->arg[1] && op != IVAARG) {
         fputs(", ", stdout);
         emitvalue(inst->arg[1]);
       }
