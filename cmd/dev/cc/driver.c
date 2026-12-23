@@ -124,6 +124,7 @@ static const char *const ignoreflags[] = {
     "fno-data-sections",
     /* hints about code, which nothing here has to follow */
     "foptimize-sibling-calls",
+    "fno-gcse",
     /* only a code generator of 32 bits would read these, and there is none */
     "mregparm=3",
     "march=i386",
