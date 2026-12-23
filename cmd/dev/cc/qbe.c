@@ -2352,6 +2352,9 @@ zero(
   struct value       *tmp;
   int                 a = 1;
 
+  /* no store is wider, whatever the object asks to be aligned to */
+  if (align > 8)
+    align = 8;
   while (offset < end) {
     if ((align - (offset & align - 1)) & a) {
       tmp = offset ? funcinst(func, IADD, ptrclass, addr, mkintconst(offset)) : addr;

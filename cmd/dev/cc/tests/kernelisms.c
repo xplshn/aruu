@@ -85,6 +85,14 @@ main(void)
 
     CHECK(plain(4) == 8);
   }
+  {
+    struct wide {
+      int v[20];
+    } __attribute__((aligned(64)))
+    w = {{[3] = 1}};
+
+    CHECK(w.v[0] == 0 && w.v[3] == 1 && w.v[19] == 0);
+  }
   CHECK(top == (unsigned long)stack + 48 && low == (unsigned long)stack - 8);
   {
     struct self head = {&head, ({ &head; })};
