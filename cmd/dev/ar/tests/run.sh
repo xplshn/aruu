@@ -83,6 +83,8 @@ if command -v nm >/dev/null; then
 	nm --print-armap lib.a 2>/dev/null | grep -q "^hidden in " && fail index "a local symbol is in the index"
 fi
 
+# two files of one base name in one command both go in, as in the object trees of qbe's architectures
+is samename "a.o a.o" sh -c 'mkdir -p s1 s2 && cp d/sub/a.o s1/a.o && cp d/b.o s2/a.o && "$0" rcs same.a s1/a.o s2/a.o && "$0" t same.a' "$ar"
 "$ar" rcu newer.a d/b.o && "$ar" rcu newer.a d/b.o || fail u "is refused"
 is u "b.o" "$ar" t newer.a
 

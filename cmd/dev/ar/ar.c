@@ -290,6 +290,18 @@ find(const struct Archive *a, const char *arg)
   return i;
 }
 
+/* the member a file replaces: one that was in the archive before this command. a member this command added has no
+ * header yet, so two files of one base name, such as arch/emit.o and isa/emit.o, both go in */
+static size_t
+find_old(const struct Archive *a, const char *arg)
+{
+  size_t i = 0;
+
+  while (i < a->n && (!a->v[i].hdr || !same(&a->v[i], arg)))
+    ++i;
+  return i;
+}
+
 /* where new and moved members go */
 static size_t
 position(const struct Archive *a)
@@ -326,7 +338,7 @@ add(struct Archive *a, const char *path, size_t *pos)
     return;
   }
   m.name = estrdup(a->thin || opt.full_path ? path : base_name(path));
-  i      = opt.op == 'r' ? find(a, path) : a->n;
+  i      = opt.op == 'r' ? find_old(a, path) : a->n;
   if (opt.verbose)
     printf("%c - %s\n", i < a->n ? 'r' : 'a', path);
   if (i < a->n)
