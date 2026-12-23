@@ -85,14 +85,17 @@ static struct decl builtins[] = {
 static const struct {
   const char *name, *type;
 } library[] = {
-    {"abort", "v:"},        {"abs", "i:i"},        {"calloc", "p:nn"},     {"exit", "v:i"},
-    {"fabs", "d:d"},        {"fabsf", "f:f"},      {"free", "v:p"},        {"labs", "l:l"},
-    {"llabs", "x:x"},       {"malloc", "p:n"},     {"memchr", "p:Pin"},    {"memcmp", "i:PPn"},
-    {"memcpy", "p:pPn"},    {"memmove", "p:pPn"},  {"memset", "p:pin"},    {"printf", "i:S."},
-    {"realloc", "p:pn"},    {"snprintf", "i:snS."}, {"sprintf", "i:sS."},  {"strcat", "s:sS"},
-    {"strchr", "s:Si"},     {"strcmp", "i:SS"},    {"strcpy", "s:sS"},     {"strlen", "n:S"},
-    {"strncat", "s:sSn"},   {"strncmp", "i:SSn"},  {"strncpy", "s:sSn"},   {"strnlen", "n:Sn"},
-    {"strrchr", "s:Si"},    {"strstr", "s:SS"},
+    {"abort", "v:"}, {"abs", "i:i"}, {"calloc", "p:nn"}, {"ceil", "d:d"}, {"ceilf", "f:f"},
+    {"copysign", "d:dd"}, {"copysignf", "f:ff"}, {"exit", "v:i"}, {"fabs", "d:d"},
+    {"fabsf", "f:f"}, {"floor", "d:d"}, {"floorf", "f:f"}, {"fma", "d:ddd"}, {"fmaf", "f:fff"},
+    {"free", "v:p"}, {"labs", "l:l"}, {"llabs", "x:x"}, {"malloc", "p:n"}, {"memchr", "p:Pin"},
+    {"memcmp", "i:PPn"}, {"memcpy", "p:pPn"}, {"memmove", "p:pPn"}, {"memset", "p:pin"},
+    {"printf", "i:S."}, {"realloc", "p:pn"}, {"round", "d:d"}, {"roundf", "f:f"},
+    {"snprintf", "i:snS."}, {"sprintf", "i:sS."}, {"sqrt", "d:d"}, {"sqrtf", "f:f"},
+    {"strcat", "s:sS"}, {"strchr", "s:Si"}, {"strcmp", "i:SS"}, {"strcpy", "s:sS"},
+    {"strlen", "n:S"}, {"strncat", "s:sSn"}, {"strncmp", "i:SSn"}, {"strncpy", "s:sSn"},
+    {"strnlen", "n:Sn"}, {"strrchr", "s:Si"}, {"strstr", "s:SS"}, {"trunc", "d:d"},
+    {"truncf", "f:f"},
 };
 
 static struct type *
