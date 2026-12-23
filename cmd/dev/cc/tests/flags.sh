@@ -68,4 +68,5 @@ printf '#include <stddef.h>\n#include <stdio.h>\n' > inc.c
 	fail "-nostdlibinc: $(cat order)"
 printf 'int x;\n' > m.c
 "$@" -no-pie -c m.c -o m.o 2> order || fail "-no-pie: $(cat order)"
+"$@" --version | grep -q aruu || fail "--version"
 echo "flags: ok"

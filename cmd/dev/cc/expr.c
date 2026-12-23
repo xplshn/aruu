@@ -1860,7 +1860,7 @@ postfixexpr(struct scope *s, struct expr *r)
         offset = 0;
         m      = typemember(t, tokenstr(tok.kind), &offset);
         if (!m)
-          error(&tok.loc, "struct/union has no member named '%s'", tok.lit);
+          error(&tok.loc, "struct/union has no member named '%s'", tokenstr(tok.kind));
         r = mkbinaryexpr(
             &tok.loc, TADD, exprconvert(r, &typeulong), mkconstexpr(&typeulong, offset)
         );

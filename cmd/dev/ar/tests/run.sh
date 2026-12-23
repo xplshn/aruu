@@ -83,5 +83,8 @@ if command -v nm >/dev/null; then
 	nm --print-armap lib.a 2>/dev/null | grep -q "^hidden in " && fail index "a local symbol is in the index"
 fi
 
+"$ar" rcu newer.a d/b.o && "$ar" rcu newer.a d/b.o || fail u "is refused"
+is u "b.o" "$ar" t newer.a
+
 [ $status = 0 ] && echo "ar: ok"
 exit $status

@@ -773,6 +773,9 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-pthread") == 0) {
       flags.pthread = true;
+    } else if (strcmp(arg, "--version") == 0) {
+      puts("cc (aruu)");
+      return 0;
     } else if (strcmp(arg, "-dumpmachine") == 0) {
       puts(target);
       return 0;

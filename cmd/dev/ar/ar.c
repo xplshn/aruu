@@ -654,7 +654,7 @@ change(struct Archive *a, int argc, char **argv)
 static void
 usage(void)
 {
-  eprintf("usage: %s [--thin] {d|m|p|q|r|t|x|s}[abcDiPsSTv] [member] archive [file ...]\n", argv0);
+  eprintf("usage: %s [--thin] {d|m|p|q|r|t|x|s}[abcDiPsSTuv] [member] archive [file ...]\n", argv0);
 }
 
 int
@@ -704,6 +704,8 @@ main(int argc, char **argv)
         break;
       case 'D':
         break; /* always so */
+      case 'u':
+        break; /* a member has no date, so none is newer than a file */
       case 'P':
         opt.full_path = 1;
         break;
