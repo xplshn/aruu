@@ -1,23 +1,22 @@
 /* x86-64: the bytes of an instruction, as its form in table.c says */
 
-#include "../../../config.h"
-#include "arch.h"
+#include "inst.h"
 
 #include <string.h>
 
-#include "inst.h"
-#include "parse_asm.h"
-#include "tcutil.h"
+/* the longest instruction of the architecture */
+#define X64_MAX 15
 
 struct Buf {
-  unsigned char b[ARCH_MAX_CODE_LEN + 1];
-  int           n;
+  uint8_t      b[X64_MAX + 1];
+  int          n;
+  struct Code *code;
 };
 
 static void
 put(struct Buf *b, int v)
 {
-  if (b->n <= ARCH_MAX_CODE_LEN)
+  if (b->n <= X64_MAX)
     b->b[b->n++] = v;
 }
 
@@ -32,16 +31,21 @@ putn(struct Buf *b, uint64_t v, int n)
 
 /* writes size bytes of an expression, or leaves them for the symbol pass */
 static void
-value(struct Inst *in, struct Buf *b, struct Expr *e, int size, struct Fixup f)
+fixup(struct Buf *b, struct Expr *e, int size, struct Fixup f)
+{
+  f.at                          = b->n;
+  f.size                        = size;
+  f.expr                        = e;
+  b->code->fix[b->code->nfix++] = f;
+}
+
+static void
+value(struct Buf *b, struct Expr *e, int size, struct Fixup f)
 {
   int64_t v = 0;
 
-  if (e && !x64_constant(e, &v)) {
-    f.at              = b->n;
-    f.size            = size;
-    f.expr            = e;
-    in->fix[in->nfix++] = f;
-  }
+  if (e && !expr_constant(e, &v))
+    fixup(b, e, size, f);
   putn(b, v, size);
 }
 
@@ -78,7 +82,7 @@ fields(const struct Form *f, int nops, int *reg, int *rm)
 }
 
 static void
-modrm(struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
+modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
 {
   struct Fixup f = {0};
   int64_t      disp  = 0;
@@ -90,14 +94,14 @@ modrm(struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
     return;
   }
   if (o->expr)
-    known = x64_constant(o->expr, &disp);
+    known = expr_constant(o->expr, &disp);
   f.suffix = o->suffix;
   /* lea into less than 64 bits drops the upper half of the address */
   f.zero = o->addr32 || (in->form->opcode == 0x8d && in->size < 8);
   if (o->rip) {
     put(b, reg | 5);
     f.pcrel = 1;
-    value(in, b, o->expr, 4, f);
+    value(b, o->expr, 4, f);
     return;
   }
   ss  = o->scale == 8 ? 3 : o->scale == 4 ? 2 : o->scale == 2 ? 1 : 0;
@@ -106,7 +110,7 @@ modrm(struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
   if (o->base == REG_NONE) {
     put(b, reg | 4);
     put(b, sib);
-    value(in, b, o->expr, 4, f);
+    value(b, o->expr, 4, f);
     return;
   }
   /* rbp and r13 have no form without a displacement */
@@ -125,27 +129,26 @@ modrm(struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
   if (mod == 1)
     put(b, disp & 0xff);
   else if (mod == 2)
-    value(in, b, o->expr, 4, f);
+    value(b, o->expr, 4, f);
 }
 
-void
-x64_assemble(struct Inst *in, struct ParseInfo *info, struct Code *code)
+int
+x64_encode(const struct Inst *in, int longform, struct Code *code)
 {
   const struct Form    *f = in->form;
   const struct Operand *r = NULL, *m = NULL, *mem = NULL;
-  struct Buf            b = {.n = 0};
+  struct Buf            b = {.code = code};
   int                   reg, rm, rex = 0, needrex = 0, high = 0, nops, plus = -1;
   int                   opcode, rel = 0, longrel;
 
-  code->inst = in;
-  code->len  = 0;
-  in->nfix   = 0;
+  code->n    = 0;
+  code->nfix = 0;
   if (!f) {
     for (int i = 0; i < in->nprefix; ++i)
-      code->buf[(int)code->len++] = in->prefix[i];
+      code->b[code->n++] = in->prefix[i];
     if (in->rexw)
-      code->buf[(int)code->len++] = 0x48;
-    return;
+      code->b[code->n++] = 0x48;
+    return 1;
   }
   nops = in->nops;
   fields(f, nops, &reg, &rm);
@@ -204,8 +207,8 @@ x64_assemble(struct Inst *in, struct ParseInfo *info, struct Code *code)
     rex |= 1;
   if (rex || needrex) {
     if (high) {
-      parse_error(info, "ah, ch, dh and bh cannot be used with a rex prefix");
-      return;
+      as_error("ah, ch, dh and bh cannot be used with a rex prefix");
+      return 0;
     }
     put(&b, 0x40 | rex);
   }
@@ -218,7 +221,7 @@ x64_assemble(struct Inst *in, struct ParseInfo *info, struct Code *code)
     put(&b, 0x3a);
 
   opcode  = f->opcode + in->cc;
-  longrel = rel && ((code->flag & INST_LONG_OFFSET) || f->opcode == 0xe8);
+  longrel = rel && (longform || f->opcode == 0xe8);
   if (longrel && f->opcode == 0xeb)
     opcode = 0xe9;
   if (longrel && f->opcode == 0x70) {
@@ -266,20 +269,20 @@ x64_assemble(struct Inst *in, struct ParseInfo *info, struct Code *code)
     }
     /* a branch target is an address even when it is a plain number */
     if (f->op[i] == O_REL) {
-      fix.at            = b.n;
-      fix.size          = size;
-      fix.expr          = in->opr[i].expr;
-      in->fix[in->nfix++] = fix;
+      fixup(&b, in->opr[i].expr, size, fix);
       putn(&b, 0, size);
     } else {
-      value(in, &b, in->opr[i].expr, size, fix);
+      value(&b, in->opr[i].expr, size, fix);
     }
   }
 
-  if (b.n > ARCH_MAX_CODE_LEN) {
-    parse_error(info, "instruction too long");
-    return;
+  if (b.n > X64_MAX) {
+    as_error("instruction too long");
+    return 0;
   }
-  memcpy(code->buf, b.b, b.n);
-  code->len = b.n;
+  for (int i = 0; i < code->nfix; ++i)
+    code->fix[i].end = b.n - code->fix[i].at;
+  memcpy(code->b, b.b, b.n);
+  code->n = b.n;
+  return 1;
 }

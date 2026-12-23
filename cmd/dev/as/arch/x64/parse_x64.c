@@ -1,7 +1,6 @@
 /* x86-64: reads an instruction and picks the first form of table.c it fits */
 
-#include "../../../config.h"
-#include "arch.h"
+#include "as.h"
 
 #include <ctype.h>
 #include <stdlib.h>
@@ -9,8 +8,6 @@
 #include <strings.h>
 
 #include "inst.h"
-#include "parse_asm.h"
-#include "tcutil.h"
 
 #define LENGTH(a) (sizeof(a) / sizeof((a)[0]))
 
@@ -94,15 +91,15 @@ word(const char **pp, char *buf, size_t size)
 
 /* reads %name into o, 0 if it names no register */
 static int
-reg(struct ParseInfo *info, struct Operand *o)
+reg(const char **pp, struct Operand *o)
 {
-  const char *p = info->p;
+  const char *p = *pp;
   char        s[8];
   int         n, len;
 
   if (*p++ != '%' || !word(&p, s, sizeof(s)))
     return 0;
-  info->p = p;
+  *pp     = p;
   o->type = T_REG;
   if ((n = find(reg64, LENGTH(reg64), s)) >= 0) {
     o->size = 8;
@@ -144,186 +141,151 @@ reg(struct ParseInfo *info, struct Operand *o)
   return 1;
 }
 
-int
-x64_constant(const struct Expr *e, int64_t *v)
-{
-  int64_t a, b;
-
-  switch (e->kind) {
-    case EX_FIXNUM:
-      *v = e->u.fixnum;
-      return 1;
-    case EX_POS:
-      return x64_constant(e->u.unary.sub, v);
-    case EX_NEG:
-      if (!x64_constant(e->u.unary.sub, &a))
-        return 0;
-      *v = -(uint64_t)a;
-      return 1;
-    case EX_ADD:
-    case EX_SUB:
-    case EX_MUL:
-    case EX_DIV:
-      if (!x64_constant(e->u.bop.lhs, &a) || !x64_constant(e->u.bop.rhs, &b))
-        return 0;
-      if (e->kind == EX_DIV && b == 0)
-        return 0;
-      *v = e->kind == EX_ADD   ? (int64_t)((uint64_t)a + b)
-           : e->kind == EX_SUB ? (int64_t)((uint64_t)a - b)
-           : e->kind == EX_MUL ? (int64_t)((uint64_t)a * b)
-                               : a / b;
-      return 1;
-    default:
-      return 0;
-  }
-}
-
 /* an expression and the @suffix of its symbol, which may sit inside a sum */
 static int
-expression(struct ParseInfo *info, struct Operand *o)
+expression(const char **pp, struct Operand *o)
 {
-  static const char *const names[] = {"gotpcrel", "tpoff", "gottpoff", "plt"};
+  static const char *const names[] = {"gotpcrel", "tpoff", "gottpoff", "plt", "tlvp"};
   char                     s[12];
   int                      n;
 
-  if (!(o->expr = parse_expr(info)))
+  if (!(o->expr = expr_read(pp)))
     return 0;
-  if (*info->p == '@') {
-    const char  *p = info->p + 1;
-    struct Expr *sum, *rest;
+  if (**pp == '@') {
+    const char  *p = *pp + 1;
+    struct Expr *rest;
 
     if (!word(&p, s, sizeof(s)) || (n = find(names, LENGTH(names), s)) < 0) {
-      parse_error(info, "unknown symbol suffix");
+      as_error("unknown symbol suffix");
       return 0;
     }
     o->suffix = SYM_GOTPCREL + n;
-    info->p   = skip_whitespaces(p);
-    if (*info->p == '+' || *info->p == '-') {
-      if (!(rest = parse_expr(info)))
+    p         = skip_space(p);
+    if (*p == '+' || *p == '-') {
+      if (!(rest = expr_read(&p)))
         return 0;
-      sum            = new_expr(EX_ADD);
-      sum->u.bop.lhs = o->expr;
-      sum->u.bop.rhs = rest;
-      o->expr        = sum;
+      o->expr = expr_new(E_ADD, o->expr, rest);
     }
+    *pp = p;
   }
   return 1;
 }
 
 /* disp(base, index, scale), each part optional */
 static int
-memory(struct ParseInfo *info, struct Operand *o)
+memory(const char **pp, struct Operand *o)
 {
   const char *p, *q;
   int64_t     scale;
 
   o->type = T_MEM;
-  p       = skip_whitespaces(info->p);
-  q       = *p == '(' ? skip_whitespaces(p + 1) : p;
+  p       = skip_space(*pp);
+  q       = *p == '(' ? skip_space(p + 1) : p;
+  *pp     = p;
   /* a parenthesis opens the registers only before a register or a comma */
   if (*p != '(' || (*q != '%' && *q != ',')) {
-    info->p = p;
-    if (!expression(info, o))
+    if (!expression(pp, o))
       return 0;
-    info->p = skip_whitespaces(info->p);
-  } else {
-    info->p = p;
+    *pp = skip_space(*pp);
   }
-  if (*info->p != '(')
+  if (**pp != '(')
     return o->expr != NULL;
-  info->p = skip_whitespaces(info->p + 1);
-  if (*info->p == '%') {
+  *pp = skip_space(*pp + 1);
+  if (**pp == '%') {
     struct Operand r = {0};
 
-    if (!reg(info, &r) || r.type != T_REG || r.size == 1)
+    if (!reg(pp, &r) || r.type != T_REG || r.size == 1)
       return 0;
     /* (%dx) names the port of in and out */
     if (r.size == 2) {
       *o = r;
-      return r.reg == 2 && *info->p++ == ')';
+      return r.reg == 2 && *(*pp)++ == ')';
     }
     o->addr32 = r.size == 4;
     if (r.rip)
       o->rip = 1;
     else
       o->base = r.reg;
-    info->p = skip_whitespaces(info->p);
+    *pp = skip_space(*pp);
   }
-  if (*info->p == ',') {
-    info->p = skip_whitespaces(info->p + 1);
-    if (*info->p == '%') {
+  if (**pp == ',') {
+    *pp = skip_space(*pp + 1);
+    if (**pp == '%') {
       struct Operand r = {0};
 
       /* %riz spells an absent index */
-      if (strncmp(info->p, "%riz", 4) == 0) {
-        info->p += 4;
+      if (strncmp(*pp, "%riz", 4) == 0) {
+        *pp += 4;
       } else {
-        if (!reg(info, &r) || r.type != T_REG || r.size < 4 || r.rip || r.reg == 4)
+        if (!reg(pp, &r) || r.type != T_REG || r.size < 4 || r.rip || r.reg == 4)
           return 0;
         if (o->base != REG_NONE && o->addr32 != (r.size == 4))
           return 0;
         o->addr32 = r.size == 4;
         o->index  = r.reg;
       }
-      info->p = skip_whitespaces(info->p);
+      *pp = skip_space(*pp);
     }
-    if (*info->p == ',') {
+    if (**pp == ',') {
       struct Expr *e;
 
-      info->p = skip_whitespaces(info->p + 1);
-      if (*info->p != ')') {
-        if (!(e = parse_expr(info)) || !x64_constant(e, &scale)
+      *pp = skip_space(*pp + 1);
+      if (**pp != ')') {
+        if (!(e = expr_read(pp)) || !expr_constant(e, &scale)
             || (scale != 1 && scale != 2 && scale != 4 && scale != 8))
           return 0;
         o->scale = scale;
-        info->p  = skip_whitespaces(info->p);
+        *pp  = skip_space(*pp);
       }
     }
   }
-  if (*info->p != ')' || (o->rip && o->index != REG_NONE))
+  if (**pp != ')' || (o->rip && o->index != REG_NONE))
     return 0;
-  ++info->p;
+  ++*pp;
   return 1;
 }
 
 static int
-operand(struct ParseInfo *info, struct Operand *o)
+operand(const char **pp, struct Operand *o)
 {
   int star = 0;
 
   *o = (struct Operand){.base = REG_NONE, .index = REG_NONE, .scale = 1};
-  if (*info->p == '*') {
+  if (**pp == '*') {
     star    = 1;
-    info->p = skip_whitespaces(info->p + 1);
+    *pp = skip_space(*pp + 1);
   }
-  if (*info->p == '$') {
-    info->p = skip_whitespaces(info->p + 1);
+  if (**pp == '$') {
+    *pp = skip_space(*pp + 1);
     o->type = T_IMM;
-    return expression(info, o) && !star;
+    return expression(pp, o) && !star;
   }
-  if (*info->p == '%') {
-    if (!reg(info, o) || o->rip)
+  if (**pp == '%') {
+    if (!reg(pp, o) || o->rip)
       return 0;
-    if (o->type == T_SEG && *skip_whitespaces(info->p) == ':') {
+    if (o->type == T_SEG && *skip_space(*pp) == ':') {
       uint8_t prefix = segprefix[o->reg];
 
-      info->p     = skip_whitespaces(skip_whitespaces(info->p) + 1);
+      *pp     = skip_space(skip_space(*pp) + 1);
       *o          = (struct Operand){.base = REG_NONE, .index = REG_NONE, .scale = 1};
       o->segment  = prefix;
       o->star     = star;
-      return memory(info, o);
+      return memory(pp, o);
     }
     o->star = star;
     return 1;
   }
   o->star = star;
-  return memory(info, o);
+  return memory(pp, o);
 }
 
 /* whether v can be an immediate of size bytes, sign extended when that is 8 */
 static int
 fits(int64_t v, int size)
 {
+  /* a negative number printed as 32 bits is still that number, as gas has it */
+  if (size < 4 && v > INT32_MAX && v <= (int64_t)UINT32_MAX)
+    v = (int32_t)v;
   switch (size) {
     case 1:
       return v >= -0x80 && v <= 0xff;
@@ -340,6 +302,8 @@ fits(int64_t v, int size)
 static int64_t
 narrow(int64_t v, int size)
 {
+  if (size == 1)
+    return (int8_t)v;
   if (size == 2)
     return (int16_t)v;
   if (size == 4)
@@ -356,7 +320,7 @@ matches(int class, const struct Operand *o, int size)
   int64_t v     = 0;
 
   if (o->type == T_IMM)
-    known = x64_constant(o->expr, &v);
+    known = expr_constant(o->expr, &v);
 
   switch (class) {
     case O_R:
@@ -467,7 +431,7 @@ named(const struct Form *f, const char *name, int *size, int *cc)
 
 /* picks the form of name for the operands, 0 after saying why none fits */
 static int
-pick(struct ParseInfo *info, struct Inst *in, const char *name)
+pick(struct Inst *in, const char *name)
 {
   int known = 0, ambiguous = 0;
 
@@ -515,65 +479,62 @@ pick(struct ParseInfo *info, struct Inst *in, const char *name)
     in->size = sizes ? size : 0;
     return 1;
   }
-  parse_error(
-      info, !known       ? "unknown instruction"
-            : ambiguous  ? "operand size unknown, add a suffix"
-                         : "no form of the instruction takes these operands"
-  );
+  as_error("%s: %s", name,
+           !known      ? "unknown instruction"
+           : ambiguous ? "operand size unknown, add a suffix"
+                       : "no form takes these operands");
   return 0;
 }
 
 struct Inst *
-x64_parse_inst(struct ParseInfo *info)
+x64_parse(const char *text)
 {
-  struct Inst in = {0}, *out;
-  char        name[24];
+  struct Inst  in = {0}, *out;
+  char         name[24];
+  const char  *p, *q, **pp = &p;
 
+  p = skip_space(text);
   for (;;) {
-    const char           *p = info->p;
     const struct Keyword *k;
 
-    if (!word(&p, name, sizeof(name))) {
-      parse_error(info, "instruction expected");
+    q = p;
+    if (!word(&q, name, sizeof(name))) {
+      as_error("instruction expected");
       return NULL;
     }
-    info->p = skip_whitespaces(p);
+    p = skip_space(q);
     if (!(k = keyword(prefixes, LENGTH(prefixes), name)))
       break;
     if (k->value == 0x48)
       in.rexw = 1;
     else if (in.nprefix < LENGTH(in.prefix))
       in.prefix[in.nprefix++] = k->value;
-    if (!*info->p) {
-      /* a prefix on a line of its own applies to what follows */
-      if (!(out = calloc(1, sizeof(*out))))
-        error("out of memory");
-      *out = in;
-      return out;
-    }
+    /* a prefix alone applies to the statement that follows */
+    if (!*p)
+      goto done;
   }
-  while (*info->p) {
+  while (*p) {
     if (in.nops == MAX_OPERANDS) {
-      parse_error(info, "too many operands");
+      as_error("%s: too many operands", name);
       return NULL;
     }
-    if (!operand(info, &in.opr[in.nops++])) {
-      parse_error(info, "illegal operand");
+    if (!operand(pp, &in.opr[in.nops++])) {
+      as_error("%s: bad operand", name);
       return NULL;
     }
-    info->p = skip_whitespaces(info->p);
-    if (*info->p != ',')
+    p = skip_space(p);
+    if (*p != ',')
       break;
-    info->p = skip_whitespaces(info->p + 1);
+    p = skip_space(p + 1);
   }
-  if (*info->p) {
-    parse_error(info, "instruction text after operands");
+  if (*p) {
+    as_error("%s: text after the operands", name);
     return NULL;
   }
-  if (!pick(info, &in, name))
+  if (!pick(&in, name))
     return NULL;
-  if (!(out = calloc(1, sizeof(*out))))
-    error("out of memory");
+done:
+  out  = malloc_or_die(sizeof(*out));
   *out = in;
   return out;
 }

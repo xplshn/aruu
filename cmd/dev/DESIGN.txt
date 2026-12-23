@@ -38,6 +38,27 @@ Rules
     numbers that index their tables
   - a target is data plus one file, named for it
 
+The assembler
+-------------
+
+A source is a stack of texts (files, macro expansions, repeats) read one
+statement at a time. A section is a list of fragments: most bytes are fixed
+when read, and only alignment, branch reach, .org and the like wait for
+layout. What a symbol decides is a fixup: an expression, a width and whether
+it is relative, which becomes bytes or a relocation when the addresses are
+known.
+
+arch/NAME knows the instructions and nothing of files or objects. It parses
+one instruction, encodes it in its short or long form, and names the
+relocation a fixup needs. elf.c and macho.c write the object with their own
+definitions of the formats, so any host writes either.
+
+GNU as is the reference: the same source gives the same section bytes,
+relocations and symbols. Where it differs, it is a bug unless it is written
+here: _GLOBAL_OFFSET_TABLE_ is not made up, local commons are not moved to the
+end of .bss, .cfi_* and .loc are dropped, so there are no unwind or line
+tables yet.
+
 Order of work
 -------------
 
@@ -54,3 +75,6 @@ Tests
 cmd/dev/cc/tests/run.sh CC compiles and runs programmes that check
 themselves. The same programmes pass when CC is a host compiler, which is
 how a test is checked.
+
+cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
+.want files, which run.sh /usr/bin/as -w writes from GNU as.

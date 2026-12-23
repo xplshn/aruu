@@ -3,20 +3,7 @@
 #ifndef AS_ARCH_X64_INST_H
 #define AS_ARCH_X64_INST_H
 
-#include "ir_asm.h" /* UNRES_ARCH_BASE */
-
-#include <stdint.h>
-
-struct Expr;
-struct ParseInfo;
-
-/* x64-specific unresolved relocation kinds */
-enum X64UnresolvedKind {
-  UNRES_X64_ABS32S = UNRES_ARCH_BASE,
-  UNRES_X64_GOT_LOAD,
-  UNRES_X64_TPOFF32,
-  UNRES_X64_GOTTPOFF,
-};
+#include "as.h"
 
 /* what an @suffix of a symbol asks of its relocation */
 enum SymbolSuffix {
@@ -25,6 +12,7 @@ enum SymbolSuffix {
   SYM_TPOFF,
   SYM_GOTTPOFF,
   SYM_PLT,
+  SYM_TLVP, /* mach-o thread local variables */
 };
 
 enum OperandType {
@@ -125,16 +113,6 @@ struct Form {
 extern const struct Form x64_forms[];
 extern const int         x64_nforms;
 
-/* a place in the code that a symbol decides */
-struct Fixup {
-  uint8_t      at, size;
-  uint8_t      pcrel;
-  uint8_t      branch;
-  uint8_t      zero; /* the four bytes are zero extended */
-  uint8_t      suffix;
-  struct Expr *expr;
-};
-
 struct Inst {
   const struct Form *form;
   uint8_t            cc;   /* of a form with F_CC */
@@ -144,11 +122,9 @@ struct Inst {
   uint8_t            rexw; /* asked for by the rex64 prefix */
   uint8_t            prefix[4];
   struct Operand     opr[MAX_OPERANDS];
-  struct Fixup       fix[2];
-  uint8_t            nfix;
 };
 
-/* the value of an expression with no symbol in it, 0 if it has one */
-int x64_constant(const struct Expr *, int64_t *);
+struct Inst *x64_parse(const char *);
+int          x64_encode(const struct Inst *, int longform, struct Code *);
 
 #endif /* AS_ARCH_X64_INST_H */
