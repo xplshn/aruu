@@ -219,6 +219,9 @@ struct decl {
   bool          defined;
   bool          tentative;
   struct decl  *next;
+  /* a register variable: asmname names the register it is in an operand of
+   * inline assembly */
+  bool reg;
   /* the enum attrkind of what its declarations asked of the symbol */
   unsigned attrs;
   char    *section, *alias;
@@ -593,6 +596,30 @@ void          funchlt(struct func *);
 struct gotolabel *funcgoto(struct func *, char *);
 void              funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
 void              funcinit(struct func *, struct decl *, struct init *, bool);
+
+/* inline assembly */
+
+struct asmoperand {
+  char        *name, *cons, *imm;
+  struct expr *expr;
+  bool         out, in, mem, flag;
+  int          size;
+};
+
+struct asmstmt {
+  char              *tmpl, *spec, *clobbers;
+  struct asmoperand *op;
+  size_t             nop;
+  struct block     **label;
+  size_t             nlabel;
+};
+
+void asmstmt(struct func *, struct scope *);
+void asmfile(void);
+void funcasm(struct func *, const struct asmstmt *);
+void emitasmfile(const char *);
+/* a constant as an assembler operand writes it, or NULL when it is none */
+char *asmconst(const struct expr *);
 
 void emitfunc(struct func *, bool);
 /* writes a function that is defined, or keeps it until something names it */

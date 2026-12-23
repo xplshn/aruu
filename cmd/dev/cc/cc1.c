@@ -59,7 +59,9 @@ main(int argc, char *argv[])
     scopeinit();
     next();
     while (tok.kind != TEOF) {
-      if (!decl(&filescope, NULL)) {
+      if (tok.kind == T__ASM__) {
+        asmfile();
+      } else if (!decl(&filescope, NULL)) {
         if (tok.kind == TSEMICOLON)
           error(&tok.loc, "unexpected ';' at top-level");
         error(

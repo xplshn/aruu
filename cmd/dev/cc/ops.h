@@ -1,4 +1,5 @@
 /* arithmetic and bits */
+OP(IASM, "asm")
 OP(IADD, "add")
 OP(ISUB, "sub")
 OP(INEG, "neg")

@@ -323,6 +323,7 @@ stmt(struct func *f, struct scope *s)
       break;
 
     case T__ASM__:
-      error(&tok.loc, "inline assembly is not yet supported");
+      asmstmt(f, s);
+      break;
   }
 }

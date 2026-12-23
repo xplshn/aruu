@@ -1419,12 +1419,6 @@ decl(struct scope *s, struct func *f)
     /* 6.9p2 */
     if (sc & SCAUTO)
       error(&tok.loc, "external declaration must not contain 'auto'");
-    if (sc & SCREGISTER)
-      error(
-          &tok.loc,
-          "external declaration must not contain "
-          "'register'"
-      );
   }
   if (consume(TSEMICOLON)) {
     /* XXX 6.7p2 error unless in function parameter/struct/union, or
@@ -1445,6 +1439,11 @@ decl(struct scope *s, struct func *f)
       allowfunc = 0;
     } else {
       asmname = NULL;
+    }
+    if (!f && sc & SCREGISTER) {
+      /* the one register that is the same in every function */
+      if (!asmname || strcmp(asmname + (*asmname == '%'), "rsp") != 0)
+        error(&tok.loc, "a 'register' outside a function is the stack pointer");
     }
     attributes(s, &a);
     kind = sc & SCTYPEDEF ? DECLTYPE : qt.type->kind == TYPEFUNC ? DECLFUNC : DECLOBJECT;
@@ -1520,6 +1519,12 @@ decl(struct scope *s, struct func *f)
                 d->u.obj.storage == SDSTATIC ? "static" : "thread"
             );
           d->value = mkglobal(d);
+        }
+        d->reg = sc & SCREGISTER && asmname;
+        if (d->reg && !f) {
+          /* there is nothing of it to define */
+          d->defined = true;
+          break;
         }
         if (d->linkage == LINKNONE && !(sc & SCSTATIC)) {
           attrallow(

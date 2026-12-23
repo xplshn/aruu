@@ -57,6 +57,8 @@ struct qbetype {
 struct inst {
   enum instkind kind;
   bool vol;
+  /* of an IASM */
+  const struct asmstmt *code;
   int class;
   struct value res, *arg[2];
 };
@@ -278,6 +280,7 @@ mkinst(struct func *f, int op, int class, struct value *arg0, struct value *arg1
   inst         = xmalloc(sizeof(*inst));
   inst->kind   = op;
   inst->vol    = false;
+  inst->code   = NULL;
   inst->class  = class;
   inst->arg[0] = arg0;
   inst->arg[1] = arg1;
@@ -1203,6 +1206,13 @@ funcgoto(struct func *f, char *name)
   return f->gotos.vals[idx].p;
 }
 
+static void
+wholeobject(const struct decl *d)
+{
+  if (d->kind == DECLOBJECT && d->reg && d->linkage != LINKNONE)
+    error(&tok.loc, "'%s' is a register, only an operand of inline assembly", d->name);
+}
+
 static struct lvalue
 funclval(struct func *f, struct expr *e)
 {
@@ -1218,6 +1228,7 @@ funclval(struct func *f, struct expr *e)
   switch (e->kind) {
     case EXPRIDENT:
       d = e->u.ident.decl;
+      wholeobject(d);
       if (d->kind != DECLOBJECT && d->kind != DECLFUNC)
         error(&tok.loc, "identifier '%s' is not an object or function", d->name);
       if (d == f->namedecl) {
@@ -1305,6 +1316,169 @@ funcbranch(struct func *f, struct expr *e, struct block *bt, struct block *bf)
   return v;
 }
 
+static void
+quoted(const char *s)
+{
+  putchar('"');
+  for (; *s; s++)
+    if (*s == '"' || *s == '\\' || !isprint((unsigned char)*s))
+      printf("\\%03o", (unsigned char)*s);
+    else
+      putchar(*s);
+  putchar('"');
+}
+
+void
+emitasmfile(const char *text)
+{
+  fputs("asm ", stdout);
+  quoted(text);
+  putchar('\n');
+}
+
+static void reference(const char *);
+
+char *
+asmconst(const struct expr *e)
+{
+  const struct decl *d;
+  struct value      *v;
+  long long          off = 0;
+  char              *out;
+  const char        *quote, *local;
+  size_t             len;
+  int                shift;
+
+  if (e->kind == EXPRCONST) {
+    shift = 64 - 8 * (int)e->type->size;
+    out   = xmalloc(24);
+    snprintf(out, 24, "%lld", (long long)(e->u.constant.u << shift) >> shift);
+    return out;
+  }
+  if (e->kind == EXPRBINARY && (e->op == TADD || e->op == TSUB)
+      && e->u.binary.r->kind == EXPRCONST) {
+    off = e->op == TADD ? e->u.binary.r->u.constant.i : -e->u.binary.r->u.constant.i;
+    e   = e->u.binary.l;
+  }
+  if (e->kind != EXPRUNARY || e->op != TBAND || e->base->kind != EXPRIDENT)
+    return NULL;
+  d = e->base->u.ident.decl;
+  if (d->kind != DECLFUNC && (d->kind != DECLOBJECT || d->u.obj.storage != SDSTATIC))
+    return NULL;
+  v = d->value;
+  /* the name as emitname gives it to qbe, which writes it as it is */
+  if (!v->id)
+    reference(v->u.name);
+  quote = v->kind & VALUE_QUOTE ? "\"" : "";
+  local = v->id ? ".L" : "";
+  len   = strlen(v->u.name) + 64;
+  out   = xmalloc(len);
+  if (v->id)
+    snprintf(out, len, "%s%s%s%s.%u", local, quote, v->u.name, quote, v->id);
+  else
+    snprintf(out, len, "%s%s%s", quote, v->u.name, quote);
+  if (off)
+    snprintf(out + strlen(out), len - strlen(out), "%+lld", off);
+  return out;
+}
+
+/* the block of the operands is filled, the assembly run and the outputs
+ * taken back. a label it jumped to is told by the last slot */
+void
+funcasm(struct func *f, const struct asmstmt *a)
+{
+  const struct asmoperand *op;
+  struct lvalue           *out;
+  struct block            *next;
+  struct value            *block, *slot, *v, *addr;
+  struct inst             *inst;
+  struct type             *t;
+  struct qbetype           qt;
+  struct expr             *e;
+  size_t                   i;
+
+  block = funcslot(f, 8, 8 * (a->nop + 1));
+  out   = xreallocarray(NULL, a->nop + 1, sizeof(*out));
+  for (i = 0; i < a->nop; i++) {
+    op = &a->op[i];
+    e  = op->expr;
+    t  = e->type;
+    if (op->imm || (e->kind == EXPRIDENT && e->u.ident.decl->kind == DECLOBJECT
+                    && e->u.ident.decl->reg && e->u.ident.decl->linkage != LINKNONE))
+      continue;
+    slot = i ? funcinst(f, IADD, 'l', block, mkintconst(8 * i)) : block;
+    if (op->mem) {
+      if (e->lvalue && !e->decayed) {
+        out[i] = funclval(f, e);
+        if (out[i].bits.before || out[i].bits.after)
+          error(&tok.loc, "a bit-field is not in memory of its own");
+        addr = out[i].addr;
+      } else if (e->decayed || t->kind == TYPESTRUCT || t->kind == TYPEUNION) {
+        addr = funcexpr(f, e);
+      } else {
+        v    = funcexpr(f, e);
+        addr = funcslot(f, t->align, t->size);
+        funcstore(f, t, QUALNONE, (struct lvalue){.addr = addr}, v);
+      }
+      funcinst(f, ISTOREL, 0, addr, slot);
+      continue;
+    }
+    if (op->out) {
+      out[i] = funclval(f, e);
+      if (!op->in)
+        continue;
+      v = funcload(f, t, out[i]);
+    } else {
+      v = funcexpr(f, e);
+    }
+    if (t->kind == TYPESTRUCT || t->kind == TYPEUNION)
+      funccopy(f, slot, v, t->size, t->align, false);
+    else
+      funcinst(f, qbetype(t).store, 0, v, slot);
+  }
+
+  funcinst(f, IASM, 0, block, NULL);
+  inst = ((struct inst **)f->end->insts.val)[f->end->insts.len / sizeof(inst) - 1];
+  inst->code = memcpy(xmalloc(sizeof(*a)), a, sizeof(*a));
+
+  for (i = 0; i < a->nop; i++) {
+    op = &a->op[i];
+    e  = op->expr;
+    t  = e->type;
+    if (!op->out || op->mem
+        || (e->kind == EXPRIDENT && e->u.ident.decl->reg && e->u.ident.decl->linkage != LINKNONE))
+      continue;
+    slot = i ? funcinst(f, IADD, 'l', block, mkintconst(8 * i)) : block;
+    if (t->kind == TYPESTRUCT || t->kind == TYPEUNION) {
+      funccopy(f, out[i].addr, slot, t->size, t->align, out[i].vol);
+      continue;
+    }
+    if (op->flag) {
+      /* set writes one byte */
+      if (!(t->prop & PROPINT) && t->kind != TYPEPOINTER)
+        error(&tok.loc, "a flag is put in an integer");
+      v = funcinst(f, ILOADUB, 'w', slot, NULL);
+      if (t->size == 8)
+        v = funcinst(f, IEXTUW, 'l', v, NULL);
+    } else {
+      qt = qbetype(t);
+      v  = funcinst(f, qt.load, qt.base, slot, NULL);
+    }
+    funcstore(f, t, e->qual, out[i], v);
+  }
+
+  if (a->nlabel) {
+    slot = funcinst(f, IADD, 'l', block, mkintconst(8 * a->nop));
+    v    = funcinst(f, ILOADW, 'w', slot, NULL);
+    for (i = 0; i < a->nlabel; i++) {
+      next = mkblock("asm_next");
+      funcjnz(f, funcinst(f, ICEQW, 'w', v, mkintconst(i + 1)), NULL, a->label[i], next);
+      funclabel(f, next);
+    }
+  }
+  free(out);
+}
+
 struct value *
 funcexpr(struct func *f, struct expr *e)
 {
@@ -1321,6 +1495,7 @@ funcexpr(struct func *f, struct expr *e)
   switch (e->kind) {
     case EXPRIDENT:
       d = e->u.ident.decl;
+      wholeobject(d);
       switch (d->kind) {
         case DECLOBJECT:
           return funcload(
@@ -2218,6 +2393,18 @@ emitinst(struct inst **instp, struct inst **instend)
     fputs(" =", stdout);
     emitclass(inst->class, inst->arg[1]);
     putchar(' ');
+  }
+  if (inst->kind == IASM) {
+    fputs("asm ", stdout);
+    quoted(inst->code->tmpl);
+    putchar(' ');
+    quoted(inst->code->spec);
+    putchar(' ');
+    quoted(inst->code->clobbers);
+    printf(" %zu, ", inst->code->nlabel);
+    emitvalue(inst->arg[0]);
+    putchar('\n');
+    return instp + 1;
   }
   if (inst->vol)
     fputs("volatile ", stdout);
