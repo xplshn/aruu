@@ -1,0 +1,22 @@
+.text 000000941f2003d51f2003d50000005400000014
+.noinstr.text 1f2003d500000094c0035fd6
+__jump_table 0000000000000000000000000000000000000000000000000000000000000000
+.static_call_sites 000000000000000000000000000000000000000000000000
+.retpoline_sites 
+.return_sites 
+'.rela.discard.addressable' 0000000000000000 R_AARCH64_ABS64          __SCK__tick +0
+'.rela__jump_table' 0000000000000000 R_AARCH64_PREL32         .text +4
+'.rela__jump_table' 0000000000000004 R_AARCH64_PREL32         .text +12
+'.rela__jump_table' 0000000000000008 R_AARCH64_PREL64         key +2
+'.rela__jump_table' 0000000000000010 R_AARCH64_PREL32         .text +8
+'.rela__jump_table' 0000000000000014 R_AARCH64_PREL32         .text +12
+'.rela__jump_table' 0000000000000018 R_AARCH64_PREL64         key +0
+'.rela.noinstr.text' 0000000000000004 R_AARCH64_CALL26         __SCT__tick +0
+'.rela.static_call_sites' 0000000000000000 R_AARCH64_PREL32         .text +16
+'.rela.static_call_sites' 0000000000000004 R_AARCH64_PREL32         __SCK__tick +1
+'.rela.static_call_sites' 0000000000000008 R_AARCH64_PREL32         .text +0
+'.rela.static_call_sites' 000000000000000c R_AARCH64_PREL32         __SCK__tick +0
+'.rela.static_call_sites' 0000000000000010 R_AARCH64_PREL32         .noinstr.text +4
+'.rela.static_call_sites' 0000000000000014 R_AARCH64_PREL32         __SCK__tick +0
+'.rela.text' 0000000000000000 R_AARCH64_CALL26         __SCT__tick +0
+'.rela.text' 0000000000000010 R_AARCH64_JUMP26         __SCT__tick +0
