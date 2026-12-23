@@ -1,0 +1,232 @@
+== nm 
+000000000000002a A absolute
+0000000000000000 b b
+0000000000000010 C common
+0000000000000000 D d
+0000000000000000 T f
+                 U g
+0000000000000010 d local_d
+0000000000000006 t local_f
+0000000000000000 r r
+0000000000000007 W w
+0000000000000014 V wd
+== nm -S
+000000000000002a 0000000000000000 A absolute
+0000000000000000 0000000000000000 b b
+0000000000000010 0000000000000010 C common
+0000000000000000 0000000000000010 D d
+0000000000000000 0000000000000006 T f
+                                  U g
+0000000000000010 0000000000000000 d local_d
+0000000000000006 0000000000000001 t local_f
+0000000000000000 0000000000000000 r r
+0000000000000007 0000000000000000 W w
+0000000000000014 0000000000000004 V wd
+== nm -n
+                 U g
+0000000000000000 b b
+0000000000000000 D d
+0000000000000000 T f
+0000000000000000 r r
+0000000000000006 t local_f
+0000000000000007 W w
+0000000000000010 C common
+0000000000000010 d local_d
+0000000000000014 V wd
+000000000000002a A absolute
+== nm -g
+000000000000002a A absolute
+0000000000000010 C common
+0000000000000000 D d
+0000000000000000 T f
+                 U g
+0000000000000007 W w
+0000000000000014 V wd
+== nm -u
+                 U g
+== nm -U
+000000000000002a A absolute
+0000000000000000 b b
+0000000000000010 C common
+0000000000000000 D d
+0000000000000000 T f
+0000000000000010 d local_d
+0000000000000006 t local_f
+0000000000000000 r r
+0000000000000007 W w
+0000000000000014 V wd
+== nm -p
+0000000000000006 t local_f
+0000000000000010 d local_d
+0000000000000000 r r
+0000000000000000 b b
+0000000000000000 T f
+                 U g
+0000000000000007 W w
+0000000000000000 D d
+0000000000000014 V wd
+000000000000002a A absolute
+0000000000000010 C common
+== objcopy --prefix-symbols=p_
+0000000000000000 a p_tools.c
+0000000000000000 d .data
+0000000000000006 t p_local_f
+0000000000000010 d p_local_d
+0000000000000000 r p_r
+0000000000000000 b p_b
+0000000000000000 T p_f
+                 U p_g
+0000000000000007 W p_w
+0000000000000000 D p_d
+0000000000000014 V p_wd
+000000000000002a A p_absolute
+0000000000000010 C p_common
+
+Relocation section '.rela.text' contains 1 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000001  0000000800000004 R_X86_64_PLT32         0000000000000000 p_g - 4
+
+Relocation section '.rela.data' contains 2 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000000  0000000700000001 R_X86_64_64            0000000000000000 p_f + 0
+0000000000000008  0000000200000001 R_X86_64_64            0000000000000000 .data + 10
+== objcopy --redefine-sym f=renamed
+0000000000000000 a tools.c
+0000000000000000 d .data
+0000000000000006 t local_f
+0000000000000010 d local_d
+0000000000000000 r r
+0000000000000000 b b
+0000000000000000 T renamed
+                 U g
+0000000000000007 W w
+0000000000000000 D d
+0000000000000014 V wd
+000000000000002a A absolute
+0000000000000010 C common
+
+Relocation section '.rela.text' contains 1 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000001  0000000800000004 R_X86_64_PLT32         0000000000000000 g - 4
+
+Relocation section '.rela.data' contains 2 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000000  0000000700000001 R_X86_64_64            0000000000000000 renamed + 0
+0000000000000008  0000000200000001 R_X86_64_64            0000000000000000 .data + 10
+== objcopy --keep-global-symbol=f
+0000000000000000 a tools.c
+0000000000000000 d .data
+0000000000000006 t local_f
+0000000000000010 d local_d
+0000000000000000 r r
+0000000000000000 b b
+0000000000000007 t w
+0000000000000000 d d
+0000000000000014 d wd
+000000000000002a a absolute
+0000000000000010 C common
+0000000000000000 T f
+                 U g
+
+Relocation section '.rela.text' contains 1 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000001  0000000d00000004 R_X86_64_PLT32         0000000000000000 g - 4
+
+Relocation section '.rela.data' contains 2 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000000  0000000c00000001 R_X86_64_64            0000000000000000 f + 0
+0000000000000008  0000000200000001 R_X86_64_64            0000000000000000 .data + 10
+== objcopy -w --strip-unneeded-symbol=local_*
+0000000000000000 a tools.c
+0000000000000000 d .data
+0000000000000000 r r
+0000000000000000 b b
+0000000000000000 T f
+                 U g
+0000000000000007 W w
+0000000000000000 D d
+0000000000000014 V wd
+000000000000002a A absolute
+0000000000000010 C common
+
+Relocation section '.rela.text' contains 1 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000001  0000000600000004 R_X86_64_PLT32         0000000000000000 g - 4
+
+Relocation section '.rela.data' contains 2 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000000  0000000500000001 R_X86_64_64            0000000000000000 f + 0
+0000000000000008  0000000200000001 R_X86_64_64            0000000000000000 .data + 10
+== objcopy -N wd
+0000000000000000 a tools.c
+0000000000000000 d .data
+0000000000000006 t local_f
+0000000000000010 d local_d
+0000000000000000 r r
+0000000000000000 b b
+0000000000000000 T f
+                 U g
+0000000000000007 W w
+0000000000000000 D d
+000000000000002a A absolute
+0000000000000010 C common
+
+Relocation section '.rela.text' contains 1 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000001  0000000800000004 R_X86_64_PLT32         0000000000000000 g - 4
+
+Relocation section '.rela.data' contains 2 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000000  0000000700000001 R_X86_64_64            0000000000000000 f + 0
+0000000000000008  0000000200000001 R_X86_64_64            0000000000000000 .data + 10
+== objcopy -g
+0000000000000000 d .data
+0000000000000006 t local_f
+0000000000000010 d local_d
+0000000000000000 r r
+0000000000000000 b b
+0000000000000000 T f
+                 U g
+0000000000000007 W w
+0000000000000000 D d
+0000000000000014 V wd
+000000000000002a A absolute
+0000000000000010 C common
+
+Relocation section '.rela.text' contains 1 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000001  0000000700000004 R_X86_64_PLT32         0000000000000000 g - 4
+
+Relocation section '.rela.data' contains 2 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000000  0000000600000001 R_X86_64_64            0000000000000000 f + 0
+0000000000000008  0000000100000001 R_X86_64_64            0000000000000000 .data + 10
+== objcopy -R .note.extra
+0000000000000000 a tools.c
+0000000000000000 d .data
+0000000000000006 t local_f
+0000000000000010 d local_d
+0000000000000000 r r
+0000000000000000 b b
+0000000000000000 T f
+                 U g
+0000000000000007 W w
+0000000000000000 D d
+0000000000000014 V wd
+000000000000002a A absolute
+0000000000000010 C common
+
+Relocation section '.rela.text' contains 1 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000001  0000000800000004 R_X86_64_PLT32         0000000000000000 g - 4
+
+Relocation section '.rela.data' contains 2 entries:
+    Offset             Info             Type               Symbol's Value  Symbol's Name + Addend
+0000000000000000  0000000700000001 R_X86_64_64            0000000000000000 f + 0
+0000000000000008  0000000200000001 R_X86_64_64            0000000000000000 .data + 10
+== objcopy -j .data -O binary
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 01 00 00 00 02 00 00 00
+== objcopy -j .rodata -O binary
+ 72 00
+== objcopy -j .note.extra -O binary

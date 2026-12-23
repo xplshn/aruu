@@ -269,6 +269,31 @@
   (use OBJ -Icmd/dev/ar))
 (use STATIC AR build_dev_ar cmd/dev/ar/ar (AR_OBJ LIBUTIL LIBUTF))
 
+;; what reads and rewrites elf files: nm, readelf and objcopy share one reader
+(rule ELFOBJ_OBJ
+  (glob "cmd/dev/obj/*.c" "cmd/dev/obj/arch/*/*.c")
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (use OBJ))
+(rule NM_OBJ
+  (glob "cmd/dev/nm/*.c")
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (use OBJ))
+(use STATIC NM build_dev_cc cmd/dev/nm/nm (NM_OBJ ELFOBJ_OBJ LIBUTIL LIBUTF))
+(rule READELF_OBJ
+  (glob "cmd/dev/readelf/*.c")
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (use OBJ))
+(use STATIC READELF build_dev_cc cmd/dev/readelf/readelf (READELF_OBJ ELFOBJ_OBJ LIBUTIL LIBUTF))
+(rule OBJCOPY_OBJ
+  (glob "cmd/dev/objcopy/*.c")
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (use OBJ))
+(use STATIC OBJCOPY build_dev_cc cmd/dev/objcopy/objcopy (OBJCOPY_OBJ ELFOBJ_OBJ LIBUTIL LIBUTF))
+
 (rule XELF_OBJ
   (glob "cmd/dev/xelf/*.c")
   (gate build_dev_xelf)
@@ -332,7 +357,7 @@
   (exec $(CC) $(DEPFLAGS) -Icmd/dev $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
 (use STATIC CCDRV build_dev_cc cmd/dev/cc/cc (CCDRV_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
-(join dev lib DEVCONF AR XELF AS LD CC1 CPP CCDRV)
+(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY CC1 CPP CCDRV)
 
 ; man pages: mdoc and text pages from ?man-marked sources
 (rule MKMAN
@@ -648,7 +673,7 @@
          POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
          PSEUDO_BIN EXTRA_BIN
          POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
-         AR XELF AS LD CC1 CPP CCDRV)
+         AR XELF AS LD NM READELF OBJCOPY CC1 CPP CCDRV)
   (exec true))
 
 (group default all)

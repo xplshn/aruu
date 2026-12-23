@@ -34,6 +34,7 @@
 #define SHT_FINI_ARRAY    15
 #define SHT_PREINIT_ARRAY 16
 #define SHT_GROUP         17
+#define SHT_SYMTAB_SHNDX  18
 #define SHT_HASH          5
 #define SHT_GNU_HASH      0x6ffffff6u
 #define SHT_GNU_VERDEF    0x6ffffffdu

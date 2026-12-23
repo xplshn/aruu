@@ -61,6 +61,10 @@ build.ninja
 /cmd/dev/cc/cc1
 /cmd/dev/cc/cpp
 /cmd/dev/ld/ld
+/cmd/dev/nm/nm
+/cmd/dev/readelf/readelf
+/cmd/dev/objcopy/objcopy
+/cmd/dev/objtool/objtool
 /cmd/dev/ninqu/ninqu
 /cmd/dev/xelf/xelf
 /cmd/extra/b3sum
