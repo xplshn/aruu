@@ -81,6 +81,8 @@ struct structbuilder {
   unsigned        bits; /* number of bits remaining in the last byte */
   bool            pack;
   struct array    fields;
+  /* of "#pragma pack" where the members end */
+  int limit;
 };
 
 struct decl *
@@ -344,6 +346,7 @@ tagspec(struct scope *s, struct attr *declattr)
       b.fields = (struct array){0};
       while (tok.kind != TRBRACE)
         structdecl(s, &b);
+      b.limit = packlimit;
       next();
       tagattrs(s, &a, declattr);
       b.pack = a.kind & ATTRPACKED;
@@ -1057,7 +1060,9 @@ addmember(struct structbuilder *b, const struct field *f)
   char              *name  = f->name;
   int                align = f->specalign, natural;
   unsigned long long width = f->width;
-  bool               pack  = b->pack || f->packed;
+  int                limit = b->limit;
+  /* a limit of one byte packs bit-fields too */
+  bool               pack  = b->pack || f->packed || limit == 1;
   struct type   *t = b->type;
   struct member *m;
   size_t         end;
@@ -1108,6 +1113,8 @@ addmember(struct structbuilder *b, const struct field *f)
       align = pack ? 1 : natural;
     if (align < f->aligned)
       align = f->aligned;
+    if (limit && align > limit)
+      align = limit;
     if (t->kind == TYPESTRUCT) {
       m->offset = ALIGNUP(t->size, align);
       t->size   = m->offset + mt.type->size;
@@ -1132,6 +1139,8 @@ addmember(struct structbuilder *b, const struct field *f)
     if (width > (unsigned long long)mt.type->u.arith.width)
       error(&f->loc, "bit-field '%s' exceeds width of underlying type", name);
     align = pack ? 1 : mt.type->align;
+    if (limit && align > limit)
+      align = limit;
     if (pack && t->kind == TYPESTRUCT) {
       /* a packed field takes the next bit: it is read through the unit of
        * its type that holds it, which the struct must not end inside */

@@ -378,6 +378,8 @@ struct init {
 /* token */
 
 extern struct token tok;
+/* the most a member is aligned to by "#pragma pack", 0 for no limit */
+extern unsigned packlimit;
 
 void          tokeninit(void);
 int           tokenget(const void *, size_t);

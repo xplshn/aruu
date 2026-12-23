@@ -9,6 +9,8 @@ TOKEN(TPLACEMARK, )
 TOKEN(TNUMBER, )
 TOKEN(TCHARCONST, )
 TOKEN(TSTRINGLIT, )
+/* what "#pragma pack" leaves for the parser: its lit is the new limit */
+TOKEN(TPRAGMAPACK, )
 
 /* punctuators */
 TOKEN(TLBRACK, "[")

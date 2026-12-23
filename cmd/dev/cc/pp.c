@@ -1046,6 +1046,50 @@ define(struct token *t, size_t n, const struct location *loc)
   arraysetptr(&macros, name - TPPIDENT, m);
 }
 
+/* "#pragma pack" keeps a stack of limits on the alignment of members. the
+ * parser is told of each change by a token */
+static void
+pragmapack(const struct token *t, size_t n, const struct location *loc)
+{
+  static struct array stack;
+  static unsigned     now;
+  struct token       *out, from = {.loc = *loc};
+  unsigned long       v    = 0;
+  bool                push = false, pop = false, set = false;
+  char               *lit;
+
+  if (!n || t->kind != TLPAREN || t[n - 1].kind != TRPAREN)
+    error(loc, "'#pragma pack' takes its arguments in parentheses");
+  for (++t, n -= 2; n; ++t, --n) {
+    if (t->kind == TNUMBER) {
+      v   = strtoul(t->lit, NULL, 0);
+      set = true;
+      if (v & (v - 1) || v > 16)
+        error(loc, "'#pragma pack' takes 1, 2, 4, 8 or 16");
+    } else if (t->kind >= TPPIDENT && strcmp(tokenstr(t->kind), "push") == 0) {
+      push = true;
+    } else if (t->kind >= TPPIDENT && strcmp(tokenstr(t->kind), "pop") == 0) {
+      pop = true;
+    } else if (t->kind != TCOMMA && t->kind < TPPIDENT) {
+      error(loc, "'#pragma pack' cannot take this");
+    }
+  }
+  if (push)
+    arrayaddbuf(&stack, &now, sizeof(now));
+  if (pop && stack.len) {
+    stack.len -= sizeof(now);
+    memcpy(&now, (char *)stack.val + stack.len, sizeof(now));
+  }
+  /* "pack()" goes back to the usual */
+  if (set || (!push && !pop))
+    now = v;
+  lit = xmalloc(8);
+  snprintf(lit, 8, "%u", now);
+  out  = xmalloc(sizeof(*out));
+  *out = mktoken(TPRAGMAPACK, lit, &from);
+  pppush(out, 1, false);
+}
+
 static void
 pragma(const struct token *t, size_t n, const struct location *loc)
 {
@@ -1057,8 +1101,11 @@ pragma(const struct token *t, size_t n, const struct location *loc)
     return;
   }
   /* -E writes it for the compiler that reads the output */
-  if (!(ppflags & PPNEWLINE))
+  if (!(ppflags & PPNEWLINE)) {
+    if (n && t->kind >= TPPIDENT && strcmp(tokenstr(t->kind), "pack") == 0)
+      pragmapack(t + 1, n - 1, loc);
     return;
+  }
   out        = xreallocarray(NULL, n + 3, sizeof(*out));
   out[i]     = mktoken(THASH, NULL, &from);
   out[i++].bol = true;
@@ -1382,6 +1429,8 @@ keyword(int kind)
   return kind;
 }
 
+unsigned packlimit;
+
 void
 next(void)
 {
@@ -1393,6 +1442,10 @@ next(void)
       continue;
     if (ppflags & PPNEWLINE)
       break;
+    if (t.kind == TPRAGMAPACK) {
+      packlimit = strtoul(t.lit, NULL, 10);
+      continue;
+    }
     /* the grammar is told of no newlines and no extension marks */
     if (t.kind != TNEWLINE && t.kind != T__EXTENSION__)
       break;
