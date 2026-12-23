@@ -1606,6 +1606,29 @@ asmconst(const struct expr *e)
   return out;
 }
 
+/* how a memory operand spells an object which needs nothing computed to be
+ * reached, or null */
+char *
+asmmemory(struct expr *e)
+{
+  struct expr *c, *a;
+
+  c = xmalloc(sizeof(*c));
+  memset(c, 0, sizeof(*c));
+  c->kind = EXPRUNARY;
+  c->op   = TBAND;
+  c->type = mkpointertype(e->type, e->qual);
+  c->base = e;
+  c       = eval(c);
+  a     = c->kind == EXPRBINARY ? c->u.binary.l : c;
+  if (a->kind != EXPRUNARY || a->op != TBAND || a->base->kind != EXPRIDENT
+      || a->base->u.ident.decl->kind != DECLOBJECT
+      || a->base->u.ident.decl->u.obj.storage != SDSTATIC
+      || a->base->u.ident.decl->value->kind & VALUE_EXTERN)
+    return NULL;
+  return asmconst(c);
+}
+
 /* the block of the operands is filled, the assembly run and the outputs
  * taken back. a label it jumped to is told by the last slot */
 void

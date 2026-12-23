@@ -165,6 +165,8 @@ operand(struct scope *s, struct asmstmt *a, bool output)
           p
       );
     op->mem = true;
+    if (op->expr->lvalue && !op->expr->decayed)
+      op->imm = asmmemory(op->expr);
   }
   op->cons = xmalloc(nmods + strlen(p) + 1);
   strcpy(op->cons, mods);

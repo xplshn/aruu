@@ -83,6 +83,25 @@ wrapped:
   return -1;
 }
 
+static int counter;
+int                     shared_counter;
+static struct {
+  int a, b[4];
+} grouped;
+
+/* memory which is named in the template needs no address in a register */
+static int
+at_symbols(void)
+{
+  int r;
+
+  __asm__("incl %0" : "+m"(counter));
+  __asm__("addl $5, %0" : "+m"(grouped.b[2]));
+  __asm__("movl $7, %0" : "=m"(shared_counter));
+  __asm__("movl %1, %0\n\taddl %2, %0" : "=&r"(r) : "m"(shared_counter), "m"(grouped.b[2]));
+  return r + counter;
+}
+
 int
 main(void)
 {
@@ -141,6 +160,7 @@ main(void)
   CHECK((l & 7) == 0);
   CHECK(asm_word == 1234);
   CHECK(named_twice(21) == 42);
+  CHECK(at_symbols() == 13 && counter == 1 && shared_counter == 7);
   CHECK(parse(5) == 1 && parse(-5) == 2 && parse(0) == 3);
   CHECK(counted(1) == 2 && counted(-1) == -1);
   for (i = 0; i < 1000000; i++)

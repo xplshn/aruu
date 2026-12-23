@@ -709,6 +709,7 @@ void funcasm(struct func *, const struct asmstmt *);
 void emitasmfile(const char *);
 /* a constant as an assembler operand writes it, or NULL when it is none */
 char *asmconst(const struct expr *);
+char *asmmemory(struct expr *);
 
 void emitfunc(struct func *, bool);
 /* writes a function that is defined, or keeps it until something names it */
