@@ -701,3 +701,34 @@ lsl %ecx,%eax
 lsl %cx,%ax
 lar %ecx,%eax
 lsll (%rax),%eax
+fninit
+fnclex
+fnstsw %ax
+fnstsw (%rax)
+fnstcw (%rcx)
+fldcw (%r9)
+flds (%rax)
+fldl (%rcx)
+fstps (%rax)
+fstpl 8(%rsp)
+fildl (%rax)
+monitorx
+mwaitx
+umonitor %rax
+umonitor %r9
+umwait %ecx
+tpause %ecx
+rdpid %rax
+rdpid %r12
+fxsaveq (%rax)
+fxrstorq (%rdx)
+xrstors (%rax)
+xrstors64 (%rcx)
+xsavec (%rax)
+xsavec64 (%rax)
+xsaves (%rax)
+xsaves64 (%rcx)
+movl %eax, %ds
+movl %r9d, %es
+subl $-3221291777, %eax
+addl $-2147483649, %ebx

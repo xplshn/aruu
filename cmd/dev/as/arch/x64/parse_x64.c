@@ -294,7 +294,8 @@ fits(int64_t v, int size)
     case 8:
       return v >= INT32_MIN && v <= INT32_MAX;
     default:
-      return v >= INT32_MIN && v <= (int64_t)UINT32_MAX;
+      /* gas drops the sign bits of one that 32 bits hold without them */
+      return v >= -(int64_t)UINT32_MAX && v <= (int64_t)UINT32_MAX;
   }
 }
 
