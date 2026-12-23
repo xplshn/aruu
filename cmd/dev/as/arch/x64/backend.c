@@ -26,6 +26,36 @@ enum {
 
 #define EM_X86_64 62
 
+/* and those of the i386 one, for --32 */
+enum {
+  R_386_32      = 1,
+  R_386_PC32    = 2,
+  R_386_PLT32   = 4,
+  R_386_16      = 20,
+  R_386_PC16    = 21,
+  R_386_8       = 22,
+  R_386_PC8     = 23,
+};
+
+static int
+reloc32(const struct Fixup *f)
+{
+  if (f->suffix == SYM_PLT)
+    return f->size == 4 ? R_386_PLT32 : -1;
+  if (f->suffix)
+    return -1;
+  switch (f->size) {
+    case 1:
+      return f->pcrel ? R_386_PC8 : R_386_8;
+    case 2:
+      return f->pcrel ? R_386_PC16 : R_386_16;
+    case 4:
+      return f->pcrel ? R_386_PC32 : R_386_32;
+    default:
+      return -1;
+  }
+}
+
 static int
 relaxable(const struct Inst *in)
 {
@@ -36,6 +66,8 @@ relaxable(const struct Inst *in)
 static int
 reloc(const struct Fixup *f)
 {
+  if (elf32)
+    return reloc32(f);
   switch (f->suffix) {
     case SYM_GOTPCREL:
       return f->pcrel && f->size == 4 ? R_GOTPCREL : -1;
@@ -76,7 +108,16 @@ reloc(const struct Fixup *f)
 static int
 tls_reloc(int type)
 {
-  return type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF;
+  /* the numbers of i386 mean other things */
+  return !elf32 && (type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF);
+}
+
+static int
+width(int type)
+{
+  return type == R_386_8 || type == R_386_PC8     ? 1
+         : type == R_386_16 || type == R_386_PC16 ? 2
+                                                  : 4;
 }
 
 /* the got and the plt are per symbol, the others only need an address */
@@ -121,6 +162,7 @@ const struct Arch arch = {
     .relaxable   = relaxable,
     .reloc       = reloc,
     .tls_reloc   = tls_reloc,
+    .width       = width,
     .sectionable = sectionable,
     .nops        = nops,
 };

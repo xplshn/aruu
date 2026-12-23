@@ -50,6 +50,46 @@ value(struct Buf *b, struct Expr *e, int size, struct Fixup f)
 }
 
 static int
+reg_of(const struct Inst *in, int class)
+{
+  for (int i = 0; i < in->nops; ++i)
+    if (in->form->op[i] == class)
+      return in->opr[i].reg;
+  return 0;
+}
+
+/* vex and evex say what the legacy prefixes, rex and the escape bytes say */
+static void
+vector_prefix(const struct Inst *in, struct Buf *b, int rex)
+{
+  uint32_t flags = in->form->flags;
+  int      pp    = flags & F_P66 ? 1 : flags & F_PF3 ? 2 : flags & F_PF2 ? 3 : 0;
+  int      map   = flags & F_3A ? 3 : flags & F_38 ? 2 : 1;
+  int      vvvv  = reg_of(in, O_V) | reg_of(in, O_VR);
+  int      wide  = !!(flags & F_L1), w = !!(rex & 8);
+
+  for (int i = 0; i < in->nops; ++i)
+    if (in->opr[i].type == T_XMM && in->opr[i].size == 32)
+      wide = 1;
+  if (flags & F_EVEX) {
+    put(b, 0x62);
+    put(b, (~rex & 7) << 5 | 0x10 | map);
+    put(b, w << 7 | (~vvvv & 15) << 3 | 4 | pp);
+    put(b, wide << 5 | 0x08);
+    return;
+  }
+  /* the short form has r alone, the 0f map and no w */
+  if (!(rex & 3) && !w && map == 1) {
+    put(b, 0xc5);
+    put(b, (~rex & 4) << 5 | (~vvvv & 15) << 3 | wide << 2 | pp);
+    return;
+  }
+  put(b, 0xc4);
+  put(b, (~rex & 7) << 5 | map);
+  put(b, w << 7 | (~vvvv & 15) << 3 | wide << 2 | pp);
+}
+
+static int
 in_reg_field(int class)
 {
   return class == O_R || class == O_X || class == O_R32 || class == O_R64;
@@ -81,6 +121,50 @@ fields(const struct Form *f, int nops, int *reg, int *rm)
       *rm = i;
 }
 
+/* the size in bytes of the addresses an operand is read with */
+static int
+address_size(const struct Inst *in, const struct Operand *o)
+{
+  return o->asize ? o->asize : in->mode / 8;
+}
+
+/* modrm of 16 bit addresses, which pairs bx or bp with si or di */
+static void
+modrm16(struct Buf *b, int reg, const struct Operand *o, int known, int64_t disp,
+        struct Fixup f)
+{
+  static const int8_t pairs[][2] = {
+      {3, 6}, {3, 7}, {5, 6}, {5, 7}, {6, REG_NONE}, {7, REG_NONE}, {5, REG_NONE}, {3, REG_NONE},
+  };
+  int rm, mod;
+
+  if (o->base == REG_NONE && o->index == REG_NONE) {
+    put(b, reg | 6);
+    value(b, o->expr, 2, f);
+    return;
+  }
+  for (rm = 0; rm < 8; ++rm)
+    if ((pairs[rm][0] == o->base && pairs[rm][1] == o->index)
+        || (pairs[rm][1] == o->base && pairs[rm][0] == o->index))
+      break;
+  if (rm == 8 || o->scale != 1) {
+    as_error("16 bit code cannot address that");
+    return;
+  }
+  disp = (int16_t)disp;
+  if (known && disp == 0 && rm != 6)
+    mod = 0;
+  else if (known && disp >= -0x80 && disp <= 0x7f)
+    mod = 1;
+  else
+    mod = 2;
+  put(b, mod << 6 | reg | rm);
+  if (mod == 1)
+    put(b, disp & 0xff);
+  else if (mod == 2)
+    value(b, o->expr, 2, f);
+}
+
 static void
 modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
 {
@@ -97,7 +181,11 @@ modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
     known = expr_constant(o->expr, &disp);
   f.suffix = o->suffix;
   /* lea into less than 64 bits drops the upper half of the address */
-  f.zero = o->addr32 || (in->form->opcode == 0x8d && in->size < 8);
+  f.zero = address_size(in, o) < 8 || (in->form->opcode == 0x8d && in->size < 8);
+  if (address_size(in, o) == 2) {
+    modrm16(b, reg, o, known, disp, f);
+    return;
+  }
   if (o->rip) {
     put(b, reg | 5);
     f.pcrel = 1;
@@ -108,8 +196,13 @@ modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
   sib = ss << 6 | (o->index == REG_NONE ? 4 : o->index & 7) << 3
         | (o->base == REG_NONE ? 5 : o->base & 7);
   if (o->base == REG_NONE) {
-    put(b, reg | 4);
-    put(b, sib);
+    /* outside 64 bit code an address alone needs no sib byte */
+    if (in->mode != 64 && o->index == REG_NONE) {
+      put(b, reg | 5);
+    } else {
+      put(b, reg | 4);
+      put(b, sib);
+    }
     value(b, o->expr, 4, f);
     return;
   }
@@ -139,7 +232,7 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   const struct Operand *r = NULL, *m = NULL, *mem = NULL;
   struct Buf            b = {.code = code};
   int                   reg, rm, rex = 0, needrex = 0, high = 0, nops, plus = -1;
-  int                   opcode, rel = 0, longrel;
+  int                   opcode, rel = 0, longrel, vector;
 
   code->n    = 0;
   code->nfix = 0;
@@ -150,7 +243,8 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
       code->b[code->n++] = 0x48;
     return 1;
   }
-  nops = in->nops;
+  nops   = in->nops;
+  vector = !!(f->flags & (F_VEX | F_EVEX));
   fields(f, nops, &reg, &rm);
   if (f->flags & (F_PLUS | F_LIT))
     reg = rm = -1;
@@ -180,16 +274,19 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
 
   if (mem && mem->segment)
     put(&b, mem->segment);
-  if (mem && mem->addr32)
+  if (mem && address_size(in, mem) != in->mode / 8)
     put(&b, 0x67);
   for (int i = 0; i < in->nprefix; ++i)
     put(&b, in->prefix[i]);
-  if ((in->size == 2 && !(f->flags & F_NO66)) || (f->flags & F_P66))
-    put(&b, 0x66);
-  if (f->flags & F_PF2)
-    put(&b, 0xf2);
-  if (f->flags & F_PF3)
-    put(&b, 0xf3);
+  if (!vector) {
+    /* the prefix picks the size of operands that the code does not have */
+    if ((in->size == (in->mode == 16 ? 4 : 2) && !(f->flags & F_NO66)) || (f->flags & F_P66))
+      put(&b, 0x66);
+    if (f->flags & F_PF2)
+      put(&b, 0xf2);
+    if (f->flags & F_PF3)
+      put(&b, 0xf3);
+  }
 
   if ((in->size == 8 && !(f->flags & F_D64)) || (f->flags & F_W64) || in->rexw)
     rex |= 8;
@@ -205,7 +302,9 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
     rex |= 1;
   if (plus >= 0 && in->opr[plus].reg >= 8)
     rex |= 1;
-  if (rex || needrex) {
+  if (vector) {
+    vector_prefix(in, &b, rex);
+  } else if (rex || needrex) {
     if (high) {
       as_error("ah, ch, dh and bh cannot be used with a rex prefix");
       return 0;
@@ -213,12 +312,14 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
     put(&b, 0x40 | rex);
   }
 
-  if (f->flags & F_0F)
-    put(&b, 0x0f);
-  if (f->flags & F_38)
-    put(&b, 0x38);
-  if (f->flags & F_3A)
-    put(&b, 0x3a);
+  if (!vector) {
+    if (f->flags & F_0F)
+      put(&b, 0x0f);
+    if (f->flags & F_38)
+      put(&b, 0x38);
+    if (f->flags & F_3A)
+      put(&b, 0x3a);
+  }
 
   opcode  = f->opcode + in->cc;
   longrel = rel && (longform || f->opcode == 0xe8);
@@ -233,6 +334,8 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   /* of an opcode of two bytes the register is in the second */
   if (plus >= 0 && !(f->flags & F_LIT))
     opcode += in->opr[plus].reg & 7;
+  if (nops && f->op[0] == O_SEG)
+    opcode += 8 * in->opr[0].reg;
   put(&b, opcode);
 
   if (f->flags & F_LIT)
@@ -240,7 +343,8 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   if (m)
     modrm(in, &b, r ? r->reg : f->ext, m);
 
-  for (int i = 0; i < nops; ++i) {
+  for (int n = 0; n < nops; ++n) {
+    int          i    = f->flags & F_FAR ? nops - 1 - n : n;
     struct Fixup fix  = {0};
     int          size = 0;
 
@@ -260,8 +364,12 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
       case O_I64:
         size = 8;
         break;
+      case O_MOFF:
+        size     = address_size(in, &in->opr[i]);
+        fix.zero = 1;
+        break;
       case O_REL:
-        size       = longrel ? 4 : 1;
+        size       = !longrel ? 1 : (in->size ? in->size : in->mode / 8) == 2 ? 2 : 4;
         fix.pcrel  = 1;
         fix.branch = 1;
         break;

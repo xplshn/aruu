@@ -743,9 +743,8 @@ d_syntax(const char *p, int intel)
 static void
 d_code(const char *p, int bits)
 {
-  UNUSED(p);
-  if (bits != 64)
-    as_error(".code%d is not supported", bits);
+  end(p);
+  code_bits = bits;
 }
 
 /* a list of base64 strings, which gcc writes for long data */

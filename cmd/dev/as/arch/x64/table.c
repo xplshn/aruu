@@ -44,6 +44,14 @@
 #define MOVES(name, prefix, load, store)                              \
   {name, {O_XM, O_X}, (prefix) | F_0F, load, EXT_R},                  \
   {name, {O_X, O_M}, (prefix) | F_0F, store, EXT_R}
+/* the three operand forms of avx: the second source is in vvvv */
+#define AVX(name, flags, code) {name, {O_XM, O_V, O_X}, (flags) | F_VEX | F_0F, code, EXT_R}
+#define AVXMOVES(name, prefix, load, store)                           \
+  {name, {O_XM, O_X}, (prefix) | F_VEX | F_0F, load, EXT_R},          \
+  {name, {O_X, O_XM}, (prefix) | F_VEX | F_0F, store, EXT_R}
+#define AVXSHIFT(name, code, group, n)                                \
+  AVX(name, F_P66, code),                                             \
+  {name, {O_U8, O_XR, O_V}, F_P66 | F_VEX | F_0F, group, (n)}
 #define PSHIFT(name, code, group, n)                                  \
   SSE(name, F_P66, code),                                             \
   {name, {O_U8, O_XR}, F_P66 | F_0F, group, (n)}
@@ -58,6 +66,9 @@ const struct Form x64_forms[] = {
     ARITH("xor", 6),
     ARITH("cmp", 7),
 
+    /* al to rax and an address alone have a shorter form in 16 and 32 bits */
+    {"mov", {O_MOFF, O_AX}, BWLQ | F_I64, 0xa1, 0},
+    {"mov", {O_AX, O_MOFF}, BWLQ | F_I64, 0xa3, 0},
     {"mov", {O_R, O_RM}, BWLQ, 0x89, EXT_R},
     {"mov", {O_RM, O_R}, BWLQ, 0x8b, EXT_R},
     {"mov", {O_I, O_R}, F_B | F_W | F_L | F_PLUS, 0xb8, 0},
@@ -70,10 +81,10 @@ const struct Form x64_forms[] = {
     {"mov", {O_R32, O_SR}, 0, 0x8e, EXT_R},
     {"mov", {O_R32, O_SR}, F_L | F_NO66, 0x8e, EXT_R},
     {"mov", {O_R64, O_SR}, 0, 0x8e, EXT_R},
-    {"mov", {O_CR, O_R64}, F_Q | F_D64 | F_0F, 0x20, EXT_R},
-    {"mov", {O_R64, O_CR}, F_Q | F_D64 | F_0F, 0x22, EXT_R},
-    {"mov", {O_DR, O_R64}, F_Q | F_D64 | F_0F, 0x21, EXT_R},
-    {"mov", {O_R64, O_DR}, F_Q | F_D64 | F_0F, 0x23, EXT_R},
+    {"mov", {O_CR, O_R64}, F_Q | F_D64 | F_NO66 | F_0F, 0x20, EXT_R},
+    {"mov", {O_R64, O_CR}, F_Q | F_D64 | F_NO66 | F_0F, 0x22, EXT_R},
+    {"mov", {O_DR, O_R64}, F_Q | F_D64 | F_NO66 | F_0F, 0x21, EXT_R},
+    {"mov", {O_R64, O_DR}, F_Q | F_D64 | F_NO66 | F_0F, 0x23, EXT_R},
     {"movabs", {O_I64, O_R}, F_Q | F_PLUS, 0xb8, 0},
 
     {"movzb", {O_RM8, O_R}, WLQ | F_0F, 0xb6, EXT_R},
@@ -103,6 +114,8 @@ const struct Form x64_forms[] = {
     MEMORY("cmpxchg8b", F_0F, 0xc7, 1),
     MEMORY("cmpxchg16b", F_0F | F_W64, 0xc7, 1),
 
+    {"inc", {O_R}, F_W | F_L | F_I64 | F_PLUS, 0x40, 0},
+    {"dec", {O_R}, F_W | F_L | F_I64 | F_PLUS, 0x48, 0},
     UNARY("inc", 0xff, 0),
     UNARY("dec", 0xff, 1),
     UNARY("not", 0xf7, 2),
@@ -143,6 +156,10 @@ const struct Form x64_forms[] = {
     {"crc32", {O_RM, O_R32}, F_B | F_W | F_L | F_PF2 | F_0F | F_38, 0xf1, EXT_R},
     {"crc32", {O_RM, O_R64}, F_B | F_Q | F_W64 | F_PF2 | F_0F | F_38, 0xf1, EXT_R},
 
+    {"push", {O_SEG}, F_Q | F_D64 | F_I64, 0x06, 0},
+    {"pop", {O_SEG}, F_Q | F_D64 | F_I64, 0x07, 0},
+    {"pusha", {0}, F_Q | F_D64 | F_I64, 0x60, 0},
+    {"popa", {0}, F_Q | F_D64 | F_I64, 0x61, 0},
     {"push", {O_R64}, F_Q | F_D64 | F_PLUS, 0x50, 0},
     {"push", {O_I8}, F_Q | F_D64, 0x6a, 0},
     {"push", {O_I}, F_Q | F_D64, 0x68, 0},
@@ -165,11 +182,9 @@ const struct Form x64_forms[] = {
     {"jrcxz", {O_REL}, 0, 0xe3, 0},
     BARE("ret", F_Q | F_D64, 0xc3),
     {"ret", {O_I16}, F_Q | F_D64, 0xc2, 0},
-    BARE("lret", 0, 0xcb),
-    BARE("lretq", F_W64, 0xcb),
-    BARE("iret", 0, 0xcf),
-    BARE("iretl", 0, 0xcf),
-    BARE("iretq", F_W64, 0xcf),
+    {"lret", {0}, F_W | F_L | F_Q | F_DEF, 0xcb, 0},
+    {"lret", {O_I16}, F_W | F_L | F_Q | F_DEF, 0xca, 0},
+    {"iret", {0}, F_W | F_L | F_Q | F_DEF, 0xcf, 0},
     {"int", {O_U8}, 0, 0xcd, 0},
     BARE("int3", 0, 0xcc),
     BARE("syscall", F_0F, 0x05),
@@ -196,18 +211,19 @@ const struct Form x64_forms[] = {
     {"out", {O_AX, O_U8}, F_B | F_W | F_L, 0xe7, 0},
     {"out", {O_AX, O_DX}, F_B | F_W | F_L, 0xef, 0},
 
-    BARE("cbw", F_P66, 0x98),
-    BARE("cbtw", F_P66, 0x98),
-    BARE("cwde", 0, 0x98),
-    BARE("cwtl", 0, 0x98),
-    BARE("cdqe", F_W64, 0x98),
-    BARE("cltq", F_W64, 0x98),
-    BARE("cwd", F_P66, 0x99),
-    BARE("cwtd", F_P66, 0x99),
-    BARE("cdq", 0, 0x99),
-    BARE("cltd", 0, 0x99),
-    BARE("cqo", F_W64, 0x99),
-    BARE("cqto", F_W64, 0x99),
+    /* the sign of the accumulator spread over it or over %dx */
+    BARE("cbw", F_W | F_NOSFX, 0x98),
+    BARE("cbtw", F_W | F_NOSFX, 0x98),
+    BARE("cwde", F_L | F_NOSFX, 0x98),
+    BARE("cwtl", F_L | F_NOSFX, 0x98),
+    BARE("cdqe", F_Q | F_NOSFX, 0x98),
+    BARE("cltq", F_Q | F_NOSFX, 0x98),
+    BARE("cwd", F_W | F_NOSFX, 0x99),
+    BARE("cwtd", F_W | F_NOSFX, 0x99),
+    BARE("cdq", F_L | F_NOSFX, 0x99),
+    BARE("cltd", F_L | F_NOSFX, 0x99),
+    BARE("cqo", F_Q | F_NOSFX, 0x99),
+    BARE("cqto", F_Q | F_NOSFX, 0x99),
     BARE("nop", 0, 0x90),
     {"nop", {O_RM}, WLQ | F_0F, 0x1f, 0},
     BARE("pause", F_PF3, 0x90),
@@ -219,10 +235,8 @@ const struct Form x64_forms[] = {
     BARE("sti", 0, 0xfb),
     BARE("cld", 0, 0xfc),
     BARE("std", 0, 0xfd),
-    BARE("pushf", 0, 0x9c),
-    BARE("pushfq", 0, 0x9c),
-    BARE("popf", 0, 0x9d),
-    BARE("popfq", 0, 0x9d),
+    BARE("pushf", F_Q | F_D64, 0x9c),
+    BARE("popf", F_Q | F_D64, 0x9d),
     BARE("sahf", 0, 0x9e),
     BARE("lahf", 0, 0x9f),
     BARE("fwait", 0, 0x9b),
@@ -384,12 +398,19 @@ const struct Form x64_forms[] = {
     LIT("serialize", F_0F, 0x01, 0xe8),
     LIT("swapgs", F_0F, 0x01, 0xf8),
     LIT("rdtscp", F_0F, 0x01, 0xf9),
+    LIT("vmcall", F_0F, 0x01, 0xc1),
+    LIT("vmmcall", F_0F, 0x01, 0xd9),
 
-    /* far, through a pointer of a selector and an offset */
-    {"lcall", {O_STAR}, 0, 0xff, 3},
-    {"lcalll", {O_STAR}, 0, 0xff, 3},
-    {"ljmp", {O_STAR}, 0, 0xff, 5},
-    {"ljmpl", {O_STAR}, 0, 0xff, 5},
+    /* far, to a selector and an offset, or through a pointer to them */
+    {"lcall", {O_I16, O_I}, F_W | F_L | F_I64 | F_DEF | F_FAR, 0x9a, 0},
+    {"ljmp", {O_I16, O_I}, F_W | F_L | F_I64 | F_DEF | F_FAR, 0xea, 0},
+    {"lcall", {O_STAR}, F_W | F_L | F_DEF, 0xff, 3},
+    {"ljmp", {O_STAR}, F_W | F_L | F_DEF, 0xff, 5},
+    /* outside 64 bit code the suffix says how much of the base they move */
+    MEMORY("sgdt", F_W | F_L | F_I64 | F_DEF | F_0F, 0x01, 0),
+    MEMORY("sidt", F_W | F_L | F_I64 | F_DEF | F_0F, 0x01, 1),
+    MEMORY("lgdt", F_W | F_L | F_I64 | F_DEF | F_0F, 0x01, 2),
+    MEMORY("lidt", F_W | F_L | F_I64 | F_DEF | F_0F, 0x01, 3),
     MEMORY("sgdt", F_0F, 0x01, 0),
     MEMORY("sidt", F_0F, 0x01, 1),
     MEMORY("lgdt", F_0F, 0x01, 2),
@@ -672,6 +693,46 @@ const struct Form x64_forms[] = {
     SHA("sha256msg1", 0xcc),
     SHA("sha256msg2", 0xcd),
     {"sha1rnds4", {O_U8, O_XM, O_X}, F_0F | F_3A, 0xcc, EXT_R},
+
+    /* avx, as far as the hashes of the kernel use it */
+    BARE("vzeroupper", F_VEX | F_0F, 0x77),
+    BARE("vzeroall", F_VEX | F_L1 | F_0F, 0x77),
+    AVXMOVES("vmovdqa", F_P66, 0x6f, 0x7f),
+    AVXMOVES("vmovdqu", F_PF3, 0x6f, 0x7f),
+    {"vmovd", {O_RM32, O_X}, F_P66 | F_VEX | F_0F, 0x6e, EXT_R},
+    {"vmovd", {O_X, O_RM32}, F_P66 | F_VEX | F_0F, 0x7e, EXT_R},
+    {"vmovq", {O_XM, O_X}, F_PF3 | F_VEX | F_0F, 0x7e, EXT_R},
+    {"vmovq", {O_X, O_M}, F_P66 | F_VEX | F_0F, 0xd6, EXT_R},
+    {"vmovq", {O_RM64, O_X}, F_P66 | F_VEX | F_W64 | F_0F, 0x6e, EXT_R},
+    {"vmovq", {O_X, O_RM64}, F_P66 | F_VEX | F_W64 | F_0F, 0x7e, EXT_R},
+    AVX("vpaddd", F_P66, 0xfe),
+    AVX("vpaddq", F_P66, 0xd4),
+    AVX("vpand", F_P66, 0xdb),
+    AVX("vpor", F_P66, 0xeb),
+    AVX("vpxor", F_P66, 0xef),
+    AVXSHIFT("vpsrld", 0xd2, 0x72, 2),
+    AVXSHIFT("vpsrlq", 0xd3, 0x73, 2),
+    AVXSHIFT("vpslld", 0xf2, 0x72, 6),
+    AVXSHIFT("vpsllq", 0xf3, 0x73, 6),
+    {"vpsrldq", {O_U8, O_XR, O_V}, F_P66 | F_VEX | F_0F, 0x73, 3},
+    {"vpslldq", {O_U8, O_XR, O_V}, F_P66 | F_VEX | F_0F, 0x73, 7},
+    {"vpshufd", {O_U8, O_XM, O_X}, F_P66 | F_VEX | F_0F, 0x70, EXT_R},
+    {"vpshufb", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x00, EXT_R},
+    {"vpalignr", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x0f, EXT_R},
+    {"vperm2i128", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x46, EXT_R},
+    {"vinserti128", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x38, EXT_R},
+    {"vextracti128", {O_U8, O_X, O_XM}, F_P66 | F_VEX | F_0F | F_3A, 0x39, EXT_R},
+    {"vpmovzxbd", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x31, EXT_R},
+
+    /* avx-512 between registers: memory would need its displacement scaled */
+    {"vprord", {O_U8, O_XR, O_V}, F_P66 | F_EVEX | F_0F, 0x72, 0},
+    {"vprold", {O_U8, O_XR, O_V}, F_P66 | F_EVEX | F_0F, 0x72, 1},
+    {"vpternlogd", {O_U8, O_XR, O_V, O_X}, F_P66 | F_EVEX | F_0F | F_3A, 0x25, EXT_R},
+    {"vpermi2d", {O_XR, O_V, O_X}, F_P66 | F_EVEX | F_0F | F_38, 0x76, EXT_R},
+
+    /* bmi2, general registers in the vex encoding */
+    {"rorx", {O_U8, O_RM, O_R}, LQ | F_PF2 | F_VEX | F_0F | F_3A, 0xf0, EXT_R},
+    {"andn", {O_RM, O_VR, O_R}, LQ | F_VEX | F_0F | F_38, 0xf2, EXT_R},
 };
 
 const int x64_nforms = (int)(sizeof(x64_forms) / sizeof(x64_forms[0]));

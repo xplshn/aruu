@@ -301,11 +301,18 @@ struct Arch {
   /* the relocation a fixup needs, -1 if there is none */
   int (*reloc)(const struct Fixup *);
   int (*tls_reloc)(int type);
+  /* the bytes a relocation of i386 covers */
+  int (*width)(int type);
   /* whether the addend may move from a local symbol to its section */
   int (*sectionable)(int type);
   void (*nops)(uint8_t *, size_t);
 };
 
 extern const struct Arch arch;
+
+/* the bits of the code being read, as .code16, .code32 and .code64 say */
+extern int code_bits;
+/* the object is elf32, for i386 */
+extern int elf32;
 
 #endif /* AS_H */

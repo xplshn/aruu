@@ -151,8 +151,10 @@ reg(const char **pp, struct Operand *o)
     o->rip  = 1;
     o->size = 8;
     n       = 0;
-  } else if (strncmp(s, "xmm", 3) == 0 && (n = number(s + 3, 15)) >= 0) {
+  } else if ((s[0] == 'x' || s[0] == 'y') && strncmp(s + 1, "mm", 2) == 0
+             && (n = number(s + 3, 15)) >= 0) {
     o->type = T_XMM;
+    o->size = s[0] == 'x' ? 16 : 32;
   } else if (strncmp(s, "cr", 2) == 0 && (n = number(s + 2, 15)) >= 0) {
     o->type = T_CR;
   } else if ((strncmp(s, "dr", 2) == 0 || strncmp(s, "db", 2) == 0)
@@ -227,12 +229,12 @@ memory(const char **pp, struct Operand *o)
 
     if (!reg(pp, &r) || r.type != T_REG || r.size == 1)
       return 0;
-    /* (%dx) names the port of in and out */
-    if (r.size == 2) {
+    /* (%dx) names the port of in and out, and addresses nothing */
+    if (r.size == 2 && r.reg == 2) {
       *o = r;
-      return r.reg == 2 && *(*pp)++ == ')';
+      return *(*pp)++ == ')';
     }
-    o->addr32 = r.size == 4;
+    o->asize = r.size;
     if (r.rip)
       o->rip = 1;
     else
@@ -248,12 +250,12 @@ memory(const char **pp, struct Operand *o)
       if (strncmp(*pp, "%riz", 4) == 0) {
         *pp += 4;
       } else {
-        if (!reg(pp, &r) || r.type != T_REG || r.size < 4 || r.rip || r.reg == 4)
+        if (!reg(pp, &r) || r.type != T_REG || r.size == 1 || r.rip || r.reg == 4)
           return 0;
-        if (o->base != REG_NONE && o->addr32 != (r.size == 4))
+        if (o->base != REG_NONE && o->asize != r.size)
           return 0;
-        o->addr32 = r.size == 4;
-        o->index  = r.reg;
+        o->asize = r.size;
+        o->index = r.reg;
       }
       *pp = skip_space(*pp);
     }
@@ -343,8 +345,9 @@ narrow(int64_t v, int size)
   return v;
 }
 
+/* ptr is the size of a register where the form wants one of an address */
 static int
-matches(int class, const struct Operand *o, int size)
+matches(int class, const struct Operand *o, int size, int ptr)
 {
   int     gpr   = o->type == T_REG && !o->star && !o->rip;
   int     mem   = o->type == T_MEM && !o->star;
@@ -372,7 +375,7 @@ matches(int class, const struct Operand *o, int size)
     case O_R32:
       return gpr && o->size == 4;
     case O_R64:
-      return gpr && o->size == 8;
+      return gpr && o->size == ptr;
     case O_I:
       return o->type == T_IMM && (!known || fits(v, size));
     case O_I8:
@@ -395,14 +398,21 @@ matches(int class, const struct Operand *o, int size)
       return o->type == T_XMM && o->reg == 0 && !o->star;
     case O_X:
     case O_XR:
+    case O_V:
       return o->type == T_XMM && !o->star;
+    case O_VR:
+      return gpr && o->size == size;
+    case O_SEG:
+      return o->type == T_SEG && o->reg < 4;
+    case O_MOFF:
+      return mem && o->base == REG_NONE && o->index == REG_NONE && !o->rip;
     case O_XM:
       return mem || (o->type == T_XMM && !o->star);
     case O_REL:
       return mem && o->expr && o->base == REG_NONE && o->index == REG_NONE && !o->rip
              && !o->segment;
     case O_STAR:
-      return o->star && (o->type == T_MEM || (o->type == T_REG && o->size == 8));
+      return o->star && (o->type == T_MEM || (o->type == T_REG && o->size == ptr));
     case O_ST0:
       return o->type == T_ST && o->reg == 0;
     case O_STI:
@@ -436,7 +446,7 @@ suffixsize(int c)
 
 /* whether name is this form, with the size its suffix says and its condition */
 static int
-named(const struct Form *f, const char *name, int *size, int *cc)
+named(const struct Form *f, unsigned sizes, const char *name, int *size, int *cc)
 {
   const struct Keyword *k;
   size_t                n = strlen(f->name), len = strlen(name);
@@ -450,14 +460,14 @@ named(const struct Form *f, const char *name, int *size, int *cc)
     if (len == n || (f->flags & F_NOSFX))
       return len == n;
     *size = suffixsize(name[n]);
-    return len == n + 1 && (f->flags & sizeflag(*size));
+    return len == n + 1 && (sizes & sizeflag(*size));
   }
   if (len == n || len - n >= sizeof(rest))
     return 0;
   memcpy(rest, name + n, len - n + 1);
   if (!(k = keyword(conditions, LENGTH(conditions), rest))) {
     *size = suffixsize(rest[len - n - 1]);
-    if (!(f->flags & sizeflag(*size)) && !(f->op[0] == O_RM8 && *size == 1))
+    if (!(sizes & sizeflag(*size)) && !(f->op[0] == O_RM8 && *size == 1))
       return 0;
     rest[len - n - 1] = 0;
     if (!(k = keyword(conditions, LENGTH(conditions), rest)))
@@ -467,34 +477,70 @@ named(const struct Form *f, const char *name, int *size, int *cc)
   return 1;
 }
 
+/* whether the code being read has the registers of the operands */
+static int
+in_mode(const struct Inst *in)
+{
+  if (in->mode == 64)
+    return 1;
+  for (int i = 0; i < in->nops; ++i) {
+    const struct Operand *o = &in->opr[i];
+
+    if ((o->type == T_REG && (o->size == 8 || o->wantrex || o->reg > 7))
+        || (o->type == T_XMM && o->reg > 7) || o->asize == 8 || o->rip
+        || (o->type == T_MEM && (o->base > 7 || o->index > 7)))
+      return 0;
+  }
+  return 1;
+}
+
 /* picks the form of name for the operands, 0 after saying why none fits */
 static int
 pick(struct Inst *in, const char *name)
 {
-  int known = 0, ambiguous = 0;
+  int known = 0, ambiguous = 0, native = in->mode == 16 ? 2 : 4;
 
+  if (!in_mode(in)) {
+    as_error("%s: no such register in %d bit code", name, in->mode);
+    return 0;
+  }
   for (int i = 0; i < x64_nforms; ++i) {
     const struct Form *f = &x64_forms[i];
-    int                nops = 0, size, cc, j;
+    int                nops = 0, size, cc, j, ptr;
     unsigned           sizes = f->flags & (F_B | F_W | F_L | F_Q);
+    uint8_t            class[MAX_OPERANDS];
 
-    if (!named(f, name, &size, &cc))
+    if (in->mode == 64 ? f->flags & F_I64 : sizes == F_Q && !(f->flags & F_D64))
+      continue;
+    /* the stack and branches work in the size of the code */
+    if (in->mode != 64 && sizes)
+      sizes = (sizes & ~(unsigned)F_Q) | (f->flags & F_D64 ? F_W | F_L : 0);
+    if (!named(f, sizes, name, &size, &cc))
       continue;
     known = 1;
     while (nops < MAX_OPERANDS && f->op[nops])
       ++nops;
     if (nops != in->nops)
       continue;
+    for (j = 0; j < nops; ++j) {
+      class[j] = f->op[j];
+      if (class[j] == O_R64 && (f->flags & F_D64) && in->mode != 64)
+        class[j] = O_R;
+    }
     /* registers of the operand size give it when no suffix does */
     for (j = 0; j < nops; ++j) {
       const struct Operand *o = &in->opr[j];
 
-      if ((f->op[j] == O_R || f->op[j] == O_RM || f->op[j] == O_AX) && o->type == T_REG
+      if ((class[j] == O_R || class[j] == O_RM || class[j] == O_AX) && o->type == T_REG
           && !size)
         size = o->size;
     }
     if (!size && sizes && !(sizes & (sizes - 1)))
       size = sizes == F_B ? 1 : sizes == F_W ? 2 : sizes == F_L ? 4 : 8;
+    if (!size && sizes && (f->flags & (F_DEF | F_D64)) && in->mode != 64)
+      size = native;
+    if (!size && (f->flags & F_DEF))
+      size = 4;
     /* gas reads an integer of no stated width as 32 bits */
     if (!size && strncmp(f->name, "cvtsi2", 6) == 0)
       size = 4;
@@ -504,13 +550,15 @@ pick(struct Inst *in, const char *name)
     }
     if (size && sizes && !(sizes & sizeflag(size)))
       continue;
-    for (j = 0; j < nops && matches(f->op[j], &in->opr[j], size); ++j)
-      ;
+    ptr = in->mode == 64 ? 8 : size ? size : native;
+    for (j = 0; j < nops && matches(class[j], &in->opr[j], size, ptr); ++j)
+      if (in->opr[j].type == T_XMM && in->opr[j].size == 32 && !(f->flags & (F_VEX | F_EVEX)))
+        break;
     if (j < nops)
       continue;
     /* 90 with rax twice is nop, which leaves the upper half alone */
     if (f->opcode == 0x90 && (f->flags & F_PLUS) && size == 4 && !in->opr[0].reg
-        && !in->opr[1].reg)
+        && !in->opr[1].reg && in->mode == 64)
       continue;
     in->form = f;
     in->cc   = cc;
@@ -527,7 +575,7 @@ pick(struct Inst *in, const char *name)
 struct Inst *
 x64_parse(const char *text)
 {
-  struct Inst  in = {0}, *out;
+  struct Inst  in = {.mode = code_bits}, *out;
   char         name[24];
   const char  *p, *q, **pp = &p;
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 # usage: sh run.sh AS [-w]
 # assembles the .s files here and compares code and relocations with the .want
-# file of each. -w writes the .want files, with a reference assembler as AS
+# file of each, those named *32.s for i386. -w writes the .want files, with a reference assembler as AS
 as=${1:?usage: sh run.sh AS [-w]}
 cd "$(dirname "$0")" || exit 1
 command -v objcopy >/dev/null && command -v objdump >/dev/null || {
@@ -20,7 +20,8 @@ listing() {
 status=0
 for s in *.s; do
 	name=${s%.s}
-	if ! "$as" -o "$tmp/$name.o" "$s" || ! listing "$tmp/$name.o" >"$tmp/$name.got"; then
+	case $name in *32) flags=--32 ;; *) flags= ;; esac
+	if ! "$as" $flags -o "$tmp/$name.o" "$s" || ! listing "$tmp/$name.o" >"$tmp/$name.got"; then
 		echo "$name: does not assemble"
 		status=1
 	elif [ "$2" = -w ]; then

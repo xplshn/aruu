@@ -39,7 +39,7 @@ struct Operand {
   int8_t  base, index;
   uint8_t scale;
   uint8_t segment; /* the prefix byte, or 0 */
-  uint8_t addr32;
+  uint8_t asize;   /* of the registers of an address, 0 when it has none */
   uint8_t rip;
   uint8_t suffix; /* enum SymbolSuffix */
   /* an immediate or a displacement, NULL for none */
@@ -71,6 +71,10 @@ enum OperandClass {
   O_XR,  /* xmm in the rm field */
   O_XM,  /* xmm or memory */
   O_XMM0, /* %xmm0, where an instruction has it as a fixed operand */
+  O_V,    /* xmm or ymm in vex.vvvv */
+  O_VR,   /* a general register in vex.vvvv */
+  O_SEG,  /* es, cs, ss or ds, whose number is in the opcode */
+  O_MOFF, /* memory at an address with no register */
   O_REL, /* a branch target */
   O_STAR,
   O_ST0, /* the top of the x87 stack */
@@ -102,9 +106,16 @@ enum OperandClass {
 #define F_NOSFX (1u << 16) /* the operands give the size, the name takes no suffix */
 #define F_NO66  (1u << 17) /* a word in memory that needs no prefix */
 
+#define F_VEX  (1u << 18)
+#define F_EVEX (1u << 19)
+#define F_I64  (1u << 20) /* not of 64 bit code */
+#define F_DEF  (1u << 21) /* no suffix means the size of the code, 32 bits in 64 */
+#define F_FAR  (1u << 22) /* a selector and an offset, stored the other way round */
+#define F_L1   (1u << 23) /* a vector of 256 bits whatever the operands */
+
 #define EXT_R 8 /* modrm.reg holds a register operand */
 
-#define MAX_OPERANDS 3
+#define MAX_OPERANDS 4
 
 struct Form {
   const char *name;
@@ -124,6 +135,7 @@ struct Inst {
   uint8_t            nops;
   uint8_t            nprefix;
   uint8_t            rexw; /* asked for by the rex64 prefix */
+  uint8_t            mode; /* the bits of the code it is in */
   uint8_t            prefix[4];
   struct Operand     opr[MAX_OPERANDS];
 };

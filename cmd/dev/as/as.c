@@ -86,6 +86,9 @@ defsym(const char *arg)
   symbol_set(symbol_get(name), e);
 }
 
+int code_bits = 64;
+int elf32;
+
 /* options of gas that change nothing here */
 static int
 harmless(const char *a)
@@ -138,6 +141,9 @@ main(int argc, char *argv[])
         macho = v[0] == 'm';
       else
         error("unknown format %s", v);
+    } else if (!strcmp(a, "--32")) {
+      elf32     = 1;
+      code_bits = 32;
     } else if (!harmless(a)) {
       error("unknown option %s", a);
     }
