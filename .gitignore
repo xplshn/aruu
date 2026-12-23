@@ -72,6 +72,7 @@ build.ninja
 /cmd/extra/dc
 /cmd/extra/fdisk
 /cmd/extra/file
+/cmd/extra/fsck
 /cmd/extra/fsck.ext4/fsck.ext4
 /cmd/extra/fsck.fat/fsck.fat
 /cmd/extra/install
@@ -79,10 +80,14 @@ build.ninja
 /cmd/extra/lsblk
 /cmd/extra/mkfs.ext4
 /cmd/extra/mkfs.fat
+/cmd/extra/mount
+/cmd/extra/mountpoint
 /cmd/extra/partplan
 /cmd/extra/pgrep
 /cmd/extra/signify
 /cmd/extra/sync
+/cmd/extra/sysctl
+/cmd/extra/umount
 /cmd/extra/yap/yap
 /cmd/linux/blkdiscard
 /cmd/linux/chvt
