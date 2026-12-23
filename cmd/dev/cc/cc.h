@@ -172,6 +172,31 @@ enum builtinkind {
   BUILTINVAEND,
   BUILTINVALIST,
   BUILTINVASTART,
+  BUILTINADDOVERFLOW,
+  BUILTINSUBOVERFLOW,
+  BUILTINMULOVERFLOW,
+  BUILTINADDOVERFLOWP,
+  BUILTINSUBOVERFLOWP,
+  BUILTINMULOVERFLOWP,
+  BUILTINCHOOSEEXPR,
+  BUILTINPREFETCH,
+  BUILTINOBJECTSIZE,
+  BUILTINASSUMEALIGNED,
+  BUILTINTRAP,
+  BUILTINISNAN,
+  BUILTINISINF,
+  BUILTINISFINITE,
+  BUILTININF,
+  BUILTININFL,
+  BUILTINNAN,
+  /* bit operations, from BUILTINCLZ to BUILTINBSWAP */
+  BUILTINCLZ,
+  BUILTINCTZ,
+  BUILTINFFS,
+  BUILTINCLRSB,
+  BUILTINPOPCOUNT,
+  BUILTINPARITY,
+  BUILTINBSWAP,
   BUILTINATOMICLOAD,
   BUILTINATOMICSTORE,
   BUILTINATOMICEXCHANGE,
@@ -426,6 +451,12 @@ void targinit(const char *);
 /* escapes */
 
 size_t decodechar(const char *, uint_least32_t *, bool *, const char *, struct location *);
+
+/* the value of a bit operation on an operand of the width */
+unsigned long long bitop(enum builtinkind, int width, unsigned long long);
+
+/* the libc function a __builtin_ name stands for, or NULL */
+struct decl *libbuiltin(const char *);
 
 /* what __has_attribute and __has_builtin ask */
 bool attrknown(const char *);

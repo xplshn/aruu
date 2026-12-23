@@ -167,6 +167,44 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
   cast(expr);
 }
 
+unsigned long long
+bitop(enum builtinkind kind, int width, unsigned long long x)
+{
+  unsigned long long n = 0, mask = width < 64 ? (1ull << width) - 1 : -1ull;
+  int                i;
+
+  x &= mask;
+  switch (kind) {
+    case BUILTINCLRSB:
+      if (x >> (width - 1))
+        x = ~x & mask;
+      /* fallthrough */
+    case BUILTINCLZ:
+      for (i = width - 1; i >= 0 && !(x >> i & 1); --i)
+        ++n;
+      return kind == BUILTINCLRSB ? n - 1 : n;
+    case BUILTINCTZ:
+    case BUILTINFFS:
+      if (!x)
+        return kind == BUILTINFFS ? 0 : width;
+      while (!(x >> n & 1))
+        ++n;
+      return kind == BUILTINFFS ? n + 1 : n;
+    case BUILTINPOPCOUNT:
+    case BUILTINPARITY:
+      for (; x; x &= x - 1)
+        ++n;
+      return kind == BUILTINPARITY ? n & 1 : n;
+    case BUILTINBSWAP:
+      for (i = 0; i < width; i += 8)
+        n |= (x >> i & 0xff) << (width - 8 - i);
+      return n;
+    default:
+      fatal("internal error; not a bit operation");
+  }
+  return 0;
+}
+
 struct expr *
 eval(struct expr *expr)
 {
@@ -176,6 +214,16 @@ eval(struct expr *expr)
 
   t = expr->type;
   switch (expr->kind) {
+    case EXPRBUILTIN:
+      if (expr->u.builtin.kind < BUILTINCLZ || expr->u.builtin.kind > BUILTINBSWAP)
+        break;
+      l = eval(expr->base);
+      if (l->kind == EXPRCONST) {
+        expr->kind = EXPRCONST;
+        expr->u.constant.u
+            = bitop(expr->u.builtin.kind, l->type->size * 8, l->u.constant.u);
+      }
+      break;
     case EXPRIDENT:
       d = expr->u.ident.decl;
       if (d->kind != DECLCONST)

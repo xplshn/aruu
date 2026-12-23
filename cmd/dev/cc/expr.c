@@ -33,6 +33,9 @@ delexpr(struct expr *e)
   struct expr *sub;
 
   switch (e->kind) {
+    case EXPRTEMP:
+      /* named from more than one place */
+      return;
     case EXPRCALL:
       delexpr(e->base);
       while ((sub = e->u.call.args)) {
@@ -1046,6 +1049,8 @@ primaryexpr(struct scope *s)
       if (tok.kind >= TIDENT) {
         d = scopegetdecl(s, tokenstr(tok.kind), 1);
         if (!d)
+          d = libbuiltin(tokenstr(tok.kind));
+        if (!d)
           error(&tok.loc, "undeclared identifier: %s", tokenstr(tok.kind));
         e               = mkexpr(EXPRIDENT, d->type, NULL);
         e->qual         = d->qual;
@@ -1123,8 +1128,73 @@ atomicptrarg(struct scope *s, const char *msg)
   return ptr;
 }
 
+/* a value computed once and named where it is needed */
 static struct expr *
-builtinfunc(struct scope *s, enum builtinkind kind)
+tempexpr(struct type *t)
+{
+  struct expr *e;
+
+  e         = mkexpr(EXPRTEMP, t, NULL);
+  e->lvalue = true;
+  e->u.temp = NULL;
+  return e;
+}
+
+static struct expr *
+mkcomma(struct expr *first, struct expr *value)
+{
+  first->next = value;
+  return mkexpr(EXPRCOMMA, value->type, first);
+}
+
+static struct expr *mkassignexpr(struct expr *, struct expr *);
+
+/* computes in a type wide enough to be exact, stores what fits and says
+ * whether that lost anything */
+static struct expr *
+overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, struct expr *res)
+{
+  struct expr *x, *stored, *lost, *e;
+  struct type *w;
+
+  if (!(a->type->prop & PROPINT) || !(b->type->prop & PROPINT) || !(r->prop & PROPINT))
+    error(&tok.loc, "overflow builtins take integers");
+  if (r->size > 8)
+    error(&tok.loc, "overflow builtins with a 128 bit result are not supported");
+  a = exprpromote(a);
+  b = exprpromote(b);
+  if (a->type->size <= 4 && b->type->size <= 4) {
+    w = op == TMUL && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeulong
+                                                                             : &typelong;
+  } else {
+    w = op != TSUB && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeuint128
+                                                                             : &typeint128;
+  }
+  x      = tempexpr(w);
+  e      = mkassignexpr(x, mkbinaryexpr(&tok.loc, op, exprconvert(a, w), exprconvert(b, w)));
+  stored = exprconvert(x, r);
+  if (res)
+    stored = mkassignexpr(mkunaryexpr(TMUL, res), stored);
+  else
+    stored = exprconvert(stored, &typevoid);
+  lost = mkbinaryexpr(&tok.loc, TNEQ, exprconvert(exprconvert(x, r), w), x);
+  /* a conversion to a type of the same width and other sign loses nothing but
+   * the sign */
+  if (r->size == w->size && r->u.arith.issigned != w->u.arith.issigned) {
+    lost = mkbinaryexpr(
+        &tok.loc,
+        TBOR,
+        lost,
+        mkbinaryexpr(
+            &tok.loc, TLESS, exprconvert(x, &typelong), mkconstexpr(&typelong, 0)
+        )
+    );
+  }
+  return mkcomma(e, mkcomma(stored, exprconvert(lost, &typebool)));
+}
+
+static struct expr *
+builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
 {
   struct expr       *e, *toeval;
   struct expr       *ptr, *val, *val2;
@@ -1206,6 +1276,119 @@ builtinfunc(struct scope *s, enum builtinkind kind)
       e = assignexpr(s);
       expect(TCOMMA, "after expression");
       delexpr(assignexpr(s));
+      if (consume(TCOMMA))
+        delexpr(assignexpr(s));
+      break;
+    case BUILTINADDOVERFLOW:
+    case BUILTINSUBOVERFLOW:
+    case BUILTINMULOVERFLOW:
+    case BUILTINADDOVERFLOWP:
+    case BUILTINSUBOVERFLOWP:
+    case BUILTINMULOVERFLOWP: {
+      enum tokenkind op;
+      bool           pred = kind >= BUILTINADDOVERFLOWP;
+
+      op  = kind == BUILTINADDOVERFLOW || kind == BUILTINADDOVERFLOWP   ? TADD
+            : kind == BUILTINSUBOVERFLOW || kind == BUILTINSUBOVERFLOWP ? TSUB
+                                                                       : TMUL;
+      val = assignexpr(s);
+      expect(TCOMMA, "after first operand");
+      val2 = assignexpr(s);
+      expect(TCOMMA, "after second operand");
+      ptr = assignexpr(s);
+      if (pred) {
+        t = ptr->type;
+        e = overflowexpr(op, val, val2, t, NULL);
+      } else {
+        if (ptr->type->kind != TYPEPOINTER)
+          error(&tok.loc, "the result of an overflow builtin is a pointer");
+        e = overflowexpr(op, val, val2, ptr->type->base, ptr);
+      }
+      break;
+    }
+    case BUILTINCHOOSEEXPR:
+      offset = intconstexpr(s, true);
+      expect(TCOMMA, "after the condition");
+      e = assignexpr(s);
+      expect(TCOMMA, "after the first choice");
+      val = assignexpr(s);
+      if (!offset)
+        e = val;
+      break;
+    case BUILTINPREFETCH:
+      e = exprconvert(assignexpr(s), &typevoid);
+      while (consume(TCOMMA))
+        delexpr(assignexpr(s));
+      break;
+    case BUILTINOBJECTSIZE:
+      /* the size is never known here, which the builtin may answer */
+      delexpr(assignexpr(s));
+      expect(TCOMMA, "after the pointer");
+      offset = intconstexpr(s, false);
+      e      = mkconstexpr(&typeulong, offset & 2 ? 0 : -1);
+      break;
+    case BUILTINASSUMEALIGNED:
+      e = exprassign(assignexpr(s), mkpointertype(&typevoid, QUALNONE));
+      while (consume(TCOMMA))
+        delexpr(assignexpr(s));
+      break;
+    case BUILTINTRAP:
+      e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
+      e->u.builtin.kind = BUILTINUNREACHABLE;
+      break;
+    case BUILTINISNAN:
+    case BUILTINISINF:
+    case BUILTINISFINITE:
+      val = assignexpr(s);
+      if (!(val->type->prop & PROPFLOAT))
+        error(&tok.loc, "argument must have floating type");
+      ptr = tempexpr(val->type);
+      e   = mkassignexpr(ptr, val);
+      if (kind == BUILTINISNAN) {
+        val2 = mkbinaryexpr(&tok.loc, TNEQ, ptr, ptr);
+      } else if (kind == BUILTINISFINITE) {
+        val2 = mkbinaryexpr(
+            &tok.loc,
+            TEQL,
+            mkbinaryexpr(&tok.loc, TSUB, ptr, ptr),
+            exprconvert(mkconstexpr(&typeint, 0), ptr->type)
+        );
+      } else {
+        struct expr *inf = mkexpr(EXPRCONST, &typedouble, NULL);
+        struct expr *neg = mkexpr(EXPRCONST, &typedouble, NULL);
+
+        inf->u.constant.f = strtod("inf", NULL);
+        neg->u.constant.f = -inf->u.constant.f;
+        val2              = mkbinaryexpr(
+            &tok.loc,
+            TBOR,
+            mkbinaryexpr(&tok.loc, TEQL, exprconvert(ptr, &typedouble), inf),
+            mkbinaryexpr(&tok.loc, TEQL, exprconvert(ptr, &typedouble), neg)
+        );
+      }
+      e = mkcomma(e, val2);
+      break;
+    case BUILTININF:
+      e               = mkexpr(EXPRCONST, operand, NULL);
+      e->u.constant.f = strtod("inf", NULL);
+      break;
+    case BUILTINNAN:
+      e = assignexpr(s);
+      if (!e->decayed || e->base->kind != EXPRSTRING || e->base->u.string.size > 1)
+        error(&tok.loc, "__builtin_nan takes an empty string literal");
+      e               = mkexpr(EXPRCONST, operand, NULL);
+      e->u.constant.f = strtod("nan", NULL);
+      break;
+    case BUILTINCLZ:
+    case BUILTINCTZ:
+    case BUILTINFFS:
+    case BUILTINCLRSB:
+    case BUILTINPOPCOUNT:
+    case BUILTINPARITY:
+    case BUILTINBSWAP:
+      val               = exprassign(assignexpr(s), operand);
+      e                 = mkexpr(EXPRBUILTIN, kind == BUILTINBSWAP ? operand : &typeint, val);
+      e->u.builtin.kind = kind;
       break;
     case BUILTININFF:
       e = mkexpr(EXPRCONST, &typefloat, NULL);
@@ -1349,7 +1532,7 @@ postfixexpr(struct scope *s, struct expr *r)
       case TLPAREN: /* function call */
         next();
         if (r->kind == EXPRIDENT && r->u.ident.decl->kind == DECLBUILTIN) {
-          e = builtinfunc(s, r->u.ident.decl->u.builtin);
+          e = builtinfunc(s, r->u.ident.decl->u.builtin, r->u.ident.decl->type);
           expect(TRPAREN, "after builtin parameters");
           break;
         }
@@ -1821,10 +2004,8 @@ assignexpr(struct scope *s)
   } else {
     bit = NULL;
   }
-  tmp         = mkexpr(EXPRTEMP, mkpointertype(l->type, l->qual), NULL);
-  tmp->lvalue = true;
-  tmp->u.temp = NULL;
-  e           = mkassignexpr(tmp, mkunaryexpr(TBAND, l));
+  tmp = tempexpr(mkpointertype(l->type, l->qual));
+  e   = mkassignexpr(tmp, mkunaryexpr(TBAND, l));
   l           = mkunaryexpr(TMUL, tmp);
   if (bit) {
     bit->base = l;

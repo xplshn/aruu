@@ -10,30 +10,149 @@ static struct decl builtins[] = {
     {.name = "__builtin_alloca", .kind = DECLBUILTIN, .u.builtin = BUILTINALLOCA},
     {.name = "__builtin_constant_p", .kind = DECLBUILTIN, .u.builtin = BUILTINCONSTANTP},
     {.name = "__builtin_expect", .kind = DECLBUILTIN, .u.builtin = BUILTINEXPECT},
+    {.name = "__builtin_expect_with_probability", .kind = DECLBUILTIN, .u.builtin = BUILTINEXPECT},
     {.name = "__builtin_inff", .kind = DECLBUILTIN, .u.builtin = BUILTININFF},
     {.name = "__builtin_nanf", .kind = DECLBUILTIN, .u.builtin = BUILTINNANF},
     {.name = "__builtin_offsetof", .kind = DECLBUILTIN, .u.builtin = BUILTINOFFSETOF},
-    {.name      = "__builtin_types_compatible_p",
-     .kind      = DECLBUILTIN,
-     .u.builtin = BUILTINTYPESCOMPATIBLEP},
+    {.name = "__builtin_types_compatible_p", .kind = DECLBUILTIN, .u.builtin = BUILTINTYPESCOMPATIBLEP},
     {.name = "__builtin_unreachable", .kind = DECLBUILTIN, .u.builtin = BUILTINUNREACHABLE},
     {.name = "__builtin_va_arg", .kind = DECLBUILTIN, .u.builtin = BUILTINVAARG},
     {.name = "__builtin_va_copy", .kind = DECLBUILTIN, .u.builtin = BUILTINVACOPY},
     {.name = "__builtin_va_end", .kind = DECLBUILTIN, .u.builtin = BUILTINVAEND},
     {.name = "__builtin_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
     {.name = "__builtin_c23_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
+    {.name = "__builtin_choose_expr", .kind = DECLBUILTIN, .u.builtin = BUILTINCHOOSEEXPR},
+    {.name = "__builtin_prefetch", .kind = DECLBUILTIN, .u.builtin = BUILTINPREFETCH},
+    {.name = "__builtin_object_size", .kind = DECLBUILTIN, .u.builtin = BUILTINOBJECTSIZE},
+    {.name = "__builtin_dynamic_object_size", .kind = DECLBUILTIN, .u.builtin = BUILTINOBJECTSIZE},
+    {.name = "__builtin_assume_aligned", .kind = DECLBUILTIN, .u.builtin = BUILTINASSUMEALIGNED},
+    {.name = "__builtin_trap", .kind = DECLBUILTIN, .u.builtin = BUILTINTRAP},
+    {.name = "__builtin_isnan", .kind = DECLBUILTIN, .u.builtin = BUILTINISNAN},
+    {.name = "__builtin_isinf", .kind = DECLBUILTIN, .u.builtin = BUILTINISINF},
+    {.name = "__builtin_isfinite", .kind = DECLBUILTIN, .u.builtin = BUILTINISFINITE},
+    {.name = "__builtin_inf", .kind = DECLBUILTIN, .type = &typedouble, .u.builtin = BUILTININF},
+    {.name = "__builtin_infl", .kind = DECLBUILTIN, .type = &typeldouble, .u.builtin = BUILTININF},
+    {.name = "__builtin_huge_val", .kind = DECLBUILTIN, .type = &typedouble, .u.builtin = BUILTININF},
+    {.name = "__builtin_huge_valf", .kind = DECLBUILTIN, .type = &typefloat, .u.builtin = BUILTININF},
+    {.name = "__builtin_huge_vall", .kind = DECLBUILTIN, .type = &typeldouble, .u.builtin = BUILTININF},
+    {.name = "__builtin_nan", .kind = DECLBUILTIN, .type = &typedouble, .u.builtin = BUILTINNAN},
+    {.name = "__builtin_add_overflow", .kind = DECLBUILTIN, .u.builtin = BUILTINADDOVERFLOW},
+    {.name = "__builtin_add_overflow_p", .kind = DECLBUILTIN, .u.builtin = BUILTINADDOVERFLOWP},
+    {.name = "__builtin_sub_overflow", .kind = DECLBUILTIN, .u.builtin = BUILTINSUBOVERFLOW},
+    {.name = "__builtin_sub_overflow_p", .kind = DECLBUILTIN, .u.builtin = BUILTINSUBOVERFLOWP},
+    {.name = "__builtin_mul_overflow", .kind = DECLBUILTIN, .u.builtin = BUILTINMULOVERFLOW},
+    {.name = "__builtin_mul_overflow_p", .kind = DECLBUILTIN, .u.builtin = BUILTINMULOVERFLOWP},
+    {.name = "__builtin_clz", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINCLZ},
+    {.name = "__builtin_clzl", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINCLZ},
+    {.name = "__builtin_clzll", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINCLZ},
+    {.name = "__builtin_ctz", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINCTZ},
+    {.name = "__builtin_ctzl", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINCTZ},
+    {.name = "__builtin_ctzll", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINCTZ},
+    {.name = "__builtin_ffs", .kind = DECLBUILTIN, .type = &typeint, .u.builtin = BUILTINFFS},
+    {.name = "__builtin_ffsl", .kind = DECLBUILTIN, .type = &typelong, .u.builtin = BUILTINFFS},
+    {.name = "__builtin_ffsll", .kind = DECLBUILTIN, .type = &typellong, .u.builtin = BUILTINFFS},
+    {.name = "__builtin_clrsb", .kind = DECLBUILTIN, .type = &typeint, .u.builtin = BUILTINCLRSB},
+    {.name = "__builtin_clrsbl", .kind = DECLBUILTIN, .type = &typelong, .u.builtin = BUILTINCLRSB},
+    {.name = "__builtin_clrsbll", .kind = DECLBUILTIN, .type = &typellong, .u.builtin = BUILTINCLRSB},
+    {.name = "__builtin_popcount", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINPOPCOUNT},
+    {.name = "__builtin_popcountl", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINPOPCOUNT},
+    {.name = "__builtin_popcountll", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINPOPCOUNT},
+    {.name = "__builtin_parity", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINPARITY},
+    {.name = "__builtin_parityl", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINPARITY},
+    {.name = "__builtin_parityll", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINPARITY},
+    {.name = "__builtin_bswap16", .kind = DECLBUILTIN, .type = &typeushort, .u.builtin = BUILTINBSWAP},
+    {.name = "__builtin_bswap32", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINBSWAP},
+    {.name = "__builtin_bswap64", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINBSWAP},
     {.name = "__atomic_load_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICLOAD},
     {.name = "__atomic_store_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICSTORE},
     {.name = "__atomic_exchange_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICEXCHANGE},
-    {.name      = "__atomic_compare_exchange_n",
-     .kind      = DECLBUILTIN,
-     .u.builtin = BUILTINATOMICCOMPAREEXCHANGE},
+    {.name = "__atomic_compare_exchange_n", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICCOMPAREEXCHANGE},
     {.name = "__atomic_fetch_add", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHADD},
     {.name = "__atomic_fetch_sub", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHSUB},
     {.name = "__atomic_fetch_and", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHAND},
     {.name = "__atomic_fetch_or", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHOR},
     {.name = "__atomic_fetch_xor", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHXOR},
 };
+
+/* the functions of the library that have a __builtin_ name, with what they
+ * return and take: v void, p pointer, s string, i int, l long, x long long,
+ * n size_t, d double, f float and . for more */
+static const struct {
+  const char *name, *type;
+} library[] = {
+    {"abort", "v:"},        {"abs", "i:i"},        {"calloc", "p:nn"},     {"exit", "v:i"},
+    {"fabs", "d:d"},        {"fabsf", "f:f"},      {"free", "v:p"},        {"labs", "l:l"},
+    {"llabs", "x:x"},       {"malloc", "p:n"},     {"memchr", "p:pin"},    {"memcmp", "i:ppn"},
+    {"memcpy", "p:ppn"},    {"memmove", "p:ppn"},  {"memset", "p:pin"},    {"printf", "i:s."},
+    {"realloc", "p:pn"},    {"snprintf", "i:sns."}, {"sprintf", "i:ss."},  {"strcat", "s:ss"},
+    {"strchr", "s:si"},     {"strcmp", "i:ss"},    {"strcpy", "s:ss"},     {"strlen", "n:s"},
+    {"strncat", "s:ssn"},   {"strncmp", "i:ssn"},  {"strncpy", "s:ssn"},   {"strnlen", "n:sn"},
+    {"strrchr", "s:si"},    {"strstr", "s:ss"},
+};
+
+static struct type *
+libtype(char c)
+{
+  switch (c) {
+    case 'p':
+      return mkpointertype(&typevoid, QUALNONE);
+    case 's':
+      return mkpointertype(&typechar, QUALNONE);
+    case 'i':
+      return &typeint;
+    case 'l':
+      return &typelong;
+    case 'x':
+      return &typellong;
+    case 'n':
+      return &typeulong;
+    case 'd':
+      return &typedouble;
+    case 'f':
+      return &typefloat;
+  }
+  return &typevoid;
+}
+
+struct decl *
+libbuiltin(const char *name)
+{
+  static struct decl *made[countof(library)];
+  struct type        *t;
+  struct decl        *d, *p, **end;
+  const char         *s;
+  size_t              i;
+
+  if (strncmp(name, "__builtin_", 10) != 0)
+    return NULL;
+  for (i = 0; i < countof(library) && strcmp(library[i].name, name + 10) != 0; ++i)
+    ;
+  if (i == countof(library))
+    return NULL;
+  /* the program's own declaration of it wins */
+  d = scopegetdecl(&filescope, library[i].name, false);
+  if (d && d->kind == DECLFUNC)
+    return d;
+  if (made[i])
+    return made[i];
+  s       = library[i].type;
+  t       = mktype(TYPEFUNC, 0);
+  t->base = libtype(*s);
+  end     = &t->u.func.params;
+  for (s += 2; *s; ++s) {
+    if (*s == '.') {
+      t->u.func.isvararg = true;
+      break;
+    }
+    p    = mkdecl(NULL, DECLOBJECT, libtype(*s), QUALNONE, LINKNONE);
+    *end = p;
+    end  = &p->next;
+    ++t->u.func.nparam;
+  }
+  made[i]        = mkdecl((char *)library[i].name, DECLFUNC, t, QUALNONE, LINKEXTERN);
+  made[i]->value = mkglobal(made[i]);
+  return made[i];
+}
 
 bool
 builtinknown(const char *name)
@@ -42,6 +161,10 @@ builtinknown(const char *name)
 
   for (i = 0; i < countof(builtins); ++i) {
     if (strcmp(builtins[i].name, name) == 0)
+      return true;
+  }
+  for (i = 0; i < countof(library); ++i) {
+    if (strncmp(name, "__builtin_", 10) == 0 && strcmp(name + 10, library[i].name) == 0)
       return true;
   }
   return false;

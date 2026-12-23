@@ -336,10 +336,32 @@ load128(struct func *f, struct value *addr)
 
 /* mirror of load128: stores lo/hi into a fresh 16 byte slot and
  * returns its address, the result every __int128 operator produces */
+/* a temporary of a constant size lives in the start block, so that a loop
+ * does not take stack anew each time round */
+static struct value *
+funcslot(struct func *f, int align, unsigned long long size)
+{
+  struct block *end = f->end;
+  struct value *v;
+
+  f->end = f->start;
+  v      = funcinst(
+      f,
+      align <= 4   ? IALLOC4
+      : align <= 8 ? IALLOC8
+                   : IALLOC16,
+      ptrclass,
+      mkintconst(size),
+      NULL
+  );
+  f->end = end;
+  return v;
+}
+
 static struct value *
 store128(struct func *f, struct value *lo, struct value *hi)
 {
-  struct value *addr = funcinst(f, IALLOC16, ptrclass, mkintconst(16), NULL);
+  struct value *addr = funcslot(f, 16, 16);
   funcinst(f, ISTOREL, 0, lo, addr);
   funcinst(f, ISTOREL, 0, hi, funcinst(f, IADD, 'l', addr, mkintconst(8)));
   return addr;
@@ -372,17 +394,112 @@ cmp128(struct func *f, struct int128parts a, struct int128parts b, int issigned)
  * nor any divide wider than 64 bits, and a real division needs a bit
  * serial long-division loop no ir-level codegen could express, so
  * both are out of line the same way atomics are (see mkatomicfn) */
+/* the high half of the product of two unsigned words, from their halves */
+static struct value *
+funcumulh(struct func *f, struct value *a, struct value *b)
+{
+  struct value *half = mkintconst(32), *low = mkintconst(0xffffffff);
+  struct value *al, *ah, *bl, *bh, *hl, *lh, *mid;
+
+  al  = funcinst(f, IAND, 'l', a, low);
+  ah  = funcinst(f, ISHR, 'l', a, half);
+  bl  = funcinst(f, IAND, 'l', b, low);
+  bh  = funcinst(f, ISHR, 'l', b, half);
+  hl  = funcinst(f, IMUL, 'l', ah, bl);
+  lh  = funcinst(f, IMUL, 'l', al, bh);
+  mid = funcinst(f, ISHR, 'l', funcinst(f, IMUL, 'l', al, bl), half);
+  mid = funcinst(f, IADD, 'l', mid, funcinst(f, IAND, 'l', hl, low));
+  mid = funcinst(f, IADD, 'l', mid, funcinst(f, IAND, 'l', lh, low));
+  mid = funcinst(f, ISHR, 'l', mid, half);
+  mid = funcinst(f, IADD, 'l', mid, funcinst(f, ISHR, 'l', hl, half));
+  mid = funcinst(f, IADD, 'l', mid, funcinst(f, ISHR, 'l', lh, half));
+  return funcinst(f, IADD, 'l', mid, funcinst(f, IMUL, 'l', ah, bh));
+}
+
+/* counts the ones of a word */
+static struct value *
+funcpopcount(struct func *f, struct value *x)
+{
+  struct value *t;
+
+  t = funcinst(f, IAND, 'l', funcinst(f, ISHR, 'l', x, mkintconst(1)), mkintconst(0x5555555555555555));
+  x = funcinst(f, ISUB, 'l', x, t);
+  t = funcinst(f, IAND, 'l', funcinst(f, ISHR, 'l', x, mkintconst(2)), mkintconst(0x3333333333333333));
+  x = funcinst(f, IAND, 'l', x, mkintconst(0x3333333333333333));
+  x = funcinst(f, IADD, 'l', x, t);
+  x = funcinst(f, IADD, 'l', x, funcinst(f, ISHR, 'l', x, mkintconst(4)));
+  x = funcinst(f, IAND, 'l', x, mkintconst(0x0f0f0f0f0f0f0f0f));
+  x = funcinst(f, IMUL, 'l', x, mkintconst(0x0101010101010101));
+  return funcinst(f, ISHR, 'l', x, mkintconst(56));
+}
+
+/* qbe has none of these, so they are made of what it has */
+static struct value *
+funcbitop(struct func *f, enum builtinkind kind, int width, struct value *x)
+{
+  struct value *r, *nonzero;
+  int           i;
+
+  if (width < 64)
+    x = funcinst(f, width == 32 ? IEXTUW : IEXTUH, 'l', x, NULL);
+  switch (kind) {
+    case BUILTINBSWAP:
+      r = mkintconst(0);
+      for (i = 0; i < width; i += 8) {
+        nonzero = funcinst(f, ISHR, 'l', x, mkintconst(i));
+        nonzero = funcinst(f, IAND, 'l', nonzero, mkintconst(0xff));
+        nonzero = funcinst(f, ISHL, 'l', nonzero, mkintconst(width - 8 - i));
+        r       = funcinst(f, IOR, 'l', r, nonzero);
+      }
+      return r;
+    case BUILTINCLRSB:
+      r = funcinst(f, ISHL, 'l', x, mkintconst(64 - width));
+      r = funcinst(f, ISAR, 'l', r, mkintconst(63));
+      r = funcinst(f, IAND, 'l', r, mkintconst(width < 64 ? (1ull << width) - 1 : -1ull));
+      x = funcinst(f, IXOR, 'l', x, r);
+      /* fallthrough */
+    case BUILTINCLZ:
+      for (i = 1; i < width; i *= 2)
+        x = funcinst(f, IOR, 'l', x, funcinst(f, ISHR, 'l', x, mkintconst(i)));
+      r = funcinst(f, ISUB, 'l', mkintconst(width), funcpopcount(f, x));
+      if (kind == BUILTINCLRSB)
+        r = funcinst(f, ISUB, 'l', r, mkintconst(1));
+      return r;
+    case BUILTINCTZ:
+    case BUILTINFFS:
+      /* the ones below the lowest one */
+      r = funcinst(f, IXOR, 'l', x, mkintconst(-1ull));
+      r = funcinst(f, IAND, 'l', r, funcinst(f, ISUB, 'l', x, mkintconst(1)));
+      r = funcpopcount(f, r);
+      if (kind == BUILTINFFS) {
+        nonzero = funcinst(f, ICNEL, 'l', x, mkintconst(0));
+        r       = funcinst(f, IADD, 'l', r, mkintconst(1));
+        r       = funcinst(f, IMUL, 'l', r, nonzero);
+      }
+      return r;
+    case BUILTINPOPCOUNT:
+      return funcpopcount(f, x);
+    case BUILTINPARITY:
+      return funcinst(f, IAND, 'l', funcpopcount(f, x), mkintconst(1));
+    default:
+      fatal("internal error; not a bit operation");
+  }
+  return NULL;
+}
+
 static struct value *
 funcmul128(struct func *f, struct value *l, struct value *r)
 {
-  struct value *fn, *v;
+  struct int128parts a, b;
+  struct value      *lo, *hi;
 
-  emittype(&typeint128);
-  fn = mkextfn("__multi3");
-  v  = funcinst(f, ICALL, 'l', fn, typeint128.value);
-  funcinst(f, IARG, 'l', l, typeint128.value);
-  funcinst(f, IARG, 'l', r, typeint128.value);
-  return v;
+  a  = load128(f, l);
+  b  = load128(f, r);
+  lo = funcinst(f, IMUL, 'l', a.lo, b.lo);
+  hi = funcumulh(f, a.lo, b.lo);
+  hi = funcinst(f, IADD, 'l', hi, funcinst(f, IMUL, 'l', a.lo, b.hi));
+  hi = funcinst(f, IADD, 'l', hi, funcinst(f, IMUL, 'l', a.hi, b.lo));
+  return store128(f, lo, hi);
 }
 
 /* x + mask, then xor mask again: negates a two's complement value
@@ -436,7 +553,7 @@ funcdiv128(struct func *f, struct type *t, struct value *l, struct value *r, int
    * with whatever iargs immediately follow it in the block's
    * instruction list, so nothing (store128's own alloc/store
    * instructions included) may land between them */
-  remslot = funcinst(f, IALLOC16, ptrclass, mkintconst(16), NULL);
+  remslot = funcslot(f, 16, 16);
   uaaddr  = store128(f, ua.lo, ua.hi);
   ubaddr  = store128(f, ub.lo, ub.hi);
   fn      = mkextfn("__udivmodti4");
@@ -567,8 +684,7 @@ static struct value *
 storecomplex(struct func *f, struct type *t, struct value *re, struct value *im)
 {
   struct qbetype qt = qbetype(t->base);
-  struct value  *addr =
-      funcinst(f, t->align <= 4 ? IALLOC4 : IALLOC8, ptrclass, mkintconst(t->size), NULL);
+  struct value  *addr = funcslot(f, t->align, t->size);
   funcinst(f, qt.store, 0, re, addr);
   funcinst(f, qt.store, 0, im, funcinst(f, IADD, 'l', addr, mkintconst(t->base->size)));
   return addr;
@@ -1653,6 +1769,14 @@ funcexpr(struct func *f, struct expr *e)
         case BUILTINALLOCA:
           l = funcexpr(f, e->base);
           return funcinst(f, IALLOC16, ptrclass, l, NULL);
+        case BUILTINCLZ:
+        case BUILTINCTZ:
+        case BUILTINFFS:
+        case BUILTINCLRSB:
+        case BUILTINPOPCOUNT:
+        case BUILTINPARITY:
+        case BUILTINBSWAP:
+          return funcbitop(f, e->u.builtin.kind, e->base->type->size * 8, funcexpr(f, e->base));
         case BUILTINUNREACHABLE:
           funchlt(f);
           return NULL;
