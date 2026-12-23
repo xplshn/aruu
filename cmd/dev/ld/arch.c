@@ -1,27 +1,16 @@
-/* ld arch dispatch: selects the right relocation backend at runtime
- * based on the e_machine field of input object files */
+#include "arch.h"
 
-#include "ld_arch.h"
+#include <stddef.h>
 
-const struct ld_arch_backend *
-ld_arch_select(int em_machine)
+const struct Arch *
+arch_find(int machine)
 {
-  switch (em_machine) {
-    case EM_X86_64:
-      return &ld_arch_x64;
-    case EM_386:
-      return &ld_arch_x86;
-    case EM_ARM:
-      return &ld_arch_arm;
-#ifdef EM_RISCV
-    case EM_RISCV:
-      return &ld_arch_riscv;
-#endif
-#ifdef EM_AARCH64
-    case EM_AARCH64:
-      return &ld_arch_aarch64;
-#endif
-    default:
-      return NULL;
-  }
+  static const struct Arch *const all[] = {
+      &arch_x64, &arch_x86, &arch_arm, &arch_aarch64, &arch_riscv64,
+  };
+
+  for (size_t i = 0; i < sizeof(all) / sizeof(all[0]); ++i)
+    if (all[i]->machine == machine)
+      return all[i];
+  return NULL;
 }

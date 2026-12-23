@@ -1,0 +1,87 @@
+#!/bin/sh
+# usage: sh run.sh LD
+# links a programme for each machine the host can compile and run, and checks a
+# script against what lld makes of the same input
+ld=${1:?usage: sh run.sh LD}
+case $ld in /*) ;; *) ld=$PWD/$ld ;; esac
+src=$(cd "$(dirname "$0")" && pwd) || exit 1
+command -v clang >/dev/null && command -v llvm-ar >/dev/null || {
+	echo "ld tests: skipped, no clang and llvm-ar"
+	exit 0
+}
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
+cd "$tmp" || exit 1
+status=0
+
+fail() {
+	echo "$1: $2"
+	status=1
+}
+
+# run what was linked and compare with what it has to say
+says() {
+	$runner "./$1" >out 2>&1
+	[ $? = 0 ] && cmp -s out "$src/want" || {
+		fail "$target" "$1 says $(head -c 200 out | tr '\n' '|')"
+		return 1
+	}
+}
+
+machine() {
+	target=$1 triple=$2 runner=$3 extra=$4
+	if [ -n "$runner" ] && ! command -v "$runner" >/dev/null; then
+		echo "$target: skipped, no $runner"
+		return
+	fi
+	cc="clang --target=$triple $extra -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -fno-asynchronous-unwind-tables"
+	$cc -c "$src/main.c" "$src/lib1.c" "$src/lib2.c" 2>cc.log || {
+		echo "$target: skipped, clang cannot compile for it"
+		return
+	}
+	rm -f libx.a
+	llvm-ar rcs libx.a lib1.o lib2.o
+	before=$status
+	"$ld" -o plain main.o -L. -lx && says plain || fail "$target" "a plain link"
+	"$ld" -o mapped main.o --whole-archive libx.a --no-whole-archive -Map map &&
+		says mapped || fail "$target" "a whole archive"
+	llvm-ar rcsT libthin.a lib1.o lib2.o
+	"$ld" -o thin main.o libthin.a && says thin || fail "$target" "a thin archive"
+	"$ld" -r -o part.o main.o lib1.o && "$ld" -o partial part.o lib2.o && says partial ||
+		fail "$target" "a partial link"
+	$cc -ffunction-sections -fdata-sections -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
+	"$ld" --gc-sections -o gc main.o lib1.o lib2.o && says gc || fail "$target" "gc"
+	nm gc | grep -q lib_unused && fail "$target" "gc keeps what nothing uses"
+	$cc -fPIC -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
+	"$ld" -o pic main.o lib1.o lib2.o && says pic || fail "$target" "objects made with -fPIC"
+	[ $status = "$before" ] && echo "$target: ok"
+}
+
+machine x86_64 x86_64-linux-gnu "" ""
+machine i386 i386-linux-gnu "" ""
+machine aarch64 aarch64-linux-gnu qemu-aarch64 ""
+machine riscv64 riscv64-linux-gnu qemu-riscv64 ""
+machine arm armv7-linux-gnueabi qemu-arm "-marm"
+
+# the script, against lld when there is one. GNU ld also shares the tails of
+# strings, which moves what follows them
+target=script runner=
+clang -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
+if "$ld" -T "$src/script.lds" -o ours main.o lib1.o lib2.o && says ours; then
+	if command -v ld.lld >/dev/null; then
+		ld.lld -T "$src/script.lds" -o ref main.o lib1.o lib2.o
+		names='_text|_etext|_end|__bss_start|__bss_stop|__set_start|__set_end|image_size|load_of_data|biggest|chosen|BASE'
+		for f in ref ours; do
+			nm $f | grep -E " ($names)\$" | sort >$f.nm
+				readelf -lW $f | awk '$1 == "LOAD" { print $2, $3, $4, $5, $6 }' >$f.load
+		done
+		diff ref.nm ours.nm || fail script "symbols differ from lld"
+		diff ref.load ours.load || fail script "segments differ from lld"
+		objcopy -O binary ref ref.bin && objcopy -O binary ours ours.bin
+		[ "$(wc -c <ref.bin)" = "$(wc -c <ours.bin)" ] || fail script "the flat images differ in size"
+	fi
+	[ $status = 0 ] && echo "script: ok"
+else
+	fail script "does not link or run"
+fi
+exit $status

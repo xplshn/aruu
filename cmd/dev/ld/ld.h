@@ -1,145 +1,159 @@
-/* ld: shared types and declarations for the static linker
- * included by ld.c and per-arch relocation handlers */
+/* a static linker: objects and archives become one elf file, laid out by a
+ * linker script. input.c reads, symbols.c resolves, script.c parses the
+ * script, layout.c places, reloc.c relocates, output.c writes. arch holds
+ * what differs between machines */
 
-#ifndef LD_LD_H
-#define LD_LD_H
+#ifndef LD_H
+#define LD_H
 
-#include <elf.h>
-#include <stdio.h>
+#include "../elffmt.h"
+#include "arch.h"
+#include "util.h"
+
+#include <stddef.h>
+#include <stdint.h>
 #include <stdlib.h>
-#include <string.h>
 
-/* section order: text, data, bss */
-#define I_CS  0
-#define I_DS  1
-#define I_BSS 2
+struct Archive;
+struct OutSec;
 
-#define MAXSECS    (1 << 13)
-#define MAXOBJS    (1 << 11)
-#define MAXSYMS    (1 << 16)
-#define MAXSYMSTR  (1 << 20)
-#define PAGE_SIZE  (1 << 12)
-#define PAGE_MASK  (PAGE_SIZE - 1)
-#define MAXFILES   (1 << 10)
-#define MAXPHDRS   5
-#define MAXLIBDIRS 32
-#define PATHLEN    256
-#define MAXGOT     (1 << 16)
+struct Rel {
+  uint64_t offset;
+  uint32_t type, sym;
+  int64_t  addend;
+};
 
-#define MAX(a, b)   ((a) > (b) ? (a) : (b))
-#define ALIGN(x, a) (((x) + (a) - 1) & ~((a) - 1))
+struct Piece {
+  uint64_t from, to;
+};
 
-/* 64-bit ELF by default, switch to 32-bit on __i386__ */
-#ifdef __x86_64__
-#define ELFCLASS      ELFCLASS64
-#define Elf_Ehdr      Elf64_Ehdr
-#define Elf_Phdr      Elf64_Phdr
-#define Elf_Shdr      Elf64_Shdr
-#define Elf_Sym       Elf64_Sym
-#define Elf_Rela      Elf64_Rela
-#define SHT_REL_      SHT_RELA
-#define REL_ADDEND(r) ((r)->r_addend)
-#define ELF_ST_BIND   ELF64_ST_BIND
-#define ELF_ST_TYPE   ELF64_ST_TYPE
-#define ELF_R_SYM     ELF64_R_SYM
-#define ELF_R_TYPE    ELF64_R_TYPE
-#define ELF_ST_INFO   ELF64_ST_INFO
-#else
-#define ELFCLASS      ELFCLASS32
-#define Elf_Ehdr      Elf32_Ehdr
-#define Elf_Phdr      Elf32_Phdr
-#define Elf_Shdr      Elf32_Shdr
-#define Elf_Sym       Elf32_Sym
-#define Elf_Rela      Elf32_Rel
-#define SHT_REL_      SHT_REL
-#define REL_ADDEND(r) (0)
-#define ELF_ST_BIND   ELF32_ST_BIND
-#define ELF_ST_TYPE   ELF32_ST_TYPE
-#define ELF_R_SYM     ELF32_R_SYM
-#define ELF_R_TYPE    ELF32_R_TYPE
-#define ELF_ST_INFO   ELF32_ST_INFO
+/* a section of an input, or one the linker makes itself */
+struct InSec {
+  struct Object *obj;
+  const char    *name;
+  uint32_t       type, link, info, entsize;
+  uint64_t       flags, size, align;
+  uint8_t       *data; /* NULL if it has no bytes in the file */
+  struct Rel    *rel;
+  uint32_t       nrel;
+  uint8_t        rela; /* the addends are in rel, not in data */
+  struct OutSec *out;
+  uint64_t       offset; /* within out */
+  struct InSec  *merged; /* where its pieces went */
+  struct Piece  *piece;  /* sorted by the offset they had */
+  uint32_t       npiece;
+  struct InSec  *group;     /* the next member of its group */
+  uint32_t       group_sig; /* symbol that names the group, on its first */
+  uint32_t       live : 1, discarded : 1, keep : 1;
+};
+
+struct Object {
+  const char     *name;   /* file, or archive(member) */
+  const char     *file;   /* what patterns match: the file or archive */
+  const char     *member; /* NULL outside an archive */
+  const uint8_t  *mem;
+  size_t          size;
+  struct InSec   *sec;
+  uint32_t        nsec;
+  struct Symbol **sym; /* by index in the symbol table of the object */
+  uint32_t        nsym, first_global;
+  struct Object  *next;
+};
+
+enum {
+  SYM_UNDEF,
+  SYM_LAZY, /* an archive member defines it */
+  SYM_COMMON,
+  SYM_DEFINED,
+};
+
+struct Symbol {
+  const char    *name;
+  struct Object *obj;  /* that defines it, or first referred to it */
+  struct InSec  *sec;  /* NULL for absolute and script symbols */
+  struct OutSec *osec; /* the section a script symbol is in */
+  uint64_t       value, size, align;
+  uint8_t        kind, binding, type, visibility;
+  uint8_t        strong_ref, ref, script, used;
+  uint32_t       got, gottp, iplt; /* index + 1 */
+  uint32_t       out;              /* index in the output symbol table */
+  struct Archive *archive;
+  size_t          member; /* offset in the archive */
+  struct Symbol  *next;   /* in the order first seen */
+};
+
+struct Options {
+  const char  *output, *entry, *map;
+  int          machine; /* 0 until an input or -m says */
+  int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
+  int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;
+  uint32_t     eflags;
+  uint64_t     maxpage, commonpage, image_base;
+  const char **libdir;
+  size_t       nlibdir;
+};
+
+extern struct Options     opt;
+extern struct Object     *objects, *internal;
+extern struct Symbol     *symbols; /* in the order first seen */
+extern int                errors;
+extern const struct Arch *arch;
+
+void error(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noreturn));
+
+/* input.c */
+void input_file(const char *path, int searched);
+void input_library(const char *name);
+void input_member(struct Archive *, size_t offset);
+/* one section of the linker itself, placed by the script like any other */
+struct InSec *internal_section(const char *name, uint32_t type, uint64_t flags, uint64_t align);
+
+/* symbols.c */
+struct Symbol *symbol_get(const char *name);
+struct Symbol *symbol_find(const char *name);
+/* a global of an object. shndx is what the object says */
+struct Symbol *symbol_add(struct Object *, const char *name, int binding, int type, int visibility,
+                          uint32_t shndx, uint64_t value, uint64_t size);
+void           symbol_lazy(const char *name, struct Archive *, size_t member);
+void           symbol_require(struct Symbol *, struct Object *);
+/* takes the archive members that are asked for until none is */
+void     symbols_resolve(void);
+uint64_t symbol_address(const struct Symbol *, int64_t addend);
+/* where an offset of an input section ends up */
+uint64_t section_address(const struct InSec *, uint64_t offset);
+
+/* script.c */
+struct Script;
+struct Script *script_parse(const char *name, const char *text);
+const char    *script_default(void);
+
+/* layout.c */
+/* marks the sections that the script says KEEP of */
+void     layout_keep(void);
+uint64_t layout_address(const struct InSec *);
+void     layout_prepare(void);
+void     layout(void);
+void     layout_map(const char *path);
+
+/* reloc.c */
+void relocs_scan(void);
+/* drops the sections that nothing reaches */
+void relocs_gc(void);
+void relocate_section(struct InSec *, uint8_t *at);
+/* what the linker makes: common symbols, merged constants, got and the
+ * procedure table of ifunc */
+void     merge_sections(void);
+void     merge_properties(void);
+void     allocate_common(void);
+void     synthetic_fill(void);
+uint64_t target_address(const struct Symbol *, int64_t addend);
+uint64_t tls_start(void);
+uint64_t tls_size(void);
+uint64_t tls_align(void);
+uint64_t got_address(void);
+
+/* output.c */
+void output_write(void);
+
 #endif
-
-struct obj {
-  char     *mem;
-  Elf_Ehdr *ehdr;
-  Elf_Shdr *shdr;
-  Elf_Sym  *syms;
-  int       nsyms;
-  char     *symstr;
-  char     *shstr;
-};
-
-struct secmap {
-  Elf_Shdr     *o_shdr;
-  struct obj   *obj;
-  unsigned long vaddr;
-  unsigned long faddr;
-};
-
-struct bss_sym {
-  Elf_Sym *sym;
-  int      off;
-};
-
-struct got_entry {
-  int sym_idx;
-  int obj_idx;
-};
-
-struct outelf {
-  Elf_Ehdr      ehdr;
-  Elf_Phdr      phdr[MAXPHDRS];
-  int           nph;
-  struct secmap secs[MAXSECS];
-  int           nsecs;
-  struct obj    objs[MAXOBJS];
-  int           nobjs;
-
-  unsigned long code_addr;
-
-  struct bss_sym bss_syms[MAXSYMS];
-  int            nbss_syms;
-  unsigned long  bss_vaddr;
-  int            bss_len;
-
-  /* got: one entry per GOTPCREL/GOTTPOFF relocation. the entry stores
-   * the resolved symbol address (or, for a tls symbol, its tp-relative
-   * offset). the relocation displacement points here */
-  struct got_entry got[MAXGOT];
-  int              ngot;
-  unsigned long    got_vaddr;
-  unsigned long    got_faddr;
-
-  /* tls template: .tdata/.tbss from every object, merged into one
-   * block. a tls section's secmap.vaddr holds its offset from the
-   * start of this block (0-based), not a runtime address, since tls
-   * variables are addressed tp-relative, not absolutely */
-  unsigned long tls_size;
-  unsigned long tls_filesz;
-
-  /* the notes of every object, laid out together after the code, which
-   * the PT_NOTE segment covers */
-  unsigned long note_faddr;
-  unsigned long note_vaddr;
-  unsigned long note_len;
-
-  Elf_Shdr      shdr[MAXSECS];
-  int           nsh;
-  char          symstr[MAXSYMSTR];
-  Elf_Sym       syms[MAXSYMS];
-  int           nsyms;
-  int           nsymstr;
-  unsigned long shdr_faddr;
-  unsigned long syms_faddr;
-  unsigned long symstr_faddr;
-};
-
-void die(char *msg);
-void die_undef(char *name);
-void die_reloc(char *name, unsigned long value);
-void die_dup(char *name);
-
-struct secmap *outelf_mapping(struct outelf *oe, Elf_Shdr *shdr);
-
-#endif /* LD_LD_H */

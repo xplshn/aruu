@@ -59,6 +59,24 @@ here: _GLOBAL_OFFSET_TABLE_ is not made up, local commons are not moved to the
 end of .bss, .cfi_* and .loc are dropped, so there are no unwind or line
 tables yet.
 
+The linker
+----------
+
+One mechanism lays out every result: a linker script. Without -T a script
+built into ld is used, so the default layout and a kernel layout are the same
+code. A partial link is the same code with no script and no addresses.
+
+What the linker makes itself (the got, the table that runs ifunc resolvers,
+common symbols, merged constants, the build id) is made of input sections,
+so a script places them like any other.
+
+arch/NAME says what kind of value each relocation type wants and writes it
+into the place. The value is worked out once, for all machines.
+
+Not made yet: shared objects, position independent executables, version
+scripts, tail merging of strings, relaxation on riscv and aarch64, unwind
+table search headers.
+
 Order of work
 -------------
 
@@ -78,3 +96,7 @@ how a test is checked.
 
 cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
 .want files, which run.sh /usr/bin/as -w writes from GNU as.
+
+cmd/dev/ld/tests/run.sh LD links programmes for x86_64, i386, aarch64,
+riscv64 and arm, runs them (under qemu where needed), and compares a kernel
+like script with what lld makes of it.
