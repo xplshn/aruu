@@ -34,6 +34,8 @@ struct value {
 struct lvalue {
   struct value   *addr;
   struct bitfield bits;
+  /* every access happens as written */
+  bool vol;
 };
 
 enum instkind {
@@ -54,6 +56,7 @@ struct qbetype {
 
 struct inst {
   enum instkind kind;
+  bool vol;
   int class;
   struct value res, *arg[2];
 };
@@ -274,6 +277,7 @@ mkinst(struct func *f, int op, int class, struct value *arg0, struct value *arg1
 
   inst         = xmalloc(sizeof(*inst));
   inst->kind   = op;
+  inst->vol    = false;
   inst->class  = class;
   inst->arg[0] = arg0;
   inst->arg[1] = arg1;
@@ -297,6 +301,15 @@ funcinst(struct func *f, int op, int class, struct value *arg0, struct value *ar
   inst = mkinst(f, op, class, arg0, arg1);
   arrayaddptr(&f->end->insts, inst);
   return &inst->res;
+}
+
+static void
+marked(struct func *f, bool vol)
+{
+  struct array *a = &f->end->insts;
+
+  if (vol)
+    ((struct inst **)a->val)[a->len / sizeof(struct inst *) - 1]->vol = true;
 }
 
 static struct value *
@@ -926,7 +939,10 @@ funcalloc(struct func *f, struct decl *d)
 }
 
 static void
-funccopy(struct func *f, struct value *dst, struct value *src, unsigned long long size, int align)
+funccopy(
+    struct func *f, struct value *dst, struct value *src, unsigned long long size, int align,
+    bool vol
+)
 {
   enum instkind load, store;
   int class;
@@ -955,7 +971,9 @@ funccopy(struct func *f, struct value *dst, struct value *src, unsigned long lon
   off = 0;
   for (;;) {
     tmp = funcinst(f, load, class, src, NULL);
+    marked(f, vol);
     funcinst(f, store, 0, tmp, dst);
+    marked(f, vol);
     off += align;
     if (off >= size)
       break;
@@ -973,8 +991,6 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
   struct qbetype     qt;
   int                bits;
 
-  if (tq & QUALVOLATILE)
-    error(&tok.loc, "volatile store is not yet supported");
   if (tq & QUALCONST)
     error(&tok.loc, "cannot store to 'const' object");
   tp = t->prop;
@@ -986,7 +1002,7 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
     case TYPEARRAY:
     case TYPEINT128:
     case TYPECOMPLEX:
-      funccopy(f, lval.addr, v, t->size, t->align);
+      funccopy(f, lval.addr, v, t->size, t->align, lval.vol);
       break;
     case TYPEPOINTER:
       t = &typeulong;
@@ -1000,17 +1016,15 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
         v    = funcinst(f, ISHL, qt.base, v, mkintconst(lval.bits.before));
         r    = funcbits(f, t, v, lval.bits);
         v    = funcinst(f, IAND, qt.base, v, mkintconst(mask));
-        v    = funcinst(
-            f,
-            IOR,
-            qt.base,
-            v,
-            funcinst(
-                f, IAND, qt.base, funcinst(f, qt.load, qt.base, lval.addr, NULL), mkintconst(~mask)
-            )
-        );
+        {
+          struct value *old = funcinst(f, qt.load, qt.base, lval.addr, NULL);
+
+          marked(f, lval.vol);
+          v = funcinst(f, IOR, qt.base, v, funcinst(f, IAND, qt.base, old, mkintconst(~mask)));
+        }
       }
       funcinst(f, qt.store, 0, v, lval.addr);
+      marked(f, lval.vol);
       break;
   }
   return r;
@@ -1023,17 +1037,24 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
   struct qbetype qt;
 
   switch (t->kind) {
+    case TYPEARRAY:
+      return lval.addr;
     case TYPESTRUCT:
     case TYPEUNION:
-    case TYPEARRAY:
     case TYPEINT128:
     case TYPECOMPLEX:
-      return lval.addr;
+      /* the value is an address, so the object is read here, once */
+      if (!lval.vol)
+        return lval.addr;
+      v = funcslot(f, t->align, t->size);
+      funccopy(f, v, lval.addr, t->size, t->align, true);
+      return v;
     default:
       break;
   }
   qt = qbetype(t);
   v  = funcinst(f, qt.load, qt.base, lval.addr, NULL);
+  marked(f, lval.vol);
   return funcbits(f, t, v, lval.bits);
 }
 
@@ -1188,9 +1209,11 @@ funclval(struct func *f, struct expr *e)
   struct lvalue lval = {0};
   struct decl  *d;
 
+  lval.vol = e->qual & QUALVOLATILE;
   if (e->kind == EXPRBITFIELD) {
     lval.bits = e->u.bitfield.bits;
     e         = e->base;
+    lval.vol |= (e->qual & QUALVOLATILE) != 0;
   }
   switch (e->kind) {
     case EXPRIDENT:
@@ -1300,7 +1323,9 @@ funcexpr(struct func *f, struct expr *e)
       d = e->u.ident.decl;
       switch (d->kind) {
         case DECLOBJECT:
-          return funcload(f, e->type, (struct lvalue){.addr = d->value});
+          return funcload(
+              f, e->type, (struct lvalue){.addr = d->value, .vol = e->qual & QUALVOLATILE}
+          );
         case DECLCONST:
           return d->value;
         default:
@@ -1378,7 +1403,9 @@ funcexpr(struct func *f, struct expr *e)
           return lval.addr;
         case TMUL:
           r = funcexpr(f, e->base);
-          return funcload(f, e->type, (struct lvalue){.addr = r});
+          return funcload(
+              f, e->type, (struct lvalue){.addr = r, .vol = e->qual & QUALVOLATILE}
+          );
         case TSUB:
           r = funcexpr(f, e->base);
           if (e->type->kind == TYPEINT128) {
@@ -2192,6 +2219,8 @@ emitinst(struct inst **instp, struct inst **instend)
     emitclass(inst->class, inst->arg[1]);
     putchar(' ');
   }
+  if (inst->vol)
+    fputs("volatile ", stdout);
   fputs(instname[inst->kind], stdout);
   putchar(' ');
   emitvalue(inst->arg[0]);
