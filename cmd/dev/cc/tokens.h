@@ -121,6 +121,7 @@ TOKEN(T__ALIGNOF__, "__alignof__")
 TOKEN(T__ASM__, "__asm__")
 TOKEN(T__ATTRIBUTE__, "__attribute__")
 TOKEN(T__AUTO_TYPE, "__auto_type")
+TOKEN(T__LABEL__, "__label__")
 
 /* other identifiers */
 TOKEN(TDEFINE, "define")

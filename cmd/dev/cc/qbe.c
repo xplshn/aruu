@@ -100,6 +100,8 @@ struct funcjump {
   struct block     *tramp;
   struct cleanup   *from;
   struct gotolabel *to;
+  /* of a computed goto, which has no to */
+  struct value     *value;
   struct location   loc;
   struct funcjump  *next;
 };
@@ -113,6 +115,8 @@ struct func {
   struct map    gotos;
   /* every goto, to run cleanups and to refuse a jump past one */
   struct funcjump *jumps;
+  /* the labels whose address is used, where a computed goto may go */
+  struct gotolabel *taken;
   unsigned      lastid;
 };
 
@@ -1129,6 +1133,7 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
   funclabel(f, mkblock("body"));
 
   f->jumps = NULL;
+  f->taken = NULL;
   s->func = f;
 
   return f;
@@ -1271,6 +1276,7 @@ funcgotoblock(struct func *f, struct cleanup *from, struct gotolabel *to)
   j->tramp = from ? mkblock("goto_cleanup") : NULL;
   j->from  = from;
   j->to    = to;
+  j->value = NULL;
   j->loc   = tok.loc;
   j->next  = f->jumps;
   f->jumps = j;
@@ -1278,14 +1284,92 @@ funcgotoblock(struct func *f, struct cleanup *from, struct gotolabel *to)
 }
 
 void
+funccomputedgoto(struct func *f, struct cleanup *from, struct value *v)
+{
+  struct funcjump *j = xmalloc(sizeof(*j));
+
+  j->tramp = mkblock("goto_computed");
+  j->from  = from;
+  j->to    = NULL;
+  j->value = v;
+  j->loc   = tok.loc;
+  j->next  = f->jumps;
+  f->jumps = j;
+  funcjmp(f, j->tramp);
+}
+
+struct decl *
+funclabeladdr(struct func *f, struct gotolabel *g)
+{
+  struct decl *d;
+
+  if (!g->addr) {
+    d                = mkdecl("label", DECLOBJECT, &typevoid, QUALNONE, LINKNONE);
+    d->u.obj.storage = SDSTATIC;
+    d->value         = mkglobal(d);
+    g->addr          = d;
+    g->nexttaken     = f->taken;
+    f->taken         = g;
+  }
+  return g->addr;
+}
+
+/* the address is named where the block of the label begins */
+static void
+namelabel(struct gotolabel *g)
+{
+  struct array *a = &g->label->insts;
+  struct inst **v, *inst;
+
+  inst = mkinst(NULL, ILABEL, 0, g->addr->value, NULL);
+  arrayaddptr(a, inst);
+  v = a->val;
+  memmove(v + 1, v, a->len - sizeof(*v));
+  v[0] = inst;
+}
+
+/* an il jump goes to a block it names, so a computed goto asks of each label
+ * that could be meant whether it is the one */
+static void
+dispatch(struct func *f, struct funcjump *j)
+{
+  struct gotolabel *g;
+  struct block     *next;
+  struct value     *is;
+
+  funclabel(f, j->tramp);
+  for (g = f->taken; g; g = g->nexttaken) {
+    if (g->cleanups != j->from)
+      error(&j->loc, "a computed goto into or out of the scope of a variable with a cleanup");
+    next = mkblock("goto_next");
+    is   = funcinst(f, ICEQL, 'w', j->value, g->addr->value);
+    funcjnz(f, is, NULL, g->label, next);
+    funclabel(f, next);
+  }
+  funchlt(f);
+}
+
+void
 funcgotos(struct func *f)
 {
-  struct funcjump *j;
-  struct cleanup  *c;
+  struct funcjump  *j;
+  struct gotolabel *g;
+  struct cleanup   *c;
 
+  for (g = f->taken; g; g = g->nexttaken) {
+    if (!g->defined)
+      error(&tok.loc, "the address of a label that is not defined");
+    namelabel(g);
+  }
   if (f->jumps)
     implicitreturn(f);
   for (j = f->jumps; j; j = j->next) {
+    if (!j->to) {
+      dispatch(f, j);
+      continue;
+    }
+    if (!j->to->defined)
+      error(&j->loc, "goto to a label that is not defined");
     for (c = j->from; c && c != j->to->cleanups; c = c->next)
       ;
     if (c != j->to->cleanups)
@@ -1308,6 +1392,15 @@ funchlt(struct func *f)
 }
 
 struct gotolabel *
+mklabel(char *name)
+{
+  struct gotolabel *g = xmalloc(sizeof(*g));
+
+  *g = (struct gotolabel){.label = mkblock(name)};
+  return g;
+}
+
+struct gotolabel *
 funcgoto(struct func *f, char *name)
 {
   struct gotolabel *g;
@@ -1315,11 +1408,8 @@ funcgoto(struct func *f, char *name)
   size_t            idx;
 
   mapkey(&key, name, strlen(name));
-  if (mapput(&f->gotos, &key, &idx)) {
-    g                    = xmalloc(sizeof(*g));
-    g->label             = mkblock(name);
-    f->gotos.vals[idx].p = g;
-  }
+  if (mapput(&f->gotos, &key, &idx))
+    f->gotos.vals[idx].p = mklabel(name);
 
   return f->gotos.vals[idx].p;
 }
@@ -2092,6 +2182,20 @@ funcexpr(struct func *f, struct expr *e)
             error(&tok.loc, "va_arg cannot fetch this type");
           l = funcexpr(f, e->base);
           return funcinst(f, IVAARG, qbetype(e->type).base, l, e->type->value);
+        case BUILTINFRAMEADDRESS:
+        case BUILTINRETURNADDRESS: {
+          unsigned long long level = e->u.builtin.val->u.constant.u;
+
+          /* a frame begins with that of the caller, then the return address */
+          l = funcinst(f, IFRAME, ptrclass, NULL, NULL);
+          while (level--)
+            l = funcinst(f, ILOADL, ptrclass, l, NULL);
+          if (e->u.builtin.kind == BUILTINRETURNADDRESS) {
+            r = funcinst(f, IADD, ptrclass, l, mkintconst(8));
+            l = funcinst(f, ILOADL, ptrclass, r, NULL);
+          }
+          return l;
+        }
         case BUILTINALLOCA:
           l = funcexpr(f, e->base);
           return funcinst(f, IALLOC16, ptrclass, l, NULL);
@@ -2543,8 +2647,10 @@ emitinst(struct inst **instp, struct inst **instend)
   if (inst->vol)
     fputs("volatile ", stdout);
   fputs(instname[inst->kind], stdout);
-  putchar(' ');
-  emitvalue(inst->arg[0]);
+  if (inst->arg[0]) {
+    putchar(' ');
+    emitvalue(inst->arg[0]);
+  }
   ++instp;
   op = inst->kind;
   switch (op) {

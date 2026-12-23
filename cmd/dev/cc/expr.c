@@ -1278,6 +1278,16 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       e                 = mkexpr(EXPRBUILTIN, mkpointertype(&typevoid, QUALNONE), e);
       e->u.builtin.kind = BUILTINALLOCA;
       break;
+    case BUILTINFRAMEADDRESS:
+    case BUILTINRETURNADDRESS:
+      val               = mkconstexpr(&typeulong, intconstexpr(s, false));
+      e                 = mkexpr(EXPRBUILTIN, mkpointertype(&typevoid, QUALNONE), NULL);
+      e->u.builtin.kind = kind;
+      e->u.builtin.val  = val;
+      break;
+    case BUILTINEXTRACTRETURNADDRESS:
+      e = exprassign(assignexpr(s), mkpointertype(&typevoid, QUALNONE));
+      break;
     case BUILTINCONSTANTP:
       e = mkconstexpr(&typeint, eval(condexpr(s))->kind == EXPRCONST);
       break;
@@ -1661,6 +1671,18 @@ unaryexpr(struct scope *s)
     case TMUL:
       next();
       return mkunaryexpr(op, castexpr(s));
+    case TLAND: {
+      struct decl *d;
+
+      next();
+      if (!s->func)
+        error(&tok.loc, "the address of a label outside a function");
+      d = funclabeladdr(s->func, scopelabel(s, expect(TIDENT, "after '&&'")));
+      e = mkexpr(EXPRIDENT, d->type, NULL);
+      e->lvalue       = true;
+      e->u.ident.decl = d;
+      return mkunaryexpr(TBAND, e);
+    }
     case TADD:
       next();
       e = castexpr(s);

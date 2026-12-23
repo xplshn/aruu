@@ -160,6 +160,9 @@ enum storageduration {
 
 enum builtinkind {
   BUILTINALLOCA,
+  BUILTINFRAMEADDRESS,
+  BUILTINRETURNADDRESS,
+  BUILTINEXTRACTRETURNADDRESS,
   BUILTINCONSTANTP,
   BUILTINEXPECT,
   BUILTININFF,
@@ -257,6 +260,7 @@ struct scope {
   struct scope       *parent;
   /* whose body this scope is in, NULL outside one */
   struct func        *func;
+  struct locallabel  *labels;
   /* what runs on the way out: all that is pending here, and what of it was
    * already when the loop or switch to break or continue began */
   struct cleanup     *cleanups, *breakclean, *continueclean;
@@ -573,6 +577,8 @@ struct init *parseinit(struct scope *, struct type *);
 /* stmt */
 
 void stmt(struct func *, struct scope *);
+/* the label that name means here */
+struct gotolabel *scopelabel(struct scope *, char *);
 /* the { } of a ({ }) */
 struct expr *stmtexpr(struct scope *);
 
@@ -589,6 +595,16 @@ struct gotolabel {
   struct block   *label;
   bool            defined;
   struct cleanup *cleanups; /* pending where the label is */
+  /* the object that stands for its address, once one was asked for */
+  struct decl      *addr;
+  struct gotolabel *nexttaken;
+};
+
+/* a name that __label__ keeps to its block */
+struct locallabel {
+  const char        *name;
+  struct gotolabel  *label;
+  struct locallabel *next;
 };
 
 struct switchcases {
@@ -618,6 +634,11 @@ void          funcjnz(struct func *, struct value *, struct type *, struct block
 void          funcret(struct func *, struct value *);
 void          funchlt(struct func *);
 struct gotolabel *funcgoto(struct func *, char *);
+struct gotolabel *mklabel(char *);
+/* the object whose address is that of the label */
+struct decl *funclabeladdr(struct func *, struct gotolabel *);
+/* goto *v */
+void funccomputedgoto(struct func *, struct cleanup *, struct value *);
 /* what follows is compiled apart from the function, until funcattach gives
  * the blocks it made and goes back */
 struct block *funcdetach(struct func *, struct block **);

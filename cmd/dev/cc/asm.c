@@ -256,7 +256,7 @@ asmstmt(struct func *f, struct scope *s)
           labels             = xreallocarray(labels, a.nlabel + 1, sizeof(*labels));
           a.label            = xreallocarray(a.label, a.nlabel + 1, sizeof(*a.label));
           labels[a.nlabel]   = expect(TIDENT, "as a label of 'asm goto'");
-          a.label[a.nlabel] = funcgotoblock(f, s->cleanups, funcgoto(f, labels[a.nlabel]));
+          a.label[a.nlabel] = funcgotoblock(f, s->cleanups, scopelabel(s, labels[a.nlabel]));
           a.nlabel++;
           break;
         default:

@@ -21,6 +21,38 @@ incase(struct scope *s)
     error(&tok.loc, "a case in the scope of a variable with a cleanup");
 }
 
+struct gotolabel *
+scopelabel(struct scope *s, char *name)
+{
+  struct scope      *p;
+  struct locallabel *l;
+
+  for (p = s; p && p->func == s->func; p = p->parent)
+    for (l = p->labels; l; l = l->next)
+      if (strcmp(l->name, name) == 0)
+        return l->label;
+  return funcgoto(s->func, name);
+}
+
+/* __label__ a, b; */
+static bool
+locallabels(struct scope *s)
+{
+  struct locallabel *l;
+
+  if (!consume(T__LABEL__))
+    return false;
+  do {
+    l         = xmalloc(sizeof(*l));
+    l->name   = expect(TIDENT, "after '__label__'");
+    l->label  = mklabel((char *)l->name);
+    l->next   = s->labels;
+    s->labels = l;
+  } while (consume(TCOMMA));
+  expect(TSEMICOLON, "after the labels");
+  return true;
+}
+
 static bool
 label(struct func *f, struct scope *s)
 {
@@ -61,7 +93,9 @@ label(struct func *f, struct scope *s)
       name = tokenstr(tok.kind);
       if (!peek(TCOLON))
         return false;
-      g          = funcgoto(f, name);
+      g = scopelabel(s, name);
+      if (g->defined)
+        error(&tok.loc, "label '%s' is defined twice", name);
       g->defined  = true;
       g->cleanups = s->cleanups;
       funclabel(f, g->label);
@@ -118,7 +152,7 @@ stmtexpr(struct scope *s)
   next();
   s = mkscope(s);
   while (tok.kind != TRBRACE) {
-    if (label(f, s) || decl(s, f))
+    if (locallabels(s) || label(f, s) || decl(s, f))
       continue;
     stdattributes(s);
     if (startsstatement(tok.kind)) {
@@ -168,7 +202,7 @@ stmt(struct func *f, struct scope *s)
       next();
       s = mkscope(s);
       while (tok.kind != TRBRACE) {
-        if (!label(f, s) && !decl(s, f))
+        if (!locallabels(s) && !label(f, s) && !decl(s, f))
           stmt(f, s);
       }
       s = leave(f, s);
@@ -389,8 +423,16 @@ stmt(struct func *f, struct scope *s)
     /* 6.8.6 jump statements */
     case TGOTO:
       next();
-      name = expect(TIDENT, "after 'goto'");
-      funcjmp(f, funcgotoblock(f, s->cleanups, funcgoto(f, name)));
+      if (consume(TMUL)) {
+        e = expr(s);
+        if (e->type->kind != TYPEPOINTER)
+          error(&tok.loc, "goto * needs a pointer");
+        funccomputedgoto(f, s->cleanups, funcexpr(f, e));
+        delexpr(e);
+      } else {
+        name = expect(TIDENT, "after 'goto'");
+        funcjmp(f, funcgotoblock(f, s->cleanups, scopelabel(s, name)));
+      }
       expect(TSEMICOLON, "after 'goto' statement");
       break;
     case TCONTINUE:

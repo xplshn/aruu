@@ -103,3 +103,5 @@ OP(ICALL, "call")
 /* variadic */
 OP(IVASTART, "vastart")
 OP(IVAARG, "vaarg")
+OP(IFRAME, "frame")
+OP(ILABEL, "label")
