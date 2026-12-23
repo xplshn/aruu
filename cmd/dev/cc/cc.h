@@ -723,7 +723,6 @@ void emitasmfile(const char *);
 char *asmconst(const struct expr *);
 char *asmmemory(struct expr *);
 
-void emitfunc(struct func *, bool);
 /* writes a function that is defined, or keeps it until something names it */
 void defunc(struct func *);
 /* a declaration that asks a weak, hidden or alias symbol of the assembler */

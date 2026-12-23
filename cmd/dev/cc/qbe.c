@@ -124,10 +124,19 @@ struct func {
 
 static const int ptrclass = 'l';
 
-/* the symbols the il written so far names, the static functions that wait to be
- * named, and the symbols whose declarations asked something of the assembler */
+/* the symbols the unit names, what it defines in the order of its source, and
+ * the symbols whose declarations asked something of the assembler */
 static struct map   referenced;
-static struct array deferred, symbols;
+static struct array defs, symbols;
+
+/* a function or assembly at the top level. it is written when the unit ends:
+ * a function comes after those it calls then, which is when qbe can copy them
+ * into it, and one that nothing reaches is not written at all */
+struct def {
+  struct func *f; /* or 0 */
+  const char  *text;
+  bool         live;
+};
 
 static void
 insertcase(struct switchcases *cases, unsigned long long lo, unsigned long long hi, struct block *b)
@@ -825,7 +834,7 @@ convert(struct func *f, struct type *dst, struct type *src, struct value *l)
       /* the flag a macro declares starts as a constant, and qbe can only
        * see where it leads if it stays one */
       if (l->kind == VALUE_INTCONST)
-        return mkintconst((src->size < 8 ? l->u.i & (1ull << 8 * src->size) - 1 : l->u.i) != 0);
+        return mkintconst((src->size < 8 ? l->u.i & ((1ull << 8 * src->size) - 1) : l->u.i) != 0);
       r = mkintconst(0);
       switch (src->size) {
         case 1:
@@ -1562,9 +1571,10 @@ quoted(const char *s)
 void
 emitasmfile(const char *text)
 {
-  fputs("asm ", stdout);
-  quoted(text);
-  putchar('\n');
+  struct def *def = arrayadd(&defs, sizeof(*def));
+  size_t      len = strlen(text) + 1;
+
+  *def = (struct def){.text = memcpy(xmalloc(len), text, len)};
 }
 
 static void mark(struct value *);
@@ -2610,22 +2620,9 @@ reference(const char *name)
     referenced.vals[i].p = (void *)name;
 }
 
-/* what a static function qbe may copy names counts only once something
- * names the function, as qbe writes it only then */
-struct owner {
-  const char  *name;
-  struct array uses;
-};
-static struct array  owners;
-static struct owner *owner;
-
 static void
 mark(struct value *v)
 {
-  if (owner) {
-    arrayaddptr(&owner->uses, v);
-    return;
-  }
   v->named = true;
   if (!v->id)
     reference(v->u.name);
@@ -2915,7 +2912,7 @@ copyable(const struct decl *d)
   return d->attrs & ATTRALWAYSINLINE || d->u.func.isinline || d->linkage == LINKINTERN;
 }
 
-void
+static void
 emitfunc(struct func *f, bool global)
 {
   struct block *b;
@@ -2998,38 +2995,62 @@ emitstructor(struct decl *d, const char *section)
   puts(" }");
 }
 
+/* a function nothing outside the unit can ask for, wanted once something
+ * here names it */
+static bool
+waits(const struct decl *d)
+{
+  return (d->linkage == LINKINTERN || d->u.func.inlinedefn)
+         && !(d->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR));
+}
+
+static void
+use(struct value *v)
+{
+  if (v && (v->kind & 0xf) == VALUE_GLOBAL)
+    mark(v);
+}
+
+/* marks what writing f would name */
+static void
+funcuses(struct func *f)
+{
+  struct block *b;
+  struct inst **inst;
+
+  for (b = f->start; b; b = b->next) {
+    if (b->phi.res.kind) {
+      use(b->phi.val[0]);
+      use(b->phi.val[1]);
+    }
+    arrayforeach(&b->insts, inst)
+    {
+      use((*inst)->arg[0]);
+      use((*inst)->arg[1]);
+    }
+    if (b->jump.kind == JUMP_JNZ || b->jump.kind == JUMP_RET)
+      use(b->jump.arg);
+  }
+}
+
 static void
 define(struct func *f)
 {
   struct decl *d = f->decl;
 
-  if (d->linkage == LINKINTERN && copyable(d)
-      && !(d->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR))) {
-    owner       = arrayadd(&owners, sizeof(*owner));
-    owner->name = d->value->u.name;
-    owner->uses = (struct array){0};
-  }
   emitfunc(f, d->linkage == LINKEXTERN && !d->u.func.inlinedefn);
-  owner = NULL;
   if (d->attrs & ATTRCONSTRUCTOR)
     emitstructor(d, ".init_array");
   if (d->attrs & ATTRDESTRUCTOR)
     emitstructor(d, ".fini_array");
-  delfunc(f);
 }
 
 void
 defunc(struct func *f)
 {
-  if (copyable(f->decl))
-    define(f);
-  else if (f->decl->u.func.inlinedefn)
-    delfunc(f);
-  else if (f->decl->linkage == LINKINTERN
-           && !(f->decl->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR)))
-    arrayaddptr(&deferred, f);
-  else
-    define(f);
+  struct def *def = arrayadd(&defs, sizeof(*def));
+
+  *def = (struct def){.f = f};
 }
 
 
@@ -3216,10 +3237,9 @@ void
 emitpending(void)
 {
   struct decl        **d, **dend;
-  struct func        **f, **fend;
+  struct def          *def, *fend;
   struct deferreddata *x, *xend;
-  struct owner        *o, *oend;
-  struct value       **use;
+  struct decl         *fd;
   const char          *name;
   bool                 again;
 
@@ -3229,19 +3249,23 @@ emitpending(void)
       reference((*d)->alias);
   }
 
-  /* a static function or object is written only once something that was
-   * written names it */
-  fend = (struct func **)((char *)deferred.val + deferred.len);
+  /* a static function or object is written only once something that is
+   * written names it. an inline definition that may not be copied is
+   * another object's to write, whatever names it */
+  fend = (struct def *)((char *)defs.val + defs.len);
   xend = (struct deferreddata *)((char *)unnamed.val + unnamed.len);
-  oend = (struct owner *)((char *)owners.val + owners.len);
   do {
     again = false;
-    for (o = owners.val; o != oend; ++o) {
-      if (o->name && isreferenced(o->name)) {
-        arrayforeach(&o->uses, use)
-          mark(*use);
-        o->name = NULL;
-        again   = true;
+    for (def = defs.val; def != fend; ++def) {
+      if (!def->f || def->live)
+        continue;
+      fd = def->f->decl;
+      if (fd->u.func.inlinedefn && !copyable(fd))
+        continue;
+      if (!waits(fd) || isreferenced(fd->value->u.name)) {
+        funcuses(def->f);
+        def->live = true;
+        again     = true;
       }
     }
     for (x = unnamed.val; x != xend; ++x) {
@@ -3252,14 +3276,19 @@ emitpending(void)
         again = true;
       }
     }
-    for (f = deferred.val; f != fend; ++f) {
-      if (*f && isreferenced((*f)->decl->value->u.name)) {
-        define(*f);
-        *f    = NULL;
-        again = true;
-      }
-    }
   } while (again);
+
+  for (def = defs.val; def != fend; ++def) {
+    if (def->text) {
+      fputs("asm ", stdout);
+      quoted(def->text);
+      putchar('\n');
+      continue;
+    }
+    if (def->live)
+      define(def->f);
+    delfunc(def->f);
+  }
 
   for (d = symbols.val; d != dend; ++d) {
     /* a definition carries its own linkage, and hiding a name nothing uses
