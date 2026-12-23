@@ -137,6 +137,7 @@ frag_new(enum FragKind kind)
   struct Frag *f = calloc_or_die(sizeof(*f));
 
   f->kind = kind;
+  f->atom = current->atoms;
   f->loc  = source_loc();
   f->unit = 1;
   if (current->last)
@@ -236,6 +237,11 @@ symbol_label(struct Symbol *s)
     as_error("%.*s is already defined", NAMES(s->name));
     return;
   }
+  /* a mach-o linker moves apart what each name starts */
+  if (s->name->chars[0] != 'L' && !(s->name->bytes > 2 && !memcmp(s->name->chars, ".L", 2))) {
+    ++current->atoms;
+    frag_new(FRAG_BYTES);
+  }
   s->section = current;
   s->frag    = frag_here(&s->off);
   s->defined = 1;
@@ -276,12 +282,25 @@ suffix_allows_local(const struct Fixup *x)
   return !x->suffix || arch.reloc(&plain) == arch.reloc(x);
 }
 
+/* whether the distance from a fragment to s is settled here. a mach-o linker
+ * moves apart what each name starts, and only within one is it known */
+static int
+settled(const struct Symbol *s, const struct Section *sec, const struct Frag *from)
+{
+  if (elf)
+    return local_to(s, sec);
+  return s->frag && s->section == sec && s->binding != BIND_WEAK && !s->common
+         && s->frag->atom == from->atom;
+}
+
 /* whether a jump to s is settled here: gas takes a global that cannot be
  * replaced, short of being asked for the plt */
 static int
-jumps_to(const struct Symbol *s, const struct Section *sec, const struct Fixup *x)
+jumps_to(const struct Symbol *s, const struct Section *sec, const struct Frag *from)
 {
-  if (local_to(s, sec))
+  const struct Fixup *x = &from->fix[0];
+
+  if (settled(s, sec, from))
     return suffix_allows_local(x);
   return elf && !x->suffix && s->frag && s->section == sec && s->binding == BIND_GLOBAL && !s->common;
 }
@@ -382,7 +401,7 @@ reaches(const struct Section *sec, const struct Frag *f, int pass, int64_t stret
   struct Value        v;
   int64_t             to;
 
-  if (!expr_value(x->expr, &v, 1) || v.sub || !v.add || !jumps_to(v.add, sec, x))
+  if (!expr_value(x->expr, &v, 1) || v.sub || !v.add || !jumps_to(v.add, sec, f))
     return 0;
   to = symbol_address(v.add) + v.num;
   if (v.add->frag->pass != pass)
@@ -481,8 +500,8 @@ apply(struct Section *s, struct Frag *f, const struct Fixup *x)
     use.end    = 0;
   }
   if (use.pcrel && v.add
-      && (f->kind == FRAG_BRANCH ? jumps_to(v.add, s, &use)
-                                 : local_to(v.add, s) && suffix_allows_local(&use))) {
+      && (f->kind == FRAG_BRANCH ? jumps_to(v.add, s, f)
+                                 : settled(v.add, s, f) && suffix_allows_local(&use))) {
     num += symbol_address(v.add) - (at + use.end);
     v.add = NULL;
   } else if (use.pcrel && !v.add && use.branch) {
@@ -490,7 +509,7 @@ apply(struct Section *s, struct Frag *f, const struct Fixup *x)
     return;
   }
   /* only a name that others see can need the plt */
-  if (use.branch && v.add && v.add->frag && local_to(v.add, v.add->section))
+  if (elf && use.branch && v.add && v.add->frag && local_to(v.add, v.add->section))
     use.branch = 0;
   if (!v.add) {
     if (!fits(num, use.size, use.pcrel)) {

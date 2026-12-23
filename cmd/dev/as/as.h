@@ -206,6 +206,7 @@ struct Frag {
   size_t        nfix, fixcap;
   struct Inst  *inst;     /* FRAG_BRANCH */
   int           longform; /* FRAG_BRANCH */
+  int           atom;     /* the named labels before it in the section */
   int           pass;     /* the last pass of layout that placed it */
   int           region;   /* the alignments that come before it */
   int           sign;     /* FRAG_LEB */
@@ -238,6 +239,7 @@ struct Section {
   uint8_t           *data; /* NULL if it occupies no file */
   struct Reloc      *reloc;
   size_t             nreloc, reloccap;
+  int                atoms;  /* named labels so far */
   struct Symbol      sym; /* stands for the section in relocations */
   uint32_t           index;
   struct Section    *next;

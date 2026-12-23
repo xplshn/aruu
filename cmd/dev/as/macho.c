@@ -78,6 +78,15 @@ exported(const struct Symbol *s)
   return s->binding > BIND_LOCAL || (!s->defined && !s->common && s->referenced);
 }
 
+/* a label that no name precedes in its section has nothing to be an offset
+ * from, so the section itself is what gets relocated */
+static int
+by_section(const struct Symbol *s)
+{
+  return s->frag && !s->frag->atom && !exported(s) && !s->common
+         && (anonymous(s) || s->name->chars[0] == 'L');
+}
+
 /* 0 local, 1 defined for others, 2 undefined, -1 not in the object */
 static int
 group(const struct Symbol *s)
@@ -87,7 +96,7 @@ group(const struct Symbol *s)
   if (exported(s))
     return s->defined ? 1 : 2;
   /* a mac assembler keeps to itself the labels that start with L */
-  if (!s->defined || ((anonymous(s) || s->name->chars[0] == 'L') && !s->keep))
+  if (!s->defined || by_section(s) || ((anonymous(s) || s->name->chars[0] == 'L') && !s->keep))
     return -1;
   return 0;
 }
@@ -181,7 +190,12 @@ write_macho(FILE *f)
         as_error("a relocation mach-o cannot express");
         return 1;
       }
-      v = r->addend + (pcrel ? 4 : 0);
+      if (by_section(r->sym)) {
+        v = address[r->sym->section->index] + symbol_address(r->sym) + r->addend;
+        if (pcrel)
+          v -= address[s->index] + r->at;
+      } else
+        v = r->addend + (pcrel ? 4 : 0);
       for (int b = 0; s->data && b < 1 << length; ++b)
         s->data[r->at + b] = v >> (8 * b);
     }
@@ -270,10 +284,12 @@ write_macho(FILE *f)
       /* signed_1, _2 and _4 say what follows the field */
       if (type == 1 && r->trail)
         type = r->trail == 1 ? 6 : r->trail == 2 ? 7 : 8;
+      int local = by_section(r->sym);
+
       out_le(&o, r->at, 4);
       out_le(&o,
-             (r->sym->index & 0xffffff) | (uint32_t)pcrel << 24 | (uint32_t)length << 25
-                 | 1u << 27 | (uint32_t)type << 28,
+             ((local ? r->sym->section->index : r->sym->index) & 0xffffff) | (uint32_t)pcrel << 24
+                 | (uint32_t)length << 25 | (uint32_t)!local << 27 | (uint32_t)type << 28,
              4);
     }
   out(&o, symtab.b, symtab.n);
