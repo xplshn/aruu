@@ -153,6 +153,59 @@ passing(void)
 	return 0;
 }
 
+#ifdef __x86_64__
+static long double
+root(long double x)
+{
+	__asm__("fsqrt" : "+t"(x));
+	return x;
+}
+
+static long double
+rest(long double x, long double y)
+{
+	unsigned short fpsr;
+
+	do
+		__asm__("fprem; fnstsw %%ax" : "+t"(x), "=a"(fpsr) : "u"(y));
+	while (fpsr & 0x400);
+	return x;
+}
+
+static int
+constraints(void)
+{
+	volatile long double v = 16, w = 7;
+	volatile double d = -2.5, e;
+	long long q = 0;
+	long n;
+	float f = 1.5f, g;
+	double t, x = d;
+
+	CHECK(root(v) == 4);
+	CHECK(root(v * 4) == 8);
+	CHECK(rest(v, w) == 2);
+	__asm__("fistpll %0" : "=m"(q) : "t"(v + 1) : "st");
+	CHECK(q == 17);
+	__asm__("cvtsd2si %1, %0" : "=r"(n) : "x"(d));
+	CHECK(n == -2);
+	/* clears the sign bit, with one register for both outputs of a mask */
+	__asm__("pcmpeqd %0, %0" : "=x"(t));
+	__asm__("psrlq $1, %0" : "+x"(t));
+	__asm__("andps %1, %0" : "+x"(x) : "x"(t));
+	CHECK(x == 2.5);
+	__asm__("sqrtss %1, %0" : "=x"(g) : "0"(f * 6));
+	CHECK(g == 3);
+	e = d;
+	__asm__ volatile("" : : "X"(e));
+	__asm__("addsd %1, %0" : "+x"(x) : "x"(e));
+	CHECK(x == 0);
+	return 0;
+}
+#else
+static int constraints(void) { return 0; }
+#endif
+
 static int
 mix(void)
 {
@@ -189,6 +242,7 @@ complexes(void)
 	c += a;
 	CHECK(c == 4 && p[0] == 4);
 	CHECK(mix() == 0);
+	CHECK(constraints() == 0);
 	return 0;
 }
 

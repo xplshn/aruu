@@ -715,6 +715,8 @@ struct asmoperand {
   char        *name, *cons, *imm;
   struct expr *expr;
   bool         out, in, mem, flag;
+  /* in memory, to be loaded on the x87 stack and stored back */
+  bool         x87;
   /* its immediate is told to qbe by an instruction */
   bool defer;
   int          size;

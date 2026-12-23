@@ -11,8 +11,10 @@
 #include "cc.h"
 
 /* what a constraint may be satisfied by */
-#define ANYREG "rqQRlgabcdSD{"
+#define ANYREG "rqQRlgabcdSDxX{"
 #define ANYMEM "moV"
+/* the two at the top of the x87 stack, which are reached through memory */
+#define ANYX87 "tu"
 #define ANYIMM "ineNIJKLMZOsEFg"
 
 static void
@@ -157,7 +159,8 @@ operand(struct scope *s, struct asmstmt *a, bool output)
   if (*p == '@') {
     op->flag = true;
   } else if (!op->imm && !isdigit((unsigned char)*p) && !strpbrk(p, ANYREG)) {
-    if (!strpbrk(p, ANYMEM))
+    op->x87 = strpbrk(p, ANYX87) != NULL;
+    if (!strpbrk(p, ANYMEM) && !op->x87)
       error(
           &tok.loc,
           strpbrk(p, ANYIMM) ? "operand of constraint '%s' is not a constant it takes"
@@ -165,15 +168,23 @@ operand(struct scope *s, struct asmstmt *a, bool output)
           p
       );
     op->mem = true;
-    if (op->expr->lvalue && !op->expr->decayed)
+    if (!op->x87 && op->expr->lvalue && !op->expr->decayed)
       op->imm = asmmemory(op->expr);
   }
   op->cons = xmalloc(nmods + strlen(p) + 1);
   strcpy(op->cons, mods);
   strcat(op->cons, p);
 
+  /* one that goes where an x87 operand is goes there too */
+  if (isdigit((unsigned char)*p)) {
+    size_t n = strtoul(p, NULL, 10);
+
+    if (n < a->nop && a->op[n].x87)
+      op->mem = op->x87 = true;
+  }
+
   op->size = op->expr->type->size;
-  if (op->size != 1 && op->size != 2 && op->size != 4 && op->size != 8) {
+  if (!op->x87 && op->size != 1 && op->size != 2 && op->size != 4 && op->size != 8) {
     if (!op->mem)
       error(&tok.loc, "an operand in a register is of 1, 2, 4 or 8 bytes");
     op->size = 8;
