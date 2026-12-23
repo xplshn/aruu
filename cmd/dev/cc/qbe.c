@@ -774,7 +774,8 @@ funcalloc(struct func *f, struct decl *d)
   assert(!d->type->incomplete);
   calcvla(f, d->type);
   end = f->end;
-  if (d->type->size) {
+  if (!(d->type->prop & PROPVM)) {
+    /* a size of zero is a size too */
     f->end = f->start;
     v      = mkintconst(d->type->size);
   } else {
@@ -817,6 +818,8 @@ funccopy(struct func *f, struct value *dst, struct value *src, unsigned long lon
   unsigned long long off;
 
   assert((align & align - 1) == 0);
+  if (!size)
+    return;
   class = 'w';
   switch (align) {
     case 1:

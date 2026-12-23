@@ -7,6 +7,7 @@
 #include <string.h>
 #include "util.h"
 #include "cc.h"
+#include "pp.h"
 
 static struct decl *tentativedefns, **tentativedefnsend = &tentativedefns;
 
@@ -338,9 +339,8 @@ tagspec(struct scope *s, struct attr *declattr)
       b.last   = &t->u.structunion.members;
       b.bits   = 0;
       b.fields = (struct array){0};
-      do
+      while (tok.kind != TRBRACE)
         structdecl(s, &b);
-      while (tok.kind != TRBRACE);
       next();
       tagattrs(s, &a, declattr);
       b.pack = a.kind & ATTRPACKED;
@@ -352,8 +352,11 @@ tagspec(struct scope *s, struct attr *declattr)
           addmember(&b, m);
       }
       free(b.fields.val);
-      if (!t->u.structunion.members)
+      /* gnu c has structs of nothing, the kernel leaves them behind its options */
+      if (!t->u.structunion.members && !ppgnu)
         error(&tok.loc, "struct/union has no members");
+      if (!t->align)
+        t->align = 1;
       if (a.align > t->align)
         t->align = a.align;
       t->size = ALIGNUP(t->size, t->align);
