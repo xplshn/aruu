@@ -615,7 +615,8 @@ find_delim(char *s, Rune delim, int do_brackets)
   for (; *s; s += rlen) {
     rlen = echarntorune(&r, s, end - s);
 
-    if (state == BRACKETS_OPENING && r == '^') {
+    // only the first ^ negates: in [^^] the second is what is matched
+    if (state == BRACKETS_OPENING && r == '^' && s[-1] == '[') {
       continue;
     } else if (state == BRACKETS_OPENING && r == ']') {
       state = BRACKETS_INSIDE;

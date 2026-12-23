@@ -371,6 +371,14 @@
   (dep "cmd/dev/ninqu/tests/run.sh" "cmd/dev/ninqu/ninqu")
   (exec sh cmd/dev/ninqu/tests/run.sh cmd/dev/ninqu/ninqu))
 
+; sed on expressions it once misread
+(rule SED_TEST
+  (in test)
+  (phony)
+  (gate build_posix_sed)
+  (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
+  (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
+
 ; fsck.ext4 and mkfs.ext4 on images, with e2fsprogs as the judge: skipped, and it says so, where that is not installed
 (rule FSCK_EXT4_TEST
   (in test)
