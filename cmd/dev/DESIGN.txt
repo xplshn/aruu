@@ -73,9 +73,26 @@ so a script places them like any other.
 arch/NAME says what kind of value each relocation type wants and writes it
 into the place. The value is worked out once, for all machines.
 
-Not made yet: shared objects, position independent executables, version
-scripts, tail merging of strings, relaxation on riscv and aarch64, unwind
+A shared object is made when nothing in it needs relocating at load, which is
+what the kernel asks for its vdso: -shared -Bsymbolic with sysv and gnu
+hashes and the versions a script gives. What would need a dynamic relocation
+is refused by name.
+
+Not made yet: dynamic relocations and the plt, position independent
+executables, tail merging of strings, relaxation on riscv and aarch64, unwind
 table search headers.
+
+The linux kernel
+----------------
+
+tinyconfig with a serial console builds with cpp, cc1, qbe, as, ar and ld and
+boots through PVH to a shell. kbuild is told CC, LD and AR, and LLVM=1 for
+the rest: objcopy and nm are still LLVM, there being none here yet, and so are
+the programmes built for the host. cc answers -fgnuc-version=8.1.0 and ld
+says it is LLD, which is what the configuration asks them.
+
+The default configuration and a bzImage are not there: the boot code is
+16 and 32 bit C, and qbe has no 32 bit x86 target.
 
 Order of work
 -------------
