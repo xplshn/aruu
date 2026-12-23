@@ -37,7 +37,8 @@ static int (*tab[])(void) = { table };
 
 #ifdef __x86_64__
 /* a callee of the windows x64 convention: the fifth and sixth arguments are
- * past the 32 bytes the caller leaves for the first four */
+ * past the 32 bytes the caller leaves for the first four. the one in c calls
+ * it from the same convention */
 __asm__(".text\n"
         "msweigh:\n"
         "	imul $2, %rdx\n"
@@ -54,11 +55,19 @@ __asm__(".text\n"
 typedef long (__attribute__((ms_abi)) weigh)(long, long, long, long, long, long);
 extern weigh msweigh;
 
+static __attribute__((ms_abi)) long msdefined(long a, long b, long c, long d, long e, long f)
+{
+  return msweigh(a, b, c, d, e, f) + msweigh(f, e, d, c, b, a);
+}
+
 static int msabi(weigh *volatile through, long one)
 {
-  long kept = one * 100;
+  weigh *volatile own  = msdefined;
+  long            kept = one * 100;
+
 
   CHECK(msweigh(one, 2, 3, 4, 5, 6) == 91);
+  CHECK(own(one, 2, 3, 4, 5, 6) == 91 + 56);
   CHECK(through(one, 2, 3, 4, 5, 6) + kept == 191);
   return 0;
 }

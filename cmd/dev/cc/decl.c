@@ -1731,8 +1731,8 @@ decl(struct scope *s, struct func *f)
             );
           if (d->defined)
             error(&tok.loc, "function '%s' redefined", name);
-          if (t->u.func.msabi)
-            error(&tok.loc, "a function of the ms_abi convention is not compiled yet");
+          if (t->u.func.msabi && t->u.func.isvararg)
+            error(&tok.loc, "a variadic function of the ms_abi convention is not compiled yet");
           definedhere(d);
           /* re-open scope from function declarator */
           assert(funcscope);

@@ -2929,6 +2929,8 @@ emitfunc(struct func *f, bool global)
   emitlinkage(f->decl, "ax");
   if (f->decl->attrs & ATTRNOGUARD)
     fputs("noguard ", stdout);
+  if (f->type->u.func.msabi)
+    fputs("msabi ", stdout);
   if (copyable(f->decl)) {
     fputs(f->decl->attrs & ATTRALWAYSINLINE ? "alwaysinline " : "inline ", stdout);
     /* the name is defined by another object */
