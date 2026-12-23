@@ -370,6 +370,9 @@ struct init {
   struct expr       *expr;
   struct bitfield    bits;
   struct init       *next;
+  /* a copy made by a range designator takes the value of what it copies */
+  struct init  *of;
+  struct value *value;
 };
 
 /* token */

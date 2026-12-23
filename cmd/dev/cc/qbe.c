@@ -2370,7 +2370,13 @@ funcinit(struct func *func, struct decl *d, struct init *init, bool hasinit)
        */
       if (init->start > 0)
         dst.addr = funcinst(func, IADD, ptrclass, dst.addr, mkintconst(init->start));
-      src = funcexpr(func, init->expr);
+      {
+        struct init *first = init->of ? init->of : init;
+
+        if (!first->value)
+          first->value = funcexpr(func, init->expr);
+        src = first->value;
+      }
       funcstore(func, init->expr->type, QUALNONE, dst, src);
       offset = init->end;
     }

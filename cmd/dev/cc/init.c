@@ -13,6 +13,8 @@ struct object {
     unsigned long long idx;
   } u;
   bool iscur;
+  /* how many elements from this one a range designator asked to be alike */
+  unsigned long long count;
 };
 
 struct initparser {
@@ -33,6 +35,8 @@ mkinit(unsigned long long start, unsigned long long end, struct bitfield bits, s
   init->expr  = expr;
   init->bits  = bits;
   init->next  = NULL;
+  init->of    = NULL;
+  init->value = NULL;
 
   return init;
 }
@@ -75,6 +79,7 @@ subobj(struct initparser *p, struct type *t, unsigned long long off)
   p->sub->type   = t;
   p->sub->offset = off;
   p->sub->iscur  = false;
+  p->sub->count  = 0;
 }
 
 static bool
@@ -99,11 +104,55 @@ findmember(struct initparser *p, const char *name)
   return false;
 }
 
+/* gives the other elements of a range what the first one was given */
+static void
+repeat(struct initparser *p, struct object *o)
+{
+  unsigned long long size = o->type->size, k;
+  struct init       *i, *copy, **v;
+  struct array       first = {0};
+
+  for (i = p->init; i && i->start < o->offset + size; i = i->next) {
+    if (i->start >= o->offset && i->end <= o->offset + size)
+      arrayaddptr(&first, i);
+  }
+  p->last = &p->init;
+  for (k = 1; k < o->count; ++k) {
+    for (v = first.val; v != (struct init **)((char *)first.val + first.len); ++v) {
+      i    = *v;
+      copy = mkinit(i->start + k * size, i->end + k * size, i->bits, i->expr);
+      /* evaluated once, wherever it is stored */
+      copy->of = i->of ? i->of : i;
+      initadd(p, copy);
+    }
+  }
+  free(first.val);
+  o->count = 0;
+}
+
+/* the ranges designated inside the current braces, once what they were given
+ * is whole: when a brace closes or another designator follows, or else when
+ * the element itself has just been finished */
+static void
+ranges(struct initparser *p, bool finished)
+{
+  struct object *o;
+
+  for (o = p->sub; o > p->cur; --o) {
+    if (!o->count)
+      continue;
+    if (!finished && o != p->sub)
+      error(&tok.loc, "a range designator needs braces around its element");
+    repeat(p, o);
+  }
+}
+
 static void
 designator(struct scope *s, struct initparser *p)
 {
-  struct type *t;
-  char        *name;
+  struct type       *t;
+  char              *name;
+  unsigned long long lo, hi;
 
   p->last = &p->init;
   p->sub  = p->cur;
@@ -118,7 +167,13 @@ designator(struct scope *s, struct initparser *p)
               "valid for array types"
           );
         next();
-        p->sub->u.idx = intconstexpr(s, false) * t->base->size;
+        lo = hi = intconstexpr(s, false);
+        if (consume(TELLIPSIS))
+          hi = intconstexpr(s, false);
+        if (hi < lo)
+          error(&tok.loc, "the range of an index designator is empty");
+        /* what comes next follows the last of the range */
+        p->sub->u.idx = hi * t->base->size;
         if (p->sub->u.idx >= t->size) {
           if (!t->incomplete)
             error(
@@ -129,7 +184,8 @@ designator(struct scope *s, struct initparser *p)
           t->size = p->sub->u.idx + t->base->size;
         }
         expect(TRBRACK, "for index designator");
-        subobj(p, t->base, p->sub->u.idx);
+        subobj(p, t->base, lo * t->base->size);
+        p->sub->count = hi > lo ? hi - lo + 1 : 0;
         break;
       case TPERIOD:
         if (t->kind != TYPESTRUCT && t->kind != TYPEUNION)
@@ -311,11 +367,14 @@ parseinit(struct scope *s, struct type *t)
         return p.init;
       if (tok.kind == TCOMMA) {
         next();
-        if (tok.kind != TRBRACE)
+        if (tok.kind != TRBRACE) {
+          ranges(&p, tok.kind == TLBRACK || tok.kind == TPERIOD);
           break;
+        }
       } else if (tok.kind != TRBRACE) {
         error(&tok.loc, "expected ',' or '}' after initializer");
       }
+      ranges(&p, true);
       next();
       p.sub = p.cur;
       do
