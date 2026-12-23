@@ -1752,8 +1752,6 @@ postfixexpr(struct scope *s, struct expr *r)
         if (r->type->kind != TYPEPOINTER || r->type->base->kind != TYPEFUNC)
           error(&tok.loc, "called object is not a function");
         t               = r->type->base;
-        if (t->u.func.msabi)
-          error(&tok.loc, "a call of the ms_abi convention is not compiled yet");
         e               = mkexpr(EXPRCALL, t->base, r);
         e->u.call.args  = NULL;
         e->u.call.nargs = 0;

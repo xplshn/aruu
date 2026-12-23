@@ -49,6 +49,7 @@ enum instkind {
 
   IARG,
   IVARARG,
+  IMSABI, /* the call before is of the windows x64 convention */
 };
 
 struct qbetype {
@@ -1900,6 +1901,8 @@ funcexpr(struct func *f, struct expr *e)
       emittype(t);
       v        = funcinst(f, ICALL, qbetype(t).base, funcexpr(f, e->base), t->value);
       functype = e->base->type->base;
+      if (functype->u.func.msabi)
+        funcinst(f, IMSABI, 0, NULL, NULL);
       for (arg = e->u.call.args, i = 0; arg; arg = arg->next, ++i) {
         if (functype->u.func.isvararg && i == functype->u.func.nparam)
           funcinst(f, IVARARG, 0, NULL, NULL);
@@ -2825,16 +2828,16 @@ emitinst(struct inst **instp, struct inst **instend)
       putchar('(');
       for (first = 1; instp != instend; ++instp) {
         inst = *instp;
-        if (inst->kind == IVARARG) {
-          fputs(", ...", stdout);
-          continue;
-        }
-        if (inst->kind != IARG)
+        if (inst->kind != IARG && inst->kind != IVARARG && inst->kind != IMSABI)
           break;
         if (first)
           first = 0;
         else
           fputs(", ", stdout);
+        if (inst->kind != IARG) {
+          fputs(inst->kind == IMSABI ? "msabi" : "...", stdout);
+          continue;
+        }
         emitclass(inst->class, inst->arg[1]);
         putchar(' ');
         emitvalue(inst->arg[0]);

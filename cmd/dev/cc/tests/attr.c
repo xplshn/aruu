@@ -35,6 +35,35 @@ static inline int chain1(void) { return chain2(); }
 static int table(void) { return 4; }
 static int (*tab[])(void) = { table };
 
+#ifdef __x86_64__
+/* a callee of the windows x64 convention: the fifth and sixth arguments are
+ * past the 32 bytes the caller leaves for the first four */
+__asm__(".text\n"
+        "msweigh:\n"
+        "	imul $2, %rdx\n"
+        "	imul $3, %r8\n"
+        "	imul $4, %r9\n"
+        "	lea (%rcx,%rdx), %rax\n"
+        "	add %r8, %rax\n"
+        "	add %r9, %rax\n"
+        "	imul $5, 40(%rsp), %rcx\n"
+        "	imul $6, 48(%rsp), %rdx\n"
+        "	add %rcx, %rax\n"
+        "	add %rdx, %rax\n"
+        "	ret\n");
+typedef long (__attribute__((ms_abi)) weigh)(long, long, long, long, long, long);
+extern weigh msweigh;
+
+static int msabi(weigh *volatile through, long one)
+{
+  long kept = one * 100;
+
+  CHECK(msweigh(one, 2, 3, 4, 5, 6) == 91);
+  CHECK(through(one, 2, 3, 4, 5, 6) + kept == 191);
+  return 0;
+}
+#endif
+
 int main(void)
 {
   compat_u64 v = 3;
@@ -63,5 +92,13 @@ int main(void)
   CHECK(other() == 5 && viaalias() == 9 && weakdef() == 1);
   CHECK(ctor == 11);
   CHECK(chain1() == 2 && tab[0]() == 4);
+#ifdef __x86_64__
+  {
+    int r = msabi(msweigh, 1);
+
+    if (r)
+      return r;
+  }
+#endif
   return 0;
 }
