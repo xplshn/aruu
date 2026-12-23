@@ -1918,6 +1918,48 @@ callee(const struct expr *e)
   return e->base->u.ident.decl;
 }
 
+/* qbe has no atomic operation: a machine with assembly of its own for them
+ * takes it (atomic.c), the others call the runtime */
+static struct value *
+funcatomic(struct func *f, struct expr *e)
+{
+  static const char *const name[] = {
+      [BUILTINATOMICLOAD]            = "__atomic_load",
+      [BUILTINATOMICSTORE]           = "__atomic_store",
+      [BUILTINATOMICEXCHANGE]        = "__atomic_exchange",
+      [BUILTINATOMICCOMPAREEXCHANGE] = "__atomic_compare_exchange",
+      [BUILTINATOMICFETCHADD]        = "__atomic_fetch_add",
+      [BUILTINATOMICFETCHSUB]        = "__atomic_fetch_sub",
+      [BUILTINATOMICFETCHAND]        = "__atomic_fetch_and",
+      [BUILTINATOMICFETCHOR]         = "__atomic_fetch_or",
+      [BUILTINATOMICFETCHXOR]        = "__atomic_fetch_xor",
+  };
+  enum builtinkind kind = e->u.builtin.kind;
+  struct type     *t    = e->base->type->base;
+  struct value    *obj, *val = NULL, *expected = NULL, *v;
+
+  obj = funcexpr(f, e->base);
+  if (kind == BUILTINATOMICCOMPAREEXCHANGE)
+    expected = funcexpr(f, e->u.builtin.val2);
+  if (kind != BUILTINATOMICLOAD)
+    val = funcexpr(f, e->u.builtin.val);
+  if (targ->inlineatomics)
+    return atomicop(f, kind, t, obj, val, expected);
+  v = funcinst(
+      f, ICALL,
+      kind == BUILTINATOMICSTORE ? 0
+      : expected                 ? qbetype(e->type).base
+                                 : qbetype(t).base,
+      mkatomicfn(t, name[kind]), NULL
+  );
+  funcinst(f, IARG, ptrclass, obj, NULL);
+  if (expected)
+    funcinst(f, IARG, ptrclass, expected, NULL);
+  if (val)
+    funcinst(f, IARG, qbetype(t).base, val, NULL);
+  return kind == BUILTINATOMICSTORE ? NULL : v;
+}
+
 struct value *
 funcexpr(struct func *f, struct expr *e)
 {
@@ -2353,74 +2395,28 @@ funcexpr(struct func *f, struct expr *e)
         case BUILTINPARITY:
         case BUILTINBSWAP:
           return funcbitop(f, e->u.builtin.kind, e->base->type->size * 8, funcexpr(f, e->base));
+        case BUILTINSIGNALFENCE:
+          funcasmops(f, "", "memory", NULL, 0);
+          return NULL;
+        case BUILTINTHREADFENCE:
+          funcasmops(f, targ->fence, "memory", NULL, 0);
+          return NULL;
+        case BUILTINPAUSE:
+          funcasmops(f, targ->pause, "memory", NULL, 0);
+          return NULL;
         case BUILTINUNREACHABLE:
           funchlt(f);
           return NULL;
         case BUILTINATOMICLOAD:
-          t  = e->base->type->base;
-          l  = funcexpr(f, e->base);
-          fn = mkatomicfn(t, "__atomic_load");
-          v  = funcinst(f, ICALL, qbetype(t).base, fn, NULL);
-          funcinst(f, IARG, ptrclass, l, NULL);
-          return v;
         case BUILTINATOMICSTORE:
-          t  = e->base->type->base;
-          l  = funcexpr(f, e->base);
-          r  = funcexpr(f, e->u.builtin.val);
-          fn = mkatomicfn(t, "__atomic_store");
-          funcinst(f, ICALL, 0, fn, NULL);
-          funcinst(f, IARG, ptrclass, l, NULL);
-          funcinst(f, IARG, qbetype(t).base, r, NULL);
-          return NULL;
         case BUILTINATOMICEXCHANGE:
-          t  = e->base->type->base;
-          l  = funcexpr(f, e->base);
-          r  = funcexpr(f, e->u.builtin.val);
-          fn = mkatomicfn(t, "__atomic_exchange");
-          v  = funcinst(f, ICALL, qbetype(t).base, fn, NULL);
-          funcinst(f, IARG, ptrclass, l, NULL);
-          funcinst(f, IARG, qbetype(t).base, r, NULL);
-          return v;
         case BUILTINATOMICCOMPAREEXCHANGE:
-          t  = e->base->type->base;
-          l  = funcexpr(f, e->base);
-          v2 = funcexpr(f, e->u.builtin.val2);
-          r  = funcexpr(f, e->u.builtin.val);
-          fn = mkatomicfn(t, "__atomic_compare_exchange");
-          v  = funcinst(f, ICALL, qbetype(e->type).base, fn, NULL);
-          funcinst(f, IARG, ptrclass, l, NULL);
-          funcinst(f, IARG, ptrclass, v2, NULL);
-          funcinst(f, IARG, qbetype(t).base, r, NULL);
-          return v;
         case BUILTINATOMICFETCHADD:
         case BUILTINATOMICFETCHSUB:
         case BUILTINATOMICFETCHAND:
         case BUILTINATOMICFETCHOR:
         case BUILTINATOMICFETCHXOR:
-          t = e->base->type->base;
-          l = funcexpr(f, e->base);
-          r = funcexpr(f, e->u.builtin.val);
-          switch (e->u.builtin.kind) {
-            case BUILTINATOMICFETCHADD:
-              fn = mkatomicfn(t, "__atomic_fetch_add");
-              break;
-            case BUILTINATOMICFETCHSUB:
-              fn = mkatomicfn(t, "__atomic_fetch_sub");
-              break;
-            case BUILTINATOMICFETCHAND:
-              fn = mkatomicfn(t, "__atomic_fetch_and");
-              break;
-            case BUILTINATOMICFETCHOR:
-              fn = mkatomicfn(t, "__atomic_fetch_or");
-              break;
-            default:
-              fn = mkatomicfn(t, "__atomic_fetch_xor");
-              break;
-          }
-          v = funcinst(f, ICALL, qbetype(t).base, fn, NULL);
-          funcinst(f, IARG, ptrclass, l, NULL);
-          funcinst(f, IARG, qbetype(t).base, r, NULL);
-          return v;
+          return funcatomic(f, e);
         default:
           fatal("internal error: unimplemented builtin");
       }

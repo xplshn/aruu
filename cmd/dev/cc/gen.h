@@ -18,6 +18,11 @@ struct value *funcslot(struct func *, int, unsigned long long);
 struct value *funcconvert(struct func *, struct type *, struct type *, struct value *);
 /* an assembly of the compiler itself, whose operands are all memory: %0 is at
  * the first address, %1 at the second */
+/* atomic.c: the atomic builtins where they are written as assembly */
+struct value *atomicop(
+    struct func *, enum builtinkind, struct type *, struct value *obj, struct value *val,
+    struct value *expected
+);
 void funcasmops(
     struct func *, const char *tmpl, const char *clobbers, struct value *const *, size_t
 );

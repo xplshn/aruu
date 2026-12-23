@@ -70,7 +70,9 @@ Userland ports
   objdump, size, strings     nothing
   compiler-rt builtins       ccwrap passes them on the clang path alone. what a
                              libc built by clang asks of them is untried with
-                             ARUU's ld
+                             ARUU's ld. cc has no runtime of its own:
+                             shared/libatomic and shared/libint128 (__int128
+                             multiply and divide) are neither built nor linked
   the libc                   pmusl builds on amd64 with cc, qbe, as and ar
                              once its GNU vector string routines are left
                              out, and a programme linked against it by ld

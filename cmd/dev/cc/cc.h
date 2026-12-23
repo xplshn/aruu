@@ -190,7 +190,10 @@ enum builtinkind {
   BUILTINSUBOVERFLOWP,
   BUILTINMULOVERFLOWP,
   BUILTINCHOOSEEXPR,
+  BUILTINPAUSE,
   BUILTINPREFETCH,
+  BUILTINSIGNALFENCE,
+  BUILTINTHREADFENCE,
   BUILTINOBJECTSIZE,
   BUILTINMEMCPY,
   BUILTINMEMSET,
@@ -488,6 +491,12 @@ struct target {
   bool         countsvec;
   /* long double is that of the x87 */
   bool         x87;
+  /* what __builtin_ia32_pause is, null where the machine is not an x86 */
+  const char  *pause;
+  /* what a full barrier of memory is */
+  const char  *fence;
+  /* the atomic builtins are assembly and not calls (atomic.c) */
+  bool         inlineatomics;
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;

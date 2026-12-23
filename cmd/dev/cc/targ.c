@@ -62,6 +62,9 @@ static const struct target alltargs[] = {
         .name      = "x86_64-sysv",
         .countsvec = true,
         .x87       = true,
+        .pause     = "pause",
+        .fence     = "mfence",
+        .inlineatomics = true,
         .typewchar = &typeint,
         .typevalist =
             &(struct type){
@@ -81,6 +84,8 @@ static const struct target alltargs[] = {
     },
     {
         .name       = "i386",
+        .pause      = "pause",
+        .fence      = "lock addl $0, (%%esp)",
         .typewchar  = &typeint,
         .typevalist = &(struct type){
             .kind  = TYPEPOINTER,
@@ -94,6 +99,7 @@ static const struct target alltargs[] = {
     },
     {
         .name = "aarch64",
+        .fence = "dmb ish",
         .typevalist =
             &(struct type){
                 .kind              = TYPESTRUCT,
@@ -106,6 +112,7 @@ static const struct target alltargs[] = {
     },
     {
         .name = "riscv64",
+        .fence = "fence",
         .typevalist =
             &(struct type){
                 .kind  = TYPEPOINTER,

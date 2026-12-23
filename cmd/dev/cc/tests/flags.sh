@@ -69,4 +69,6 @@ printf '#include <stddef.h>\n#include <stdio.h>\n' > inc.c
 printf 'int x;\n' > m.c
 "$@" -no-pie -c m.c -o m.o 2> order || fail "-no-pie: $(cat order)"
 "$@" --version | grep -q aruu || fail "--version"
+printf 'void f(void){__builtin_ia32_pause();}\n' > p.c
+"$@" -S p.c -o p.s && grep -qw pause p.s || fail "__builtin_ia32_pause"
 echo "flags: ok"

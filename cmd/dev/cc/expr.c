@@ -1525,6 +1525,20 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       while (consume(TCOMMA))
         delexpr(assignexpr(s));
       break;
+    case BUILTINSIGNALFENCE:
+    case BUILTINTHREADFENCE:
+      /* the order, which __sync_synchronize has none of */
+      if (tok.kind != TRPAREN)
+        delexpr(assignexpr(s));
+      e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
+      e->u.builtin.kind = kind;
+      break;
+    case BUILTINPAUSE:
+      if (!targ->pause)
+        error(&tok.loc, "__builtin_ia32_pause is of an x86 machine");
+      e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
+      e->u.builtin.kind = BUILTINPAUSE;
+      break;
     case BUILTINTRAP:
       e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
       e->u.builtin.kind = BUILTINUNREACHABLE;

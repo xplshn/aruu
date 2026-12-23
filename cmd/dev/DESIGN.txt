@@ -33,6 +33,11 @@ fields x and cx). This needs a qbe of API 2.4. A constant has the precision
 of the long double of the machine that compiles it. The quad format of
 arm64 and riscv64 is not written yet and is an error there.
 
+qbe has no atomic operation either. On amd64 cc1 writes each atomic builtin
+as assembly (atomic.c), sequentially consistent whatever order is asked. The
+other machines call __atomic_load_4 and the like, which are in no library cc
+links yet.
+
 A second language shares everything below the IL. It builds the IL through
 the qbe library and assembles and links through the libraries of as and ld.
 
