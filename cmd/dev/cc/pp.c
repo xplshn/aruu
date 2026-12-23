@@ -1038,7 +1038,7 @@ define(struct token *t, size_t n, const struct location *loc)
       error(loc, "'#' is not followed by a macro parameter");
   }
   old = lookup(name);
-  if (old && !samemacro(m, old)) {
+  if (old && !samemacro(m, old) && !ppsystem()) {
     diagloc(loc);
     fprintf(stderr, "warning: macro '%s' redefined\n", tokenstr(name));
   }

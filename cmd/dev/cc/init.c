@@ -41,17 +41,30 @@ mkinit(unsigned long long start, unsigned long long end, struct bitfield bits, s
   return init;
 }
 
-/* what "(union u)x" makes of x: a union with the member that has its type */
+/* whether a member can be given e without a change of its meaning */
+static bool
+takes(struct type *t, struct expr *e)
+{
+  struct type *et = e->type;
+
+  if (typecompatible(t, et))
+    return true;
+  if (t->kind != TYPEPOINTER || et->kind != TYPEPOINTER)
+    return t->kind == TYPEPOINTER && nullpointer(e);
+  return t->base == &typevoid || et->base == &typevoid || typecompatible(t->base, et->base);
+}
+
+/* the initializer of a union by e, in the first member that takes it */
 struct init *
 initmember(const struct type *t, struct expr *e)
 {
   const struct member *m;
 
   for (m = t->u.structunion.members; m; m = m->next) {
-    if (typecompatible(m->type, e->type))
+    if (takes(m->type, e))
       return mkinit(m->offset, m->offset + m->type->size, m->bits, exprassign(e, m->type));
   }
-  error(&tok.loc, "cast to a union with no member of the type given");
+  error(&tok.loc, "no member of the union takes this type");
 }
 
 static void

@@ -194,7 +194,7 @@ exprconvert(struct expr *e, struct type *t)
   return mkexpr(EXPRCAST, t, e);
 }
 
-static bool
+bool
 nullpointer(struct expr *e)
 {
   if (e->kind != EXPRCONST)
@@ -272,6 +272,31 @@ exprassign(struct expr *e, struct type *t)
       break;
   }
   return exprconvert(e, t);
+}
+
+/* a union made of the one member that takes e */
+static struct expr *
+mkunion(struct scope *s, struct expr *e, struct type *t)
+{
+  struct expr *u;
+  struct decl *d;
+
+  u                  = mkexpr(EXPRCOMPOUND, t, NULL);
+  u->lvalue          = true;
+  d                  = mkdecl(NULL, DECLOBJECT, t, QUALNONE, LINKNONE);
+  d->u.obj.storage   = s == &filescope ? SDSTATIC : SDAUTO;
+  u->u.compound.decl = d;
+  u->u.compound.init = initmember(t, e);
+  return decay(u);
+}
+
+/* what a parameter is given */
+static struct expr *
+exprargument(struct scope *s, struct expr *e, struct type *t)
+{
+  if (t->kind == TYPEUNION && t->u.structunion.transparent && !typecompatible(t, e->type))
+    return mkunion(s, e, t);
+  return exprassign(e, t);
 }
 
 struct expr *
@@ -1583,7 +1608,7 @@ postfixexpr(struct scope *s, struct expr *r)
           if (t->u.func.isvararg && !p)
             *end = exprpromote(*end);
           else
-            *end = exprassign(*end, p->type);
+            *end = exprargument(s, *end, p->type);
           end = &(*end)->next;
           ++e->u.call.nargs;
           if (p)
@@ -1824,13 +1849,7 @@ castexpr(struct scope *s)
       goto done;
     }
     if (t->kind == TYPEUNION) {
-      e                  = mkexpr(EXPRCOMPOUND, t, NULL);
-      e->lvalue          = true;
-      d                  = mkdecl(NULL, DECLOBJECT, t, tq, LINKNONE);
-      d->u.obj.storage   = s == &filescope ? SDSTATIC : SDAUTO;
-      e->u.compound.decl = d;
-      e->u.compound.init = initmember(t, castexpr(s));
-      e                  = decay(e);
+      e = mkunion(s, castexpr(s), t);
       goto done;
     }
     if (t != &typevoid && t->kind != TYPECOMPLEX && !(t->prop & PROPSCALAR))

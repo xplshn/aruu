@@ -134,6 +134,8 @@ struct type {
     struct {
       char          *tag;
       struct member *members;
+      /* a parameter of this union takes what any member takes */
+      bool transparent;
     } structunion;
   } u;
 };
@@ -470,7 +472,7 @@ extern const struct target *targ;
 /* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
 extern int charsign;
 /* the lines that name the system */
-extern const char *targosmacros;
+extern const char *targosmacros, *targobjmacros;
 
 void targinit(const char *);
 
@@ -506,6 +508,7 @@ enum attrkind {
   ATTRCLEANUP     = 1 << 10,
   ATTRMODE        = 1 << 11,
   ATTRGNUINLINE   = 1 << 12,
+  ATTRTRANSPARENT = 1 << 13,
 };
 
 struct attr {
@@ -552,6 +555,7 @@ struct scope *mkscope(struct scope *);
 struct scope *delscope(struct scope *);
 
 void         scopeputdecl(struct scope *, struct decl *);
+void         scopeputname(struct scope *, const char *, struct decl *);
 struct decl *scopegetdecl(struct scope *, const char *, bool);
 
 void         scopeputtag(struct scope *, const char *, struct type *);
@@ -570,6 +574,7 @@ unsigned long long intconstexpr(struct scope *, bool);
 void               delexpr(struct expr *);
 
 struct expr *exprassign(struct expr *, struct type *);
+bool         nullpointer(struct expr *);
 struct expr *exprpromote(struct expr *);
 
 /* eval */

@@ -251,6 +251,17 @@ applymode(struct qualtype *t, const struct attr *a)
 
 /* what follows a tag keyword or a closing brace: the type keeps its layout,
  * the rest goes to the declaration around it */
+/* the flag of "transparent_union" on the type it was written on */
+static void
+transparent(struct type *t, unsigned kind)
+{
+  if (!(kind & ATTRTRANSPARENT))
+    return;
+  if (t->kind != TYPEUNION)
+    error(&tok.loc, "only a union is transparent");
+  t->u.structunion.transparent = true;
+}
+
 static void
 tagattrs(struct scope *s, struct attr *type, struct attr *decl)
 {
@@ -258,8 +269,8 @@ tagattrs(struct scope *s, struct attr *type, struct attr *decl)
 
   if (!attributes(s, &a))
     return;
-  if (a.kind & (ATTRALIGNED | ATTRPACKED)) {
-    a.kind &= ATTRALIGNED | ATTRPACKED;
+  if (a.kind & (ATTRALIGNED | ATTRPACKED | ATTRTRANSPARENT)) {
+    a.kind &= ATTRALIGNED | ATTRPACKED | ATTRTRANSPARENT;
     attrmerge(type, &a);
   } else {
     attrmerge(decl, &a);
@@ -366,6 +377,7 @@ tagspec(struct scope *s, struct attr *declattr)
       if (a.align > t->align)
         t->align = a.align;
       t->size = ALIGNUP(t->size, t->align);
+      transparent(t, a.kind);
       break;
     case TYPEENUM:
       enumconsts = NULL;
@@ -1322,7 +1334,8 @@ declcommon(
       error(&tok.loc, "%s '%s' redeclared with different linkage", kindstr, name);
     if (!typecompatible(t, prior->type) || tq != prior->qual)
       error(&tok.loc, "%s '%s' redeclared with incompatible type", kindstr, name);
-    if (asmname && (!prior->asmname || strcmp(prior->asmname, asmname) != 0))
+    /* a later declaration may name it for the assembler, as glibc does */
+    if (asmname && prior->asmname && strcmp(prior->asmname, asmname) != 0)
       error(
           &tok.loc,
           "%s '%s' redeclared with different assembler "
@@ -1330,6 +1343,8 @@ declcommon(
           kindstr,
           name
       );
+    if (asmname)
+      prior->asmname = asmname;
     prior->type = typecomposite(t, prior->type);
     return prior;
   }
@@ -1362,7 +1377,7 @@ declcommon(
         );
       if (!asmname)
         asmname = prior->asmname;
-      else if (!prior->asmname || strcmp(prior->asmname, asmname) != 0)
+      else if (prior->asmname && strcmp(prior->asmname, asmname) != 0)
         error(
             &tok.loc,
             "%s '%s' redeclared with different "
@@ -1516,8 +1531,10 @@ decl(struct scope *s, struct func *f)
               name
           );
         attrallow(
-            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN, "on a typedef"
+            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRTRANSPARENT,
+            "on a typedef"
         );
+        transparent(t, a.kind);
         if (!prior) {
           d              = mkdecl(name, DECLTYPE, t, tq, LINKNONE);
           d->u.typealign = a.kind & ATTRPACKED ? 1 : qt.align;

@@ -28,6 +28,8 @@ const char *ppmainfile(void);
 bool        ppinclude(const char *name, bool angled, bool next, const struct location *);
 bool        ppfound(const char *name, bool angled, bool next);
 void        ppfileend(const struct location *);
+/* whether what is read now is a header of the system, whose faults are not told */
+bool        ppsystem(void);
 void        pponce(void);
 size_t     *ppconds(void);
 const char *ppspell(const struct token *);

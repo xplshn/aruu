@@ -252,17 +252,24 @@ scopegettag(struct scope *s, const char *name, bool recurse)
   return t;
 }
 
+/* a declaration found by a name that is not its own */
 void
-scopeputdecl(struct scope *s, struct decl *d)
+scopeputname(struct scope *s, const char *name, struct decl *d)
 {
   struct mapkey k;
   size_t        i;
 
   if (!s->decls.len)
     mapinit(&s->decls, 32);
-  mapkey(&k, d->name, strlen(d->name));
+  mapkey(&k, name, strlen(name));
   mapput(&s->decls, &k, &i);
   s->decls.vals[i].p = d;
+}
+
+void
+scopeputdecl(struct scope *s, struct decl *d)
+{
+  scopeputname(s, d->name, d);
 }
 
 void

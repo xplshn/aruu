@@ -1129,6 +1129,9 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
   d->value         = mkglobal(d);
   scopeputdecl(s, d);
   f->namedecl = d;
+  /* the two older names of the same, which headers use once told of gcc */
+  scopeputname(s, "__FUNCTION__", d);
+  scopeputname(s, "__PRETTY_FUNCTION__", d);
 
   funclabel(f, mkblock("body"));
 

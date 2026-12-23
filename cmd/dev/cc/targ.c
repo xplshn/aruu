@@ -7,7 +7,7 @@
 
 const struct target *targ;
 int                  charsign = -1;
-const char          *targosmacros;
+const char          *targosmacros, *targobjmacros;
 
 /* every target is little endian and lp64 */
 #define LP64MACROS                                                    \
@@ -30,6 +30,18 @@ const char          *targosmacros;
   "#define __STDC_ENDIAN_LITTLE__ 1234\n#define __STDC_ENDIAN_BIG__ 4321\n" \
   "#define __STDC_ENDIAN_NATIVE__ __STDC_ENDIAN_LITTLE__\n"            \
   "#define __FLT_EVAL_METHOD__ 1\n#define __BITINT_MAXWIDTH__ 64\n"    \
+  "#define __INT8_TYPE__ signed char\n#define __UINT8_TYPE__ unsigned char\n" \
+  "#define __INT16_TYPE__ short\n#define __UINT16_TYPE__ unsigned short\n" \
+  "#define __INT32_TYPE__ int\n#define __UINT32_TYPE__ unsigned int\n" \
+  "#define __INT64_TYPE__ long\n#define __UINT64_TYPE__ unsigned long\n" \
+  "#define __CHAR16_TYPE__ unsigned short\n"                          \
+  "#define __CHAR32_TYPE__ unsigned int\n"                            \
+  "#define __SIG_ATOMIC_TYPE__ int\n"                                 \
+  "#define __SIZE_MAX__ 0xffffffffffffffffUL\n"                       \
+  "#define __PTRDIFF_MAX__ __LONG_MAX__\n"                            \
+  "#define __INTPTR_MAX__ __LONG_MAX__\n"                             \
+  "#define __SIZEOF_WCHAR_T__ 4\n#define __SIZEOF_WINT_T__ 4\n"      \
+  "#define __BIGGEST_ALIGNMENT__ 16\n"                                \
   "#define __STDC_NO_ATOMICS__ 1\n#define __STDC_NO_COMPLEX__ 1\n"
 
 static const struct target alltargs[] = {
@@ -120,6 +132,10 @@ targinit(const char *name)
   for (i = 0; !strstr(target, systems[i].word); ++i)
     ;
   targosmacros           = systems[i].macros;
+  /* apple names its symbols and its objects its own way */
+  targobjmacros = strstr(target, "apple")
+                      ? "#define __USER_LABEL_PREFIX__ _\n"
+                      : "#define __USER_LABEL_PREFIX__\n#define __ELF__ 1\n";
   typechar.u.arith.issigned = charsign >= 0 ? charsign : targ->signedchar;
   qual                      = QUALNONE;
   typeadjvalist             = typeadjust(targ->typevalist, &qual);

@@ -30,6 +30,7 @@ static const struct attrinfo {
     {"noreturn", ATTRNORETURN, ARGNONE},
     {"packed", ATTRPACKED, ARGNONE},
     {"section", ATTRSECTION, ARGSTRING},
+    {"transparent_union", ATTRTRANSPARENT, ARGNONE},
     {"used", ATTRUSED, ARGNONE},
     {"visibility", ATTRHIDDEN, ARGVISIBILITY},
     {"weak", ATTRWEAK, ARGNONE},
@@ -57,7 +58,7 @@ static const char *const unsupported[] = {
     "dllexport", "dllimport", "fastcall", "force_align_arg_pointer", "function_return",
     "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_abi", "ms_struct", "naked",
     "no_caller_saved_registers", "regparm", "scalar_storage_order", "shared", "sseregparm",
-    "stdcall", "symver", "target", "target_clones", "thiscall", "transparent_union",
+    "stdcall", "symver", "target", "target_clones", "thiscall",
     "vector_size", "weakref",
 };
 

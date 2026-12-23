@@ -45,6 +45,9 @@ bool ppgnu = true;
 int ppincdepth;
 
 static struct array incdirs, files, deps, onces, targets, forced;
+/* the gcc a program is told it is compiled by. headers ask before they use an
+ * attribute, and glibc takes every one away from a compiler that says none */
+static const char *gnuc = "4.2.1";
 static struct ppbuf predefs, cmdline;
 static const char  *mainfile = "<stdin>";
 
@@ -204,6 +207,8 @@ ppoption(int argc, char **argv)
     nomarkers = true;
   } else if (strcmp(a, "-lang-asm") == 0) {
     scanasm = true;
+  } else if (strncmp(a, "-fgnuc-version=", 15) == 0) {
+    gnuc = a + 15;
   } else if (strcmp(a, "-fsigned-char") == 0) {
     charsign = 1;
   } else if (strcmp(a, "-funsigned-char") == 0) {
@@ -465,6 +470,35 @@ compilerdirs(void)
   }
 }
 
+/* "-fgnuc-version=0" says no gcc at all */
+static void
+gnumacros(void)
+{
+  static const char *const name[] = {"__GNUC__", "__GNUC_MINOR__", "__GNUC_PATCHLEVEL__"};
+  const char              *s      = gnuc;
+  char                     num[16];
+  unsigned long            v;
+  size_t                   i;
+
+  if (strcmp(s, "0") == 0)
+    return;
+  for (i = 0; i < countof(name); ++i) {
+    v = strtoul(s, (char **)&s, 10);
+    snprintf(num, sizeof(num), "%lu", v);
+    predefine(name[i], num);
+    s += *s == '.';
+  }
+  predefine("__GNUC_STDC_INLINE__", "1");
+}
+
+bool
+ppsystem(void)
+{
+  const struct file *cur = arraylast(&files, sizeof(*cur));
+
+  return cur && cur->system;
+}
+
 /* set the input up: what is read first is pushed last */
 void
 ppopen(const char *input)
@@ -481,9 +515,11 @@ ppopen(const char *input)
   if (!nostdinc)
     compilerdirs();
   standardmacros();
+  gnumacros();
   if (!noos)
     addtext(&predefs, targosmacros);
   addtext(&predefs, targ->macros);
+  addtext(&predefs, targobjmacros);
   if (!typechar.u.arith.issigned)
     predefine("__CHAR_UNSIGNED__", "1");
 
