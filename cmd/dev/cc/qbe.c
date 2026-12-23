@@ -1580,7 +1580,8 @@ funcexpr(struct func *f, struct expr *e)
         if (t->base->kind == TYPEARRAY && t->base->size == 0) {
           r = t->base->u.array.size;
         } else {
-          r = mkintconst(t->base->size);
+          /* ++ and -- step a pointer to void or to a function by one */
+          r = mkintconst(t->base->size ? t->base->size : 1);
         }
       } else if (t->prop & PROPINT) {
         r = mkintconst(1);

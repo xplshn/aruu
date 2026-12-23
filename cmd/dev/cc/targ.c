@@ -15,7 +15,7 @@ const char          *targosmacros;
   "#define __SIZEOF_LONG__ 8\n#define __SIZEOF_LONG_LONG__ 8\n"        \
   "#define __SIZEOF_POINTER__ 8\n#define __SIZEOF_SIZE_T__ 8\n"        \
   "#define __SIZEOF_PTRDIFF_T__ 8\n#define __SIZEOF_FLOAT__ 4\n"       \
-  "#define __SIZEOF_DOUBLE__ 8\n"                                      \
+  "#define __SIZEOF_DOUBLE__ 8\n#define __SIZEOF_INT128__ 16\n"         \
   "#define __SIZE_TYPE__ unsigned long\n"                              \
   "#define __PTRDIFF_TYPE__ long\n#define __WINT_TYPE__ unsigned int\n" \
   "#define __INTMAX_TYPE__ long\n#define __UINTMAX_TYPE__ unsigned long\n" \

@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "pp.h"
 #include "utf.h"
 
 static struct expr *
@@ -294,10 +295,20 @@ commonreal(struct expr **e1, struct expr **e2)
   return t;
 }
 
+/* gnu c counts a pointer to void or to a function in bytes */
+static bool
+bytewise(struct type *t)
+{
+  return ppgnu && (t->kind == TYPEVOID || t->kind == TYPEFUNC);
+}
+
 static struct expr *
 mksizeofexpr(struct type *t)
 {
   struct expr *e;
+
+  if (bytewise(t))
+    return mkconstexpr(&typeulong, 1);
 
   if (t->kind == TYPEARRAY && t->size == 0) {
     e              = mkexpr(EXPRSIZEOF, &typeulong, NULL);
@@ -421,7 +432,7 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       if (l->type->kind != TYPEPOINTER || !(rp & PROPINT))
         error(loc, "invalid operands to '+' operator");
       t = l->type;
-      if (t->base->incomplete || t->base->kind == TYPEFUNC)
+      if ((t->base->incomplete || t->base->kind == TYPEFUNC) && !bytewise(t->base))
         error(
             loc,
             "pointer operand to '+' must be to complete "
@@ -442,7 +453,8 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       }
       if (l->type->kind != TYPEPOINTER || (!(rp & PROPINT) && r->type->kind != TYPEPOINTER))
         error(loc, "invalid operands to '-' operator");
-      if (l->type->base->incomplete || l->type->base->kind == TYPEFUNC)
+      if ((l->type->base->incomplete || l->type->base->kind == TYPEFUNC)
+          && !bytewise(l->type->base))
         error(
             loc,
             "pointer operand to '-' must be to complete "
@@ -1729,6 +1741,10 @@ unaryexpr(struct scope *s)
               tokenstr(op)
           );
         t = e->type;
+      }
+      if (op == TSIZEOF && bytewise(t)) {
+        e = mkconstexpr(&typeulong, 1);
+        break;
       }
       if (t->incomplete)
         error(&tok.loc, "%s operator applied to incomplete type", tokenstr(op));
