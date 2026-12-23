@@ -9,6 +9,9 @@
 #include "cc.h"
 #include "pp.h"
 
+/* __auto_type: the type is that of the initializer */
+static struct type typeauto = {.kind = TYPEVOID, .incomplete = true};
+
 static struct decl *tentativedefns, **tentativedefnsend = &tentativedefns;
 
 bool msextensions;
@@ -524,6 +527,11 @@ declspecs(
     op = tok.kind;
     switch (op) {
       /* 6.7.2 type specifiers */
+      case T__AUTO_TYPE:
+        t = &typeauto;
+        ++ntypes;
+        next();
+        break;
       case TVOID:
         t = &typevoid;
         ++ntypes;
@@ -1389,6 +1397,7 @@ decl(struct scope *s, struct func *f)
   struct init      *init;
   bool              hasinit;
   char             *name, *asmname;
+  struct expr      *autoinit;
   int               allowfunc = !f;
   struct decl      *d, *prior;
   enum declkind     kind;
@@ -1446,6 +1455,16 @@ decl(struct scope *s, struct func *f)
         error(&tok.loc, "a 'register' outside a function is the stack pointer");
     }
     attributes(s, &a);
+    autoinit = NULL;
+    if (base.type == &typeauto) {
+      if (qt.type != &typeauto || sc & (SCTYPEDEF | SCEXTERN))
+        error(&tok.loc, "__auto_type declares a plain object with an initializer");
+      expect(TASSIGN, "after a __auto_type name");
+      autoinit = assignexpr(s);
+      if (autoinit->kind == EXPRBITFIELD)
+        autoinit = exprpromote(autoinit);
+      qt.type = autoinit->type;
+    }
     kind = sc & SCTYPEDEF ? DECLTYPE : qt.type->kind == TYPEFUNC ? DECLFUNC : DECLOBJECT;
     if (kind != DECLFUNC)
       applymode(&qt, &a);
@@ -1550,7 +1569,7 @@ decl(struct scope *s, struct func *f)
           d->defined = true;
           break;
         }
-        if (consume(TASSIGN)) {
+        if (autoinit || consume(TASSIGN)) {
           if (f && d->linkage != LINKNONE)
             error(
                 &tok.loc,
@@ -1562,7 +1581,15 @@ decl(struct scope *s, struct func *f)
             );
           if (d->defined)
             error(&tok.loc, "object '%s' redefined", name);
-          init    = parseinit(s, d->type);
+          if (autoinit) {
+            if (d->u.obj.storage != SDAUTO)
+              autoinit = eval(autoinit);
+            init = mkinit(
+                0, d->type->size, (struct bitfield){0}, exprassign(autoinit, d->type)
+            );
+          } else {
+            init = parseinit(s, d->type);
+          }
           hasinit = true;
         } else if (sc & SCEXTERN) {
           break;

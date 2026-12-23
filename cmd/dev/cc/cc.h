@@ -255,6 +255,8 @@ struct scope {
   struct block       *continuelabel;
   struct switchcases *switchcases;
   struct scope       *parent;
+  /* whose body this scope is in, NULL outside one */
+  struct func        *func;
 };
 
 enum exprkind {
@@ -281,6 +283,7 @@ enum exprkind {
 
   EXPRBUILTIN,
   EXPRTEMP,
+  EXPRSTMT,
   EXPRSIZEOF,
 };
 
@@ -346,6 +349,12 @@ struct expr {
       struct type *type;
     } szof;
     struct value *temp;
+    /* the blocks of a statement expression, until they are put where the
+     * expression is evaluated */
+    struct {
+      struct block *start, *end;
+      struct value *value;
+    } stmt;
   } u;
 };
 
@@ -561,6 +570,8 @@ struct init *parseinit(struct scope *, struct type *);
 /* stmt */
 
 void stmt(struct func *, struct scope *);
+/* the { } of a ({ }) */
+struct expr *stmtexpr(struct scope *);
 
 /* backend */
 
@@ -594,6 +605,10 @@ void          funcjnz(struct func *, struct value *, struct type *, struct block
 void          funcret(struct func *, struct value *);
 void          funchlt(struct func *);
 struct gotolabel *funcgoto(struct func *, char *);
+/* what follows is compiled apart from the function, until funcattach gives
+ * the blocks it made and goes back */
+struct block *funcdetach(struct func *, struct block **);
+struct block *funcattach(struct func *, struct block *);
 void              funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
 void              funcinit(struct func *, struct decl *, struct init *, bool);
 

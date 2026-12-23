@@ -59,6 +59,76 @@ labelstmt(struct func *f, struct scope *s)
   stmt(f, s);
 }
 
+static bool
+startsstatement(enum tokenkind kind)
+{
+  switch (kind) {
+    case TLBRACE:
+    case TSEMICOLON:
+    case TIF:
+    case TSWITCH:
+    case TWHILE:
+    case TDO:
+    case TFOR:
+    case TGOTO:
+    case TCONTINUE:
+    case TBREAK:
+    case TRETURN:
+    case T__ASM__:
+    case TCASE:
+    case TDEFAULT:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/* a block whose value is that of the expression it ends with */
+struct expr *
+stmtexpr(struct scope *s)
+{
+  struct func  *f = s->func;
+  struct block *start, *end;
+  struct value *v = NULL;
+  struct type  *t = &typevoid;
+  struct expr  *e;
+
+  if (!f)
+    error(&tok.loc, "a statement expression outside a function");
+  end = funcdetach(f, &start);
+  next();
+  s = mkscope(s);
+  while (tok.kind != TRBRACE) {
+    if (label(f, s) || decl(s, f))
+      continue;
+    stdattributes(s);
+    if (startsstatement(tok.kind)) {
+      stmt(f, s);
+      continue;
+    }
+    e = expr(s);
+    expect(TSEMICOLON, "after expression");
+    if (tok.kind == TRBRACE) {
+      if (e->kind == EXPRBITFIELD)
+        e = exprpromote(e);
+      t = e->type;
+      v = funcexpr(f, e);
+    } else {
+      funcexpr(f, e);
+    }
+    delexpr(e);
+  }
+  s = delscope(s);
+  next();
+
+  e               = xmalloc(sizeof(*e));
+  *e              = (struct expr){.kind = EXPRSTMT, .type = t};
+  e->u.stmt.value = v;
+  e->u.stmt.end   = funcattach(f, end);
+  e->u.stmt.start = start;
+  return e;
+}
+
 /* 6.8 statements and blocks */
 void
 stmt(struct func *f, struct scope *s)

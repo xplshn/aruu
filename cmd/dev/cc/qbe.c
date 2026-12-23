@@ -1101,6 +1101,8 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
 
   funclabel(f, mkblock("body"));
 
+  s->func = f;
+
   return f;
 }
 
@@ -1124,6 +1126,24 @@ struct type *
 functype(struct func *f)
 {
   return f->type;
+}
+
+struct block *
+funcdetach(struct func *f, struct block **start)
+{
+  struct block *end = f->end;
+
+  f->end = *start = mkblock("statements");
+  return end;
+}
+
+struct block *
+funcattach(struct func *f, struct block *end)
+{
+  struct block *last = f->end;
+
+  f->end = end;
+  return last;
 }
 
 void
@@ -1493,6 +1513,13 @@ funcexpr(struct func *f, struct expr *e)
 
   calcvla(f, e->type);
   switch (e->kind) {
+    case EXPRSTMT:
+      if (!e->u.stmt.start)
+        error(&tok.loc, "a statement expression is evaluated in two places");
+      funclabel(f, e->u.stmt.start);
+      f->end           = e->u.stmt.end;
+      e->u.stmt.start = NULL;
+      return e->u.stmt.value;
     case EXPRIDENT:
       d = e->u.ident.decl;
       wholeobject(d);

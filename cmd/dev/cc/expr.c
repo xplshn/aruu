@@ -1039,7 +1039,7 @@ primaryexpr(struct scope *s)
       break;
     case TLPAREN:
       next();
-      e = expr(s);
+      e = tok.kind == TLBRACE ? stmtexpr(s) : expr(s);
       expect(TRPAREN, "after expression");
       break;
     case T_GENERIC:
@@ -1767,7 +1767,7 @@ castexpr(struct scope *s)
     tq = QUALNONE;
     t  = typename(s, &tq, &toeval);
     if (!t) {
-      e = expr(s);
+      e = tok.kind == TLBRACE ? stmtexpr(s) : expr(s);
       expect(TRPAREN, "after expression to match '('");
       e = postfixexpr(s, e);
       goto done;

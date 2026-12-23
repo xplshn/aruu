@@ -120,6 +120,7 @@ TOKEN(T_NORETURN, "_Noreturn")
 TOKEN(T__ALIGNOF__, "__alignof__")
 TOKEN(T__ASM__, "__asm__")
 TOKEN(T__ATTRIBUTE__, "__attribute__")
+TOKEN(T__AUTO_TYPE, "__auto_type")
 
 /* other identifiers */
 TOKEN(TDEFINE, "define")

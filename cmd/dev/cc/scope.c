@@ -195,6 +195,7 @@ mkscope(struct scope *parent)
   s->breaklabel    = parent->breaklabel;
   s->continuelabel = parent->continuelabel;
   s->switchcases   = parent->switchcases;
+  s->func          = parent->func;
   s->parent        = parent;
 
   return s;
