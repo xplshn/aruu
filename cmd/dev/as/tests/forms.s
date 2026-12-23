@@ -693,3 +693,11 @@ xorq %fs:0, %rax
 xorq %r13, sym
 xorw %ax, %si
 xsave %gs:16
+movw %ax, %fs
+mov %eax, %gs
+movw %fs, %ax
+movw (%rax), %es
+lsl %ecx,%eax
+lsl %cx,%ax
+lar %ecx,%eax
+lsll (%rax),%eax
