@@ -49,6 +49,9 @@
 #define AVXMOVES(name, prefix, load, store)                           \
   {name, {O_XM, O_X}, (prefix) | F_VEX | F_0F, load, EXT_R},          \
   {name, {O_X, O_XM}, (prefix) | F_VEX | F_0F, store, EXT_R}
+#define EVEXMOVES(name, prefix, load, store)                          \
+  {name, {O_XM, O_X}, (prefix) | F_EVEX | F_0F, load, EXT_R},         \
+  {name, {O_X, O_XM}, (prefix) | F_EVEX | F_0F, store, EXT_R}
 #define AVXSHIFT(name, code, group, n)                                \
   AVX(name, F_P66, code),                                             \
   {name, {O_U8, O_XR, O_V}, F_P66 | F_VEX | F_0F, group, (n)}
@@ -81,6 +84,7 @@ const struct Form x64_forms[] = {
     {"mov", {O_R32, O_SR}, 0, 0x8e, EXT_R},
     {"mov", {O_R32, O_SR}, F_L | F_NO66, 0x8e, EXT_R},
     {"mov", {O_R64, O_SR}, 0, 0x8e, EXT_R},
+    {"mov", {O_R64, O_SR}, F_Q | F_D64, 0x8e, EXT_R},
     {"mov", {O_CR, O_R64}, F_Q | F_D64 | F_NO66 | F_0F, 0x20, EXT_R},
     {"mov", {O_R64, O_CR}, F_Q | F_D64 | F_NO66 | F_0F, 0x22, EXT_R},
     {"mov", {O_DR, O_R64}, F_Q | F_D64 | F_NO66 | F_0F, 0x21, EXT_R},
@@ -164,6 +168,11 @@ const struct Form x64_forms[] = {
     {"push", {O_I8}, F_Q | F_D64, 0x6a, 0},
     {"push", {O_I}, F_Q | F_D64, 0x68, 0},
     {"push", {O_M}, F_Q | F_D64, 0xff, 6},
+    /* a word goes on the stack only where the name says so */
+    {"push", {O_R}, F_W | F_PLUS, 0x50, 0},
+    {"push", {O_I8}, F_W, 0x6a, 0},
+    {"push", {O_I}, F_W, 0x68, 0},
+    {"push", {O_M}, F_W, 0xff, 6},
     {"push", {O_FS}, F_Q | F_D64 | F_0F, 0xa0, 0},
     {"push", {O_GS}, F_Q | F_D64 | F_0F, 0xa8, 0},
     {"pop", {O_R64}, F_Q | F_D64 | F_PLUS, 0x58, 0},
@@ -395,6 +404,8 @@ const struct Form x64_forms[] = {
     LIT("stac", F_0F, 0x01, 0xcb),
     LIT("xgetbv", F_0F, 0x01, 0xd0),
     LIT("xsetbv", F_0F, 0x01, 0xd1),
+    LIT("rdpkru", F_0F, 0x01, 0xee),
+    LIT("wrpkru", F_0F, 0x01, 0xef),
     LIT("serialize", F_0F, 0x01, 0xe8),
     LIT("swapgs", F_0F, 0x01, 0xf8),
     LIT("rdtscp", F_0F, 0x01, 0xf9),
@@ -427,8 +438,10 @@ const struct Form x64_forms[] = {
     {"ltr", {O_RM16}, F_0F, 0x00, 3},
     {"verr", {O_RM16}, F_0F, 0x00, 4},
     {"verw", {O_RM16}, F_0F, 0x00, 5},
+    {"lar", {O_RM64, O_R}, F_Q | F_D64 | F_0F, 0x02, EXT_R},
     {"lar", {O_RM16, O_R}, WLQ | F_D64 | F_0F, 0x02, EXT_R},
     {"lar", {O_RM32, O_R}, LQ | F_D64 | F_0F, 0x02, EXT_R},
+    {"lsl", {O_RM64, O_R}, F_Q | F_D64 | F_0F, 0x03, EXT_R},
     {"lsl", {O_RM16, O_R}, WLQ | F_D64 | F_0F, 0x03, EXT_R},
     {"lsl", {O_RM32, O_R}, LQ | F_D64 | F_0F, 0x03, EXT_R},
     MEMORY("prefetchnta", F_0F, 0x18, 0),
@@ -614,6 +627,11 @@ const struct Form x64_forms[] = {
     {"roundpd", {O_U8, O_XM, O_X}, F_P66 | F_0F | F_3A, 0x09, EXT_R},
     {"pclmulqdq", {O_U8, O_XM, O_X}, F_P66 | F_0F | F_3A, 0x44, EXT_R},
 
+    {"movntdqa", {O_M, O_X}, F_P66 | F_0F | F_38, 0x2a, EXT_R},
+    /* the mask is %xmm0 whether it is written or not */
+    SSE38("pblendvb", 0x10),
+    {"pblendvb", {O_XMM0, O_XM, O_X}, F_P66 | F_0F | F_38, 0x10, EXT_R},
+
     /* sse3, ssse3, sse4 and aes */
     SSE("addsubps", F_PF2, 0xd0),
     SSE("addsubpd", F_P66, 0xd0),
@@ -699,6 +717,9 @@ const struct Form x64_forms[] = {
     BARE("vzeroall", F_VEX | F_L1 | F_0F, 0x77),
     AVXMOVES("vmovdqa", F_P66, 0x6f, 0x7f),
     AVXMOVES("vmovdqu", F_PF3, 0x6f, 0x7f),
+    AVXMOVES("vmovups", 0, 0x10, 0x11),
+    AVXMOVES("vmovaps", 0, 0x28, 0x29),
+    {"vmovntdqa", {O_M, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x2a, EXT_R},
     {"vmovd", {O_RM32, O_X}, F_P66 | F_VEX | F_0F, 0x6e, EXT_R},
     {"vmovd", {O_X, O_RM32}, F_P66 | F_VEX | F_0F, 0x7e, EXT_R},
     {"vmovq", {O_XM, O_X}, F_PF3 | F_VEX | F_0F, 0x7e, EXT_R},
@@ -722,13 +743,34 @@ const struct Form x64_forms[] = {
     {"vperm2i128", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x46, EXT_R},
     {"vinserti128", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x38, EXT_R},
     {"vextracti128", {O_U8, O_X, O_XM}, F_P66 | F_VEX | F_0F | F_3A, 0x39, EXT_R},
+    {"vperm2f128", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x06, EXT_R},
+    {"vinsertf128", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x18, EXT_R},
+    {"vextractf128", {O_U8, O_X, O_XM}, F_P66 | F_VEX | F_0F | F_3A, 0x19, EXT_R},
+    {"vpblendd", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x02, EXT_R},
+    {"vpclmulqdq", {O_U8, O_XM, O_V, O_X}, F_P66 | F_VEX | F_EVEX | F_0F | F_3A, 0x44, EXT_R},
+    {"vpblendvb", {O_IS4, O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x4c, EXT_R},
+    {"vpextrd", {O_U8, O_X, O_RM32}, F_P66 | F_VEX | F_0F | F_3A, 0x16, EXT_R},
+    {"vpextrq", {O_U8, O_X, O_RM64}, F_P66 | F_VEX | F_W64 | F_0F | F_3A, 0x16, EXT_R},
+    {"vpinsrd", {O_U8, O_RM32, O_V, O_X}, F_P66 | F_VEX | F_0F | F_3A, 0x22, EXT_R},
+    {"vpinsrq", {O_U8, O_RM64, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_3A, 0x22, EXT_R},
+    {"vbroadcasti128", {O_M, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x5a, EXT_R},
     {"vpmovzxbd", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x31, EXT_R},
 
-    /* avx-512 between registers: memory would need its displacement scaled */
+    /* avx-512, with no masks and no broadcast of one element */
+    EVEXMOVES("vmovdqa32", F_P66, 0x6f, 0x7f),
+    EVEXMOVES("vmovdqa64", F_P66 | F_W64, 0x6f, 0x7f),
+    EVEXMOVES("vmovdqu8", F_PF2, 0x6f, 0x7f),
+    EVEXMOVES("vmovdqu32", F_PF3, 0x6f, 0x7f),
+    EVEXMOVES("vmovdqu64", F_PF3 | F_W64, 0x6f, 0x7f),
+    {"vpxord", {O_XM, O_V, O_X}, F_P66 | F_EVEX | F_0F, 0xef, EXT_R},
+    {"vpxorq", {O_XM, O_V, O_X}, F_P66 | F_EVEX | F_W64 | F_0F, 0xef, EXT_R},
     {"vprord", {O_U8, O_XR, O_V}, F_P66 | F_EVEX | F_0F, 0x72, 0},
     {"vprold", {O_U8, O_XR, O_V}, F_P66 | F_EVEX | F_0F, 0x72, 1},
-    {"vpternlogd", {O_U8, O_XR, O_V, O_X}, F_P66 | F_EVEX | F_0F | F_3A, 0x25, EXT_R},
-    {"vpermi2d", {O_XR, O_V, O_X}, F_P66 | F_EVEX | F_0F | F_38, 0x76, EXT_R},
+    {"vpternlogd", {O_U8, O_XM, O_V, O_X}, F_P66 | F_EVEX | F_0F | F_3A, 0x25, EXT_R},
+    {"vpternlogq", {O_U8, O_XM, O_V, O_X}, F_P66 | F_EVEX | F_W64 | F_0F | F_3A, 0x25, EXT_R},
+    {"vpermi2d", {O_XM, O_V, O_X}, F_P66 | F_EVEX | F_0F | F_38, 0x76, EXT_R},
+    {"vbroadcasti32x4", {O_M, O_X}, F_P66 | F_EVEX | F_N16 | F_0F | F_38, 0x5a, EXT_R},
+    {"vextracti64x4", {O_U8, O_X, O_XR}, F_P66 | F_EVEX | F_W64 | F_0F | F_3A, 0x3b, EXT_R},
 
     /* bmi2, general registers in the vex encoding */
     {"rorx", {O_U8, O_RM, O_R}, LQ | F_PF2 | F_VEX | F_0F | F_3A, 0xf0, EXT_R},

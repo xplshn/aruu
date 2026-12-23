@@ -151,10 +151,10 @@ reg(const char **pp, struct Operand *o)
     o->rip  = 1;
     o->size = 8;
     n       = 0;
-  } else if ((s[0] == 'x' || s[0] == 'y') && strncmp(s + 1, "mm", 2) == 0
-             && (n = number(s + 3, 15)) >= 0) {
+  } else if (s[0] >= 'x' && s[0] <= 'z' && strncmp(s + 1, "mm", 2) == 0
+             && (n = number(s + 3, 31)) >= 0) {
     o->type = T_XMM;
-    o->size = s[0] == 'x' ? 16 : 32;
+    o->size = 16 << (s[0] - 'x');
   } else if (strncmp(s, "cr", 2) == 0 && (n = number(s + 2, 15)) >= 0) {
     o->type = T_CR;
   } else if ((strncmp(s, "dr", 2) == 0 || strncmp(s, "db", 2) == 0)
@@ -400,6 +400,8 @@ matches(int class, const struct Operand *o, int size, int ptr)
     case O_XR:
     case O_V:
       return o->type == T_XMM && !o->star;
+    case O_IS4:
+      return o->type == T_XMM && !o->star;
     case O_VR:
       return gpr && o->size == size;
     case O_SEG:
@@ -552,7 +554,10 @@ pick(struct Inst *in, const char *name)
       continue;
     ptr = in->mode == 64 ? 8 : size ? size : native;
     for (j = 0; j < nops && matches(class[j], &in->opr[j], size, ptr); ++j)
-      if (in->opr[j].type == T_XMM && in->opr[j].size == 32 && !(f->flags & (F_VEX | F_EVEX)))
+      /* wider vectors and the registers past 15 need the encoding for them */
+      if (in->opr[j].type == T_XMM
+          && ((in->opr[j].size == 32 && !(f->flags & (F_VEX | F_EVEX)))
+              || ((in->opr[j].size == 64 || in->opr[j].reg >= 16) && !(f->flags & F_EVEX))))
         break;
     if (j < nops)
       continue;

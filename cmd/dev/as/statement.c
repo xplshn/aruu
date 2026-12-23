@@ -130,6 +130,16 @@ argument(const char **pp, int rest)
         break;
       p = q;
       continue;
+    } else if (*p == '\'') {
+      /* a character constant may be a blank or a comma */
+      append(&t, p++, 1);
+      if (*p == '\\' && p[1])
+        append(&t, p++, 1);
+      if (*p)
+        append(&t, p++, 1);
+      if (*p == '\'')
+        append(&t, p++, 1);
+      continue;
     } else if (*p == '"') {
       do
         append(&t, p++, 1);

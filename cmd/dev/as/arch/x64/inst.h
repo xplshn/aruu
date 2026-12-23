@@ -71,6 +71,7 @@ enum OperandClass {
   O_XR,  /* xmm in the rm field */
   O_XM,  /* xmm or memory */
   O_XMM0, /* %xmm0, where an instruction has it as a fixed operand */
+  O_IS4,  /* xmm or ymm in the high bits of an immediate */
   O_V,    /* xmm or ymm in vex.vvvv */
   O_VR,   /* a general register in vex.vvvv */
   O_SEG,  /* es, cs, ss or ds, whose number is in the opcode */
@@ -112,6 +113,7 @@ enum OperandClass {
 #define F_DEF  (1u << 21) /* no suffix means the size of the code, 32 bits in 64 */
 #define F_FAR  (1u << 22) /* a selector and an offset, stored the other way round */
 #define F_L1   (1u << 23) /* a vector of 256 bits whatever the operands */
+#define F_N16  (1u << 24) /* an evex memory operand of 16 bytes, not of the vector */
 
 #define EXT_R 8 /* modrm.reg holds a register operand */
 

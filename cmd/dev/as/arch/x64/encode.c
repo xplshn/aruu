@@ -59,34 +59,47 @@ reg_of(const struct Inst *in, int class)
 }
 
 /* vex and evex say what the legacy prefixes, rex and the escape bytes say */
-static void
-vector_prefix(const struct Inst *in, struct Buf *b, int rex)
+static int
+vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operand *r,
+              const struct Operand *m)
 {
   uint32_t flags = in->form->flags;
   int      pp    = flags & F_P66 ? 1 : flags & F_PF3 ? 2 : flags & F_PF2 ? 3 : 0;
   int      map   = flags & F_3A ? 3 : flags & F_38 ? 2 : 1;
   int      vvvv  = reg_of(in, O_V) | reg_of(in, O_VR);
-  int      wide  = !!(flags & F_L1), w = !!(rex & 8);
+  int      wide  = !!(flags & F_L1), w = !!(rex & 8), high = 0;
 
-  for (int i = 0; i < in->nops; ++i)
-    if (in->opr[i].type == T_XMM && in->opr[i].size == 32)
-      wide = 1;
-  if (flags & F_EVEX) {
+  for (int i = 0; i < in->nops; ++i) {
+    const struct Operand *o = &in->opr[i];
+
+    if (o->type != T_XMM)
+      continue;
+    if (o->size >= 32 && wide < o->size >> 5)
+      wide = o->size >> 5;
+    high |= o->reg >= 16;
+  }
+  /* a form of both takes the evex encoding only where the operands need it */
+  if ((flags & F_EVEX) && (!(flags & F_VEX) || wide == 2 || high)) {
+    int rx = r ? r->reg >> 4 & 1 : 0;
+    int bx = m && m->type != T_MEM ? m->reg >> 4 & 1 : 0;
+
     put(b, 0x62);
-    put(b, (~rex & 7) << 5 | 0x10 | map);
+    put(b, ((~rex & 7) ^ bx << 1) << 5 | !rx << 4 | map);
     put(b, w << 7 | (~vvvv & 15) << 3 | 4 | pp);
-    put(b, wide << 5 | 0x08);
-    return;
+    put(b, wide << 5 | !(vvvv >> 4 & 1) << 3);
+    /* what the byte of a displacement counts in */
+    return flags & F_N16 ? 16 : 16 << wide;
   }
   /* the short form has r alone, the 0f map and no w */
   if (!(rex & 3) && !w && map == 1) {
     put(b, 0xc5);
     put(b, (~rex & 4) << 5 | (~vvvv & 15) << 3 | wide << 2 | pp);
-    return;
+    return 1;
   }
   put(b, 0xc4);
   put(b, (~rex & 7) << 5 | map);
   put(b, w << 7 | (~vvvv & 15) << 3 | wide << 2 | pp);
+  return 1;
 }
 
 static int
@@ -166,7 +179,7 @@ modrm16(struct Buf *b, int reg, const struct Operand *o, int known, int64_t disp
 }
 
 static void
-modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
+modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o, int scale)
 {
   struct Fixup f = {0};
   int64_t      disp  = 0;
@@ -209,7 +222,7 @@ modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
   /* rbp and r13 have no form without a displacement */
   if (known && disp == 0 && (o->base & 7) != 5)
     mod = 0;
-  else if (known && disp >= -0x80 && disp <= 0x7f)
+  else if (known && disp % scale == 0 && disp / scale >= -0x80 && disp / scale <= 0x7f)
     mod = 1;
   else
     mod = 2;
@@ -220,7 +233,7 @@ modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o)
     put(b, mod << 6 | reg | (o->base & 7));
   }
   if (mod == 1)
-    put(b, disp & 0xff);
+    put(b, disp / scale & 0xff);
   else if (mod == 2)
     value(b, o->expr, 4, f);
 }
@@ -232,7 +245,7 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   const struct Operand *r = NULL, *m = NULL, *mem = NULL;
   struct Buf            b = {.code = code};
   int                   reg, rm, rex = 0, needrex = 0, high = 0, nops, plus = -1;
-  int                   opcode, rel = 0, longrel, vector;
+  int                   opcode, rel = 0, longrel, vector, scale = 1;
 
   code->n    = 0;
   code->nfix = 0;
@@ -290,20 +303,20 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
 
   if ((in->size == 8 && !(f->flags & F_D64)) || (f->flags & F_W64) || in->rexw)
     rex |= 8;
-  if (r && r->reg >= 8)
+  if (r && r->reg & 8)
     rex |= 4;
   if (mem) {
-    if (mem->index >= 8)
+    if (mem->index >= 0 && mem->index & 8)
       rex |= 2;
-    if (mem->base >= 8)
+    if (mem->base >= 0 && mem->base & 8)
       rex |= 1;
   }
-  if (m && m->type != T_MEM && m->reg >= 8)
+  if (m && m->type != T_MEM && m->reg & 8)
     rex |= 1;
   if (plus >= 0 && in->opr[plus].reg >= 8)
     rex |= 1;
   if (vector) {
-    vector_prefix(in, &b, rex);
+    scale = vector_prefix(in, &b, rex, r, m);
   } else if (rex || needrex) {
     if (high) {
       as_error("ah, ch, dh and bh cannot be used with a rex prefix");
@@ -341,7 +354,7 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   if (f->flags & F_LIT)
     put(&b, f->ext + (plus >= 0 ? in->opr[plus].reg & 7 : 0));
   if (m)
-    modrm(in, &b, r ? r->reg : f->ext, m);
+    modrm(in, &b, r ? r->reg : f->ext, m, scale);
 
   for (int n = 0; n < nops; ++n) {
     int          i    = f->flags & F_FAR ? nops - 1 - n : n;
@@ -358,6 +371,9 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
       case O_U8:
         size = 1;
         break;
+      case O_IS4:
+        put(&b, in->opr[i].reg << 4);
+        continue;
       case O_I16:
         size = 2;
         break;

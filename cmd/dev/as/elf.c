@@ -80,7 +80,19 @@ symbol(struct Out *symtab, struct Out *strtab, struct Symbol *s, int bind, uint3
   if (e && !expr_constant(e, &size)) {
     struct Value v;
 
-    if (expr_value(e, &v, 1) && !v.add && !v.sub)
+    /* a size is of what this object holds, where an alias that another may
+     * replace still has its place */
+    int ok = expr_value(e, &v, 1);
+
+    if (ok && v.add && v.sub) {
+      struct Place a = place(v.add), b = place(v.sub);
+
+      if (a.defined && b.defined && a.section == b.section) {
+        v.num += a.value - b.value;
+        v.add = v.sub = NULL;
+      }
+    }
+    if (ok && !v.add && !v.sub)
       size = v.num;
     else
       as_error("the size of %.*s is not a number", NAMES(s->name));
