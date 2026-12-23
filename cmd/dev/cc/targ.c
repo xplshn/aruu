@@ -61,6 +61,7 @@ static const struct target alltargs[] = {
     {
         .name      = "x86_64-sysv",
         .countsvec = true,
+        .x87       = true,
         .typewchar = &typeint,
         .typevalist =
             &(struct type){

@@ -409,10 +409,12 @@ parseinit(struct scope *s, struct type *t)
           goto add;
         case TYPESTRUCT:
         case TYPEUNION:
-        case TYPECOMPLEX:
           if (typecompatible(expr->type, t))
             goto add;
           break;
+        case TYPECOMPLEX:
+          expr = exprassign(expr, t);
+          goto add;
         default: /* scalar type */
           assert(t->prop & PROPSCALAR);
           expr = exprassign(expr, t);

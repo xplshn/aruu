@@ -778,7 +778,7 @@ done:
       t = &typedoublecomplex;
       break;
     case SPECLONG | SPECDOUBLE | SPECCOMPLEX:
-      error(&tok.loc, "long double _Complex is not yet supported");
+      t = &typeldoublecomplex;
       break;
     default:
       error(&tok.loc, "invalid combination of type specifiers");

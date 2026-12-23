@@ -64,6 +64,9 @@ struct type typeldouble = FLTTYPE(TYPELDOUBLE, 16);
  * the same complex type are special-cased directly instead */
 struct type typefloatcomplex  = {.kind = TYPECOMPLEX, .size = 8, .align = 4, .base = &typefloat};
 struct type typedoublecomplex = {.kind = TYPECOMPLEX, .size = 16, .align = 8, .base = &typedouble};
+struct type typeldoublecomplex = {
+    .kind = TYPECOMPLEX, .size = 32, .align = 16, .base = &typeldouble
+};
 
 struct type typenullptr = {.kind = TYPENULLPTR, .size = 8, .align = 8, .prop = PROPSCALAR};
 
@@ -300,6 +303,15 @@ typecommonreal(struct type *t1, unsigned w1, struct type *t2, unsigned w2)
 {
   struct type *tmp;
 
+  /* with one side complex, both are, in the wider of the two real types */
+  if (t1->kind == TYPECOMPLEX || t2->kind == TYPECOMPLEX) {
+    tmp = typecommonreal(
+        t1->kind == TYPECOMPLEX ? t1->base : t1, -1, t2->kind == TYPECOMPLEX ? t2->base : t2, -1
+    );
+    return tmp == &typefloat    ? &typefloatcomplex
+           : tmp == &typedouble ? &typedoublecomplex
+                                : &typeldoublecomplex;
+  }
   assert(t1->prop & PROPREAL && t2->prop & PROPREAL);
   if (t1 == &typeldouble || t2 == &typeldouble)
     return &typeldouble;

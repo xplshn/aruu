@@ -217,6 +217,13 @@ signonly(const struct type *a, const struct type *b)
          && a->kind != TYPEENUM;
 }
 
+/* a real or a complex number */
+static bool
+isnumber(const struct type *t)
+{
+  return t->prop & PROPREAL || t->kind == TYPECOMPLEX;
+}
+
 struct expr *
 exprassign(struct expr *e, struct type *t)
 {
@@ -262,20 +269,21 @@ exprassign(struct expr *e, struct type *t)
       break;
     case TYPESTRUCT:
     case TYPEUNION:
-    case TYPECOMPLEX:
       if (!typecompatible(t, et))
         error(
             &tok.loc,
             "assignment to %s type must be from compatible "
             "type",
-            t->kind == TYPEUNION     ? "union"
-            : t->kind == TYPECOMPLEX ? "complex"
-                                     : "struct"
+            t->kind == TYPEUNION ? "union" : "struct"
         );
+      break;
+    case TYPECOMPLEX:
+      if (!isnumber(et))
+        error(&tok.loc, "assignment to complex type must be from a number");
       break;
     default:
       assert(t->prop & PROPARITH);
-      if (!(et->prop & PROPARITH))
+      if (!(et->prop & PROPARITH) && et->kind != TYPECOMPLEX)
         error(
             &tok.loc,
             "assignment to arithmetic type must be "
@@ -391,12 +399,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
     case TNEQ:
       t = &typeint;
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(
-              loc,
-              "'%s' between complex operands requires the same complex type on both sides",
-              tokenstr(op)
-          );
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        commonreal(&l, &r);
         break;
       }
       if (lp & PROPARITH && rp & PROPARITH) {
@@ -456,9 +461,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       break;
     case TADD:
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(loc, "'+' between complex operands requires the same complex type on both sides");
-        t = l->type;
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        t = commonreal(&l, &r);
         break;
       }
       if (lp & PROPARITH && rp & PROPARITH) {
@@ -480,9 +485,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       break;
     case TSUB:
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(loc, "'-' between complex operands requires the same complex type on both sides");
-        t = l->type;
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        t = commonreal(&l, &r);
         break;
       }
       if (lp & PROPARITH && rp & PROPARITH) {
@@ -523,13 +528,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
     case TMUL:
     case TDIV:
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(
-              loc,
-              "'%s' between complex operands requires the same complex type on both sides",
-              tokenstr(op)
-          );
-        t = l->type;
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        t = commonreal(&l, &r);
         break;
       }
       if (!(lp & PROPARITH) || !(rp & PROPARITH))
@@ -1066,8 +1067,11 @@ primaryexpr(struct scope *s)
           e->type = &typedouble;
         else if ((end[0] == 'f' || end[0] == 'F') && !end[1])
           e->type = &typefloat;
-        else if ((end[0] == 'l' || end[0] == 'L') && !end[1])
-          e->type = &typeldouble;
+        else if ((end[0] == 'l' || end[0] == 'L') && !end[1]) {
+          /* read once more, with all its digits */
+          e->u.constant.f = strtold(tok.lit, NULL);
+          e->type         = &typeldouble;
+        }
         else
           error(&tok.loc, "invalid floating constant suffix '%s'", end);
       } else {
@@ -2143,7 +2147,8 @@ condexpr(struct scope *s)
   rt = r->type;
   if (lt == rt) {
     t = lt;
-  } else if (lt->prop & PROPARITH && rt->prop & PROPARITH) {
+  } else if ((lt->prop & PROPARITH || lt->kind == TYPECOMPLEX)
+             && (rt->prop & PROPARITH || rt->kind == TYPECOMPLEX)) {
     t = typecommonreal(lt, bitfieldwidth(l), rt, bitfieldwidth(r));
   } else if (lt->kind == TYPEVOID && rt->kind == TYPEVOID
              || ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID)) {

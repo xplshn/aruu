@@ -5,6 +5,12 @@
 
 enum { F = 1 << 8, S = 2 << 8 };
 
+/* two constants under an arithmetic operator, in the precision the target
+ * computes it in */
+#define FLOATS(o)                                                              \
+  (expr->type->size == 8 ? (double)l->u.constant.f o(double) r->u.constant.f    \
+                         : l->u.constant.f o r->u.constant.f)
+
 static void
 cast(struct expr *expr)
 {
@@ -15,6 +21,8 @@ cast(struct expr *expr)
   if (t->prop & PROPFLOAT) {
     if (t->size == 4)
       expr->u.constant.f = (float)expr->u.constant.f;
+    else if (t->size == 8)
+      expr->u.constant.f = (double)expr->u.constant.f;
   } else if (t->prop & PROPINT) {
     m = 1ull << (t->u.arith.width - 1);
     expr->u.constant.u &= m | m - 1;
@@ -58,7 +66,7 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.u = l->u.constant.u * r->u.constant.u;
       break;
     case TMUL | F:
-      expr->u.constant.f = l->u.constant.f * r->u.constant.f;
+      expr->u.constant.f = FLOATS(*);
       break;
     case TDIV:
       expr->u.constant.u = l->u.constant.u / r->u.constant.u;
@@ -67,7 +75,7 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.i = l->u.constant.i / r->u.constant.i;
       break;
     case TDIV | F:
-      expr->u.constant.f = l->u.constant.f / r->u.constant.f;
+      expr->u.constant.f = FLOATS(/);
       break;
     case TMOD:
       expr->u.constant.u = l->u.constant.u % r->u.constant.u;
@@ -80,14 +88,14 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.u = l->u.constant.u + r->u.constant.u;
       break;
     case TADD | F:
-      expr->u.constant.f = l->u.constant.f + r->u.constant.f;
+      expr->u.constant.f = FLOATS(+);
       break;
     case TSUB:
     case TSUB | S:
       expr->u.constant.u = l->u.constant.u - r->u.constant.u;
       break;
     case TSUB | F:
-      expr->u.constant.f = l->u.constant.f - r->u.constant.f;
+      expr->u.constant.f = FLOATS(-);
       break;
     case TSHL:
     case TSHL | S:
@@ -269,7 +277,8 @@ eval(struct expr *expr)
       break;
     case EXPRCAST:
       l = eval(expr->base);
-      if (l->kind == EXPRCONST) {
+      /* a complex number is not held as a constant */
+      if (l->kind == EXPRCONST && t->kind != TYPECOMPLEX && l->type->kind != TYPECOMPLEX) {
         expr->kind = EXPRCONST;
         if (l->type->prop & PROPINT && t->prop & PROPFLOAT) {
           if (l->type->u.arith.issigned)
@@ -286,7 +295,7 @@ eval(struct expr *expr)
                   "%g cannot be "
                   "represented as signed "
                   "integer",
-                  l->u.constant.f
+                  (double)l->u.constant.f
               );
             expr->u.constant.i = l->u.constant.f;
           } else {
@@ -298,7 +307,7 @@ eval(struct expr *expr)
                   "%g cannot be "
                   "represented as unsigned "
                   "integer",
-                  l->u.constant.f
+                  (double)l->u.constant.f
               );
             expr->u.constant.u = l->u.constant.f;
           }

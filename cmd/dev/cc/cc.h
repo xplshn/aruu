@@ -336,7 +336,7 @@ struct expr {
     union {
       unsigned long long u;
       long long          i;
-      double             f;
+      long double        f;
     } constant;
     struct stringlit string;
     struct {
@@ -474,7 +474,7 @@ extern struct type  typelong, typeulong;
 extern struct type  typellong, typeullong;
 extern struct type  typeint128, typeuint128;
 extern struct type  typefloat, typedouble, typeldouble;
-extern struct type  typefloatcomplex, typedoublecomplex;
+extern struct type  typefloatcomplex, typedoublecomplex, typeldoublecomplex;
 extern struct type  typenullptr;
 extern struct type *typeadjvalist;
 
@@ -485,6 +485,8 @@ struct target {
   /* a call without a prototype may reach a variadic function, which is told
    * how many vector registers it was passed */
   bool         countsvec;
+  /* long double is that of the x87 */
+  bool         x87;
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;
