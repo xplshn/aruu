@@ -54,8 +54,13 @@ which is for whoever configures the kernel to decide.
 Userland ports
 --------------
 
-  cc, cpp, as, ld, ar        ccwrap picks ARUU's. no port has been built whole
-                             with all of them
+  cc, cpp, as, ld, ar        ccwrap picks ARUU's, which is untried. outside of
+                             it, on amd64 against pmusl with only these: ARUU,
+                             bmake, rats, dtr, spc, nac, sysinst, mkiso, mkimg,
+                             zlib, zstd, BearSSL, curl, git, mandoc, opendoas,
+                             netbsd-curses, lua, lpeg, libtermkey and vis build
+                             and work. ARUU's libblake3 asks for immintrin.h
+                             because cc claims gnu c
   llvm as a build dependency recipes name it outright, so a build with ARUU
   in appma                   still makes LLVM first
   c++, libc++, libc++abi,    nothing. ARUU has no c++, so a port with c++ in
