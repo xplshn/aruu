@@ -6,36 +6,9 @@
 #include <string.h>
 
 enum {
-  X_NONE          = 0,
-  X_64            = 1,
-  X_PC32          = 2,
-  X_GOT32         = 3,
-  X_PLT32         = 4,
-  X_GOTPCREL      = 9,
-  X_32            = 10,
-  X_32S           = 11,
-  X_16            = 12,
-  X_PC16          = 13,
-  X_8             = 14,
-  X_PC8           = 15,
-  X_DTPOFF64      = 17,
-  X_TPOFF64       = 18,
-  X_TLSGD         = 19,
-  X_TLSLD         = 20,
-  X_DTPOFF32      = 21,
-  X_GOTTPOFF      = 22,
-  X_TPOFF32       = 23,
-  X_PC64          = 24,
-  X_GOTOFF64      = 25,
-  X_GOTPC32       = 26,
-  X_GOT64         = 27,
-  X_GOTPCREL64    = 28,
-  X_GOTPC64       = 29,
-  X_SIZE32        = 32,
-  X_SIZE64        = 33,
-  X_IRELATIVE     = 37,
-  X_GOTPCRELX     = 41,
-  X_REX_GOTPCRELX = 42,
+#define R(name, number) X_##name = number,
+#include "../../../obj/arch/x64/relocs.def"
+#undef R
 };
 
 static int

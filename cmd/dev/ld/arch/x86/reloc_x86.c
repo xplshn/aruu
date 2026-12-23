@@ -6,24 +6,9 @@
 #include <string.h>
 
 enum {
-  I_NONE      = 0,
-  I_32        = 1,
-  I_PC32      = 2,
-  I_GOT32     = 3,
-  I_PLT32     = 4,
-  I_GOTOFF    = 9,
-  I_GOTPC     = 10,
-  I_TLS_IE    = 15,
-  I_TLS_GOTIE = 16,
-  I_TLS_LE    = 17,
-  I_16        = 20,
-  I_PC16      = 21,
-  I_8         = 22,
-  I_PC8       = 23,
-  I_TLS_LDO   = 32,
-  I_TLS_LE_32 = 34,
-  I_IRELATIVE = 42,
-  I_GOT32X    = 43,
+#define R(name, number) I_##name = number,
+#include "../../../obj/arch/x86/relocs.def"
+#undef R
 };
 
 static int
@@ -56,7 +41,7 @@ kind(uint32_t type)
       return R_GOTTP_ABS;
     case I_TLS_GOTIE:
       return R_GOTTP_OFF;
-    case I_TLS_LDO:
+    case I_TLS_LDO_32:
       return R_DTP;
     default:
       return R_UNKNOWN;

@@ -4,52 +4,9 @@
 #include "../../arch.h"
 
 enum {
-  A_NONE                  = 0,
-  A_ABS64                 = 257,
-  A_ABS32                 = 258,
-  A_ABS16                 = 259,
-  A_PREL64                = 260,
-  A_PREL32                = 261,
-  A_PREL16                = 262,
-  A_MOVW_UABS_G0          = 263,
-  A_MOVW_UABS_G0_NC       = 264,
-  A_MOVW_UABS_G1          = 265,
-  A_MOVW_UABS_G1_NC       = 266,
-  A_MOVW_UABS_G2          = 267,
-  A_MOVW_UABS_G2_NC       = 268,
-  A_MOVW_UABS_G3          = 269,
-  A_LD_PREL_LO19          = 273,
-  A_ADR_PREL_LO21         = 274,
-  A_ADR_PREL_PG_HI21      = 275,
-  A_ADR_PREL_PG_HI21_NC   = 276,
-  A_ADD_ABS_LO12_NC       = 277,
-  A_LDST8_ABS_LO12_NC     = 278,
-  A_TSTBR14               = 279,
-  A_CONDBR19              = 280,
-  A_JUMP26                = 282,
-  A_CALL26                = 283,
-  A_LDST16_ABS_LO12_NC    = 284,
-  A_LDST32_ABS_LO12_NC    = 285,
-  A_LDST64_ABS_LO12_NC    = 286,
-  A_LDST128_ABS_LO12_NC   = 299,
-  A_ADR_GOT_PAGE          = 311,
-  A_LD64_GOT_LO12_NC      = 312,
-  A_GOTTPREL_PAGE21       = 541,
-  A_GOTTPREL_LO12_NC      = 542,
-  A_TPREL_HI12            = 549,
-  A_TPREL_LO12            = 550,
-  A_TPREL_LO12_NC         = 551,
-  A_TPREL_LDST8_LO12      = 552,
-  A_TPREL_LDST8_LO12_NC   = 553,
-  A_TPREL_LDST16_LO12     = 554,
-  A_TPREL_LDST16_LO12_NC  = 555,
-  A_TPREL_LDST32_LO12     = 556,
-  A_TPREL_LDST32_LO12_NC  = 557,
-  A_TPREL_LDST64_LO12     = 558,
-  A_TPREL_LDST64_LO12_NC  = 559,
-  A_TPREL_LDST128_LO12    = 570,
-  A_TPREL_LDST128_LO12_NC = 571,
-  A_IRELATIVE             = 1032,
+#define R(name, number) A_##name = number,
+#include "../../../obj/arch/aarch64/relocs.def"
+#undef R
 };
 
 static int
@@ -57,7 +14,7 @@ kind(uint32_t type)
 {
   switch (type) {
     case A_NONE:
-    case 256:
+    case 256: /* the withdrawn number that some old objects use for none */
       return R_SKIP;
     case A_ABS64:
     case A_ABS32:
@@ -86,15 +43,15 @@ kind(uint32_t type)
       return R_GOT_PAGE;
     case A_LD64_GOT_LO12_NC:
       return R_GOT_ABS;
-    case A_GOTTPREL_PAGE21:
+    case A_TLSIE_ADR_GOTTPREL_PAGE21:
       return R_GOTTP_PAGE;
-    case A_GOTTPREL_LO12_NC:
+    case A_TLSIE_LD64_GOTTPREL_LO12_NC:
       return R_GOTTP_ABS;
     default:
       if (type >= A_MOVW_UABS_G0 && type <= A_MOVW_UABS_G3)
         return R_ABS;
-      if ((type >= A_TPREL_HI12 && type <= A_TPREL_LDST64_LO12_NC)
-          || type == A_TPREL_LDST128_LO12 || type == A_TPREL_LDST128_LO12_NC)
+      if ((type >= A_TLSLE_ADD_TPREL_HI12 && type <= A_TLSLE_LDST64_TPREL_LO12_NC)
+          || type == A_TLSLE_LDST128_TPREL_LO12 || type == A_TLSLE_LDST128_TPREL_LO12_NC)
         return R_TP;
       return R_UNKNOWN;
   }
@@ -149,42 +106,42 @@ put(uint8_t *at, uint32_t type, uint64_t v)
     case A_ADR_PREL_PG_HI21:
     case A_ADR_PREL_PG_HI21_NC:
     case A_ADR_GOT_PAGE:
-    case A_GOTTPREL_PAGE21:
+    case A_TLSIE_ADR_GOTTPREL_PAGE21:
       adr(at, (uint64_t)((int64_t)v >> 12));
       return type == A_ADR_PREL_PG_HI21_NC || fits_signed(v, 33);
     case A_ADD_ABS_LO12_NC:
     case A_LDST8_ABS_LO12_NC:
-    case A_TPREL_LDST8_LO12:
-    case A_TPREL_LDST8_LO12_NC:
-    case A_TPREL_LO12_NC:
+    case A_TLSLE_LDST8_TPREL_LO12:
+    case A_TLSLE_LDST8_TPREL_LO12_NC:
+    case A_TLSLE_ADD_TPREL_LO12_NC:
       lo12(at, v, 0);
       return 1;
-    case A_TPREL_LO12:
+    case A_TLSLE_ADD_TPREL_LO12:
       lo12(at, v, 0);
       return fits_unsigned(v, 12);
-    case A_TPREL_HI12:
+    case A_TLSLE_ADD_TPREL_HI12:
       patch(at, 0x3ffc00, (uint32_t)(v >> 12 & 0xfff) << 10);
       return fits_unsigned(v, 24);
     case A_LDST16_ABS_LO12_NC:
-    case A_TPREL_LDST16_LO12:
-    case A_TPREL_LDST16_LO12_NC:
+    case A_TLSLE_LDST16_TPREL_LO12:
+    case A_TLSLE_LDST16_TPREL_LO12_NC:
       lo12(at, v, 1);
       return !(v & 1);
     case A_LDST32_ABS_LO12_NC:
-    case A_TPREL_LDST32_LO12:
-    case A_TPREL_LDST32_LO12_NC:
+    case A_TLSLE_LDST32_TPREL_LO12:
+    case A_TLSLE_LDST32_TPREL_LO12_NC:
       lo12(at, v, 2);
       return !(v & 3);
     case A_LDST64_ABS_LO12_NC:
-    case A_TPREL_LDST64_LO12:
-    case A_TPREL_LDST64_LO12_NC:
+    case A_TLSLE_LDST64_TPREL_LO12:
+    case A_TLSLE_LDST64_TPREL_LO12_NC:
     case A_LD64_GOT_LO12_NC:
-    case A_GOTTPREL_LO12_NC:
+    case A_TLSIE_LD64_GOTTPREL_LO12_NC:
       lo12(at, v, 3);
       return !(v & 7);
     case A_LDST128_ABS_LO12_NC:
-    case A_TPREL_LDST128_LO12:
-    case A_TPREL_LDST128_LO12_NC:
+    case A_TLSLE_LDST128_TPREL_LO12:
+    case A_TLSLE_LDST128_TPREL_LO12_NC:
       lo12(at, v, 4);
       return !(v & 15);
     case A_JUMP26:

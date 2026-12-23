@@ -1,40 +1,23 @@
 /* x86-64 as the rest of the assembler sees it */
 
+#include "../../../elffmt.h"
 #include "inst.h"
 
 #include <string.h>
 
-/* the relocation numbers of the elf psabi */
+/* the relocation numbers of the psabi, of x86-64 and of i386 for --32 */
 enum {
-  R_64        = 1,
-  R_PC32      = 2,
-  R_PLT32     = 4,
-  R_GOTPCREL  = 9,
-  R_32        = 10,
-  R_32S       = 11,
-  R_16        = 12,
-  R_PC16      = 13,
-  R_8         = 14,
-  R_PC8       = 15,
-  R_TPOFF64   = 18,
-  R_GOTTPOFF  = 22,
-  R_TPOFF32   = 23,
-  R_PC64      = 24,
+#define R(name, number) R_##name = number,
+#include "../../../obj/arch/x64/relocs.def"
+#undef R
   /* elf has no such thing, the number is only for macho.c */
-  R_TLVP      = RELOC_TLVP,
+  R_TLVP = RELOC_TLVP,
 };
 
-#define EM_X86_64 62
-
-/* and those of the i386 one, for --32 */
 enum {
-  R_386_32      = 1,
-  R_386_PC32    = 2,
-  R_386_PLT32   = 4,
-  R_386_16      = 20,
-  R_386_PC16    = 21,
-  R_386_8       = 22,
-  R_386_PC8     = 23,
+#define R(name, number) R_386_##name = number,
+#include "../../../obj/arch/x86/relocs.def"
+#undef R
 };
 
 static int

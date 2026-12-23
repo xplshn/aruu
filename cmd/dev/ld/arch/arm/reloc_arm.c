@@ -6,34 +6,9 @@
 #include <string.h>
 
 enum {
-  M_NONE         = 0,
-  M_PC24         = 1,
-  M_ABS32        = 2,
-  M_REL32        = 3,
-  M_ABS16        = 5,
-  M_THM_CALL     = 10,
-  M_GOTOFF32     = 24,
-  M_BASE_PREL    = 25,
-  M_GOT_BREL     = 26,
-  M_PLT32        = 27,
-  M_CALL         = 28,
-  M_JUMP24       = 29,
-  M_THM_JUMP24   = 30,
-  M_TARGET1      = 38,
-  M_V4BX         = 40,
-  M_TARGET2      = 41,
-  M_PREL31       = 42,
-  M_MOVW_ABS_NC  = 43,
-  M_MOVT_ABS     = 44,
-  M_MOVW_PREL_NC = 45,
-  M_MOVT_PREL    = 46,
-  M_THM_MOVW_ABS = 47,
-  M_THM_MOVT_ABS = 48,
-  M_GOT_PREL     = 96,
-  M_TLS_LDO32    = 106,
-  M_TLS_IE32     = 107,
-  M_TLS_LE32     = 108,
-  M_IRELATIVE    = 160,
+#define R(name, number) M_##name = number,
+#include "../../../obj/arch/arm/relocs.def"
+#undef R
 };
 
 static int
@@ -48,7 +23,7 @@ kind(uint32_t type)
     case M_TARGET1:
     case M_MOVW_ABS_NC:
     case M_MOVT_ABS:
-    case M_THM_MOVW_ABS:
+    case M_THM_MOVW_ABS_NC:
     case M_THM_MOVT_ABS:
       return R_ABS;
     case M_REL32:
@@ -146,7 +121,7 @@ put(uint8_t *at, uint32_t type, uint64_t v)
     case M_THM_MOVT_ABS:
       v >>= 16;
       /* fallthrough */
-    case M_THM_MOVW_ABS:
+    case M_THM_MOVW_ABS_NC:
       wr(at, (rd16(at) & 0xfbf0) | (v >> 1 & 0x400) | (v >> 12 & 0xf), 2);
       wr(at + 2, (rd16(at + 2) & 0x8f00) | (v << 4 & 0x7000) | (v & 0xff), 2);
       return 1;
@@ -191,7 +166,7 @@ addend(const uint8_t *at, uint32_t type)
     case M_MOVW_PREL_NC:
     case M_MOVT_PREL:
       return movw(rd32(at));
-    case M_THM_MOVW_ABS:
+    case M_THM_MOVW_ABS_NC:
     case M_THM_MOVT_ABS:
       hi = rd16(at);
       lo = rd16(at + 2);
