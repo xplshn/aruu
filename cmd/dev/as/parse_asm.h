@@ -65,6 +65,9 @@ enum DirectiveType {
   DT_SUBSECTIONS_VIA_SYMBOLS,
 #endif
   DT_SIZE,
+  DT_HIDDEN,
+  DT_PROTECTED,
+  DT_INTERNAL,
   DT_CFI, /* .cfi_* prefix, not in table, tolerated */
 };
 
@@ -177,19 +180,6 @@ int  parse_line(struct Line *line, struct ParseInfo *info);
 void parse_set_p(struct ParseInfo *info, const char *p);
 int  parse_error(struct ParseInfo *info, const char *message);
 
-struct ParseOpArray {
-  /* enum opcode */ int op;
-  int                   opr_flags[4 + 1];
-};
-
-struct ParseInstTable {
-  int                         count;
-  const struct ParseOpArray **array;
-};
-
-/* table externs and parse_operand are declared via struct arch_backend
- * in arch.h */
-
 int                immediate(const char **pp, int64_t *value);
 const struct Name *unquote_label(const char *p, const char *q);
 struct Expr       *parse_expr(struct ParseInfo *info);
@@ -210,11 +200,20 @@ int is_label_chr(char c);
 #define LF_REFERRED (1 << 2)
 #define LF_COMM     (1 << 3)
 #define LF_WEAK     (1 << 4)
+#define LF_TLS      (1 << 5) /* used as thread local */
 
 enum LabelKind {
   LK_NONE,
   LK_FUNC,
   LK_OBJECT,
+};
+
+/* the values elf gives them */
+enum Visibility {
+  VIS_DEFAULT,
+  VIS_INTERNAL,
+  VIS_HIDDEN,
+  VIS_PROTECTED,
 };
 
 struct LabelInfo {
@@ -224,6 +223,7 @@ struct LabelInfo {
   enum LabelKind      kind;
   int                 size;
   int                 align;
+  int                 visibility; /* enum Visibility */
 };
 
 struct LabelInfo *add_label_table(

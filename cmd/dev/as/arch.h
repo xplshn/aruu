@@ -22,24 +22,7 @@
 
 #include "asm_code.h" /* struct code */
 
-/* code buffer macros. call through the arch backend function table */
-
-#ifndef MAKE_CODE
-#define MAKE_CODE(inst, code, ...)                                                                 \
-  do {                                                                                             \
-    unsigned char buf[] = {__VA_ARGS__};                                                           \
-    arch.make_code(inst, code, buf, sizeof(buf));                                                  \
-  } while (0)
-#endif
-
-#define IM8(x)  (x)
-#define IM16(x) (x), ((x) >> 8)
-#define IM32(x) (x), ((x) >> 8), ((x) >> 16), ((x) >> 24)
-#define IM64(x)                                                                                    \
-  (x), ((x) >> 8), ((x) >> 16), ((x) >> 24), ((x) >> 32), ((x) >> 40), ((x) >> 48), ((x) >> 56)
-
 struct ParseInfo;
-struct ParseInstTable;
 struct SectionInfo;
 struct Table;
 struct Vector;
@@ -47,27 +30,15 @@ struct Vector;
 /* per-arch hooks called from arch-neutral core code. each arch backend
  * implements these and exports a single arch struct */
 struct arch_backend {
-  /* mnemonic string table, null-terminated. indexed by raw opcode */
-  const char *const *raw_op_table;
-  /* instruction shape table, indexed by raw opcode */
-  const struct ParseInstTable *parse_inst_table;
+  /* reads the instruction at info->p, NULL after saying why it cannot */
+  struct Inst *(*parse_inst)(struct ParseInfo *info);
 
-  /* scan for instruction prefix keywords (lock, rep, etc). returns
-   * the prefix flag bit or 0 if no prefix found. advances info->p
-   * past the keyword and trailing whitespace when a prefix matches */
-  unsigned char (*scan_prefix)(struct ParseInfo *info);
-
-  /* parse one operand from the input stream. returns a bitmask of
-   * matched operand-shape flags or 0 on failure */
-  unsigned int (*parse_operand)(
-      struct ParseInfo *info, unsigned int opr_flag, struct Operand *operand
-  );
-
-  /* encode a parsed instruction into binary. fills code->buf and code->len */
+  /* encode a parsed instruction into binary. fills code->buf and code->len,
+   * keeping code->flag */
   void (*assemble_inst)(struct Inst *inst, struct ParseInfo *info, struct Code *code);
 
-  /* low-level code buffer filler used by MAKE_CODE macro */
-  void (*make_code)(struct Inst *inst, struct Code *code, unsigned char *buf, int len);
+  /* whether a relocation of this kind names a thread local */
+  int (*tls_reloc)(int kind);
 
   /* resolve arch-specific relocations for an IR_CODE node. core calls
    * this for every code IR during the resolution pass. sets

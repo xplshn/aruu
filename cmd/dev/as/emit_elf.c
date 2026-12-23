@@ -150,12 +150,17 @@ construct_symtab(struct Symtab *symtab, struct Vector *sections, struct Table *l
         type = STT_OBJECT;
         break;
     }
+    /* the linker checks that a symbol and its uses agree on being thread local */
+    if ((info->flag & LF_TLS) || (info->section && (info->section->flag & SF_TLS)))
+      type = STT_TLS;
+    sym->st_other = info->visibility;
     sym->st_info  = ELF64_ST_INFO(bind, type);
     sym->st_value = (info->flag & LF_DEFINED) ? info->address - info->section->start_address : 0;
     sym->st_size  = info->size;
     assert(info->section == NULL || info->section->index > 0);
     Elf64_Half shndx = SHN_UNDEF;
-    if (info->section != NULL) {
+    /* .globl or .weak of a name defined elsewhere places it nowhere */
+    if (info->section != NULL && (info->flag & (LF_DEFINED | LF_COMM))) {
       if ((info->flag & (LF_COMM | LF_GLOBAL)) == (LF_COMM | LF_GLOBAL))
         shndx = SHN_COMMON;
       else
@@ -217,7 +222,7 @@ construct_rela_element(
     case UNRES_X64_ABS32S:
       construct_rela_element_abs64(symtab, label_table, u, rela, R_X86_64_32S);
       break;
-    case UNRES_X64_ABS32:
+    case UNRES_ABS32:
       construct_rela_element_abs64(symtab, label_table, u, rela, R_X86_64_32);
       break;
     case UNRES_EXTERN:

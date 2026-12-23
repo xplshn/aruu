@@ -218,14 +218,19 @@ resolve_relative_address(
         case IR_EXPR_LONG:
         case IR_EXPR_QUAD: {
           struct Value value = calc_expr(label_table, ir->u.expr.expr);
-          assert(value.label != NULL);
+          ir->u.expr.addend  = value.offset;
+          /* a difference of labels is a plain number by now */
+          ir->u.expr.symbolic = value.label != NULL;
+          if (value.label == NULL)
+            break;
+          if (ir->kind != IR_EXPR_QUAD && ir->kind != IR_EXPR_LONG)
+            error("no relocation of this width");
           struct UnresolvedInfo *info = malloc_or_die(sizeof(*info));
-          info->kind                  = UNRES_ABS64;
+          info->kind = ir->kind == IR_EXPR_QUAD ? UNRES_ABS64 : UNRES_ABS32;
           info->label                 = value.label;
           info->src_section           = section;
           info->offset                = address - start_address;
           info->add                   = value.offset;
-          ir->u.expr.addend           = value.offset;
           vec_push(unresolved, info);
         } break;
         case IR_LABEL:
@@ -281,7 +286,8 @@ emit_irs(struct Vector *sections)
 #if TC_TARGET_PLATFORM == TC_PLATFORM_APPLE
           int64_t value = ir->u.expr.addend;
 #else
-          int64_t value = 0;
+          /* elf keeps the addend of a symbol in its relocation */
+          int64_t value = ir->u.expr.symbolic ? 0 : ir->u.expr.addend;
 #endif
           int size = 1 << (ir->kind - IR_EXPR_BYTE);
           sec_add_data(section, &value, size);

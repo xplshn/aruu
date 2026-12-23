@@ -83,6 +83,9 @@ static const char *kDirectiveTable[] = {
     "subsections_via_symbols",
 #endif
     "size",
+    "hidden",
+    "protected",
+    "internal",
 };
 
 struct SectionInfo *
@@ -131,6 +134,7 @@ new_label(struct SectionInfo *section)
   info->kind             = LK_NONE;
   info->size             = 0;
   info->align            = 0;
+  info->visibility       = 0;
   return info;
 }
 
@@ -667,114 +671,6 @@ parse_expr(struct ParseInfo *info)
   return parse_add(info);
 }
 
-#define R_NOOP 0
-
-static /* enum rawopcode */ int
-find_raw_opcode(struct ParseInfo *info)
-{
-  const char *p     = info->p;
-  const char *start = p;
-
-  while (isalnum(*p) || *p == '.')
-    ++p;
-  if (*p == '\0' || isspace(*p)) {
-    size_t n = p - start;
-    for (int i = 0;; ++i) {
-      const char *name = arch.raw_op_table[i];
-      if (name == NULL)
-        break;
-      size_t len = strlen(name);
-      if (n == len && strncasecmp(start, name, n) == 0) {
-        info->p = skip_whitespaces(p);
-        return i + 1;
-      }
-    }
-  }
-  return R_NOOP;
-}
-
-static int
-parse_inst(struct ParseInfo *info, struct Line *line)
-{
-  struct Inst inst;
-  inst.op     = NOOP;
-  inst.prefix = 0;
-  for (int i = 0; i < (int)ARRAY_SIZE(inst.opr); ++i)
-    inst.opr[i].type = NOOPERAND;
-
-  /* scan for arch-specific instruction prefixes (lock, rep, etc) */
-  if (arch.scan_prefix) {
-    unsigned char pfx;
-    while ((pfx = arch.scan_prefix(info)) != 0)
-      inst.prefix |= pfx;
-  }
-
-  /* enum rawopcode */ int op = find_raw_opcode(info);
-  if (op != R_NOOP) {
-    const struct ParseInstTable *pt = &arch.parse_inst_table[op];
-    int                          n  = pt->count;
-#if __STDC_NO_VLA__
-    const struct ParseOpArray **candidates = alloca(n * sizeof(*candidates));
-    assert(candidates != NULL);
-#else
-    const struct ParseOpArray *candidates[n];
-#endif
-    memcpy(candidates, pt->array, n * sizeof(*candidates));
-    for (int i = 0; i < (int)ARRAY_SIZE(inst.opr); ++i) {
-      unsigned int opr_flags = 0;
-      for (int j = 0; j < n; ++j)
-        opr_flags |= candidates[j]->opr_flags[i];
-      if (opr_flags == 0)
-        break;
-
-      if (i > 0) {
-        if (*info->p != ',') {
-          if (candidates[0]->opr_flags[i] == 0)
-            break;
-          parse_error(info, "comma expected");
-          return 0; /* error */
-        }
-        info->p = skip_whitespaces(info->p + 1);
-      }
-
-      struct Operand *opr    = &inst.opr[i];
-      unsigned int    result = arch.parse_operand(info, opr_flags, opr);
-      if (result == 0) {
-        parse_error(info, "illegal operand");
-        info->p = NULL;
-        return 0; /* error */
-      }
-
-      for (int j = 0; j < n; ++j) {
-        if ((candidates[j]->opr_flags[i] & result) == 0) {
-          memmove(&candidates[j], &candidates[j + 1], (n - j - 1) * sizeof(*candidates));
-          --n;
-          --j;
-        }
-      }
-
-      info->p = skip_whitespaces(info->p);
-    }
-
-    if (n > 0) {
-      inst.op = candidates[0]->op;
-    } else {
-      return parse_error(info, "illegal operand");
-    }
-    if (*info->p != '\0')
-      return parse_error(info, "instruction text after operands");
-  } else {
-    return parse_error(info, "unknown instruction");
-  }
-
-  if (inst.op != NOOP) {
-    struct Inst *cloned = calloc_or_die(sizeof(inst));
-    *cloned             = inst;
-    line->inst          = cloned;
-  }
-  return 1;
-}
-
 void
 parse_set_p(struct ParseInfo *info, const char *p)
 {
@@ -1173,6 +1069,12 @@ dir_label_attrib(struct ParseInfo *info, enum DirectiveType dir)
   } else {
     if (dir == DT_WEAK)
       label->flag |= LF_WEAK;
+    else if (dir == DT_HIDDEN)
+      label->visibility = VIS_HIDDEN;
+    else if (dir == DT_PROTECTED)
+      label->visibility = VIS_PROTECTED;
+    else if (dir == DT_INTERNAL)
+      label->visibility = VIS_INTERNAL;
   }
   return 1;
 }
@@ -1422,6 +1324,9 @@ handle_directive(struct ParseInfo *info, enum DirectiveType dir)
       [DT_GLOBL]    = dir_label_attrib,
       [DT_LOCAL]    = dir_label_attrib,
       [DT_WEAK]     = dir_label_attrib,
+      [DT_HIDDEN]   = dir_label_attrib,
+      [DT_PROTECTED] = dir_label_attrib,
+      [DT_INTERNAL] = dir_label_attrib,
       [DT_EXTERN]   = dir_ignore,
       [DT_INT]      = dir_bytes_alias,
       [DT_WORD]     = dir_bytes_alias,
@@ -1485,7 +1390,7 @@ parse_line(struct Line *line, struct ParseInfo *info)
 
   if (*p != '\0') {
     info->p = p;
-    if (!parse_inst(info, line))
+    if (!(line->inst = arch.parse_inst(info)))
       return 0;
   }
   return 1;

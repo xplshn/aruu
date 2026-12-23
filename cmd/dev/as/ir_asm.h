@@ -27,6 +27,7 @@ enum UnresolvedKind {
   UNRES_EXTERN,
   UNRES_EXTERN_PC32,
   UNRES_ABS64,
+  UNRES_ABS32,
   UNRES_CALL,
   UNRES_PCREL_HI,
   UNRES_PCREL_LO,
@@ -72,6 +73,7 @@ struct IR {
     struct {
       const struct Expr *expr;
       int64_t            addend; /* calculated in resolve_relative_address */
+      int                symbolic;
     } expr;
     size_t bss;
     size_t zero;

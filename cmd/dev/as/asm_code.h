@@ -13,7 +13,7 @@ struct Inst;
 #if TC_TARGET_ARCH == TC_ARCH_RISCV64
 #define ARCH_MAX_CODE_LEN 26
 #else
-#define ARCH_MAX_CODE_LEN 14
+#define ARCH_MAX_CODE_LEN 15
 #endif
 
 #define INST_LONG_OFFSET (1 << 0) /* 32bit offset on jump etc */

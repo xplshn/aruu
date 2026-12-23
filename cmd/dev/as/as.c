@@ -105,6 +105,7 @@ parse_file(FILE *fp, struct ParseInfo *info)
 
     if (line.inst != NULL) {
       struct Code code;
+      code.flag = 0;
       arch.assemble_inst(line.inst, info, &code);
       if (code.len > 0)
         vec_push(irs, new_ir_code(&code));
@@ -275,7 +276,9 @@ main(int argc, char *argv[])
 
   for (int i = 0; i < unresolved->len; ++i) {
     struct UnresolvedInfo *u = unresolved->data[i];
-    make_label_referred(&label_table, u->label, 1);
+    struct LabelInfo      *l = make_label_referred(&label_table, u->label, 1);
+    if (arch.tls_reloc(u->kind))
+      l->flag |= LF_TLS;
   }
 
   emit_irs(sections);
