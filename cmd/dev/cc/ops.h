@@ -2,6 +2,7 @@
 OP(IASM, "asm")
 OP(IASMARG, "asmarg")
 OP(IISCON, "iscon")
+OP(ISTACKPTR, "stackptr")
 OP(IADD, "add")
 OP(ISUB, "sub")
 OP(INEG, "neg")

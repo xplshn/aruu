@@ -86,7 +86,6 @@ enum typeprop {
   PROPSCALAR = 1 << 4,
   PROPFLOAT  = 1 << 5,
   PROPVM     = 1 << 6, /* variably-modified type */
-  PROPFLEX   = 1 << 7, /* struct with flexible array member */
 };
 
 struct bitfield {
@@ -432,6 +431,7 @@ bool  consume(enum tokenkind);
 
 struct type *mktype(enum typekind, enum typeprop);
 struct type *mkpointertype(struct type *, enum typequal);
+bool         isvla(const struct type *);
 struct type *mkarraytype(struct type *, enum typequal, unsigned long long);
 struct type *mkbitinttype(int width, bool sign);
 
@@ -473,6 +473,8 @@ struct target {
 extern const struct target *targ;
 /* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
 extern int charsign;
+/* "-fshort-wchar": wchar_t is of two bytes */
+extern bool shortwchar;
 /* the lines that name the system */
 extern const char *targosmacros, *targobjmacros;
 

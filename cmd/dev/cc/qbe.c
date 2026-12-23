@@ -1417,6 +1417,13 @@ funcgoto(struct func *f, char *name)
   return f->gotos.vals[idx].p;
 }
 
+static bool
+stackpointer(const char *reg)
+{
+  reg += *reg == '%';
+  return strcmp(reg, "rsp") == 0 || strcmp(reg, "sp") == 0;
+}
+
 static void
 wholeobject(const struct decl *d)
 {
@@ -1727,6 +1734,9 @@ funcexpr(struct func *f, struct expr *e)
       return e->u.stmt.value;
     case EXPRIDENT:
       d = e->u.ident.decl;
+      /* the one register that is read by name, as a kernel reads it */
+      if (d->kind == DECLOBJECT && d->reg && d->linkage != LINKNONE && stackpointer(d->asmname))
+        return funcinst(f, ISTACKPTR, 'l', NULL, NULL);
       wholeobject(d);
       switch (d->kind) {
         case DECLOBJECT:
@@ -1765,7 +1775,7 @@ funcexpr(struct func *f, struct expr *e)
       l    = funcload(f, e->base->type, lval);
       t    = e->type;
       if (t->kind == TYPEPOINTER) {
-        if (t->base->kind == TYPEARRAY && t->base->size == 0) {
+        if (isvla(t->base)) {
           r = t->base->u.array.size;
         } else {
           /* ++ and -- step a pointer to void or to a function by one */

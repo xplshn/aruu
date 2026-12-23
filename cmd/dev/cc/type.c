@@ -98,6 +98,14 @@ mkpointertype(struct type *base, enum typequal qual)
   return t;
 }
 
+/* an array whose size is known only as the program runs. one of no size may
+ * also be of nothing, which gnu c has */
+bool
+isvla(const struct type *t)
+{
+  return t->kind == TYPEARRAY && t->prop & PROPVM && t->size == 0;
+}
+
 struct type *
 mkarraytype(struct type *base, enum typequal qual, unsigned long long len)
 {

@@ -4,6 +4,7 @@
 #include <string.h>
 #include "util.h"
 #include "cc.h"
+#include "pp.h"
 
 struct object {
   unsigned long long offset;
@@ -91,6 +92,26 @@ initadd(struct initparser *p, struct init *new)
   new->next = old;
   *init     = new;
   p->last   = &new->next;
+}
+
+/* a compound literal of the member being initialized is its own initializers,
+ * which gnu c allows and a static object needs. what was there before goes, as
+ * the literal is the whole value */
+static void
+splice(struct initparser *p, const struct init *i)
+{
+  unsigned long long start = p->sub->offset, end = start + p->sub->type->size;
+  struct init      **link  = &p->init;
+
+  while (*link) {
+    if ((*link)->start >= start && (*link)->end <= end)
+      *link = (*link)->next;
+    else
+      link = &(*link)->next;
+  }
+  p->last = &p->init;
+  for (; i; i = i->next)
+    initadd(p, mkinit(start + i->start, start + i->end, i->bits, i->expr));
 }
 
 /* a flexible array member grows the object, so only one that ends the whole
@@ -328,7 +349,7 @@ parseinit(struct scope *s, struct type *t)
   p.last        = &p.init;
   if (t->incomplete && t->kind != TYPEARRAY)
     error(&tok.loc, "initializer specified for incomplete type");
-  if (t->kind == TYPEARRAY && t->base->size == 0)
+  if (t->kind == TYPEARRAY && isvla(t->base))
     error(&tok.loc, "initializer specified for variable length array type");
   for (;;) {
     if (p.cur) {
@@ -341,12 +362,15 @@ parseinit(struct scope *s, struct type *t)
     }
     if (consume(TLBRACE)) {
       if (consume(TRBRACE)) {
-        if (p.sub->type->incomplete)
-          error(
-              &tok.loc,
-              "array of unknown size has empty "
-              "initializer"
-          );
+        if (p.sub->type->incomplete) {
+          if (!ppgnu)
+            error(
+                &tok.loc,
+                "array of unknown size has empty "
+                "initializer"
+            );
+          p.sub->type->incomplete = false;
+        }
         goto next;
       }
       if (p.cur == p.sub) {
@@ -401,7 +425,12 @@ parseinit(struct scope *s, struct type *t)
       bits = p.sub[-1].u.mem->bits;
     else
       bits = (struct bitfield){0};
-    initadd(&p, mkinit(p.sub->offset, p.sub->offset + p.sub->type->size, bits, expr));
+    t = p.sub->type;
+    if ((t->kind == TYPESTRUCT || t->kind == TYPEUNION) && expr->kind == EXPRCOMPOUND
+        && !expr->toeval)
+      splice(&p, expr->u.compound.init);
+    else
+      initadd(&p, mkinit(p.sub->offset, p.sub->offset + p.sub->type->size, bits, expr));
     for (;;) {
       if (p.sub->type->incomplete)
         p.sub->type->incomplete = false;

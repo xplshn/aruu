@@ -178,13 +178,18 @@ static void
 d_string(const char *p, int zero)
 {
   do {
-    size_t n;
-    char  *s = string(&p, &n);
+    /* strings with no comma between are one string */
+    do {
+      size_t n;
+      char  *s = string(&p, &n);
 
-    if (!s)
-      return;
-    memcpy(emit(n + zero), s, n);
-    free(s);
+      if (!s)
+        return;
+      memcpy(emit(n), s, n);
+      free(s);
+    } while (*skip_space(p) == '"');
+    if (zero)
+      *emit(1) = 0;
   } while (comma(&p));
   end(p);
 }

@@ -7,6 +7,7 @@
 
 const struct target *targ;
 int                  charsign = -1;
+bool                 shortwchar;
 const char          *targosmacros, *targobjmacros;
 
 /* every target is little endian and lp64 */
@@ -40,7 +41,7 @@ const char          *targosmacros, *targobjmacros;
   "#define __SIZE_MAX__ 0xffffffffffffffffUL\n"                       \
   "#define __PTRDIFF_MAX__ __LONG_MAX__\n"                            \
   "#define __INTPTR_MAX__ __LONG_MAX__\n"                             \
-  "#define __SIZEOF_WCHAR_T__ 4\n#define __SIZEOF_WINT_T__ 4\n"      \
+  "#define __SIZEOF_WINT_T__ 4\n"                                    \
   "#define __BIGGEST_ALIGNMENT__ 16\n"                                \
   "#define __STDC_NO_ATOMICS__ 1\n#define __STDC_NO_COMPLEX__ 1\n"
 
@@ -62,8 +63,7 @@ static const struct target alltargs[] = {
             },
         .signedchar = 1,
         .macros     = LP64MACROS "#define __x86_64__ 1\n#define __x86_64 1\n"
-                                 "#define __amd64__ 1\n#define __amd64 1\n"
-                                 "#define __WCHAR_TYPE__ int\n",
+                                 "#define __amd64__ 1\n#define __amd64 1\n",
     },
     {
         .name = "aarch64",
@@ -75,7 +75,7 @@ static const struct target alltargs[] = {
                 .u.structunion.tag = "va_list",
             },
         .typewchar = &typeuint,
-        .macros    = LP64MACROS "#define __aarch64__ 1\n#define __WCHAR_TYPE__ unsigned int\n",
+        .macros    = LP64MACROS "#define __aarch64__ 1\n",
     },
     {
         .name = "riscv64",
@@ -92,7 +92,7 @@ static const struct target alltargs[] = {
         "#define __riscv 1\n#define __riscv_i 2001000\n#define __riscv_m 2000000\n"
         "#define __riscv_a 2001000\n#define __riscv_f 2002000\n#define __riscv_d 2002000\n"
         "#define __riscv_c 2000000\n#define __riscv_xlen 64\n#define __riscv_flen 64\n"
-        "#define __riscv_float_abi_double 1\n#define __WCHAR_TYPE__ int\n",
+        "#define __riscv_float_abi_double 1\n",
     },
 };
 
@@ -117,6 +117,8 @@ targinit(const char *name)
 {
   size_t        i;
   enum typequal qual;
+  /* the target named, as the options change it */
+  static struct target chosen;
 
   if (!name) {
     name = strncmp(target, "aarch64-", 8) == 0 ? "aarch64"
@@ -124,8 +126,10 @@ targinit(const char *name)
                                                  : "x86_64-sysv";
   }
   for (i = 0; i < countof(alltargs) && !targ; ++i) {
-    if (strcmp(alltargs[i].name, name) == 0)
-      targ = &alltargs[i];
+    if (strcmp(alltargs[i].name, name) == 0) {
+      chosen = alltargs[i];
+      targ   = &chosen;
+    }
   }
   if (!targ)
     fatal("unknown target '%s'", name);
@@ -137,6 +141,8 @@ targinit(const char *name)
                       ? "#define __USER_LABEL_PREFIX__ _\n"
                       : "#define __USER_LABEL_PREFIX__\n#define __ELF__ 1\n";
   typechar.u.arith.issigned = charsign >= 0 ? charsign : targ->signedchar;
+  if (shortwchar)
+    chosen.typewchar = &typeushort;
   qual                      = QUALNONE;
   typeadjvalist             = typeadjust(targ->typevalist, &qual);
 }

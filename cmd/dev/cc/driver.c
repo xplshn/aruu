@@ -615,7 +615,7 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
       arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
     } else if (strncmp(arg, "-fgnuc-version=", 15) == 0 || strcmp(arg, "-funsigned-char") == 0
-               || strcmp(arg, "-fsigned-char") == 0) {
+               || strcmp(arg, "-fsigned-char") == 0 || strcmp(arg, "-fshort-wchar") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fms-extensions") == 0) {

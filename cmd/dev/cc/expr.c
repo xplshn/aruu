@@ -209,6 +209,14 @@ nullpointer(struct expr *e)
   return e->u.constant.u == 0;
 }
 
+/* gnu c only warns where the sign is all that differs */
+static bool
+signonly(const struct type *a, const struct type *b)
+{
+  return a->prop & b->prop & PROPINT && a->kind == b->kind && a->size == b->size
+         && a->kind != TYPEENUM;
+}
+
 struct expr *
 exprassign(struct expr *e, struct type *t)
 {
@@ -233,7 +241,8 @@ exprassign(struct expr *e, struct type *t)
             "assignment to pointer must be from "
             "pointer or null pointer constant"
         );
-      if (t->base != &typevoid && et->base != &typevoid && !typecompatible(t->base, et->base))
+      if (t->base != &typevoid && et->base != &typevoid && !typecompatible(t->base, et->base)
+          && !(ppgnu && signonly(t->base, et->base)))
         error(
             &tok.loc,
             "base types of pointer assignment must "
@@ -338,7 +347,7 @@ mksizeofexpr(struct type *t)
   if (bytewise(t))
     return mkconstexpr(&typeulong, 1);
 
-  if (t->kind == TYPEARRAY && t->size == 0) {
+  if (isvla(t)) {
     e              = mkexpr(EXPRSIZEOF, &typeulong, NULL);
     e->u.szof.type = t;
   } else {
@@ -1108,12 +1117,14 @@ primaryexpr(struct scope *s)
 }
 
 /* TODO: merge with init.c:designator() */
-static void
+/* what follows the member of "offsetof". an index that is no constant is
+ * summed apart, which gnu c allows */
+static struct expr *
 designator(struct scope *s, struct type *t, unsigned long long *offset)
 {
-  char              *name;
-  struct member     *m;
-  unsigned long long i;
+  char          *name;
+  struct member *m;
+  struct expr   *i, *var = NULL;
 
   for (;;) {
     switch (tok.kind) {
@@ -1125,10 +1136,19 @@ designator(struct scope *s, struct type *t, unsigned long long *offset)
               "valid for array types"
           );
         next();
-        i = intconstexpr(s, false);
+        i = eval(expr(s));
         expect(TRBRACK, "for index designator");
         t = t->base;
-        *offset += i * t->size;
+        if (i->kind == EXPRCONST) {
+          *offset += i->u.constant.u * t->size;
+          break;
+        }
+        if (!(i->type->prop & PROPINT))
+          error(&tok.loc, "an index is an integer");
+        i   = mkbinaryexpr(
+            &tok.loc, TMUL, exprassign(i, &typeulong), mkconstexpr(&typeulong, t->size)
+        );
+        var = var ? mkbinaryexpr(&tok.loc, TADD, var, i) : i;
         break;
       case TPERIOD:
         if (t->kind != TYPESTRUCT && t->kind != TYPEUNION)
@@ -1150,7 +1170,7 @@ designator(struct scope *s, struct type *t, unsigned long long *offset)
         t = m->type;
         break;
       default:
-        return;
+        return var;
     }
   }
 }
@@ -1500,8 +1520,10 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       m      = typemember(t, name, &offset);
       if (!m)
         error(&tok.loc, "struct/union has no member named '%s'", name);
-      designator(s, m->type, &offset);
-      e = mkconstexpr(&typeulong, offset);
+      val = designator(s, m->type, &offset);
+      e   = mkconstexpr(&typeulong, offset);
+      if (val)
+        e = mkbinaryexpr(&tok.loc, TADD, val, e);
       break;
     case BUILTINTYPESCOMPATIBLEP:
       t = typename(s, NULL, NULL);
@@ -1833,7 +1855,7 @@ unaryexpr(struct scope *s)
         error(&tok.loc, "%s operator applied to incomplete type", tokenstr(op));
       if (t->kind == TYPEFUNC)
         error(&tok.loc, "%s operator applied to function type", tokenstr(op));
-      if (t->kind == TYPEARRAY && t->size == 0 && op == TSIZEOF) {
+      if (isvla(t) && op == TSIZEOF) {
         e              = mkexpr(EXPRSIZEOF, &typeulong, e);
         e->u.szof.type = t;
       } else {
@@ -1884,8 +1906,14 @@ castexpr(struct scope *s)
       e                  = postfixexpr(s, decay(e));
       goto done;
     }
-    if (t->kind == TYPEUNION) {
-      e = mkunion(s, castexpr(s), t);
+    /* gnu c casts a struct or union to itself and a member to its union */
+    if (t->kind == TYPEUNION || t->kind == TYPESTRUCT) {
+      e = castexpr(s);
+      if (!typecompatible(t, e->type)) {
+        if (t->kind != TYPEUNION)
+          error(&tok.loc, "cast type must be scalar");
+        e = mkunion(s, e, t);
+      }
       goto done;
     }
     if (t != &typevoid && t->kind != TYPECOMPLEX && !(t->prop & PROPSCALAR))

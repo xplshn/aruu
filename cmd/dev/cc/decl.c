@@ -83,6 +83,8 @@ struct structbuilder {
   struct array    fields;
   /* of "#pragma pack" where the members end */
   int limit;
+  /* a flexible array member was declared */
+  bool flex;
 };
 
 struct decl *
@@ -354,6 +356,7 @@ tagspec(struct scope *s, struct attr *declattr)
       b.type   = t;
       b.last   = &t->u.structunion.members;
       b.bits   = 0;
+      b.flex   = false;
       b.fields = (struct array){0};
       while (tok.kind != TRBRACE)
         structdecl(s, &b);
@@ -1007,7 +1010,7 @@ declarator(
         t->size  = 0;
         if (t->u.array.length) {
           e = eval(t->u.array.length);
-          if (e->kind == EXPRCONST && base.type->size) {
+          if (e->kind == EXPRCONST && !isvla(base.type)) {
             if (e->type->u.arith.issigned && e->u.constant.u >> 63)
               error(
                   &tok.loc,
@@ -1079,19 +1082,14 @@ addmember(struct structbuilder *b, const struct field *f)
   struct member *m;
   size_t         end;
 
-  if (t->kind == TYPESTRUCT && t->prop & PROPFLEX)
+  /* a struct that ends in such an array may itself be followed, as gnu c
+   * has it, so only the one declared here counts */
+  if (t->kind == TYPESTRUCT && b->flex)
     error(&f->loc, "struct has member '%s' after flexible array member", name);
   if (mt.type->incomplete) {
     if (mt.type->kind != TYPEARRAY)
       error(&f->loc, "struct member '%s' has incomplete type", name);
-    t->prop |= PROPFLEX;
-  }
-  if (mt.type->prop & PROPFLEX) {
-    /*
-     * ISO c doesnt allow structures with members containing
-     * fams, but allow it as an extension
-     */
-    t->prop |= PROPFLEX;
+    b->flex = true;
   }
   if (mt.type->kind == TYPEFUNC)
     error(&f->loc, "struct member '%s' has function type", name);

@@ -5,6 +5,7 @@
 #include <string.h>
 #include "util.h"
 #include "cc.h"
+#include "pp.h"
 
 /* 6.8.1 labeled statements */
 static struct scope *
@@ -462,6 +463,14 @@ stmt(struct func *f, struct scope *s)
           v = funckeep(f, t->base, v);
       } else {
         v = NULL;
+        /* gnu c returns a call that returns nothing */
+        if (ppgnu && tok.kind != TSEMICOLON) {
+          e = expr(s);
+          if (e->type != &typevoid)
+            error(&tok.loc, "a function that returns nothing returns a value");
+          funcexpr(f, e);
+          delexpr(e);
+        }
       }
       funccleanup(f, s->cleanups, NULL);
       funcret(f, v);

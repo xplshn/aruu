@@ -209,6 +209,8 @@ ppoption(int argc, char **argv)
     scanasm = true;
   } else if (strncmp(a, "-fgnuc-version=", 15) == 0) {
     gnuc = a + 15;
+  } else if (strcmp(a, "-fshort-wchar") == 0) {
+    shortwchar = true;
   } else if (strcmp(a, "-fsigned-char") == 0) {
     charsign = 1;
   } else if (strcmp(a, "-funsigned-char") == 0) {
@@ -522,6 +524,10 @@ ppopen(const char *input)
   addtext(&predefs, targobjmacros);
   if (!typechar.u.arith.issigned)
     predefine("__CHAR_UNSIGNED__", "1");
+  predefine("__WCHAR_TYPE__", targ->typewchar == &typeint    ? "int"
+                              : targ->typewchar == &typeuint ? "unsigned int"
+                                                             : "unsigned short");
+  predefine("__SIZEOF_WCHAR_T__", shortwchar ? "2" : "4");
 
   if (input && strcmp(input, "-") != 0) {
     f = fopen(input, "r");
