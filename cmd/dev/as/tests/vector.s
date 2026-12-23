@@ -57,3 +57,13 @@ int3
 .globl thunk_array
 .set thunk_array, thunk
 .size thunk_array, .-thunk_array
+# fused multiply and add, and the spellings of the x87 integer forms
+vfmadd132sd %xmm2, %xmm1, %xmm0
+vfmadd132ss %xmm2, %xmm1, %xmm0
+vfmadd213ps %ymm9, %ymm8, %ymm15
+vfmadd231pd 16(%rax), %xmm12, %xmm3
+vfmsub213sd %xmm4, %xmm5, %xmm6
+vfnmadd231ss (%r9,%rcx,4), %xmm7, %xmm8
+vfnmsub132pd %ymm1, %ymm2, %ymm3
+fildll 8(%rsp)
+fistpll -8(%rsp)

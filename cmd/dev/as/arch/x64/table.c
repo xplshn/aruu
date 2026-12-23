@@ -46,6 +46,14 @@
   {name, {O_X, O_M}, (prefix) | F_0F, store, EXT_R}
 /* the three operand forms of avx: the second source is in vvvv */
 #define AVX(name, flags, code) {name, {O_XM, O_V, O_X}, (flags) | F_VEX | F_0F, code, EXT_R}
+/* fused multiply and add, in its three operand orders */
+#define FMA3(name, code)                                              \
+  {name "ps", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_38, code, EXT_R}, \
+  {name "pd", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_38, code, EXT_R}, \
+  {name "ss", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_38, (code) + 1, EXT_R}, \
+  {name "sd", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_38, (code) + 1, EXT_R}
+#define FMA(name, code)                                               \
+  FMA3(name "132", code), FMA3(name "213", (code) + 0x10), FMA3(name "231", (code) + 0x20)
 #define AVXMOVES(name, prefix, load, store)                           \
   {name, {O_XM, O_X}, (prefix) | F_VEX | F_0F, load, EXT_R},          \
   {name, {O_X, O_XM}, (prefix) | F_VEX | F_0F, store, EXT_R}
@@ -757,6 +765,11 @@ const struct Form x64_forms[] = {
     {"vpinsrq", {O_U8, O_RM64, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_3A, 0x22, EXT_R},
     {"vbroadcasti128", {O_M, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x5a, EXT_R},
     {"vpmovzxbd", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x31, EXT_R},
+
+    FMA("vfmadd", 0x98),
+    FMA("vfmsub", 0x9a),
+    FMA("vfnmadd", 0x9c),
+    FMA("vfnmsub", 0x9e),
 
     /* avx-512, with no masks and no broadcast of one element */
     EVEXMOVES("vmovdqa32", F_P66, 0x6f, 0x7f),
