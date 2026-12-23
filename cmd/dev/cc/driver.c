@@ -57,7 +57,8 @@ struct input {
 };
 
 static struct {
-  bool nostdlib;
+  bool nostartfiles;
+  bool nodefaultlibs;
   bool pthread;
   bool verbose;
 } flags;
@@ -200,7 +201,7 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-include file] [-nostdinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -466,7 +467,7 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
   /* the directories of this system are searched after those asked for */
   if (countof(linkcmd) > 1)
     arrayaddbuf(&s->cmd, linkcmd + 1, sizeof(linkcmd) - sizeof(linkcmd[0]));
-  if (!flags.nostdlib && startfiles[0])
+  if (!flags.nostartfiles)
     arrayaddbuf(&s->cmd, startfiles, sizeof(startfiles));
   for (i = 0; i < ninputs; ++i) {
     if (inputs[i].lib)
@@ -478,7 +479,9 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
     arrayaddptr(&s->cmd, "-l");
     arrayaddptr(&s->cmd, "pthread");
   }
-  if (!flags.nostdlib && endfiles[0])
+  if (!flags.nodefaultlibs)
+    arrayaddbuf(&s->cmd, deflibs, sizeof(deflibs));
+  if (!flags.nostartfiles)
     arrayaddbuf(&s->cmd, endfiles, sizeof(endfiles));
   arrayaddptr(&s->cmd, NULL);
 
@@ -559,6 +562,8 @@ main(int argc, char *argv[])
   const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
   struct array  inputs = {0}, *cmd;
   bool          nostdinc = false;
+  /* the headers of the compiler stay, those of this system go */
+  bool          nostdlibinc = false;
   char         *name;
   struct input *input;
   size_t        i, files;
@@ -665,12 +670,20 @@ main(int argc, char *argv[])
     } else if (strncmp(arg, "--ld-path=", 10) == 0) {
       ((char **)stages[LINK].cmd.val)[0] = arg + 10;
     } else if (strcmp(arg, "-nostdlib") == 0) {
-      flags.nostdlib = true;
+      flags.nostartfiles = flags.nodefaultlibs = true;
+    } else if (strcmp(arg, "-nostartfiles") == 0) {
+      flags.nostartfiles = true;
+    } else if (strcmp(arg, "-nodefaultlibs") == 0) {
+      flags.nodefaultlibs = true;
+    } else if (strcmp(arg, "-nostdlibinc") == 0) {
+      nostdlibinc = true;
     } else if (strcmp(arg, "-nostdinc") == 0) {
       nostdinc = true;
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-static") == 0) {
       arrayaddptr(&stages[LINK].cmd, arg);
+    } else if (strcmp(arg, "-no-pie") == 0) {
+      /* no programme of ours is position independent */
     } else if (strcmp(arg, "-emit-qbe") == 0) {
       if (last > COMPILE)
         last = COMPILE;
@@ -895,7 +908,7 @@ main(int argc, char *argv[])
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
     arrayaddptr(&stages[CODEGEN].cmd, guardflag(qbearch, guardreg, guardsym, guardoff));
   }
-  for (i = 0; !nostdinc && i < countof(sysincdirs); ++i) {
+  for (i = 0; !nostdinc && !nostdlibinc && i < countof(sysincdirs); ++i) {
     arrayaddptr(&stages[PREPROCESS].cmd, "-isystem");
     arrayaddptr(&stages[PREPROCESS].cmd, strdup(sysincdirs[i]));
   }

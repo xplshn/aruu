@@ -59,4 +59,13 @@ grep -q -- '--whole-archive a.a --no-whole-archive .*-l pthread\|--whole-archive
 "$@" --ld-path="$work/ld" -L/asked/for -lx > order || fail "-L order"
 # before any directory of this system
 case $(sed "s|/asked/for.*||" order) in *"-L /"*) fail "-L order: $(cat order)" ;; esac
+"$@" --ld-path="$work/ld" -nostartfiles a.a > order && ! grep -q crt order && grep -q -- '-l c' order ||
+	fail "-nostartfiles: $(cat order)"
+"$@" --ld-path="$work/ld" -nodefaultlibs a.a > order && grep -q crt order && ! grep -q -- '-l c\( \|$\)' order ||
+	fail "-nodefaultlibs: $(cat order)"
+printf '#include <stddef.h>\n#include <stdio.h>\n' > inc.c
+! "$@" -nostdlibinc -E inc.c > /dev/null 2> order && grep -q stdio.h order && ! grep -q stddef.h order ||
+	fail "-nostdlibinc: $(cat order)"
+printf 'int x;\n' > m.c
+"$@" -no-pie -c m.c -o m.o 2> order || fail "-no-pie: $(cat order)"
 echo "flags: ok"

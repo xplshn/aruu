@@ -185,33 +185,28 @@ for dir in $searchpaths; do
 	linkflags=$linkflags' "-L", "'$(runpath "$dir")'",'
 done
 
-# crt file lists: crt1 crti crtn are standard across libcs, crtbegin and
-# crtend come with gcc. libgcc is listed when present and the static
-# linker skips unused members, so it is harmless on musl. libc wraps
-# libgcc because libgcc_eh needs libc symbols (pthread_cond) and libc
+# what a link gets beside its inputs: crt1 crti crtn are standard across
+# libcs, crtbegin and crtend come with gcc. libgcc is listed when present and
+# the static linker skips unused members, so it is harmless on musl. libc
+# wraps libgcc because libgcc_eh needs libc symbols (pthread_cond) and libc
 # needs libgcc symbols (unwind)
-startfiles='-l", ":crt1.o", "-l", ":crti.o"'
-endfiles='-l", "c"'
+startfiles='"-l", ":crt1.o", "-l", ":crti.o"'
+deflibs='"-l", "c"'
+endfiles='"-l", ":crtn.o"'
 
 if [ -n "$gcclibdir" ] && [ -f "$gcclibdir/crtbeginT.o" ]; then
 	startfiles=$startfiles', "-l", ":crtbeginT.o"'
 
 	if [ -f "$gcclibdir/libgcc.a" ]; then
-		endfiles='-l", "c", "-l", "gcc"'
+		deflibs=$deflibs', "-l", "gcc"'
 		if [ -f "$gcclibdir/libgcc_eh.a" ]; then
-			endfiles=$endfiles', "-l", "gcc_eh"'
+			deflibs=$deflibs', "-l", "gcc_eh"'
 		fi
-		endfiles=$endfiles', "-l", "c"'
+		deflibs=$deflibs', "-l", "c"'
 	fi
 
-	endfiles=$endfiles', "-l", ":crtend.o"'
+	endfiles='"-l", ":crtend.o", '$endfiles
 fi
-
-endfiles=$endfiles', "-l", ":crtn.o"'
-
-# fix up leading quote (the string starts with -l, needs ")
-startfiles='"'"$startfiles"
-endfiles='"'"$endfiles"
 
 if [ -n "$root" ]; then
 	sysincdirs=$(runpath "${root%/}${ARUU_PATH_INCLUDE:-/include}")
@@ -274,6 +269,7 @@ cat >"$devdir/cc/config.h.new" <<EOF
 
 static const char target[]               = "$target";
 static const char *const startfiles[]    = {$startfiles};
+static const char *const deflibs[]       = {$deflibs};
 static const char *const endfiles[]      = {$endfiles};
 static const char *const sysincdirs[]    = {$includedirs};
 static const char *const preprocesscmd[] = {$DEFAULT_CPP};
