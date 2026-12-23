@@ -480,6 +480,13 @@
       fi
     done
 
+    # the headers that are of the compiler and not of a libc, where cc looks
+    if [ -x cmd/dev/cc/cc ]; then
+      printf '  INSTALL %s/lib/aruu/include\n' '$(PREFIX)'
+      mkdir -p \"$d/lib/aruu/include\"
+      cp cmd/dev/cc/include/*.h \"$d/lib/aruu/include/\"
+    fi
+
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
     cp shared/libutil/libutil.a \"$d/lib/libaruu.a\"
     chmod 644 \"$d/lib/libaruu.a\"
@@ -524,6 +531,11 @@
     fi
     rm -f \"$d/share/licenses/aruu/fsck.fat\"
     rm -f \"$d/share/licenses/aruu/fsck.ext4\"
+
+    for h in cmd/dev/cc/include/*.h; do
+      rm -f \"$d/lib/aruu/include/${h##*/}\"
+    done
+    rmdir \"$d/lib/aruu/include\" \"$d/lib/aruu\" 2>/dev/null || :
 
     printf '  REMOVE %s/lib/libaruu.a\n' '$(PREFIX)'
     rm -f \"$d/lib/libaruu.a\"
