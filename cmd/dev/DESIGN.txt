@@ -97,11 +97,12 @@ table search headers.
 The linux kernel
 ----------------
 
-tinyconfig with a serial console builds with cpp, cc1, qbe, as, ar and ld and
-boots through PVH to a shell. kbuild is told CC, LD and AR, and LLVM=1 for
-the rest: objcopy and nm are still LLVM, there being none here yet, and so are
-the programmes built for the host. cc answers -fgnuc-version=8.1.0 and ld
-says it is LLD, which is what the configuration asks them.
+tinyconfig with a serial console builds with cpp, cc1, qbe, as, ar, ld, nm,
+objcopy, readelf and objtool and boots. the programmes the build runs on the
+host are compiled by cc too. kbuild is told CC, LD and AR, and LLVM=1 only so
+that the configuration knows what kind of tools these are. cc answers
+-fgnuc-version=8.1.0 and ld says it is LLD, which is what the configuration
+asks them. cmd/dev/tests/linux.sh does it and needs make and bc of the host.
 
 The default configuration and a bzImage are not there: the boot code is
 16 and 32 bit C, and qbe has no 32 bit x86 target.
