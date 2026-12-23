@@ -421,7 +421,8 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
         e = l, l = r, r = e;
       if (r->type->base->kind == TYPEVOID && l->type->base->kind != TYPEFUNC)
         r = exprconvert(r, l->type);
-      else if (!typecompatible(l->type->base, r->type->base))
+      else if (!typecompatible(l->type->base, r->type->base) && !ppgnu)
+        /* gnu c only warns, as for a void pointer against a function */
         error(
             loc,
             "pointer operands to '%s' operator are to "
@@ -1596,9 +1597,30 @@ mkincdecexpr(enum tokenkind op, struct expr *base, bool post)
   return e;
 }
 
+static bool
+isfunc(const struct expr *e, const char *name)
+{
+  if (e->decayed)
+    e = e->base;
+  return e->kind == EXPRIDENT && e->u.ident.decl->linkage == LINKEXTERN && e->u.ident.decl->name
+         && strcmp(e->u.ident.decl->name, name) == 0;
+}
+
+/* the bytes of the literal of char that e is, if it is one */
+static const struct stringlit *
+literal(const struct expr *e)
+{
+  if (e->kind == EXPRCAST)
+    e = e->base;
+  if (!e->decayed || e->base->kind != EXPRSTRING || e->base->type->base->size != 1)
+    return NULL;
+  return &e->base->u.string;
+}
+
 static struct expr *
 postfixexpr(struct scope *s, struct expr *r)
 {
+  const struct stringlit *lit;
   struct expr       *e, *arr, *idx, *tmp, **end;
   struct type       *t;
   struct decl       *p;
@@ -1674,6 +1696,9 @@ postfixexpr(struct scope *s, struct expr *r)
         }
         if (p && !t->u.func.isvararg)
           error(&tok.loc, "not enough arguments for function call");
+        /* the length of a literal is known, and a constant may need it */
+        if (e->u.call.nargs == 1 && isfunc(r, "strlen") && (lit = literal(e->u.call.args)))
+          e = mkconstexpr(t->base, strnlen(lit->data, lit->size));
         e = decay(e);
         next();
         break;
@@ -2013,7 +2038,9 @@ condexpr(struct scope *s)
     t = lt;
   } else if (lt->prop & PROPARITH && rt->prop & PROPARITH) {
     t = typecommonreal(lt, bitfieldwidth(l), rt, bitfieldwidth(r));
-  } else if (lt == &typevoid && rt == &typevoid) {
+  } else if (lt->kind == TYPEVOID && rt->kind == TYPEVOID
+             || ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID)) {
+    /* gnu c takes one side of nothing, and then so is the whole */
     t = &typevoid;
   } else {
     l = eval(l);
@@ -2030,6 +2057,9 @@ condexpr(struct scope *s)
         t = &typevoid;
       } else if (typecompatible(lt, rt)) {
         t = typecomposite(lt, rt);
+      } else if (ppgnu) {
+        /* which gnu c only warns of */
+        t = &typevoid;
       } else {
         error(
             &tok.loc,

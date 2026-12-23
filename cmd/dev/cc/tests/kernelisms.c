@@ -26,7 +26,9 @@ tail(int *p)
   return nothing(p);
 }
 
-union word { int i; unsigned u; };
+_Static_assert(__builtin_strlen("ab"
+                                "c") == 3,
+               "length of a literal");
 
 int
 main(void)
@@ -54,5 +56,8 @@ main(void)
   tail(&n);
   CHECK(n == 1);
   CHECK(sizeof(empty) == 0);
+  CHECK((void *)&n != nothing);
+  i ? nothing(&n) : 0;
+  CHECK(n == 2);
   return 0;
 }
