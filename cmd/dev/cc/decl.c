@@ -885,6 +885,7 @@ declaratortypes(
         t->qual            = QUALNONE;
         t->u.func.isvararg = false;
         t->u.func.msabi    = false;
+        t->u.func.noproto  = tok.kind == TRPAREN && ppstd < 202311L;
         t->u.func.params   = NULL;
         t->u.func.nparam   = 0;
         paramend           = &t->u.func.params;

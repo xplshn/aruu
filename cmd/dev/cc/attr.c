@@ -358,7 +358,7 @@ attrallow(const struct attr *a, unsigned allowed, const char *what)
   size_t   i;
   unsigned bad;
 
-  bad = a->kind & ~allowed;
+  bad = a->kind & ~allowed & ~ATTRADVICE;
   if (!bad)
     return;
   for (i = 0; i < countof(semantic); ++i) {

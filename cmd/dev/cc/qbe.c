@@ -960,12 +960,11 @@ funcalloc(struct func *f, struct decl *d)
   assert(!d->type->incomplete);
   calcvla(f, d->type);
   end = f->end;
-  if (!(d->type->prop & PROPVM)) {
+  if (!(d->type->prop & PROPVM) || d->type->kind != TYPEARRAY) {
     /* a size of zero is a size too */
     f->end = f->start;
     v      = mkintconst(d->type->size);
   } else {
-    assert(d->type->kind == TYPEARRAY);
     assert(d->type->u.array.size);
     v = d->type->u.array.size;
   }
@@ -1909,6 +1908,8 @@ funcexpr(struct func *f, struct expr *e)
         t = arg->type;
         funcinst(f, IARG, qbetype(t).base, argvals[i], t->value);
       }
+      if (functype->u.func.noproto && targ->countsvec)
+        funcinst(f, IVARARG, 0, NULL, NULL);
       if (d && d->u.func.isnoreturn)
         funchlt(f);
       return v;

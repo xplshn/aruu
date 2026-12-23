@@ -129,6 +129,8 @@ struct type {
     } array;
     struct {
       bool         isvararg;
+      /* declared with empty parentheses before c23: what it takes is not said */
+      bool         noproto;
       /* of the convention of the other system, which is not compiled */
       bool         msabi;
       struct decl *params;
@@ -480,6 +482,9 @@ extern struct type *typeadjvalist;
 
 struct target {
   const char  *name;
+  /* a call without a prototype may reach a variadic function, which is told
+   * how many vector registers it was passed */
+  bool         countsvec;
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;
@@ -539,6 +544,9 @@ enum attrkind {
   ATTRMSABI        = 1 << 16,
   ATTRNOGUARD      = 1 << 17,
 };
+
+/* requests about a function, which mean nothing on anything else */
+#define ATTRADVICE (ATTRNOINLINE | ATTRALWAYSINLINE | ATTRNOGUARD)
 
 struct attr {
   unsigned kind;

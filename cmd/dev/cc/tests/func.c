@@ -56,6 +56,31 @@ static int fact(int n) { return n ? n * fact(n - 1) : 1; }
 static int twice(int (*f)(int), int v) { return f(f(v)); }
 static int inc(int v) { return v + 1; }
 
+/* declared without a prototype, then called through and redeclared with one */
+int unsaid();
+long taken();
+
+static int
+callunsaid(int (*f)(), long a)
+{
+	return f(a, 2);
+}
+
+int unsaid(long a, int b) { return (int)a + b; }
+long taken(long a) { return a; }
+
+/* a pointer to an array of a length known at run time is itself of one size */
+static int
+row(void *base, int width, int i)
+{
+	char (*p)[width] = base;
+
+	return p[i][0] + (int)sizeof(*p) + (int)sizeof(p);
+}
+
+/* advice about a function says nothing of an object declared after it */
+__attribute__((__noinline__)) static const char advised[] = "a";
+
 int
 main(void)
 {
@@ -74,5 +99,11 @@ main(void)
 	CHECK(twice(fp, 1) == 3);
 	CHECK(twice(&inc, 2) == 4);
 	CHECK((*fp)(9) == 10);
+	CHECK(callunsaid(unsaid, 40) == 42);
+	CHECK(callunsaid(&unsaid, 1) == 3);
+	CHECK(unsaid(5, 6) == 11);
+	CHECK(taken(7) == 7);
+	CHECK(row("ab\0cd\0", 3, 1) == 'c' + 3 + 8);
+	CHECK(advised[0] == 'a');
 	return 0;
 }

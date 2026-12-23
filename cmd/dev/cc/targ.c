@@ -60,6 +60,7 @@ const char          *targosmacros, *targobjmacros;
 static const struct target alltargs[] = {
     {
         .name      = "x86_64-sysv",
+        .countsvec = true,
         .typewchar = &typeint,
         .typevalist =
             &(struct type){

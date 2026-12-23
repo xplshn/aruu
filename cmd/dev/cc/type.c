@@ -193,6 +193,22 @@ typerank(struct type *t)
   return -1;
 }
 
+/* whether a declaration without a prototype can stand for this one: every
+ * argument is then passed as it is promoted */
+static bool
+promoted(const struct type *f)
+{
+  const struct decl *p;
+
+  if (f->u.func.isvararg)
+    return false;
+  for (p = f->u.func.params; p; p = p->next) {
+    if (!typecompatible(typepromote(p->type, -1u), p->type))
+      return false;
+  }
+  return true;
+}
+
 bool
 typecompatible(struct type *t1, struct type *t2)
 {
@@ -224,6 +240,11 @@ typecompatible(struct type *t1, struct type *t2)
         return false;
       goto derived;
     case TYPEFUNC:
+      if (t1->u.func.noproto || t2->u.func.noproto) {
+        if ((!t1->u.func.noproto && !promoted(t1)) || (!t2->u.func.noproto && !promoted(t2)))
+          return false;
+        goto derived;
+      }
       if (t1->u.func.isvararg != t2->u.func.isvararg)
         return false;
       for (p1 = t1->u.func.params, p2 = t2->u.func.params; p1 && p2; p1 = p1->next, p2 = p2->next) {
@@ -251,8 +272,10 @@ typesame(struct type *t1, struct type *t2)
 struct type *
 typecomposite(struct type *t1, struct type *t2)
 {
-  (void)t2;
-  /* XXX: implement 6.2.7 */
+  /* the one that says what it takes */
+  if (t1->kind == TYPEFUNC && t2->kind == TYPEFUNC && t1->u.func.noproto && !t2->u.func.noproto)
+    return t2;
+  /* XXX: implement the rest of 6.2.7 */
   /* XXX: merge with typecompatible? */
   return t1;
 }

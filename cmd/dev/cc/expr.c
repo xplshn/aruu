@@ -1764,14 +1764,14 @@ postfixexpr(struct scope *s, struct expr *r)
                 "or ')' after function "
                 "call argument"
             );
-          if (!p && !t->u.func.isvararg)
+          if (!p && !t->u.func.isvararg && !t->u.func.noproto)
             error(
                 &tok.loc,
                 "too many arguments "
                 "for function call"
             );
           *end = assignexpr(s);
-          if (t->u.func.isvararg && !p)
+          if ((t->u.func.isvararg || t->u.func.noproto) && !p)
             *end = exprpromote(*end);
           else
             *end = exprargument(s, *end, p->type);
