@@ -1,17 +1,10 @@
 /* writes an elf64 relocatable object */
 
+#include "../elffmt.h"
 #include "object.h"
 
 #include <string.h>
 
-#define SHT_NULL      0
-#define SHT_SYMTAB    2
-#define SHT_STRTAB    3
-#define SHT_RELA      4
-#define SHF_INFO_LINK 0x40
-#define SHN_ABS       0xfff1
-#define SHN_COMMON    0xfff2
-#define SHN_RESERVED  0xff00
 #define SYM_SIZE      24
 #define RELA_SIZE     24
 #define SHDR_SIZE     64
@@ -111,7 +104,7 @@ write_elf(FILE *f)
     s->index = nsec++;
     nrela += s->nreloc > 0;
   }
-  if (nsec + nrela + 3 >= SHN_RESERVED) {
+  if (nsec + nrela + 3 >= SHN_LORESERVE) {
     as_error("too many sections");
     return 1;
   }
