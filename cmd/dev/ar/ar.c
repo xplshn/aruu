@@ -4,6 +4,9 @@
  * the bsd long names. what is written is the same for the same input: no
  * dates, owners or permissions */
 
+// realpath is an xsi name
+#include "xsi.h"
+
 #include "../elffmt.h"
 #include "util.h"
 
