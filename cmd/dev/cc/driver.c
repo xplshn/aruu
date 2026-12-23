@@ -74,8 +74,28 @@ static struct stageinfo stages[] = {
     [LINK]       = {.name = "link"},
 };
 
+/* what the compiler does anyway: it assumes no aliasing or overflow rules,
+ * keeps frame pointers and emits no unwind tables or stack guards */
 static const char *const ignoreflags[] = {
-    "fno-builtin", "ffreestanding", "pedantic", "pedantic-errors", "pipe"
+    "fno-builtin",
+    "ffreestanding",
+    "pedantic",
+    "pedantic-errors",
+    "pipe",
+    "fno-strict-aliasing",
+    "fno-strict-overflow",
+    "fwrapv",
+    "fno-common",
+    "fno-delete-null-pointer-checks",
+    "fno-omit-frame-pointer",
+    "fno-stack-protector",
+    "fno-asynchronous-unwind-tables",
+    "fno-unwind-tables",
+    "fno-allow-store-data-races",
+    "fno-PIE",
+    "fno-pie",
+    "fno-PIC",
+    "fno-pic",
 };
 
 /* what the preprocessor was told, told also to a compiler that reads c itself */
@@ -594,6 +614,8 @@ main(int argc, char *argv[])
       deps.file     = end + 1;
       arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
       arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
+    } else if (strcmp(arg, "-fms-extensions") == 0) {
+      arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strncmp(arg, "-std=", 5) == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-pthread") == 0) {

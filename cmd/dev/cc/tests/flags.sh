@@ -22,4 +22,16 @@ grep -q '^main.o: main.c' all.d || fail "-M output: $(cat all.d)"
 grep -q 'return 5 - 2 - VALUE(1)' main.i || fail "-E output: $(tail -2 main.i)"
 "$@" -I "$dir/inc" -include forced.h '-DVALUE(x)=((x)+2)' -MD -c main.c || fail "-MD"
 [ -s main.d ] && [ -s main.o ] || fail "-MD without -o"
+printf 'struct in { int a, b; };\nstruct out { int tag; struct in; } o;\nint main(void) { o.b = 3; return o.b - 3 + (sizeof o != 12); }\n' > ms.c
+"$@" -fms-extensions -o ms ms.c && ./ms || fail "-fms-extensions"
+# what a compiler does not claim to have it must refuse
+printf '#if !__has_attribute(vector_size)\ntypedef int v4 __attribute__((vector_size(16)));\n#error reached\n#endif\n' > vec.c
+if ! "$@" -c vec.c 2>err; then
+	grep -q "attribute 'vector_size' is not supported\|reached" err || fail "vector_size: $(cat err)"
+fi
+printf 'int x __attribute__((no_such_thing(1, "a")));\n' > unknown.c
+"$@" -c unknown.c 2>err || fail "an unknown attribute: $(cat err)"
+grep -q 'warning:.*no_such_thing' err || fail "warning: $(cat err)"
+printf 'void f(void) { int x __attribute__((section("s"))); }\n' > local.c
+"$@" -c local.c 2>err && fail "a section on a local passed"
 echo "flags: ok"

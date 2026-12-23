@@ -25,7 +25,9 @@ main(int argc, char *argv[])
     if (n)
       continue;
     n = 1;
-    if (strcmp(argv[i], "-E") == 0) {
+    if (strcmp(argv[i], "-fms-extensions") == 0) {
+      msextensions = true;
+    } else if (strcmp(argv[i], "-E") == 0) {
       pponly = true;
     } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
       output = argv[i + 1];
@@ -68,6 +70,7 @@ main(int argc, char *argv[])
       }
     }
     emittentativedefns();
+    emitpending();
   }
   ppdeps(stdout);
 

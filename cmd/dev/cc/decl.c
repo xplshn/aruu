@@ -10,10 +10,14 @@
 
 static struct decl *tentativedefns, **tentativedefnsend = &tentativedefns;
 
+bool msextensions;
+
 struct qualtype {
   struct type  *type;
   enum typequal qual;
   struct expr  *expr;
+  /* what the typedef it was named by asked for, 0 for the type */
+  int align;
 };
 
 enum storageclass {
@@ -55,11 +59,24 @@ enum funcspec {
   FUNCNORETURN = 1 << 2,
 };
 
+/* a member as it was written: the layout waits for the closing brace, since
+ * an attribute after it may pack the whole */
+struct field {
+  struct qualtype    type;
+  char              *name;
+  /* of _Alignas and of the aligned attribute */
+  int                specalign, aligned;
+  unsigned long long width;
+  bool               packed;
+  struct location    loc;
+};
+
 struct structbuilder {
   struct type    *type;
   struct member **last;
   unsigned        bits; /* number of bits remaining in the last byte */
   bool            pack;
+  struct array    fields;
 };
 
 struct decl *
@@ -189,10 +206,62 @@ funcspec(enum funcspec *fs)
 }
 
 static void            structdecl(struct scope *, struct structbuilder *);
-static struct qualtype declspecs(struct scope *, enum storageclass *, enum funcspec *, int *);
+static void            addmember(struct structbuilder *, const struct field *);
+static struct qualtype declspecs(
+    struct scope *, enum storageclass *, enum funcspec *, int *, struct attr *
+);
+
+/* the integer of a width, for the mode attribute and packed enums */
+static struct type *
+inttype(unsigned long long size, bool sign, const struct location *loc)
+{
+  switch (size) {
+    case 1:
+      return sign ? &typeschar : &typeuchar;
+    case 2:
+      return sign ? &typeshort : &typeushort;
+    case 4:
+      return sign ? &typeint : &typeuint;
+    case 8:
+      return sign ? &typelong : &typeulong;
+    case 16:
+      return sign ? &typeint128 : &typeuint128;
+  }
+  error(loc, "no integer of %llu bytes", size);
+  return NULL;
+}
+
+static void
+applymode(struct qualtype *t, const struct attr *a)
+{
+  if (!(a->kind & ATTRMODE))
+    return;
+  if (t->type->kind == TYPEPOINTER && a->mode == (int)t->type->size)
+    return;
+  if (!(t->type->prop & PROPINT))
+    error(&a->loc, "attribute 'mode' is supported on integers only");
+  t->type = inttype(a->mode, t->type->u.arith.issigned, &a->loc);
+}
+
+/* what follows a tag keyword or a closing brace: the type keeps its layout,
+ * the rest goes to the declaration around it */
+static void
+tagattrs(struct scope *s, struct attr *type, struct attr *decl)
+{
+  struct attr a = {0};
+
+  if (!attributes(s, &a))
+    return;
+  if (a.kind & (ATTRALIGNED | ATTRPACKED)) {
+    a.kind &= ATTRALIGNED | ATTRPACKED;
+    attrmerge(type, &a);
+  } else {
+    attrmerge(decl, &a);
+  }
+}
 
 static struct type *
-tagspec(struct scope *s)
+tagspec(struct scope *s, struct attr *declattr)
 {
   static struct type *const inttypes[][2] = {
       {&typeuint, &typeint},
@@ -204,20 +273,18 @@ tagspec(struct scope *s)
   enum typekind        kind;
   struct decl         *d, *enumconsts;
   struct expr         *e;
-  struct attr          a;
-  enum attrkind        allowedattr;
+  struct attr          a = {0};
   struct structbuilder b;
   unsigned long long   value, max, min;
   bool                 sign;
   int                  i;
 
-  allowedattr = 0;
   switch (tok.kind) {
     case TSTRUCT:
-      kind = TYPESTRUCT, allowedattr |= ATTRPACKED;
+      kind = TYPESTRUCT;
       break;
     case TUNION:
-      kind = TYPEUNION, allowedattr |= ATTRPACKED;
+      kind = TYPEUNION;
       break;
     case TENUM:
       kind = TYPEENUM;
@@ -226,9 +293,7 @@ tagspec(struct scope *s)
       fatal("internal error: unknown tag kind");
   }
   next();
-  a.kind = 0;
-  attr(&a, allowedattr);
-  gnuattr(&a, allowedattr);
+  tagattrs(s, &a, declattr);
   tag = 0;
   t   = NULL;
   et  = NULL;
@@ -237,7 +302,7 @@ tagspec(struct scope *s)
     next();
   }
   if (kind == TYPEENUM && consume(TCOLON)) {
-    et = declspecs(s, NULL, NULL, NULL).type;
+    et = declspecs(s, NULL, NULL, NULL, NULL).type;
     if (!et)
       error(&tok.loc, "no type in enum type specifier");
   }
@@ -269,18 +334,29 @@ tagspec(struct scope *s)
   switch (t->kind) {
     case TYPESTRUCT:
     case TYPEUNION:
-      b.type = t;
-      b.last = &t->u.structunion.members;
-      b.bits = 0;
-      b.pack = a.kind & ATTRPACKED;
+      b.type   = t;
+      b.last   = &t->u.structunion.members;
+      b.bits   = 0;
+      b.fields = (struct array){0};
       do
         structdecl(s, &b);
       while (tok.kind != TRBRACE);
+      next();
+      tagattrs(s, &a, declattr);
+      b.pack = a.kind & ATTRPACKED;
+      {
+        struct field *m, *end;
+
+        end = (struct field *)((char *)b.fields.val + b.fields.len);
+        for (m = b.fields.val; m != end; ++m)
+          addmember(&b, m);
+      }
+      free(b.fields.val);
       if (!t->u.structunion.members)
         error(&tok.loc, "struct/union has no members");
-      next();
-      if (!b.pack)
-        t->size = ALIGNUP(t->size, t->align);
+      if (a.align > t->align)
+        t->align = a.align;
+      t->size = ALIGNUP(t->size, t->align);
       break;
     case TYPEENUM:
       enumconsts = NULL;
@@ -299,7 +375,12 @@ tagspec(struct scope *s)
       for (value = 0; tok.kind >= TIDENT; ++value) {
         name = tokenstr(tok.kind);
         next();
-        attr(NULL, 0);
+        {
+          struct attr ea = {0};
+
+          attributes(s, &ea);
+          attrallow(&ea, 0, "on an enumerator");
+        }
         if (consume(TASSIGN)) {
           e = eval(condexpr(s));
           if (e->kind != EXPRCONST || !(e->type->prop & PROPINT))
@@ -357,6 +438,18 @@ tagspec(struct scope *s)
           break;
       }
       expect(TRBRACE, "to close enum specifier");
+      tagattrs(s, &a, declattr);
+      if (a.kind & ATTRPACKED && !t->base) {
+        /* the smallest integer that holds every value */
+        for (i = 1; i < 8; i *= 2) {
+          if (min ? min <= 1ull << (i * 8 - 1) && max < 1ull << (i * 8 - 1)
+                  : max < 1ull << i * 8)
+            break;
+        }
+        t->base = inttype(i, min != 0, &a.loc);
+        for (d = enumconsts; d; d = d->next)
+          d->type = t;
+      }
       if (!t->base) {
         if (min <= 0x80000000 && max <= 0x7fffffff) {
           t->base = min ? &typeint : &typeuint;
@@ -377,6 +470,8 @@ tagspec(struct scope *s)
           for (d = enumconsts; d; d = d->next)
             d->type = t;
         }
+      }
+      if (t->incomplete) {
         t->size             = t->base->size;
         t->align            = t->base->align;
         t->u.arith.issigned = t->base->u.arith.issigned;
@@ -392,7 +487,9 @@ tagspec(struct scope *s)
 
 /* 6.7 declarations */
 static struct qualtype
-declspecs(struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align)
+declspecs(
+    struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align, struct attr *a
+)
 {
   struct type       *t, *other;
   struct decl       *d;
@@ -401,8 +498,10 @@ declspecs(struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align)
   enum typequal      tq = QUALNONE;
   enum tokenkind     op;
   int                ntypes = 0;
+  int                typealign = 0;
   unsigned long long i, bits;
   struct expr       *typeofexpr = NULL;
+  struct attr        none = {0};
 
   t = NULL;
   if (sc)
@@ -411,8 +510,13 @@ declspecs(struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align)
     *fs = FUNCNONE;
   if (align)
     *align = 0;
+  /* where the grammar takes no attributes, one is caught at the end */
+  if (!a)
+    a = &none;
   for (;;) {
     if (typequal(&tq) || storageclass(sc) || funcspec(fs))
+      continue;
+    if (attributes(s, a))
       continue;
     op = tok.kind;
     switch (op) {
@@ -498,7 +602,7 @@ declspecs(struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align)
       case TSTRUCT:
       case TUNION:
       case TENUM:
-        t = tagspec(s);
+        t = tagspec(s, a);
         ++ntypes;
         break;
       case TTYPEOF:
@@ -539,10 +643,6 @@ declspecs(struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align)
         expect(TRPAREN, "to close 'alignas' specifier");
         break;
 
-      case T__ATTRIBUTE__:
-        gnuattr(NULL, 0);
-        break;
-
       default:
         if (op < TIDENT || t || ts)
           goto done;
@@ -551,6 +651,7 @@ declspecs(struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align)
           goto done;
         t = d->type;
         tq |= d->qual;
+        typealign = d->u.typealign;
         ++ntypes;
         next();
         break;
@@ -657,14 +758,9 @@ done:
   }
   if (!t && (tq || (sc && *sc) || (fs && *fs)))
     error(&tok.loc, "declaration has no type specifier");
-  /*
-   * TODO: consider delaying attribute parsing to declarator(),
-   * so we can tell the difference between the start of an
-   * attribute and an array declarator
-   */
-  attr(NULL, 0);
+  attrallow(&none, 0, "here");
 
-  return (struct qualtype){t, tq, typeofexpr};
+  return (struct qualtype){t, tq, typeofexpr, typealign};
 }
 
 /* 6.7.6 declarators */
@@ -690,7 +786,7 @@ declaratortypes(
     struct scope  *s,
     struct list   *result,
     char         **name,
-    int           *align,
+    struct attr   *a,
     struct scope **funcscope,
     bool           allowabstract
 )
@@ -699,25 +795,23 @@ declaratortypes(
   struct type  *t;
   struct decl  *d, **paramend;
   struct expr  *e;
-  struct attr   a;
   enum typequal tq;
-  int           allowedattr;
 
   while (consume(TMUL)) {
-    attr(NULL, 0);
     tq = QUALNONE;
-    while (typequal(&tq))
+    while (typequal(&tq) || attributes(s, a))
       ;
     t = mkpointertype(NULL, tq);
     listinsert(result, &t->link);
   }
   if (name)
     *name = NULL;
-  a.kind = 0;
-  ptr    = result->next;
+  ptr = result->next;
   switch (tok.kind) {
     case TLPAREN:
       next();
+      if (!allowabstract)
+        attributes(s, a);
       if (allowabstract) {
         switch (tok.kind) {
           case TMUL:
@@ -729,9 +823,8 @@ declaratortypes(
             goto func;
         }
       }
-      declaratortypes(s, result, name, align, funcscope, allowabstract);
+      declaratortypes(s, result, name, a, funcscope, allowabstract);
       expect(TRPAREN, "after parenthesized declarator");
-      allowedattr = -1;
       break;
     default:
       if (tok.kind >= TIDENT) {
@@ -746,12 +839,6 @@ declaratortypes(
       } else if (!allowabstract) {
         error(&tok.loc, "expected '(' or identifier");
       }
-      /*
-       * the aligned attribute is used in the definition of
-       * max_align_t from gcc/clang (used by other Linux libcs),
-       * dragonflybsd, freebsd, and openbsd
-       */
-      allowedattr = align ? ATTRALIGNED : 0;
   }
   for (;;) {
     switch (tok.kind) {
@@ -794,11 +881,12 @@ declaratortypes(
           t->u.func.nparam = 0;
         }
         listinsert(ptr->prev, &t->link);
-        allowedattr = 0;
         break;
       case TLBRACK: /* array declarator */
-        if (allowedattr != -1 && attr(&a, allowedattr))
-          goto attr;
+        if (peek(TLBRACK)) {
+          attributes(s, a);
+          break;
+        }
         next();
         t = mkarraytype(NULL, QUALNONE, 0);
         while (consume(TSTATIC) || typequal(&t->u.array.ptrqual))
@@ -819,23 +907,9 @@ declaratortypes(
           expect(TRBRACK, "after array length");
         }
         listinsert(ptr->prev, &t->link);
-        allowedattr = 0;
         break;
       case T__ATTRIBUTE__:
-        if (allowedattr == -1)
-          error(
-              &tok.loc,
-              "attribute not allowed after "
-              "parenthesized declarator"
-          );
-        gnuattr(&a, allowedattr);
-      attr:
-        /* attribute applies to identifier if ptr->prev ==
-         * result, otherwise type ptr->prev */
-        if (ptr->prev == result) {
-          if (a.kind & ATTRALIGNED && a.align > *align)
-            *align = a.align;
-        }
+        attributes(s, a);
         break;
       default:
         return;
@@ -848,7 +922,7 @@ declarator(
     struct scope   *s,
     struct qualtype base,
     char          **name,
-    int            *align,
+    struct attr    *a,
     struct scope  **funcscope,
     bool            allowabstract
 )
@@ -860,7 +934,9 @@ declarator(
 
   if (funcscope)
     *funcscope = NULL;
-  declaratortypes(s, &result, name, align, funcscope, allowabstract);
+  declaratortypes(s, &result, name, a, funcscope, allowabstract);
+  if (result.prev != &result)
+    base.align = 0;
   for (l = result.prev; l != &result; l = prev) {
     prev    = l->prev;
     t       = listelement(l, struct type, link);
@@ -943,9 +1019,9 @@ parameter(struct scope *s)
   char             *name;
   struct qualtype   t;
   enum storageclass sc;
+  struct attr       a = {0};
 
-  attr(NULL, 0);
-  t = declspecs(s, &sc, NULL, NULL);
+  t = declspecs(s, &sc, NULL, NULL, &a);
   if (!t.type)
     error(&tok.loc, "no type in parameter declaration");
   if (sc && sc != SCREGISTER)
@@ -954,7 +1030,9 @@ parameter(struct scope *s)
         "parameter declaration has invalid "
         "storage-class specifier"
     );
-  t                = declarator(s, t, &name, NULL, NULL, true);
+  t = declarator(s, t, &name, &a, NULL, true);
+  attrallow(&a, ATTRMODE | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter");
+  applymode(&t, &a);
   t.type           = typeadjust(t.type, &t.qual);
   d                = mkdecl(name, DECLOBJECT, t.type, t.qual, LINKNONE);
   d->u.obj.storage = SDAUTO;
@@ -962,19 +1040,22 @@ parameter(struct scope *s)
 }
 
 static void
-addmember(
-    struct structbuilder *b, struct qualtype mt, char *name, int align, unsigned long long width
-)
+addmember(struct structbuilder *b, const struct field *f)
 {
+  struct qualtype    mt    = f->type;
+  char              *name  = f->name;
+  int                align = f->specalign, natural;
+  unsigned long long width = f->width;
+  bool               pack  = b->pack || f->packed;
   struct type   *t = b->type;
   struct member *m;
   size_t         end;
 
   if (t->kind == TYPESTRUCT && t->prop & PROPFLEX)
-    error(&tok.loc, "struct has member '%s' after flexible array member", name);
+    error(&f->loc, "struct has member '%s' after flexible array member", name);
   if (mt.type->incomplete) {
     if (mt.type->kind != TYPEARRAY)
-      error(&tok.loc, "struct member '%s' has incomplete type", name);
+      error(&f->loc, "struct member '%s' has incomplete type", name);
     t->prop |= PROPFLEX;
   }
   if (mt.type->prop & PROPFLEX) {
@@ -985,9 +1066,9 @@ addmember(
     t->prop |= PROPFLEX;
   }
   if (mt.type->kind == TYPEFUNC)
-    error(&tok.loc, "struct member '%s' has function type", name);
+    error(&f->loc, "struct member '%s' has function type", name);
   if (mt.type->prop & PROPVM)
-    error(&tok.loc, "struct member '%s' has variably modified type", name);
+    error(&f->loc, "struct member '%s' has variably modified type", name);
   assert(mt.type->align > 0);
   if (name || width == -1ull) {
     m        = xmalloc(sizeof(*m));
@@ -1003,17 +1084,19 @@ addmember(
   if (width == -1ull) {
     m->bits.before = 0;
     m->bits.after  = 0;
-    if (align < mt.type->align) {
-      if (align)
-        error(
-            &tok.loc,
-            "specified alignment of struct member "
-            "'%s' is less strict than is required by "
-            "type",
-            name
-        );
-      align = b->pack ? 1 : mt.type->align;
-    }
+    natural        = mt.align ? mt.align : mt.type->align;
+    if (align && align < natural)
+      error(
+          &f->loc,
+          "specified alignment of struct member "
+          "'%s' is less strict than is required by "
+          "type",
+          name
+      );
+    if (!align)
+      align = pack ? 1 : natural;
+    if (align < f->aligned)
+      align = f->aligned;
     if (t->kind == TYPESTRUCT) {
       m->offset = ALIGNUP(t->size, align);
       t->size   = m->offset + mt.type->size;
@@ -1025,27 +1108,38 @@ addmember(
     b->bits = 0;
   } else { /* bit-field */
     if (!(mt.type->prop & PROPINT))
-      error(&tok.loc, "bit-field '%s' has invalid type", name);
-    if (align)
-      error(&tok.loc, "alignment specified for bit-field '%s'", name);
-    if (b->pack)
-      error(
-          &tok.loc,
-          "bit-field '%s' in packed struct is not "
-          "supported",
-          name
-      );
+      error(&f->loc, "bit-field '%s' has invalid type", name);
+    if (align || f->aligned)
+      error(&f->loc, "alignment specified for bit-field '%s'", name);
     if (!width && name)
       error(
-          &tok.loc,
+          &f->loc,
           "bit-field '%s' with zero width must not have "
           "declarator",
           name
       );
     if (width > (unsigned long long)mt.type->u.arith.width)
-      error(&tok.loc, "bit-field '%s' exceeds width of underlying type", name);
-    align = mt.type->align;
-    if (t->kind == TYPESTRUCT) {
+      error(&f->loc, "bit-field '%s' exceeds width of underlying type", name);
+    align = pack ? 1 : mt.type->align;
+    if (pack && t->kind == TYPESTRUCT) {
+      /* a packed field takes the next bit: it is read through the unit of
+       * its type that holds it, which the struct must not end inside */
+      end = t->size * 8 - b->bits;
+      if (!width)
+        end = ALIGNUP(end, mt.type->size * 8);
+      if (m) {
+        m->offset = ALIGNDOWN(end / 8, mt.type->size);
+        if (end + width > (m->offset + mt.type->size) * 8)
+          m->offset = end / 8;
+        m->bits.before = end - m->offset * 8;
+        if (m->bits.before + width > mt.type->size * 8)
+          error(&f->loc, "packed bit-field '%s' straddles its type", name);
+        m->bits.after = mt.type->size * 8 - width - m->bits.before;
+      }
+      end += width;
+      t->size = (end + 7) / 8;
+      b->bits = t->size * 8 - end;
+    } else if (t->kind == TYPESTRUCT) {
       /* calculate end of the storage-unit for this bit-field
        */
       end = ALIGNUP(t->size, mt.type->size);
@@ -1103,34 +1197,50 @@ structdecl(struct scope *s, struct structbuilder *b)
   char              *name;
   unsigned long long width;
   int                align;
+  struct attr        specattr = {0}, a;
+  struct field       f;
 
   if (staticassert(s))
     return;
-  attr(NULL, 0);
-  base = declspecs(s, NULL, NULL, &align);
+  base = declspecs(s, NULL, NULL, &align, &specattr);
   if (!base.type)
     error(&tok.loc, "no type in struct member declaration");
   if (tok.kind == TSEMICOLON) {
     if ((base.type->kind != TYPESTRUCT && base.type->kind != TYPEUNION)
-        || base.type->u.structunion.tag)
+        || (base.type->u.structunion.tag && !msextensions))
       error(
           &tok.loc,
           "struct declaration must declare at "
           "least one member"
       );
+    attrallow(&specattr, ATTRPACKED | ATTRALIGNED, "on a member");
+    f = (struct field){.type = base, .specalign = align, .width = -1,
+                       .aligned = specattr.align, .packed = specattr.kind & ATTRPACKED,
+                       .loc = tok.loc};
+    *(struct field *)arrayadd(&b->fields, sizeof f) = f;
     next();
-    addmember(b, base, NULL, align, -1);
     return;
   }
   for (;;) {
+    a = specattr;
+    if (tok.kind == TCOLON) {
+      width = 0, mt = base, name = NULL;
+    } else {
+      mt = declarator(s, base, &name, &a, NULL, false);
+    }
+    f = (struct field){.specalign = align, .name = name, .loc = tok.loc};
+    width = -1;
     if (consume(TCOLON)) {
       width = intconstexpr(s, false);
-      addmember(b, base, NULL, 0, width);
-    } else {
-      mt    = declarator(s, base, &name, &align, NULL, false);
-      width = consume(TCOLON) ? intconstexpr(s, false) : -1;
-      addmember(b, mt, name, align, width);
+      attributes(s, &a);
     }
+    attrallow(&a, ATTRPACKED | ATTRALIGNED | ATTRMODE | ATTRNORETURN | ATTRUSED, "on a member");
+    applymode(&mt, &a);
+    f.type    = mt;
+    f.width   = width;
+    f.aligned = a.align;
+    f.packed  = a.kind & ATTRPACKED;
+    *(struct field *)arrayadd(&b->fields, sizeof f) = f;
     if (tok.kind == TSEMICOLON)
       break;
     expect(TCOMMA, "or ';' after declarator");
@@ -1142,10 +1252,13 @@ structdecl(struct scope *s, struct structbuilder *b)
 struct type *typename(struct scope *s, enum typequal *tq, struct expr **toeval)
 {
   struct qualtype t;
+  struct attr     a = {0};
 
-  t = declspecs(s, NULL, NULL, NULL);
+  t = declspecs(s, NULL, NULL, NULL, &a);
   if (t.type) {
-    t = declarator(s, t, NULL, NULL, NULL, true);
+    t = declarator(s, t, NULL, &a, NULL, true);
+    attrallow(&a, ATTRALIGNED | ATTRMODE | ATTRNORETURN | ATTRUSED, "on a type name");
+    applymode(&t, &a);
     if (tq)
       *tq |= t.qual;
     if (toeval)
@@ -1245,6 +1358,8 @@ declcommon(
   return d;
 }
 
+static void symbolattrs(struct decl *, const struct attr *);
+
 static void
 defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
 {
@@ -1267,7 +1382,7 @@ decl(struct scope *s, struct func *f)
   enum typequal     tq;
   enum storageclass sc;
   enum funcspec     fs;
-  struct attr       a;
+  struct attr       specattr = {0}, a;
   struct init      *init;
   bool              hasinit;
   char             *name, *asmname;
@@ -1279,12 +1394,16 @@ decl(struct scope *s, struct func *f)
 
   if (staticassert(s))
     return true;
-  a.kind = 0;
-  if (attr(&a, ATTRNORETURN) && consume(TSEMICOLON))
+  /* an attribute declaration, or the fallthrough statement */
+  if (attributes(s, &specattr) && consume(TSEMICOLON)) {
+    attrallow(&specattr, 0, "as a statement");
     return true;
-  base = declspecs(s, &sc, &fs, &align);
-  if (!base.type)
+  }
+  base = declspecs(s, &sc, &fs, &align, &specattr);
+  if (!base.type) {
+    attrallow(&specattr, 0, "on a statement");
     return false;
+  }
   if (f) {
     if (sc == SCTHREADLOCAL)
       error(
@@ -1310,9 +1429,8 @@ decl(struct scope *s, struct func *f)
     return true;
   }
   for (;;) {
-    qt = declarator(s, base, &name, NULL, &funcscope, false);
-    t  = qt.type;
-    tq = qt.qual;
+    a  = specattr;
+    qt = declarator(s, base, &name, &a, &funcscope, false);
     if (consume(T__ASM__)) {
       struct stringlit lit;
 
@@ -1325,8 +1443,12 @@ decl(struct scope *s, struct func *f)
     } else {
       asmname = NULL;
     }
-    gnuattr(&a, 0); /* appertains to identifier */
-    kind  = sc & SCTYPEDEF ? DECLTYPE : t->kind == TYPEFUNC ? DECLFUNC : DECLOBJECT;
+    attributes(s, &a);
+    kind = sc & SCTYPEDEF ? DECLTYPE : qt.type->kind == TYPEFUNC ? DECLFUNC : DECLOBJECT;
+    if (kind != DECLFUNC)
+      applymode(&qt, &a);
+    t     = qt.type;
+    tq    = qt.qual;
     prior = scopegetdecl(s, name, false);
     if (prior && prior->kind != kind)
       error(&tok.loc, "'%s' redeclared with different kind", name);
@@ -1346,9 +1468,16 @@ decl(struct scope *s, struct func *f)
               "label",
               name
           );
-        if (!prior)
-          scopeputdecl(s, mkdecl(name, DECLTYPE, t, tq, LINKNONE));
-        else if (!typesame(prior->type, t) || prior->qual != tq)
+        attrallow(
+            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN, "on a typedef"
+        );
+        if (!prior) {
+          d              = mkdecl(name, DECLTYPE, t, tq, LINKNONE);
+          d->u.typealign = a.kind & ATTRPACKED ? 1 : qt.align;
+          if (a.align)
+            d->u.typealign = a.align;
+          scopeputdecl(s, d);
+        } else if (!typesame(prior->type, t) || prior->qual != tq)
           error(
               &tok.loc,
               "typedef '%s' redefined with different "
@@ -1368,8 +1497,12 @@ decl(struct scope *s, struct func *f)
               align
           );
         d = declcommon(s, kind, name, asmname, t, tq, sc, prior);
+        if (qt.align)
+          d->u.obj.align = qt.align;
         if (d->u.obj.align < align)
           d->u.obj.align = align;
+        if (d->u.obj.align < a.align)
+          d->u.obj.align = a.align;
         if (d->linkage == LINKNONE && !(sc & SCSTATIC)) {
           d->u.obj.storage = SDAUTO;
         } else {
@@ -1385,11 +1518,30 @@ decl(struct scope *s, struct func *f)
             );
           d->value = mkglobal(d);
         }
+        if (d->linkage == LINKNONE && !(sc & SCSTATIC)) {
+          attrallow(
+              &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRCLEANUP | ATTRUSED,
+              "on a local object"
+          );
+        } else {
+          attrallow(
+              &a,
+              ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRSECTION | ATTRWEAK
+                  | ATTRHIDDEN | ATTRALIAS | ATTRUSED,
+              "on a static object"
+          );
+          symbolattrs(d, &a);
+        }
 
         if (base.expr)
           funcexpr(f, base.expr);
         init    = NULL;
         hasinit = false;
+        if (a.kind & ATTRALIAS) {
+          /* it names another object, so it is never one itself */
+          d->defined = true;
+          break;
+        }
         if (consume(TASSIGN)) {
           if (f && d->linkage != LINKNONE)
             error(
@@ -1431,11 +1583,23 @@ decl(struct scope *s, struct func *f)
               "have storage class 'extern'",
               name
           );
-        d                    = declcommon(s, kind, name, asmname, t, tq, sc, prior);
-        d->value             = mkglobal(d);
-        d->u.func.inlinedefn = d->linkage == LINKEXTERN && fs & FUNCINLINE && !(sc & SCEXTERN)
+        attrallow(
+            &a,
+            ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
+                | ATTRHIDDEN | ATTRALIAS | ATTRUSED | ATTRGNUINLINE,
+            "on a function"
+        );
+        d        = declcommon(s, kind, name, asmname, t, tq, sc, prior);
+        d->value = mkglobal(d);
+        symbolattrs(d, &a);
+        if (a.kind & (ATTRCONSTRUCTOR | ATTRDESTRUCTOR)) {
+          d->priority = a.priority;
+        }
+        /* gnu_inline turns the meaning of extern around */
+        d->u.func.inlinedefn = d->linkage == LINKEXTERN && fs & FUNCINLINE
+                               && !(sc & SCEXTERN) == !(d->attrs & ATTRGNUINLINE)
                                && (!prior || prior->u.func.inlinedefn);
-        d->u.func.isnoreturn = fs & FUNCNORETURN || a.kind & ATTRNORETURN;
+        d->u.func.isnoreturn |= fs & FUNCNORETURN || a.kind & ATTRNORETURN;
         if (tok.kind == TLBRACE) {
           if (!allowfunc)
             error(
@@ -1454,10 +1618,11 @@ decl(struct scope *s, struct func *f)
             funchlt(f);
           /* XXX: need to keep track of function in case a
            * later declaration specifies extern */
-          if (!d->u.func.inlinedefn)
-            emitfunc(f, d->linkage == LINKEXTERN);
           s = delscope(s);
-          delfunc(f);
+          if (d->u.func.inlinedefn)
+            delfunc(f);
+          else
+            defunc(f);
           d->defined = true;
           return true;
         } else if (funcscope) {
@@ -1472,6 +1637,19 @@ decl(struct scope *s, struct func *f)
     expect(TCOMMA, "or ';' after declarator");
     allowfunc = 0;
   }
+}
+
+/* weak and hidden hold from whichever declaration says so */
+static void
+symbolattrs(struct decl *d, const struct attr *a)
+{
+  if (a->kind & (ATTRWEAK | ATTRHIDDEN | ATTRALIAS) && !(d->attrs & ATTRSYMBOL))
+    addsymbol(d);
+  d->attrs |= a->kind;
+  if (a->section)
+    d->section = a->section;
+  if (a->alias)
+    d->alias = a->alias;
 }
 
 struct decl *

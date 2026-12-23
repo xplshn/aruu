@@ -101,6 +101,11 @@ struct func {
 
 static const int ptrclass = 'l';
 
+/* the symbols the il written so far names, the static functions that wait to be
+ * named, and the symbols whose declarations asked something of the assembler */
+static struct map   referenced;
+static struct array deferred, symbols;
+
 void
 switchcase(struct switchcases *cases, unsigned long long i, struct block *b)
 {
@@ -1864,9 +1869,36 @@ funcswitch(struct func *f, struct value *v, struct switchcases *c, struct block 
 
 /* emit */
 
+static bool
+isreferenced(const char *name)
+{
+  struct mapkey k;
+  size_t        i;
+
+  if (!referenced.len)
+    return false;
+  mapkey(&k, name, strlen(name));
+  return mapget(&referenced, &k, &i) != NULL;
+}
+
+static void
+reference(const char *name)
+{
+  struct mapkey k;
+  size_t        i;
+
+  if (!referenced.len)
+    mapinit(&referenced, 64);
+  mapkey(&k, name, strlen(name));
+  if (mapput(&referenced, &k, &i))
+    referenced.vals[i].p = (void *)name;
+}
+
 static void
 emitname(struct value *v)
 {
+  if ((v->kind & 0xf) == VALUE_GLOBAL && !v->id)
+    reference(v->u.name);
   static const char sigil[] = {
       [VALUE_TEMP]   = '%',
       [VALUE_GLOBAL] = '$',
@@ -2105,6 +2137,18 @@ emitjump(struct jump *j)
   }
 }
 
+/* what a definition or a symbol says of how it is placed and seen */
+static void
+emitlinkage(const struct decl *d, const char *flags)
+{
+  if (d->section && flags)
+    printf("section \"%s\" \"%s\" ", d->section, flags);
+  if (d->attrs & ATTRWEAK)
+    fputs("weak ", stdout);
+  if (d->attrs & ATTRHIDDEN && d->linkage == LINKEXTERN)
+    fputs("hidden ", stdout);
+}
+
 void
 emitfunc(struct func *f, bool global)
 {
@@ -2123,6 +2167,7 @@ emitfunc(struct func *f, bool global)
   }
   if (global)
     puts("export");
+  emitlinkage(f->decl, "ax");
   fputs("function ", stdout);
   if (f->type->base != &typevoid) {
     emitclass(qbetype(f->type->base).base, f->type->base->value);
@@ -2165,6 +2210,91 @@ emitfunc(struct func *f, bool global)
     emitjump(&b->jump);
   }
   puts("}");
+}
+
+void
+addsymbol(struct decl *d)
+{
+  arrayaddptr(&symbols, d);
+}
+
+static void
+emitstructor(struct decl *d, const char *section)
+{
+  static unsigned id;
+
+  printf("section \"%s", section);
+  if (d->priority >= 0)
+    printf(".%05d", d->priority);
+  printf("\" \"aw\" data $.Lstructor.%u = align 8 { l ", ++id);
+  emitname(d->value);
+  puts(" }");
+}
+
+static void
+define(struct func *f)
+{
+  struct decl *d = f->decl;
+
+  emitfunc(f, d->linkage == LINKEXTERN);
+  if (d->attrs & ATTRCONSTRUCTOR)
+    emitstructor(d, ".init_array");
+  if (d->attrs & ATTRDESTRUCTOR)
+    emitstructor(d, ".fini_array");
+  delfunc(f);
+}
+
+void
+defunc(struct func *f)
+{
+  if (f->decl->linkage == LINKINTERN
+      && !(f->decl->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR)))
+    arrayaddptr(&deferred, f);
+  else
+    define(f);
+}
+
+void
+emitpending(void)
+{
+  struct decl **d, **dend;
+  struct func **f, **fend;
+  bool          again;
+
+  dend = (struct decl **)((char *)symbols.val + symbols.len);
+  for (d = symbols.val; d != dend; ++d) {
+    if ((*d)->attrs & ATTRALIAS)
+      reference((*d)->alias);
+  }
+
+  /* a static function is written only once something that was written names it */
+  fend = (struct func **)((char *)deferred.val + deferred.len);
+  do {
+    again = false;
+    for (f = deferred.val; f != fend; ++f) {
+      if (*f && isreferenced((*f)->decl->value->u.name)) {
+        define(*f);
+        *f    = NULL;
+        again = true;
+      }
+    }
+  } while (again);
+
+  for (d = symbols.val; d != dend; ++d) {
+    /* a definition carries its own linkage, and hiding a name nothing uses
+     * would ask the linker for it */
+    if (!((*d)->attrs & ATTRALIAS)
+        && ((*d)->defined || !isreferenced((*d)->value->u.name)))
+      continue;
+    if ((*d)->linkage == LINKEXTERN)
+      fputs("export ", stdout);
+    emitlinkage(*d, NULL);
+    fputs("symbol ", stdout);
+    emitname((*d)->value);
+    if ((*d)->attrs & ATTRALIAS)
+      printf(" = $%s", (*d)->alias);
+    putchar('\n');
+  }
 }
 
 static void
@@ -2250,6 +2380,9 @@ emitdata(struct decl *d, struct init *init)
     fputs("thread ", stdout);
   if (d->linkage == LINKEXTERN)
     fputs("export ", stdout);
+  emitlinkage(
+      d, d->u.obj.storage == SDTHREAD ? "awT" : d->qual & QUALCONST ? "a" : "aw"
+  );
   fputs("data ", stdout);
   emitname(d->value);
   printf(" = align %d { ", align);

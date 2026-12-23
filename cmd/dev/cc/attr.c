@@ -4,11 +4,64 @@
 #include "util.h"
 #include "cc.h"
 
-enum attrprefix {
-  PREFIXNONE = 1, /* standard attribute */
-  PREFIXGNU,
+enum attrarg {
+  ARGNONE,
+  ARGALIGN,
+  ARGPRIORITY,
+  ARGSTRING,
+  ARGIDENT,
+  ARGMODE,
+  ARGVISIBILITY,
 };
 
+/* the ones that change what is made */
+static const struct attrinfo {
+  const char   *name;
+  unsigned      kind;
+  enum attrarg  arg;
+} semantic[] = {
+    {"aligned", ATTRALIGNED, ARGALIGN},
+    {"alias", ATTRALIAS, ARGSTRING},
+    {"cleanup", ATTRCLEANUP, ARGIDENT},
+    {"constructor", ATTRCONSTRUCTOR, ARGPRIORITY},
+    {"destructor", ATTRDESTRUCTOR, ARGPRIORITY},
+    {"gnu_inline", ATTRGNUINLINE, ARGNONE},
+    {"mode", ATTRMODE, ARGMODE},
+    {"noreturn", ATTRNORETURN, ARGNONE},
+    {"packed", ATTRPACKED, ARGNONE},
+    {"section", ATTRSECTION, ARGSTRING},
+    {"used", ATTRUSED, ARGNONE},
+    {"visibility", ATTRHIDDEN, ARGVISIBILITY},
+    {"weak", ATTRWEAK, ARGNONE},
+};
+
+/* requests a compiler may decline and notes for other tools: taken, and
+ * they change nothing */
+static const char *const advisory[] = {
+    "access", "alloc_align", "alloc_size", "always_inline", "artificial", "assume_aligned",
+    "btf_decl_tag", "btf_type_tag", "cold", "const", "copy", "counted_by", "deprecated",
+    "designated_init", "error", "externally_visible", "fallthrough", "fd_arg", "flatten",
+    "format", "format_arg", "hot", "leaf", "malloc", "may_alias", "no_address_safety_analysis",
+    "no_instrument_function", "no_profile_instrument_function", "no_randomize_layout",
+    "no_reorder", "no_sanitize", "no_sanitize_address", "no_sanitize_coverage",
+    "no_sanitize_thread", "no_sanitize_undefined", "no_split_stack", "no_stack_protector",
+    "noclone", "noinline", "noipa", "nonnull", "nonstring", "nothrow", "null_terminated_string_arg",
+    "optimize", "patchable_function_entry", "pure", "randomize_layout", "returns_nonnull",
+    "returns_twice", "sentinel", "tls_model", "unused", "uninitialized", "warn_unused_result",
+    "warning", "zero_call_used_regs",
+};
+
+/* ones that would change the code and are not done, so taking them would be
+ * a wrong program */
+static const char *const unsupported[] = {
+    "dllexport", "dllimport", "fastcall", "force_align_arg_pointer", "function_return",
+    "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_abi", "ms_struct", "naked",
+    "no_caller_saved_registers", "regparm", "scalar_storage_order", "shared", "sseregparm",
+    "stdcall", "symver", "target", "target_clones", "thiscall", "transparent_union",
+    "vector_size", "weakref",
+};
+
+/* __x__ is x, so that a macro named x changes neither */
 static const char *
 strip(const char *name, char *buf, size_t buflen)
 {
@@ -26,141 +79,229 @@ strip(const char *name, char *buf, size_t buflen)
   return name;
 }
 
-bool
-attrknown(const char *name)
+static const struct attrinfo *
+findsemantic(const char *name)
 {
-  static const char *const known[] = {
-      "noreturn", "_Noreturn", "aligned", "constructor", "destructor", "packed", "section"
-  };
-  char   buf[32];
   size_t i;
 
-  name = strip(name, buf, sizeof buf);
-  /* the gnu:: spelling names the same ones */
-  if (strncmp(name, "gnu::", 5) == 0)
-    name = strip(name + 5, buf, sizeof buf);
-  for (i = 0; i < countof(known); ++i) {
-    if (strcmp(known[i], name) == 0)
+  for (i = 0; i < countof(semantic); ++i) {
+    if (strcmp(semantic[i].name, name) == 0)
+      return &semantic[i];
+  }
+  return NULL;
+}
+
+static bool
+listed(const char *name, const char *const *list, size_t n)
+{
+  size_t i;
+
+  for (i = 0; i < n; ++i) {
+    if (strcmp(list[i], name) == 0)
       return true;
   }
   return false;
 }
 
-static bool
-parseattr(struct attr *a, enum attrkind allowed, enum attrprefix prefix)
+bool
+attrknown(const char *name)
 {
-  const char   *name, *prefixname = "";
-  char          namebuf[32], *section;
-  enum attrkind kind;
-  int           paren;
+  char buf[64];
 
-  if (tok.kind < TIDENT)
+  name = strip(name, buf, sizeof buf);
+  /* the gnu:: spelling names the same ones */
+  if (strncmp(name, "gnu::", 5) == 0)
+    name = strip(name + 5, buf, sizeof buf);
+  return findsemantic(name) || listed(name, advisory, countof(advisory))
+         || strcmp(name, "_Noreturn") == 0;
+}
+
+/* a keyword names an attribute as well as an identifier does */
+static const char *
+word(char *buf, size_t len)
+{
+  const char *name;
+
+  if (tok.kind == TNUMBER || tok.kind == TCHARCONST || tok.kind == TSTRINGLIT)
+    return NULL;
+  name = tokenstr(tok.kind);
+  if (!name || !(*name == '_' || *name >= 'a' && *name <= 'z' || *name >= 'A' && *name <= 'Z'))
+    return NULL;
+  return strip(name, buf, len);
+}
+
+static void
+skipargs(void)
+{
+  int depth;
+
+  if (!consume(TLPAREN))
+    return;
+  for (depth = 1; depth > 0; next()) {
+    if (tok.kind == TLPAREN)
+      ++depth;
+    else if (tok.kind == TRPAREN)
+      --depth;
+    else if (tok.kind == TEOF)
+      error(&tok.loc, "unterminated attribute arguments");
+  }
+}
+
+static char *
+stringarg(const char *name)
+{
+  struct stringlit lit;
+
+  expect(TLPAREN, "after attribute name");
+  if (tok.kind != TSTRINGLIT)
+    error(&tok.loc, "attribute '%s' takes a string", name);
+  stringconcat(&lit, true);
+  expect(TRPAREN, "after attribute argument");
+  return lit.data;
+}
+
+static void
+argument(struct scope *s, struct attr *a, const struct attrinfo *info)
+{
+  static const struct {
+    const char *name;
+    int         size;
+  } modes[] = {
+      {"QI", 1},     {"byte", 1},    {"HI", 2}, {"SI", 4},  {"DI", 8},
+      {"word", 8},   {"pointer", 8}, {"TI", 16},
+  };
+  unsigned long long n;
+  const char        *name;
+  char               buf[32], *str;
+  size_t             i;
+
+  switch (info->arg) {
+    case ARGNONE:
+      skipargs();
+      break;
+    case ARGALIGN:
+      n = 16;
+      if (consume(TLPAREN)) {
+        n = intconstexpr(s, false);
+        if (!n || n & n - 1 || n > 1 << 30)
+          error(&tok.loc, "invalid alignment %llu", n);
+        expect(TRPAREN, "after alignment");
+      }
+      if ((int)n > a->align)
+        a->align = n;
+      break;
+    case ARGPRIORITY:
+      a->priority = -1;
+      if (consume(TLPAREN)) {
+        n = intconstexpr(s, false);
+        if (n > 65535)
+          error(&tok.loc, "invalid priority %llu", n);
+        a->priority = n;
+        expect(TRPAREN, "after priority");
+      }
+      break;
+    case ARGSTRING:
+      str = stringarg(info->name);
+      if (info->kind == ATTRSECTION)
+        a->section = str;
+      else
+        a->alias = str;
+      break;
+    case ARGIDENT:
+      expect(TLPAREN, "after attribute name");
+      a->cleanup = expect(TIDENT, "naming the cleanup function");
+      next();
+      expect(TRPAREN, "after attribute argument");
+      break;
+    case ARGMODE:
+      expect(TLPAREN, "after 'mode'");
+      name = word(buf, sizeof buf);
+      for (i = 0; name && i < countof(modes) && strcmp(modes[i].name, name) != 0; ++i)
+        ;
+      if (!name || i == countof(modes))
+        error(&tok.loc, "unsupported mode");
+      a->mode = modes[i].size;
+      next();
+      expect(TRPAREN, "after mode");
+      break;
+    case ARGVISIBILITY:
+      str = stringarg(info->name);
+      if (strcmp(str, "default") == 0)
+        a->kind &= ~ATTRHIDDEN;
+      else if (strcmp(str, "hidden") != 0 && strcmp(str, "internal") != 0)
+        error(&tok.loc, "unsupported visibility '%s'", str);
+      else
+        a->kind |= ATTRHIDDEN;
+      return;
+  }
+  a->kind |= info->kind;
+}
+
+/* one attribute of a list, gnu when __attribute__ or gnu:: names it */
+static bool
+oneattr(struct scope *s, struct attr *a, bool gnu)
+{
+  const struct attrinfo *info;
+  struct location        loc;
+  const char            *name;
+  char                   buf[64];
+  bool                   known = true;
+
+  name = word(buf, sizeof buf);
+  if (!name)
     return false;
-  name = strip(tokenstr(tok.kind), namebuf, sizeof namebuf);
+  loc = tok.loc;
   next();
-  if (!prefix) {
-    if (consume(TCOLONCOLON)) {
-      if (strcmp(name, "gnu") == 0)
-        prefix = PREFIXGNU;
-      name = strip(expect(TIDENT, "after attribute prefix"), namebuf, sizeof namebuf);
-    } else {
-      prefix = PREFIXNONE;
-    }
+  if (!gnu && consume(TCOLONCOLON)) {
+    gnu  = strcmp(name, "gnu") == 0;
+    name = word(buf, sizeof buf);
+    if (!name)
+      error(&tok.loc, "expected an attribute name after the prefix");
+    next();
+    /* another vendor says nothing to us */
+    known = gnu;
   }
-  kind = 0;
-  switch (prefix) {
-    case PREFIXNONE:
-      if (strcmp(name, "noreturn") == 0 || strcmp(name, "_Noreturn") == 0)
-        kind = ATTRNORETURN;
-      break;
-    case PREFIXGNU:
-      prefixname = "GNU ";
-      if (strcmp(name, "aligned") == 0) {
-        kind = ATTRALIGNED;
-        if (consume(TLPAREN)) {
-          unsigned long long i;
-
-          i = intconstexpr(&filescope, false);
-          if (!i || i & i - 1 || i > INT_MAX)
-            error(&tok.loc, "invalid alignment %llu", i);
-          if (a)
-            a->align = i;
-          expect(TRPAREN, "after alignment");
-        } else {
-          if (a)
-            a->align = 16;
-        }
-      } else if (strcmp(name, "constructor") == 0) {
-        kind = ATTRCONSTRUCTOR;
-      } else if (strcmp(name, "destructor") == 0) {
-        kind = ATTRDESTRUCTOR;
-      } else if (strcmp(name, "packed") == 0) {
-        kind = ATTRPACKED;
-      } else if (strcmp(name, "section") == 0) {
-        kind = ATTRSECTION;
-        expect(TLPAREN, "after 'section'");
-        section = expect(TSTRINGLIT, "for section name");
-        if (a)
-          a->section = section;
-        expect(TRPAREN, "after section name");
-      }
-      break;
+  info = NULL;
+  if (gnu) {
+    info = findsemantic(name);
+    if (!info && listed(name, unsupported, countof(unsupported)))
+      error(&loc, "attribute '%s' is not supported", name);
+    if (!info && known && !listed(name, advisory, countof(advisory)))
+      warnat(&loc, "unknown attribute '%s' ignored", name);
+  } else if (known && (strcmp(name, "noreturn") == 0 || strcmp(name, "_Noreturn") == 0)) {
+    info = findsemantic("noreturn");
   }
-  if (kind) {
-    if (!(kind & allowed))
-      error(&tok.loc, "%sattribute '%s' is not supported here", prefixname, name);
-    if (a)
-      a->kind |= kind;
-  } else if (consume(TLPAREN)) {
-    /* skip arguments */
-    for (paren = 1; paren > 0; next()) {
-      switch (tok.kind) {
-        case TLPAREN:
-          ++paren;
-          break;
-        case TRPAREN:
-          --paren;
-          break;
-        default:
-          break;
-      }
-    }
+  if (info) {
+    if (!a->kind)
+      a->loc = loc;
+    argument(s, a, info);
+  } else {
+    skipargs();
   }
   return true;
 }
 
 static bool
-attrspec(struct attr *a, enum attrkind allowed)
+stdspec(struct scope *s, struct attr *a)
 {
   if (tok.kind != TLBRACK || !peek(TLBRACK))
     return false;
-  while (parseattr(a, allowed, 0) || consume(TCOMMA))
+  next();
+  while (oneattr(s, a, false) || consume(TCOMMA))
     ;
   expect(TRBRACK, "to end attribute specifier");
   expect(TRBRACK, "to end attribute specifier");
-  return true;
-}
-
-bool
-attr(struct attr *a, enum attrkind allowed)
-{
-  if (!attrspec(a, allowed))
-    return false;
-  while (attrspec(a, allowed))
-    ;
   return true;
 }
 
 static bool
-gnuattrspec(struct attr *a, enum attrkind allowed)
+gnuspec(struct scope *s, struct attr *a)
 {
   if (!consume(T__ATTRIBUTE__))
     return false;
-  while (parseattr(a, allowed, PREFIXGNU) || consume(TCOMMA))
-    ;
   expect(TLPAREN, "after '__attribute__' to begin attribute specifier");
   expect(TLPAREN, "after '__attribute__' to begin attribute specifier");
-  while (parseattr(a, allowed, PREFIXGNU) || consume(TCOMMA))
+  while (oneattr(s, a, true) || consume(TCOMMA))
     ;
   expect(TRPAREN, "to end attribute specifier");
   expect(TRPAREN, "to end attribute specifier");
@@ -168,11 +309,56 @@ gnuattrspec(struct attr *a, enum attrkind allowed)
 }
 
 bool
-gnuattr(struct attr *a, enum attrkind allowed)
+attributes(struct scope *s, struct attr *a)
 {
-  if (!gnuattrspec(a, allowed))
-    return false;
-  while (gnuattrspec(a, allowed))
+  bool any = false;
+
+  while (stdspec(s, a) || gnuspec(s, a))
+    any = true;
+  return any;
+}
+
+void
+stdattributes(struct scope *s)
+{
+  struct attr a = {0};
+
+  while (stdspec(s, &a))
     ;
-  return true;
+  attrallow(&a, 0, "here");
+}
+
+void
+attrmerge(struct attr *a, const struct attr *b)
+{
+  if (!a->kind)
+    a->loc = b->loc;
+  a->kind |= b->kind;
+  if (b->align > a->align)
+    a->align = b->align;
+  if (b->mode)
+    a->mode = b->mode;
+  if (b->kind & (ATTRCONSTRUCTOR | ATTRDESTRUCTOR))
+    a->priority = b->priority;
+  if (b->section)
+    a->section = b->section;
+  if (b->alias)
+    a->alias = b->alias;
+  if (b->cleanup)
+    a->cleanup = b->cleanup;
+}
+
+void
+attrallow(const struct attr *a, unsigned allowed, const char *what)
+{
+  size_t   i;
+  unsigned bad;
+
+  bad = a->kind & ~allowed;
+  if (!bad)
+    return;
+  for (i = 0; i < countof(semantic); ++i) {
+    if (bad & semantic[i].kind)
+      error(&a->loc, "attribute '%s' is not supported %s", semantic[i].name, what);
+  }
 }

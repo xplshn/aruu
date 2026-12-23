@@ -194,6 +194,11 @@ struct decl {
   bool          defined;
   bool          tentative;
   struct decl  *next;
+  /* the enum attrkind of what its declarations asked of the symbol */
+  unsigned attrs;
+  char    *section, *alias;
+  /* of a constructor or destructor, -1 for none */
+  int priority;
 
   union {
     struct {
@@ -208,6 +213,8 @@ struct decl {
       bool inlinedefn;
       bool isnoreturn;
     } func;
+    /* what a typedef asks of the objects and members it names */
+    int                typealign;
     unsigned long long enumconst;
     enum builtinkind   builtin;
   } u;
@@ -332,6 +339,7 @@ char         *tokenstr(enum tokenkind);
 char         *tokencheck(const struct token *, enum tokenkind, const char *);
 void          diagloc(const struct location *);
 noreturn void error(const struct location *, const char *, ...);
+void          warnat(const struct location *, const char *, ...);
 
 /* scan */
 
@@ -425,27 +433,52 @@ bool builtinknown(const char *);
 
 /* attr */
 
+/* the attributes that change what is made. the ones a compiler may decline are
+ * taken and set nothing */
 enum attrkind {
-  ATTRNORETURN = 1 << 0,
-
-  /* GNU attributes */
-  ATTRALIGNED     = 1 << 2,
-  ATTRCONSTRUCTOR = 1 << 3,
-  ATTRDESTRUCTOR  = 1 << 4,
-  ATTRPACKED      = 1 << 5,
-  ATTRSECTION     = 1 << 6,
+  ATTRNORETURN    = 1 << 0,
+  ATTRALIGNED     = 1 << 1,
+  ATTRPACKED      = 1 << 2,
+  ATTRSECTION     = 1 << 3,
+  ATTRCONSTRUCTOR = 1 << 4,
+  ATTRDESTRUCTOR  = 1 << 5,
+  ATTRWEAK        = 1 << 6,
+  ATTRHIDDEN      = 1 << 7,
+  ATTRALIAS       = 1 << 8,
+  ATTRUSED        = 1 << 9,
+  ATTRCLEANUP     = 1 << 10,
+  ATTRMODE        = 1 << 11,
+  ATTRGNUINLINE   = 1 << 12,
 };
 
 struct attr {
-  enum attrkind kind;
-  int           align;
-  char         *section;
+  unsigned kind;
+  int      align;
+  /* bytes */
+  int mode;
+  /* of a constructor or destructor, -1 for none */
+  int             priority;
+  char           *section, *alias, *cleanup;
+  struct location loc;
 };
 
-bool attr(struct attr *, enum attrkind);
-bool gnuattr(struct attr *, enum attrkind);
+struct scope;
+
+/* takes the [[...]] and __attribute__ lists that are next */
+bool attributes(struct scope *, struct attr *);
+/* takes [[...]] lists where nothing may apply */
+void stdattributes(struct scope *);
+void attrmerge(struct attr *, const struct attr *);
+/* fails for an attribute that the place cannot honour */
+void attrallow(const struct attr *, unsigned, const char *);
+
+/* the attributes that the symbol carries past its declaration */
+enum { ATTRSYMBOL = ATTRWEAK | ATTRHIDDEN | ATTRALIAS };
 
 /* decl */
+
+/* -fms-extensions: a tagged struct with no name is a member */
+extern bool msextensions;
 
 struct decl *mkdecl(char *name, enum declkind, struct type *, enum typequal, enum linkage);
 bool         decl(struct scope *, struct func *);
@@ -531,4 +564,10 @@ void              funcswitch(struct func *, struct value *, struct switchcases *
 void              funcinit(struct func *, struct decl *, struct init *, bool);
 
 void emitfunc(struct func *, bool);
+/* writes a function that is defined, or keeps it until something names it */
+void defunc(struct func *);
+/* a declaration that asks a weak, hidden or alias symbol of the assembler */
+void addsymbol(struct decl *);
+/* writes what waited for the end of the input */
+void emitpending(void);
 void emitdata(struct decl *, struct init *);
