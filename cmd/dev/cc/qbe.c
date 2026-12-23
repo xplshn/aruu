@@ -822,6 +822,10 @@ convert(struct func *f, struct type *dst, struct type *src, struct value *l)
   if (dst->kind == TYPEBOOL) {
     class = 'w';
     if (src->prop & PROPINT) {
+      /* the flag a macro declares starts as a constant, and qbe can only
+       * see where it leads if it stays one */
+      if (l->kind == VALUE_INTCONST)
+        return mkintconst((src->size < 8 ? l->u.i & (1ull << 8 * src->size) - 1 : l->u.i) != 0);
       r = mkintconst(0);
       switch (src->size) {
         case 1:
