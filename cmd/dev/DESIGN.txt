@@ -117,3 +117,7 @@ cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
 cmd/dev/ld/tests/run.sh LD links programmes for x86_64, i386, aarch64,
 riscv64 and arm, runs them (under qemu where needed), and compares a kernel
 like script with what lld makes of it.
+
+cmd/dev/tests/selfhost.sh QBE-SOURCE builds qbe with these tools and compares
+what it writes with what a host build writes. cmd/dev/tests/linux.sh SOURCE
+BUILD builds a kernel with them and boots it in qemu.
