@@ -1211,7 +1211,8 @@ structdecl(struct scope *s, struct structbuilder *b)
   struct attr        specattr = {0}, a;
   struct field       f;
 
-  if (staticassert(s))
+  /* gnu c has empty members, as a macro that ends its own leaves */
+  if (consume(TSEMICOLON) || staticassert(s))
     return;
   base = declspecs(s, NULL, NULL, &align, &specattr);
   if (!base.type)

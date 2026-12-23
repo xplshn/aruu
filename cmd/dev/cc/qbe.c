@@ -89,9 +89,11 @@ struct block {
   struct block *next;
 };
 
+/* the node is keyed by the first value of the case, last is its last */
 struct switchcase {
-  struct treenode node;
-  struct block   *body;
+  struct treenode    node;
+  unsigned long long last;
+  struct block      *body;
 };
 
 struct func {
@@ -111,15 +113,30 @@ static const int ptrclass = 'l';
 static struct map   referenced;
 static struct array deferred, symbols;
 
-void
-switchcase(struct switchcases *cases, unsigned long long i, struct block *b)
+static void
+insertcase(struct switchcases *cases, unsigned long long lo, unsigned long long hi, struct block *b)
 {
   struct switchcase *c;
 
-  c = treeinsert(&cases->root, i, sizeof(*c));
+  c = treeinsert(&cases->root, lo, sizeof(*c));
   if (!c->node.new)
     error(&tok.loc, "multiple 'case' labels with same value");
+  c->last = hi;
   c->body = b;
+}
+
+void
+switchcase(struct switchcases *cases, unsigned long long lo, unsigned long long hi, struct block *b)
+{
+  if (lo <= hi) {
+    insertcase(cases, lo, hi, b);
+  } else if (cases->type->u.arith.issigned && (long long)lo <= (long long)hi) {
+    /* values are searched as unsigned, where a range across zero is two */
+    insertcase(cases, lo, -1, b);
+    insertcase(cases, 0, hi, b);
+  } else {
+    warnat(&tok.loc, "empty case range");
+  }
 }
 
 /* values */
@@ -2197,7 +2214,9 @@ casesearch(
     funcjmp(f, defaultlabel);
     return;
   }
-  if (min == max) {
+  if (c->node.key < min || c->last > max)
+    error(&tok.loc, "case ranges overlap");
+  if (c->node.key == min && c->last == max) {
     funcjmp(f, c->body);
     return;
   }
@@ -2206,7 +2225,15 @@ casesearch(
   label[2] = mkblock("switch_gt");
 
   key = mkintconst(c->node.key);
-  res = funcinst(f, class == 'w' ? ICEQW : ICEQL, 'w', v, key);
+  if (c->last == c->node.key) {
+    res = funcinst(f, class == 'w' ? ICEQW : ICEQL, 'w', v, key);
+  } else {
+    /* in the range when the distance from its first value is */
+    res = funcinst(f, ISUB, class, v, key);
+    res = funcinst(
+        f, class == 'w' ? ICULEW : ICULEL, 'w', res, mkintconst(c->last - c->node.key)
+    );
+  }
   funcjnz(f, res, NULL, c->body, label[0]);
   funclabel(f, label[0]);
   res = funcinst(f, class == 'w' ? ICULTW : ICULTL, 'w', v, key);
@@ -2214,7 +2241,7 @@ casesearch(
   funclabel(f, label[1]);
   casesearch(f, class, v, c->node.child[0], defaultlabel, min, c->node.key - 1);
   funclabel(f, label[2]);
-  casesearch(f, class, v, c->node.child[1], defaultlabel, c->node.key + 1, max);
+  casesearch(f, class, v, c->node.child[1], defaultlabel, c->last + 1, max);
 }
 
 void

@@ -586,7 +586,8 @@ struct switchcases {
   struct block *defaultlabel;
 };
 
-void switchcase(struct switchcases *, unsigned long long, struct block *);
+/* the values from lo to hi, both of them, go to the block */
+void switchcase(struct switchcases *, unsigned long long lo, unsigned long long hi, struct block *);
 
 struct block *mkblock(char *);
 

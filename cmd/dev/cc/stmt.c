@@ -13,7 +13,7 @@ label(struct func *f, struct scope *s)
   char              *name;
   struct gotolabel  *g;
   struct block      *b;
-  unsigned long long i;
+  unsigned long long i, hi;
 
   stdattributes(s);
   switch (tok.kind) {
@@ -23,8 +23,10 @@ label(struct func *f, struct scope *s)
         error(&tok.loc, "'case' label must be in switch");
       b = mkblock("switch_case");
       funclabel(f, b);
-      i = intconstexpr(s, true);
-      switchcase(s->switchcases, i, b);
+      i = hi = intconstexpr(s, true);
+      if (consume(TELLIPSIS))
+        hi = intconstexpr(s, true);
+      switchcase(s->switchcases, i, hi, b);
       expect(TCOLON, "after case expression");
       break;
     case TDEFAULT:

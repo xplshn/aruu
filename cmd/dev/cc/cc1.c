@@ -61,9 +61,9 @@ main(int argc, char *argv[])
     while (tok.kind != TEOF) {
       if (tok.kind == T__ASM__) {
         asmfile();
+      } else if (consume(TSEMICOLON)) {
+        /* an empty declaration, as a macro that ends its own leaves */
       } else if (!decl(&filescope, NULL)) {
-        if (tok.kind == TSEMICOLON)
-          error(&tok.loc, "unexpected ';' at top-level");
         error(
             &tok.loc,
             "expected declaration or "
