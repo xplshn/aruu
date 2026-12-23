@@ -22,6 +22,7 @@ enum OperandType {
   T_SEG,
   T_CR,
   T_DR,
+  T_ST, /* of the x87 stack */
   T_IMM,
   T_MEM, /* also a bare symbol, which a branch takes as its target */
 };
@@ -71,6 +72,8 @@ enum OperandClass {
   O_XM,  /* xmm or memory */
   O_REL, /* a branch target */
   O_STAR,
+  O_ST0, /* the top of the x87 stack */
+  O_STI, /* any of its eight */
   O_SR,
   O_FS,
   O_GS,

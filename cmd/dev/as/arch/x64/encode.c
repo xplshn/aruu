@@ -156,7 +156,7 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
     reg = rm = -1;
   if (f->flags & F_PLUS)
     for (int i = 0; i < nops; ++i)
-      if (f->op[i] == O_R || f->op[i] == O_R64)
+      if (f->op[i] == O_R || f->op[i] == O_R64 || f->op[i] == O_STI)
         plus = i;
   if (reg >= 0)
     r = &in->opr[reg];
@@ -230,12 +230,13 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   }
   if (in->size == 1 && !(f->flags & F_CC))
     opcode -= (f->flags & F_PLUS) ? 8 : 1;
-  if (plus >= 0)
+  /* of an opcode of two bytes the register is in the second */
+  if (plus >= 0 && !(f->flags & F_LIT))
     opcode += in->opr[plus].reg & 7;
   put(&b, opcode);
 
   if (f->flags & F_LIT)
-    put(&b, f->ext);
+    put(&b, f->ext + (plus >= 0 ? in->opr[plus].reg & 7 : 0));
   if (m)
     modrm(in, &b, r ? r->reg : f->ext, m);
 

@@ -24,6 +24,8 @@ static const struct Keyword prefixes[] = {
     {"notrack", 0x3e},  {"rex64", 0x48},
 };
 
+static const char *const waits[] = {"fstcw", "fstsw", "finit", "fstenv", "fsave", "fclex"};
+
 static const struct Keyword conditions[] = {
     {"o", 0},    {"no", 1},  {"b", 2},   {"c", 2},   {"nae", 2}, {"ae", 3},  {"nb", 3},
     {"nc", 3},   {"e", 4},   {"z", 4},   {"ne", 5},  {"nz", 5},  {"be", 6},  {"na", 6},
@@ -114,6 +116,14 @@ reg(const char **pp, struct Operand *o)
     o->size = 1;
     o->high = 1;
     n += 4;
+  } else if (strcmp(s, "st") == 0) {
+    /* %st is the top and %st(n) the one n below it */
+    n       = 0;
+    o->type = T_ST;
+    if (*p == '(' && p[1] >= '0' && p[1] <= '7' && p[2] == ')') {
+      n = p[1] - '0';
+      *pp = p + 3;
+    }
   } else if ((n = find(segs, LENGTH(segs), s)) >= 0) {
     o->type = T_SEG;
   } else if (strcmp(s, "rip") == 0) {
@@ -370,6 +380,10 @@ matches(int class, const struct Operand *o, int size)
              && !o->segment;
     case O_STAR:
       return o->star && (o->type == T_MEM || (o->type == T_REG && o->size == 8));
+    case O_ST0:
+      return o->type == T_ST && o->reg == 0;
+    case O_STI:
+      return o->type == T_ST;
     case O_SR:
       return o->type == T_SEG;
     case O_FS:
@@ -513,6 +527,12 @@ x64_parse(const char *text)
     /* a prefix alone applies to the statement that follows */
     if (!*p)
       goto done;
+  }
+  /* an x87 form that waits is the wait and then the one that does not */
+  if (find(waits, LENGTH(waits), name) >= 0 && in.nprefix < LENGTH(in.prefix)) {
+    memmove(name + 2, name + 1, strlen(name));
+    name[1]                 = 'n';
+    in.prefix[in.nprefix++] = 0x9b;
   }
   while (*p) {
     if (in.nops == MAX_OPERANDS) {

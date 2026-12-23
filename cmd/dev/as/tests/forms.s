@@ -736,3 +736,139 @@ ljmpl *(%rax)
 ljmp *(%rbx)
 lcall *(%rax)
 lcalll *(%rax)
+flds (%rax)
+fldl 4(%r9)
+fsts (%rax)
+fstl 4(%r9)
+fstps (%rax)
+fstpl 4(%r9)
+fadds (%rax)
+faddl 4(%r9)
+fmuls (%rax)
+fmull 4(%r9)
+fcoms (%rax)
+fcoml 4(%r9)
+fcomps (%rax)
+fcompl 4(%r9)
+fsubs (%rax)
+fsubl 4(%r9)
+fsubrs (%rax)
+fsubrl 4(%r9)
+fdivs (%rax)
+fdivl 4(%r9)
+fdivrs (%rax)
+fdivrl 4(%r9)
+fldt (%rdx)
+fstpt (%rdx)
+filds (%rdx)
+fildl (%rdx)
+fildq (%rdx)
+fists (%rdx)
+fistl (%rdx)
+fistps (%rdx)
+fistpl (%rdx)
+fistpq (%rdx)
+fnsave (%rdx)
+frstor (%rdx)
+fldenv (%rdx)
+fnstenv (%rdx)
+xsaveopt (%rdx)
+xsaveopt64 (%rdx)
+fld1
+fldl2t
+fldl2e
+fldpi
+fldlg2
+fldln2
+fldz
+fchs
+fabs
+ftst
+fxam
+f2xm1
+fyl2x
+fptan
+fpatan
+fxtract
+fprem1
+fdecstp
+fincstp
+fprem
+fyl2xp1
+fsqrt
+fsincos
+frndint
+fscale
+fsin
+fcos
+fxch
+fucom
+fucomp
+fucompp
+fcompp
+faddp
+fmulp
+fsubp
+fsubrp
+fdivp
+fdivrp
+fld %st(3)
+fst %st(3)
+fstp %st(3)
+fxch %st(3)
+ffree %st(3)
+fucom %st(3)
+fucomp %st(3)
+fcom %st(3)
+fcomp %st(3)
+fcomi %st(3)
+fcomi %st(2), %st
+fcomip %st(3)
+fcomip %st(2), %st
+fucomi %st(3)
+fucomi %st(2), %st
+fucomip %st(3)
+fucomip %st(2), %st
+fadd %st(1)
+fadd %st(2), %st
+fadd %st, %st(3)
+fadd %st(0), %st(4)
+faddp %st(5)
+faddp %st, %st(6)
+fmul %st(1)
+fmul %st(2), %st
+fmul %st, %st(3)
+fmul %st(0), %st(4)
+fmulp %st(5)
+fmulp %st, %st(6)
+fsub %st(1)
+fsub %st(2), %st
+fsub %st, %st(3)
+fsub %st(0), %st(4)
+fsubp %st(5)
+fsubp %st, %st(6)
+fsubr %st(1)
+fsubr %st(2), %st
+fsubr %st, %st(3)
+fsubr %st(0), %st(4)
+fsubrp %st(5)
+fsubrp %st, %st(6)
+fdiv %st(1)
+fdiv %st(2), %st
+fdiv %st, %st(3)
+fdiv %st(0), %st(4)
+fdivp %st(5)
+fdivp %st, %st(6)
+fdivr %st(1)
+fdivr %st(2), %st
+fdivr %st, %st(3)
+fdivr %st(0), %st(4)
+fdivrp %st(5)
+fdivrp %st, %st(6)
+fstcw (%rax)
+fstsw %ax
+fstsw (%rcx)
+finit
+fstenv 8(%rsp)
+fsave (%rdx)
+fclex
