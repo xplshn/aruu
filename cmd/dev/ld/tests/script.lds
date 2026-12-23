@@ -52,5 +52,11 @@ SECTIONS
   biggest = MAX(SIZEOF(.data), 3K);
   chosen = DEFINED(_end) ? 1 : 2;
   ASSERT(_end - _text < 1M, "image too big")
+  /* nothing asks for it, so what it names may be nowhere */
+  PROVIDE(nobody_asks = __defined_nowhere);
+  /* empty and at 0, they leave the location where it was */
+  .stab 0 : { *(.stab) }
+  .debug 0 : { *(.debug) }
+  .tail : AT(ADDR(.tail) - BASE) { __tail = .; LONG(1) }
   /DISCARD/ : { *(.comment) *(.eh_frame) *(.note.*) *(.llvm_addrsig) }
 }

@@ -70,7 +70,7 @@ clang -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -c "$src/main.c"
 if "$ld" -T "$src/script.lds" -o ours main.o lib1.o lib2.o && says ours; then
 	if command -v ld.lld >/dev/null; then
 		ld.lld -T "$src/script.lds" -o ref main.o lib1.o lib2.o
-		names='_text|_etext|_end|__bss_start|__bss_stop|__set_start|__set_end|image_size|load_of_data|biggest|chosen|BASE'
+		names='_text|_etext|_end|__bss_start|__bss_stop|__set_start|__set_end|__tail|image_size|load_of_data|biggest|chosen|BASE'
 		for f in ref ours; do
 			nm $f | grep -E " ($names)\$" | sort >$f.nm
 				readelf -lW $f | awk '$1 == "LOAD" { print $2, $3, $4, $5, $6 }' >$f.load

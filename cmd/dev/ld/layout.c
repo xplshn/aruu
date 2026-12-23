@@ -661,6 +661,15 @@ set(uint64_t *to, uint64_t v)
   }
 }
 
+/* a PROVIDE nothing asked for, whose expression may name what is nowhere */
+static int
+unwanted(const struct Stmt *st)
+{
+  struct Symbol *s = symbol_find(st->name);
+
+  return st->provide && (!s || !s->script);
+}
+
 static void
 assign(struct Stmt *st, uint64_t value, struct OutSec *o)
 {
@@ -677,6 +686,16 @@ check(const struct Stmt *st, uint64_t dot)
 {
   if (final && !evaluate(st->expr, dot))
     error("%s: %s", st->where, st->name);
+}
+
+/* whether the section names input and nothing else */
+static int
+bare(const struct OutSec *o)
+{
+  for (struct Stmt *b = o->body; b; b = b->next)
+    if (b->kind != ST_INPUT)
+      return 0;
+  return 1;
 }
 
 static void
@@ -709,6 +728,8 @@ place(struct OutSec *o, uint64_t *dot)
 
     switch (b->kind) {
       case ST_ASSIGN:
+        if (unwanted(b))
+          break;
         v = evaluate(b->expr, here);
         if (strcmp(b->name, ".")) {
           assign(b, v, o);
@@ -760,6 +781,10 @@ place(struct OutSec *o, uint64_t *dot)
   else
     lma = start + load_delta;
   set(&o->lma, lma);
+  /* nothing went to the address it names, so the location stays, as after
+   * the debugging sections a script puts at 0 */
+  if (o->addr && !o->used && !at && bare(o))
+    return;
   load_delta = lma - start;
   /* tbss takes addresses only within the tls block */
   if (!((o->flags & SHF_TLS) && o->type == SHT_NOBITS)) {
@@ -1011,6 +1036,16 @@ segments_made(void)
   return pos;
 }
 
+static struct OutSec *
+first_loaded(void)
+{
+  struct OutSec *o = outputs;
+
+  while (o && !((o->flags & SHF_ALLOC) && kept(o)))
+    o = o->next;
+  return o;
+}
+
 void
 layout(void)
 {
@@ -1018,7 +1053,8 @@ layout(void)
   size_t guess = 8;
 
   for (pass = 0; pass < PASSES; ++pass) {
-    uint64_t dot = 0, end;
+    uint64_t       dot = 0, end;
+    struct OutSec *last = NULL;
 
     changed      = 0;
     load_delta   = 0;
@@ -1032,25 +1068,30 @@ layout(void)
     for (struct Stmt *st = script.stmts; st; st = st->next) {
       switch (st->kind) {
         case ST_ASSIGN:
-          if (!strcmp(st->name, ".")) {
+          if (unwanted(st)) {
+            break;
+          } else if (!strcmp(st->name, ".")) {
             dot = evaluate(st->expr, dot);
             if (!first_dot)
               first_dot = dot;
           } else {
-            struct OutSec *before = NULL;
-
-            for (struct OutSec *o = outputs; o && st->expr->op != E_NUM; o = o->next)
-              if ((o->flags & SHF_ALLOC) && kept(o) && o->vma <= dot)
-                before = o;
-            assign(st, evaluate(st->expr, dot), st->expr->op == E_DOT ? before : NULL);
+            /* "name = ." belongs to the section the script just ended, or to
+             * the first one when none has */
+            assign(st, evaluate(st->expr, dot),
+                   st->expr->op != E_DOT ? NULL
+                   : last                ? last
+                                         : first_loaded());
           }
           break;
         case ST_ASSERT:
           check(st, dot);
           break;
         case ST_OUTPUT:
-          if (!st->out->discard)
+          if (!st->out->discard) {
             place(st->out, &dot);
+            if ((st->out->flags & SHF_ALLOC) && kept(st->out))
+              last = st->out;
+          }
           break;
       }
     }
