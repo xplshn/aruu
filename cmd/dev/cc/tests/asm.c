@@ -33,6 +33,17 @@ syscall6(long n, long a, long b, long c, long d, long e, long g)
 
 register unsigned long stack __asm__("rsp");
 
+/* a register variable read, written and named once more, as a kernel switches
+ * stacks with */
+static long
+named_twice(long v)
+{
+  register long r11 __asm__("r11") = v;
+
+  __asm__("addq %1, %0" : "+r"(r11) : "r"(r11));
+  return r11;
+}
+
 static int table[4] = {10, 20, 30, 40};
 __asm__(".data\n"
         ".globl asm_word\n"
@@ -129,6 +140,7 @@ main(void)
   __asm__("movq %%rsp, %0" : "=r"(l), "+r"(stack));
   CHECK((l & 7) == 0);
   CHECK(asm_word == 1234);
+  CHECK(named_twice(21) == 42);
   CHECK(parse(5) == 1 && parse(-5) == 2 && parse(0) == 3);
   CHECK(counted(1) == 2 && counted(-1) == -1);
   for (i = 0; i < 1000000; i++)

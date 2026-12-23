@@ -134,6 +134,16 @@ operand(struct scope *s, struct asmstmt *a, bool output)
     add(&cons, reg);
     add(&cons, "}");
     p = finish(&cons);
+    /* a variable named twice is still one value in one register */
+    for (size_t i = 0; op->in && i < a->nop; i++) {
+      struct asmoperand *o = &a->op[i];
+
+      if (o->in && o->expr->kind == EXPRIDENT && o->expr->u.ident.decl == d) {
+        snprintf(num, sizeof(num), "%zu", i);
+        p = num;
+        break;
+      }
+    }
   } else if (!output) {
     op->imm = immediate(p, &op->expr);
     /* what only takes a constant may have one once copied into a caller */
