@@ -297,7 +297,7 @@ tagspec(struct scope *s, struct attr *declattr)
   };
   struct type         *t, *et;
   char                *tag, *name;
-  enum typekind        kind;
+  enum typekind        kind = 0;
   struct decl         *d, *enumconsts;
   struct expr         *e;
   struct attr          a = {0};

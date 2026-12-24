@@ -573,7 +573,7 @@ main(int argc, char *argv[])
 {
   enum stage    last     = LINK;
   enum filetype filetype = 0;
-  char         *arg, *end, *output = NULL, *arch, *qbearch;
+  char         *arg, *end, *output = NULL, *arch = NULL, *qbearch = NULL;
   const char   *machine;
   bool          guard = false;
   const char   *direct = NULL;

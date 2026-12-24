@@ -763,7 +763,7 @@ storecomplex(struct func *f, struct type *t, struct value *re, struct value *im)
 struct value *
 funcconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
 {
-  enum instkind op;
+  enum instkind op = 0;
   struct value *r = NULL;
   int class;
 
@@ -1963,7 +1963,7 @@ struct value *
 funcexpr(struct func *f, struct expr *e)
 {
   struct decl  *d;
-  struct value *l, *r, *v, **argvals;
+  struct value *l, *r = NULL, *v, **argvals;
   struct lvalue lval;
   struct expr  *arg;
   struct block *b[3];

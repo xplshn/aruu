@@ -468,7 +468,7 @@ save(struct Archive *a, const char *path)
   unsigned      w = 4;
   struct stat   st;
   mode_t        mode;
-  FILE         *f;
+  FILE         *f = NULL;
   int           fd;
 
   for (size_t i = 0; i < a->n; ++i) {

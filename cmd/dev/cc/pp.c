@@ -779,7 +779,7 @@ pragmaop(const struct token *name)
 {
   struct array a = {0};
   struct token t;
-  char        *s, *d, *text;
+  char        *s = NULL, *d, *text;
 
   if (!lparen())
     error(&name->loc, "expected '(' after '_Pragma'");

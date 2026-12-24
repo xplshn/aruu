@@ -156,7 +156,7 @@ open_volume(struct Volume *v)
   int          flags = O_RDWR | O_NONBLOCK | O_NOCTTY;
   struct BlockDev  dev = {0};
   struct BlockGeom geom;
-  uint64_t     bytes;
+  uint64_t     bytes = 0;
   time_t       now;
 
   flags |= blockdev_claim_flags();

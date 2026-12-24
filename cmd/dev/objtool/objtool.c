@@ -285,8 +285,8 @@ jump_labels(struct Object *o)
       *to = r;
   }
   for (size_t i = 0; i < entries; ++i) {
-    const struct ElfSymbol *s;
-    uint64_t                at;
+    const struct ElfSymbol *s = NULL;
+    uint64_t                at = 0;
     int                     length;
 
     if (!(key[i].addend & LABEL_OFF))

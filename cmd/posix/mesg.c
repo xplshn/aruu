@@ -25,7 +25,7 @@ int
 main(int argc, char *argv[])
 {
   struct stat sb;
-  mode_t      mode;
+  mode_t      mode = 0;
 
   ARGBEGIN
   {

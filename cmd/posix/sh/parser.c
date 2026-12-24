@@ -1214,7 +1214,7 @@ static char *
 readcstyleesc(char *out)
 {
   int          c, vc, i, n;
-  unsigned int v;
+  unsigned int v = 0;
 
   c = pgetc();
   switch (c) {

@@ -624,7 +624,7 @@ int
 main(int argc, char *argv[])
 {
   struct plan *p;
-  int          rc;
+  int          rc = 1;
 
   argv0 = argv[0];
   if (argc < 2)

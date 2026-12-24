@@ -161,7 +161,7 @@ openredirect(union node *redir, char memory[10])
   struct stat sb;
   int         fd = redir->nfile.fd;
   const char *fname;
-  int         f;
+  int         f = -1;
   int         e;
 
   memory[fd] = 0;

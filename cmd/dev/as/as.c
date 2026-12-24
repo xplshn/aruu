@@ -79,7 +79,7 @@ defsym(const char *arg)
 {
   const char        *p    = arg;
   const struct Name *name = read_name(&p);
-  struct Expr       *e;
+  struct Expr       *e = NULL;
 
   if (!name || *p++ != '=' || !(e = expr_read(&p)) || *p)
     error("--defsym takes name=value");

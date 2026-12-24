@@ -280,7 +280,7 @@ designator(struct scope *s, struct initparser *p)
 static void
 focus(struct initparser *p)
 {
-  struct type *t;
+  struct type *t = NULL;
 
   switch (p->sub->type->kind) {
     case TYPEARRAY:

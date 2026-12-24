@@ -581,7 +581,7 @@ inttype(unsigned long long val, bool decimal, char *suffix)
   /* parse suffix */
   flags = 0;
   for (s = suffix; *s; ++s) {
-    int new;
+    int new = 0;
 
     switch (*s) {
       case 'u':
@@ -996,7 +996,7 @@ mkcomplex(struct expr *re, struct expr *im)
 static struct expr *
 primaryexpr(struct scope *s)
 {
-  struct expr       *e;
+  struct expr       *e = NULL;
   struct decl       *d;
   struct type       *t;
   char              *src, *end;
@@ -1361,7 +1361,7 @@ membuiltin(struct scope *s, enum builtinkind kind)
 static struct expr *
 builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
 {
-  struct expr       *e, *toeval;
+  struct expr       *e = NULL, *toeval;
   struct expr       *ptr, *val, *val2;
   struct type       *t, *pointee;
   struct member     *m;
@@ -1911,7 +1911,7 @@ unaryexpr(struct scope *s)
 {
   enum tokenkind op;
   struct expr   *e, *l;
-  struct type   *t;
+  struct type   *t = NULL;
 
   op = tok.kind;
   switch (op) {
@@ -2186,7 +2186,7 @@ condexpr(struct scope *s)
 {
   int           known;
   struct expr  *e, *l, *r;
-  struct type  *t, *lt, *rt;
+  struct type  *t = NULL, *lt, *rt;
   enum typequal tq;
 
   e = binaryexpr(s, NULL, 0);
