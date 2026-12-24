@@ -320,6 +320,8 @@ mapfile(const char *path, unsigned char **bufp, size_t *lenp)
   if (fstat(fd, &st) < 0) {
     e = errno;
     close(fd);
+    errno = e;
+    return -1;
   }
   if (!S_ISREG(st.st_mode) || st.st_size == 0) {
     close(fd);
