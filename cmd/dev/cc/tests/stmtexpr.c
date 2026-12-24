@@ -1,4 +1,4 @@
-/* statement expressions and __auto_type of gnu c */
+/* statement expressions and __auto_type of the extensions */
 #include "t.h"
 
 struct pair {

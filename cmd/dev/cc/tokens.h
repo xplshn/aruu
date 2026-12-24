@@ -155,10 +155,10 @@ TOKEN(WORD_THREAD_LOCAL, "thread_local")
 TOKEN(WORD_TRUE, "true")
 TOKEN(WORD_TYPEOF_UNQUAL, "typeof_unqual")
 
-/* reserved by gnu c and c23 */
+/* reserved by the extensions and c23 */
 TOKEN(WORD_TYPEOF, "typeof")
 
-/* reserved by gnu c only */
+/* reserved by the extensions only */
 TOKEN(WORD_ASM, "asm")
 
 /* other spellings of keywords, kept apart so that -E writes what was read */

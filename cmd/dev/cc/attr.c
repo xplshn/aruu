@@ -241,7 +241,7 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
   a->kind |= info->kind;
 }
 
-/* one attribute of a list, gnu when __attribute__ or gnu:: names it */
+/* one attribute of a list, in the extension form when __attribute__ or gnu:: names it */
 static bool
 oneattr(struct scope *s, struct attr *a, bool gnu)
 {

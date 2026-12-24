@@ -1,4 +1,4 @@
-/* gnu c that a kernel leans on */
+/* the extensions that a kernel leans on */
 #include <stddef.h>
 #include "t.h"
 

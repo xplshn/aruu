@@ -209,7 +209,7 @@ nullpointer(struct expr *e)
   return e->u.constant.u == 0;
 }
 
-/* gnu c only warns where the sign is all that differs */
+/* the extensions only warn where the sign is all that differs */
 static bool
 signonly(const struct type *a, const struct type *b)
 {
@@ -340,7 +340,7 @@ commonreal(struct expr **e1, struct expr **e2)
   return t;
 }
 
-/* gnu c counts a pointer to void or to a function in bytes */
+/* the extensions count a pointer to void or to a function in bytes */
 static bool
 bytewise(struct type *t)
 {
@@ -427,7 +427,7 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       if (r->type->base->kind == TYPEVOID && l->type->base->kind != TYPEFUNC)
         r = exprconvert(r, l->type);
       else if (!typecompatible(l->type->base, r->type->base) && !ppgnu)
-        /* gnu c only warns, as for a void pointer against a function */
+        /* the extensions only warn, as for a void pointer against a function */
         error(
             loc,
             "pointer operands to '%s' operator are to "
@@ -684,7 +684,7 @@ decodechar(
         c = '\b';
         ++s;
         break;
-      case 'e': /* gnu c, the escape of a terminal */
+      case 'e': /* the extensions, the escape of a terminal */
         c = 27;
         ++s;
         break;
@@ -1081,7 +1081,7 @@ primaryexpr(struct scope *s)
         e->u.constant.f = strtod(tok.lit, &end);
         if (end == tok.lit)
           error(&tok.loc, "invalid floating constant '%s'", tok.lit);
-        /* gnu c marks an imaginary one with an i or a j beside the other */
+        /* the extensions mark an imaginary one with an i or a j beside the other */
         for (p = end; *p && strlen(suffix) < sizeof(suffix) - 1; p++) {
           if (strchr("iIjJ", *p) && !imaginary)
             imaginary = true;
@@ -1160,7 +1160,7 @@ primaryexpr(struct scope *s)
 
 /* TODO: merge with init.c:designator() */
 /* what follows the member of "offsetof". an index that is no constant is
- * summed apart, which gnu c allows */
+ * summed apart, which the extensions allow */
 static struct expr *
 designator(struct scope *s, struct type *t, unsigned long long *offset)
 {
@@ -2079,7 +2079,7 @@ castexpr(struct scope *s)
       e                  = postfixexpr(s, decay(e));
       goto done;
     }
-    /* gnu c casts a struct or union to itself and a member to its union */
+    /* the extensions cast a struct or union to itself and a member to its union */
     if (t->kind == TYPEUNION || t->kind == TYPESTRUCT) {
       e = castexpr(s);
       if (!typecompatible(t, e->type)) {
@@ -2205,7 +2205,7 @@ condexpr(struct scope *s)
     t = typecommonreal(lt, bitfieldwidth(l), rt, bitfieldwidth(r));
   } else if ((lt->kind == TYPEVOID && rt->kind == TYPEVOID)
              || (ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID))) {
-    /* gnu c takes one side of nothing, and then so is the whole */
+    /* the extensions take one side of nothing, and then so is the whole */
     t = &typevoid;
   } else {
     l = eval(l);
@@ -2223,7 +2223,7 @@ condexpr(struct scope *s)
       } else if (typecompatible(lt, rt)) {
         t = typecomposite(lt, rt);
       } else if (ppgnu) {
-        /* which gnu c only warns of */
+        /* which the extensions only warn of */
         t = &typevoid;
       } else {
         error(

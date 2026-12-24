@@ -1,4 +1,4 @@
-/* inline assembly of gnu c, on the one target that takes it */
+/* inline assembly of the extensions, on the one target that takes it */
 #include "t.h"
 
 #ifdef __x86_64__

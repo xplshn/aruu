@@ -6,7 +6,7 @@
 #include "t.h"
 
 #if !defined __GNUC__ || !defined __ELF__ && !defined __APPLE__
-#error no gnu c
+#error no extensions
 #endif
 
 struct __attribute__((__packed__)) p { char c; int i; };

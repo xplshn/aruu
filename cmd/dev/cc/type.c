@@ -102,7 +102,7 @@ mkpointertype(struct type *base, enum typequal qual)
 }
 
 /* an array whose size is known only as the program runs. one of no size may
- * also be of nothing, which gnu c has */
+ * also be of nothing, which the extensions have */
 bool
 isvla(const struct type *t)
 {

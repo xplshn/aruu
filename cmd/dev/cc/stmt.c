@@ -463,7 +463,7 @@ stmt(struct func *f, struct scope *s)
           v = funckeep(f, t->base, v);
       } else {
         v = NULL;
-        /* gnu c returns a call that returns nothing */
+        /* the extensions return a call that returns nothing */
         if (ppgnu && tok.kind != TSEMICOLON) {
           e = expr(s);
           if (e->type != &typevoid)

@@ -380,7 +380,7 @@ tagspec(struct scope *s, struct attr *declattr)
           addmember(&b, m);
       }
       free(b.fields.val);
-      /* gnu c has structs of nothing, the kernel leaves them behind its options */
+      /* the extensions have structs of nothing, the kernel leaves them behind its options */
       if (!t->u.structunion.members && !ppgnu)
         error(&tok.loc, "struct/union has no members");
       if (!t->align)
@@ -1115,7 +1115,7 @@ addmember(struct structbuilder *b, const struct field *f)
   struct member *m;
   size_t         end;
 
-  /* a struct that ends in such an array may itself be followed, as gnu c
+  /* a struct that ends in such an array may itself be followed, as the extensions do
    * has it, so only the one declared here counts */
   if (t->kind == TYPESTRUCT && b->flex)
     error(&f->loc, "struct has member '%s' after flexible array member", name);
@@ -1263,7 +1263,7 @@ structdecl(struct scope *s, struct structbuilder *b)
   struct attr        specattr = {0}, a;
   struct field       f;
 
-  /* gnu c has empty members, as a macro that ends its own leaves */
+  /* the extensions have empty members, as a macro that ends its own leaves */
   if (consume(TSEMICOLON) || staticassert(s))
     return;
   base = declspecs(s, NULL, NULL, &align, &specattr);
@@ -1365,7 +1365,7 @@ declcommon(
       error(&tok.loc, "%s '%s' redeclared with different linkage", kindstr, name);
     if (!typecompatible(t, prior->type) || tq != prior->qual)
       error(&tok.loc, "%s '%s' redeclared with incompatible type", kindstr, name);
-    /* a later declaration may name it for the assembler, as glibc does */
+    /* a later declaration may name it for the assembler, as the C libraries do */
     if (asmname && prior->asmname && strcmp(prior->asmname, asmname) != 0)
       error(
           &tok.loc,

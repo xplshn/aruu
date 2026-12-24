@@ -1454,7 +1454,7 @@ keyword(int kind)
 {
   static const struct {
     int word, kind;
-    /* the first standard that reserves it, and whether gnu c does before */
+    /* the first standard that reserves it, and whether the extensions do before */
     int  since;
     bool gnu;
   } words[] = {

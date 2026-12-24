@@ -46,7 +46,7 @@ int ppincdepth;
 
 static struct array incdirs, files, deps, onces, targets, forced, prefixmaps;
 /* the gcc a program is told it is compiled by. headers ask before they use an
- * attribute, and glibc takes every one away from a compiler that says none */
+ * attribute, and the C libraries take every one away from a compiler that says none */
 static const char *gnuc = "4.2.1";
 static struct ppbuf predefs, cmdline;
 static const char  *mainfile = "<stdin>";

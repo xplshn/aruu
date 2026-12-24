@@ -1,4 +1,4 @@
-/* __attribute__((cleanup)) of gnu c: every way out of a scope runs it */
+/* __attribute__((cleanup)) of the extensions: every way out of a scope runs it */
 #include "t.h"
 
 static char log_[64];

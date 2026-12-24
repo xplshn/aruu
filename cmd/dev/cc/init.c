@@ -97,7 +97,7 @@ initadd(struct initparser *p, struct init *new)
 }
 
 /* a compound literal of the member being initialized is its own initializers,
- * which gnu c allows and a static object needs. what was there before goes, as
+ * which the extensions allow and a static object needs. what was there before goes, as
  * the literal is the whole value */
 static void
 splice(struct initparser *p, const struct init *i)
