@@ -663,6 +663,31 @@ change(struct Archive *a, int argc, char **argv)
   return status;
 }
 
+// ?man ar: create, modify and extract from archives of object files
+// ?man synopsis: [--thin] {d|m|p|q|r|t|x|s}[abcDiPsSTuv] [member] archive [file ...]
+// ?man the operation is one letter and the modifiers follow it. a missing archive is
+// ?man created, with a symbol index unless -S is given, so that the linker can find
+// ?man the members that define a name. the members are written
+// ?man without dates, owners or permissions, so the same input gives the same archive.
+// ?man --thin:make a thin archive, the same as -T, and it must come first
+// ?man -d:delete the named members from the archive
+// ?man -m:move the named members to the end of the archive, or with -a or -b to the place of the position argument
+// ?man -p:print the named members to stdout
+// ?man -q:append the named files without looking for members they replace
+// ?man -r:replace the named members, or append the files that are not in the archive
+// ?man -t:list the members, or only the named ones
+// ?man -x:extract the named members, or all of them, into the current directory
+// ?man -s:write the symbol index, alone or with another operation
+// ?man -a:put the files after the member given in the position argument
+// ?man -b:put the files before the member given in the position argument
+// ?man -i:put the files before the member given in the position argument, as -b
+// ?man -c:do not say that an archive is being created
+// ?man -D:always on, so the output is the same for the same input
+// ?man -u:accepted, and changes nothing, since a member has no date
+// ?man -P:use the full path of each file as its member name
+// ?man -S:do not write the symbol index
+// ?man -T:make a thin archive: its members are stored by the path of the file, not copied in
+// ?man -v:print each member as it is handled
 static void
 usage(void)
 {
