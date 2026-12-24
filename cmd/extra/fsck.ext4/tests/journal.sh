@@ -185,7 +185,8 @@ replayed empty.img 3000
 cp one.was crash.img
 dd if=one.was of=crash.sb bs=1024 skip=1 count=1 2> /dev/null
 dd if=one.was of=crash.jsb bs=$BS skip="$JB" count=1 2> /dev/null
-"$FSCK" -y crash.img > /dev/null 2>&1 || true
+"$FSCK" -y crash.img > /dev/null 2>&1 && rc=0 || rc=$?
+[ "$rc" = 0 ] || [ "$rc" = 1 ] || fail "fsck.ext4 -y on the stopped image says $rc, not 0 or 1"
 dd if=crash.sb of=crash.img bs=1024 seek=1 count=1 conv=notrunc 2> /dev/null
 dd if=crash.jsb of=crash.img bs=$BS seek="$JB" count=1 conv=notrunc 2> /dev/null
 dumpe2fs -h crash.img 2> /dev/null | grep -q needs_recovery || fail "the stop was not made"
