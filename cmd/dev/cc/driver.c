@@ -549,6 +549,25 @@ hasprefix(const char *str, const char *pfx)
   return memcmp(str, pfx, strlen(pfx)) == 0;
 }
 
+// ?man cc: compile, assemble and link c files
+// ?man synopsis: [-c] [-S] [-E] [-s] [-o file] [-I dir] [-D macro] [-U macro] [-L dir] [-l lib] [-P] [-x lang] [-M] file ...
+// ?man each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
+// ?man with no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
+// ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
+// ?man -c:stop after the object file of each source, and do not link
+// ?man -S:stop after the assembly source of each file
+// ?man -E:preprocess the files and write the result to standard output
+// ?man -o:write the output to file
+// ?man -I:add dir to the places #include searches
+// ?man -D:define a macro, as name or name=value
+// ?man -U:undefine a macro
+// ?man -l:link with the library lib
+// ?man -L:add dir to the places -l searches
+// ?man -P:leave the line markers out of the preprocessed output
+// ?man -x:read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp
+// ?man -M:write the make dependencies of each source to standard output, and do not compile
+// ?man -s:strip the output
+// ?man --version:print the version and exit
 int
 main(int argc, char *argv[])
 {
