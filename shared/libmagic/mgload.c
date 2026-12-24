@@ -73,6 +73,7 @@ struct TextLoad {
   int             skip; /* level 0 line was bad, drop its continuations */
   int             nomem;
   size_t          nbad; /* lines that did not parse */
+  struct MimeTab  mimes;
 };
 
 int
@@ -157,6 +158,41 @@ mg_typesize(int t)
   }
 }
 
+static const char *
+mime_intern(struct MimeTab *mt, const char *s, size_t n)
+{
+  char  *dup, **more;
+  size_t i, cap;
+
+  for (i = 0; i < mt->n; i++)
+    if (strncmp(mt->s[i], s, n) == 0 && mt->s[i][n] == '\0')
+      return mt->s[i];
+  if (mt->n == mt->cap) {
+    cap = mt->cap ? mt->cap * 2 : 16;
+    if (!(more = realloc(mt->s, cap * sizeof(*more))))
+      return NULL;
+    mt->s   = more;
+    mt->cap = cap;
+  }
+  if (!(dup = malloc(n + 1)))
+    return NULL;
+  memcpy(dup, s, n);
+  dup[n]           = '\0';
+  mt->s[mt->n++] = dup;
+  return dup;
+}
+
+static void
+mime_free(struct MimeTab *mt)
+{
+  size_t i;
+
+  for (i = 0; i < mt->n; i++)
+    free(mt->s[i]);
+  free(mt->s);
+  memset(mt, 0, sizeof(*mt));
+}
+
 void
 mg_free(struct MagicDb *db)
 {
@@ -174,6 +210,7 @@ mg_free(struct MagicDb *db)
       }
       free(db->v[i]);
     }
+    mime_free(&db->mimes);
     free(db);
   }
 }
@@ -201,8 +238,8 @@ get64(const unsigned char *p, int be)
   return (uint64_t)get32(p + 4, 0) << 32 | get32(p, 0);
 }
 
-static void
-mgc_decode(struct MagicLine *m, const unsigned char *p, int be, uint32_t version)
+static int
+mgc_decode(struct MagicLine *m, struct MimeTab *mt, const unsigned char *p, int be, uint32_t version)
 {
   uint32_t u32;
   uint64_t u64;
@@ -263,8 +300,9 @@ mgc_decode(struct MagicLine *m, const unsigned char *p, int be, uint32_t version
   }
   memcpy(m->desc, p + 160, MG_DESCLEN);
   m->desc[MG_DESCLEN - 1] = '\0';
-  memcpy(m->mime, p + 224, MG_MIMELEN);
-  m->mime[MG_MIMELEN - 1] = '\0';
+  if (!(m->mime = mime_intern(mt, (const char *)p + 224, strnlen((const char *)p + 224, MG_MIMELEN - 1))))
+    return -1;
+  return 0;
 }
 
 static int
@@ -360,7 +398,10 @@ mgc_load(const char *path)
     }
     db->n[i] = cnt[i];
     for (j = 0; j < cnt[i]; j++, k++)
-      mgc_decode(&db->v[i][j], buf + k * esize, be, version);
+      if (mgc_decode(&db->v[i][j], &db->mimes, buf + k * esize, be, version) < 0) {
+        mg_free(db);
+        goto nomem;
+      }
   }
   free(buf);
   return db;
@@ -927,6 +968,7 @@ group_add(struct Group *g)
     g->cap = cap;
   }
   memset(&g->v[g->n], 0, sizeof(g->v[0]));
+  g->v[g->n].mime = "";
   return &g->v[g->n++];
 }
 
@@ -1298,9 +1340,17 @@ parse_bang(struct TextLoad *t, const char *line)
   last = g->n - 1;
   m    = &g->v[last];
   if (strncmp(line, "mime", 4) == 0 && line[4]) {
-    if (!m->desc[0])
+    char mime[MG_MIMELEN] = "";
+
+    if (!m->desc[0] || m->mime[0])
       return -1;
-    return parse_extra(line + 4, m->mime, MG_MIMELEN, "+-/.$?:{};=", 1);
+    if (parse_extra(line + 4, mime, MG_MIMELEN, "+-/.$?:{};=", 1) < 0)
+      return -1;
+    if (!(m->mime = mime_intern(&t->mimes, mime, strlen(mime)))) {
+      t->nomem = 1;
+      return -1;
+    }
+    return 0;
   }
   if (strncmp(line, "apple", 5) == 0 && line[5]) {
     /* only the first line takes part in sorting, so only it keeps these */
@@ -1508,7 +1558,8 @@ group_image(struct Group *g)
   }
   memcpy(p + 32, &m->value, MG_STRLEN);
   memcpy(p + 160, m->desc, MG_DESCLEN);
-  memcpy(p + 224, m->mime, MG_MIMELEN);
+  memset(p + 224, 0, MG_MIMELEN);
+  memcpy(p + 224, m->mime, strnlen(m->mime, MG_MIMELEN - 1));
   memcpy(p + 304, g->apple, sizeof(g->apple));
   memcpy(p + 312, g->ext, sizeof(g->ext));
 }
@@ -1588,6 +1639,8 @@ text_flatten(struct TextLoad *t, struct MagicDb *db)
       db->n[i] += s->g[j].n;
     }
   }
+  db->mimes = t->mimes;
+  memset(&t->mimes, 0, sizeof(t->mimes));
   return 0;
 }
 
@@ -1672,6 +1725,7 @@ text_load(const char *path, int isdir)
     free(t.set[i].g);
   }
   free(t.cur.v);
+  mime_free(&t.mimes);
   if (!db)
     errno = e;
   return db;

@@ -184,13 +184,20 @@ struct MagicLine {
   regex_t         *rx;    /* compiled lazily on first use */
   union MagicValue value;
   char             desc[MG_DESCLEN];
-  char             mime[MG_MIMELEN];
+  const char      *mime;   /* a string of the database table, never NULL once loaded */
+};
+
+/* each mime type of a database is kept once, and the records name it by pointer */
+struct MimeTab {
+  char  **s;
+  size_t  n, cap;
 };
 
 /* one loaded database: set 0 holds the tests, set 1 the named tests */
 struct MagicDb {
   struct MagicLine *v[MG_SETS];
   size_t            n[MG_SETS];
+  struct MimeTab    mimes;
   struct MagicDb   *next;
 };
 
