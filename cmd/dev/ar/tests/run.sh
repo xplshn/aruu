@@ -1,6 +1,6 @@
 #!/bin/sh
 # usage: sh run.sh AR
-# checks what each operation leaves in an archive, and where GNU ar is the
+# checks what each operation leaves in an archive, and where the reference ar is the
 # hosts ar, that both write the same bytes
 ar=${1:?usage: sh run.sh AR}
 case $ar in /*) ;; *) ar=$PWD/$ar ;; esac
@@ -40,7 +40,7 @@ same() {
 	rm -f ours.a ref.a
 	"$ar" "$@" && mv out.a ours.a || { fail "$name" "ours failed"; return; }
 	$ref "$@" && mv out.a ref.a || { fail "$name" "the reference failed"; return; }
-	cmp -s ours.a ref.a || fail "$name" "differs from GNU ar"
+	cmp -s ours.a ref.a || fail "$name" "differs from the reference ar"
 }
 
 same plain rcsD out.a d/sub/a.o d/b.o

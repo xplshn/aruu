@@ -1,6 +1,6 @@
 /* see LICENSE file for copyright and license details */
 
-/* archives of the gnu and system v form, thin ones included, and reading of
+/* archives in the long-name form and in the system v form, thin ones included, and reading of
  * the bsd long names. what is written is the same for the same input: no
  * dates, owners or permissions */
 

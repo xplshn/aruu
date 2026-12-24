@@ -5,7 +5,7 @@ cpp, cc1 and cc (cmd/dev/cc), as, ld and ar. What they are for decides how
 they are built:
 
   - compile C as the linux kernel and ordinary programs write it, which is
-    GNU C, without any GNU tool
+    C with the extensions, without any tool of the reference toolchain
   - be the parts a second language is built from: the code generator is qbe
     used as a library, the assembler and linker are to be libraries too
 
@@ -65,7 +65,7 @@ one instruction, encodes it in its short or long form, and names the
 relocation a fixup needs. elf.c and macho.c write the object with their own
 definitions of the formats, so any host writes either.
 
-GNU as is the reference: the same source gives the same section bytes,
+the reference assembler is the model: the same source gives the same section bytes,
 relocations and symbols. Where it differs, it is a bug unless it is written
 here: _GLOBAL_OFFSET_TABLE_ is not made up, local commons are not moved to the
 end of .bss, .cfi_* and .loc are dropped, so there are no unwind or line
@@ -85,7 +85,7 @@ so a script places them like any other.
 arch/NAME says what kind of value each relocation type wants and writes it
 into the place. The value is worked out once, for all machines.
 
-A shared object is made with -shared -Bsymbolic, with sysv and gnu hashes and
+A shared object is made with -shared -Bsymbolic, with sysv and DT_GNU_HASH hashes and
 the versions a script gives: the vdso of the kernel and libc.so. It binds its
 own names, so a load moves the addresses it holds, each a relative relocation,
 whether in data or in the got. Other shared objects may be linked against: only
@@ -115,8 +115,8 @@ Order of work
 -------------
 
   1. preprocessor: the standard macro algorithm with hide sets, the built in
-     macros, the GNU variadic forms, -include and dependency files
-  2. front end: GNU C spelling and expressions, attributes, builtins
+     macros, the variadic forms of the extensions, -include and dependency files
+  2. front end: the spelling and expressions of the extensions, attributes, builtins
   3. inline assembly, through the IL to qbe
   4. as: a table driven x86 encoder for AT&T syntax with macros
   5. ld: linker scripts, partial links. ar: thin archives
@@ -129,7 +129,7 @@ themselves. The same programs pass when CC is a host compiler, which is
 how a test is checked.
 
 cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
-.want files, which run.sh /usr/bin/as -w writes from GNU as.
+.want files, which run.sh /usr/bin/as -w writes from the reference as.
 
 cmd/dev/ld/tests/run.sh LD links programs for x86_64, i386, aarch64,
 riscv64 and arm, runs them (under qemu where needed), and compares a kernel

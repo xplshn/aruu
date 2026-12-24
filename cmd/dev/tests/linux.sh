@@ -24,7 +24,7 @@ karch=x86_64
 qemu=qemu-system-x86_64
 console=ttyS0
 # what the configuration of a kernel asks of its tools, until it knows ours:
-# the gnu c that cc claims, and the lines as and ld are known by
+# the extensions that cc claims, and the lines as and ld are known by
 gnuc=8.1.0
 asversion="GNU assembler (aruu) 2.42"
 ldversion="LLD 23.1.5 (compatible with GNU linkers)"
@@ -43,7 +43,7 @@ case "\${1:-}" in --version | -v) echo "$ldversion"; exit 0 ;; esac
 exec "$dev/ld/ld" "\$@"
 END
 chmod +x "$out/bin/cc" "$out/bin/ld"
-# a program of the host claims no gnu c, whose headers would then expect
+# a program of the host claims no extensions, whose headers would then expect
 # types that cc does not have, and is linked against nothing shared
 hostcc=${HOSTCC:-"$dev/cc/cc $ccflags -static"}
 

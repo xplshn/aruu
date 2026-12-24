@@ -18,7 +18,7 @@ enum { VER_LOCAL, VER_GLOBAL, VER_NAMED };
 
 enum { GNU_SHIFT = 26 };
 
-/* what is taken comes first among the symbols, unhashed by gnu */
+/* what is taken comes first among the symbols, unhashed by DT_GNU_HASH */
 static struct Export *exports, *imports;
 static size_t         nexports, nimports;
 static uint32_t      *needed_names;
