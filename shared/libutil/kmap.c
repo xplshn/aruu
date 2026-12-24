@@ -415,7 +415,8 @@ kmap_write_xkb(
 }
 
 // the keys a layout places and where they are: evdev codes, which are the
-// pc scancodes of set 1 but for the two japanese keys, and usb hid usages
+// pc scancodes of set 1 but for the two japanese keys, and usb hid usages.
+// right alt is the e0 38 of set 1, which wscons numbers 0xb8
 static const struct {
   const char *name;
   int         evdev, pc, hid;
@@ -433,6 +434,7 @@ static const struct {
     {"AB02", 45, 45, 27}, {"AB03", 46, 46, 6},     {"AB04", 47, 47, 25},  {"AB05", 48, 48, 5},
     {"AB06", 49, 49, 17}, {"AB07", 50, 50, 16},    {"AB08", 51, 51, 54},  {"AB09", 52, 52, 55},
     {"AB10", 53, 53, 56}, {"AB11", 89, 115, 135},  {"SPCE", 57, 57, 44},  {"KPDL", 83, 83, 99},
+    {"RALT", 100, 184, 230},
 };
 
 int

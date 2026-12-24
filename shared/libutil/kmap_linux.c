@@ -189,6 +189,10 @@ kmap_load_console(const struct kmap *k)
       rc |= set(fd, T_ALT, code, K(KT_META, c0));
   }
 
+  // right alt is level 3 where the layout says so: the console's own alt gr
+  if (k->level3_ralt)
+    rc |= set(fd, 0, kmap_code("RALT", KMAP_EVDEV), K(KT_SHIFT, KG_ALTGR));
+
   // the accent table: what this layout's dead keys make. the kernel takes
   // one fewer than its table holds
   memset(&acc, 0, sizeof(acc));
