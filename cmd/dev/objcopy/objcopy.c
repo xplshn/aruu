@@ -362,7 +362,7 @@ write_binary(struct Elf *e, const char *path)
 // ?man --keep-global-symbol:keep this global symbol and remove the other globals
 // ?man --strip-unneeded-symbol:remove this symbol when nothing needs it
 // ?man --redefine-sym:rename a symbol, given as old=new
-// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents, load and noload
+// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents and load; noload, data, debug, rom and share are taken and change nothing in an elf file
 // ?man --prefix-symbols:add the prefix to the name of every symbol
 int
 main(int argc, char *argv[])
