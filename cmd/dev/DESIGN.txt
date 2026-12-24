@@ -4,7 +4,7 @@ The ARUU toolchain
 cpp, cc1 and cc (cmd/dev/cc), as, ld and ar. What they are for decides how
 they are built:
 
-  - compile C as the linux kernel and ordinary programmes write it, which is
+  - compile C as the linux kernel and ordinary programs write it, which is
     GNU C, without any GNU tool
   - be the parts a second language is built from: the code generator is qbe
     used as a library, the assembler and linker are to be libraries too
@@ -15,7 +15,7 @@ Layers
     source -> preprocessor -> parser and checker -> IL -> qbe -> assembly
            -> assembler -> object -> linker -> image
 
-The preprocessor and the parser are one programme (cc1), tokens are not
+The preprocessor and the parser are one program (cc1), tokens are not
 printed and read again between them. cpp is the preprocessor alone.
 
 The IL is qbe's. cc1 writes it as text, so that any qbe serves. What plain
@@ -94,7 +94,7 @@ at load, and a call to one jumps by a got slot (no lazy binding, and not on
 i386, whose stub cannot be moved). Thread locals, ifunc and reaching the data of
 another object without the got are refused by name.
 
-Not made yet: programmes linked against shared objects, position independent
+Not made yet: programs linked against shared objects, position independent
 executables, lazy binding, tail merging of strings, relaxation on riscv and
 aarch64, unwind table search headers.
 
@@ -102,7 +102,7 @@ The linux kernel
 ----------------
 
 tinyconfig with a serial console builds with cpp, cc1, qbe, as, ar, ld, nm,
-objcopy, readelf and objtool and boots. the programmes the build runs on the
+objcopy, readelf and objtool and boots. the programs the build runs on the
 host are compiled by cc too. kbuild is told CC, LD and AR, and LLVM=1 only so
 that the configuration knows what kind of tools these are. cc answers
 -fgnuc-version=8.1.0 and ld says it is LLD, which is what the configuration
@@ -124,14 +124,14 @@ Order of work
 Tests
 -----
 
-cmd/dev/cc/tests/run.sh CC compiles and runs programmes that check
-themselves. The same programmes pass when CC is a host compiler, which is
+cmd/dev/cc/tests/run.sh CC compiles and runs programs that check
+themselves. The same programs pass when CC is a host compiler, which is
 how a test is checked.
 
 cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
 .want files, which run.sh /usr/bin/as -w writes from GNU as.
 
-cmd/dev/ld/tests/run.sh LD links programmes for x86_64, i386, aarch64,
+cmd/dev/ld/tests/run.sh LD links programs for x86_64, i386, aarch64,
 riscv64 and arm, runs them (under qemu where needed), and compares a kernel
 like script with what lld makes of it.
 

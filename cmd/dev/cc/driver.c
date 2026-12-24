@@ -683,7 +683,7 @@ main(int argc, char *argv[])
     } else if (strcmp(arg, "-static") == 0 || strcmp(arg, "-shared") == 0) {
       arrayaddptr(&stages[LINK].cmd, arg);
     } else if (strcmp(arg, "-no-pie") == 0) {
-      /* no programme of ours is position independent */
+      /* no program of ours is position independent */
     } else if (strcmp(arg, "-emit-qbe") == 0) {
       if (last > COMPILE)
         last = COMPILE;

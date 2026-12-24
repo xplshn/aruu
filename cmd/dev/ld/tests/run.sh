@@ -1,6 +1,6 @@
 #!/bin/sh
 # usage: sh run.sh LD
-# links a programme for each machine the host can compile and run, and checks a
+# links a program for each machine the host can compile and run, and checks a
 # script against what lld makes of the same input
 ld=${1:?usage: sh run.sh LD}
 case $ld in /*) ;; *) ld=$PWD/$ld ;; esac

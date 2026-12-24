@@ -2,12 +2,12 @@
 # linux.sh SOURCE BUILD [make arguments]: a linux kernel built with the tools
 # of cmd/dev from tinyconfig and linux.config, then booted in qemu to where it
 # runs a program. the compiler, the assembler, the linker, ar, nm, objcopy,
-# readelf and objtool are ours, for the kernel and for the programmes its
+# readelf and objtool are ours, for the kernel and for the programs its
 # build runs
 #
 # QBE names the qbe to compile with, JOBS how much make runs at once, INITRD a
 # root to boot with and EXPECT a line it prints. HOSTCC names another compiler
-# for the programmes of the build. the host still gives make, bc, perl where
+# for the programs of the build. the host still gives make, bc, perl where
 # the configuration needs it, qemu, a static libc and its headers
 set -eu
 [ $# -ge 2 ] || { echo "usage: linux.sh SOURCE BUILD [make arguments]" >&2; exit 2; }
@@ -43,7 +43,7 @@ case "\${1:-}" in --version | -v) echo "$ldversion"; exit 0 ;; esac
 exec "$dev/ld/ld" "\$@"
 END
 chmod +x "$out/bin/cc" "$out/bin/ld"
-# a programme of the host claims no gnu c, whose headers would then expect
+# a program of the host claims no gnu c, whose headers would then expect
 # types that cc does not have, and is linked against nothing shared
 hostcc=${HOSTCC:-"$dev/cc/cc $ccflags -static"}
 

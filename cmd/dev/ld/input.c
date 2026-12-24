@@ -350,7 +350,7 @@ read_shared(struct Object *o, const char *called)
   int            wide;
 
   if (!opt.shared)
-    fatal("%s: a programme is not linked against a shared object yet", o->name);
+    fatal("%s: a program is not linked against a shared object yet", o->name);
   if (!(h = headers(o, &wide, &shstrndx)))
     fatal("%s: a shared object without sections", o->name);
   for (uint32_t i = 0; i < o->nsec; ++i) {

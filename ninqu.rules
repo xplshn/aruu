@@ -468,7 +468,7 @@
   "))
 
 ; install every built executable and generated man page, plus shared/libutil itself as a real linkable library:
-; other programmes should link against this, not carry their own copy of
+; other programs should link against this, not carry their own copy of
 ; ealloc/eprintf/wexec/etc alongside it. install-base is the same minus the dev category (the compiler toolchain):
 ; what it takes to put a shell and coreutils on a rootfs, not a hard dependency on the separate,
 ; not-yet-portable dev build

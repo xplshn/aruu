@@ -1,4 +1,4 @@
-/* the two calls a programme without a libc needs, for each machine */
+/* the two calls a program without a libc needs, for each machine */
 
 static long
 sys3(long n, long a, long b, long c)
