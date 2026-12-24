@@ -31,7 +31,9 @@
  * them (de neo's level 5 lock); only kmap -x writes them out. a symbol
  * is the one character it types, or a keysym name for what is not one
  * (space, dead_acute, KP_Delete), none for nothing. caps marks a key caps
- * lock shifts. level3 ralt says right alt reaches level 3.
+ * lock shifts; -x writes a two level one as xkb's ALPHABETIC, and from three
+ * levels xkb's own choice for the keysyms stands. level3 ralt says right alt
+ * reaches level 3.
  *
  * pc.kmap is the whole pc keyboard under every layout, with the keysyms
  * that drive each modifier ("modmap Mod1 Alt_L Alt_R"); options/<group>/

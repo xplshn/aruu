@@ -234,11 +234,18 @@ find_key(const struct kmap *k, const char *name)
 static void
 put_group(FILE *fp, int g, const struct kmap_key *key, int *first)
 {
-  int l;
+  // a two level key that caps lock shifts is xkb's ALPHABETIC. from three
+  // levels xkb's own choice for the keysyms already shifts it, and writing a
+  // type there breaks the keys that xkb gives other types. the type= of the
+  // layout wins
+  const char *type  = key->type;
+  int         typed = key->type[0] || (key->caps && key->nsym == 2), l;
 
-  if (key->type[0])
-    fprintf(fp, "%stype[Group%d] = \"%s\"", *first ? "" : ", ", g + 1, key->type);
-  fprintf(fp, "%ssymbols[Group%d] = [ ", *first && !key->type[0] ? "" : ", ", g + 1);
+  if (!key->type[0] && key->caps && key->nsym == 2)
+    type = "ALPHABETIC";
+  if (typed)
+    fprintf(fp, "%stype[Group%d] = \"%s\"", *first ? "" : ", ", g + 1, type);
+  fprintf(fp, "%ssymbols[Group%d] = [ ", *first && !typed ? "" : ", ", g + 1);
   for (l = 0; l < key->nsym; l++) {
     if (l)
       fputs(", ", fp);
