@@ -172,6 +172,7 @@
   (out "cmd/dev/config.h")
   (dep "cmd/dev/configure")
   (phony)
+  (restat)
   (exec sh cmd/dev/configure --sysroot=$(MICE_TARGET_SYSROOT)))
 
 ; a tool of several objects in the box: a partial link (ld -r) resolves its own references, then main is renamed and

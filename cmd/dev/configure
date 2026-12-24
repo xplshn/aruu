@@ -244,7 +244,7 @@ DEFAULT_AS=$(printf '"%s", ' as)
 DEFAULT_LD=$(printf '"%s", ' ld)
 
 # a file is replaced only when its text changed, so a run that finds the same answers leaves their mtimes and
-# what is built from them alone: DEVCONF runs on every build
+# what is built from them alone (DEVCONF is restat in ninqu.rules, so a run that changes nothing builds nothing)
 publish() {
 	if cmp -s "$1" "$2" 2>/dev/null; then
 		rm -f "$1"
