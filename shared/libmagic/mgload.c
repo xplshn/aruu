@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -305,13 +306,13 @@ mgc_decode(struct MagicLine *m, struct MimeTab *mt, const unsigned char *p, int 
   return 0;
 }
 
+/* the compiled database is read in place: its records are decoded from the
+ * mapping, so a copy of the file is never held beside the tables */
 static int
-readall(const char *path, unsigned char **bufp, size_t *lenp)
+mapfile(const char *path, unsigned char **bufp, size_t *lenp)
 {
   struct stat    st;
   unsigned char *buf;
-  size_t         len, got;
-  ssize_t        r;
   int            fd, e;
 
   if ((fd = open(path, O_RDONLY)) < 0)
@@ -319,32 +320,21 @@ readall(const char *path, unsigned char **bufp, size_t *lenp)
   if (fstat(fd, &st) < 0) {
     e = errno;
     close(fd);
-    errno = e;
-    return -1;
   }
-  if (!S_ISREG(st.st_mode)) {
+  if (!S_ISREG(st.st_mode) || st.st_size == 0) {
     close(fd);
     errno = ENOEXEC;
     return -1;
   }
-  len = (size_t)st.st_size;
-  if (!(buf = malloc(len ? len : 1))) {
-    close(fd);
-    errno = ENOMEM;
+  buf = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+  e   = errno;
+  close(fd);
+  if (buf == MAP_FAILED) {
+    errno = e;
     return -1;
   }
-  for (got = 0; got < len; got += (size_t)r) {
-    if ((r = read(fd, buf + got, len - got)) <= 0) {
-      e = r < 0 ? errno : ENOEXEC;
-      free(buf);
-      close(fd);
-      errno = e;
-      return -1;
-    }
-  }
-  close(fd);
   *bufp = buf;
-  *lenp = len;
+  *lenp = (size_t)st.st_size;
   return 0;
 }
 
@@ -357,7 +347,7 @@ mgc_load(const char *path)
   uint32_t        version, cnt[MG_SETS];
   int             be;
 
-  if (readall(path, &buf, &len) < 0)
+  if (mapfile(path, &buf, &len) < 0)
     return NULL;
   if (len < 8)
     goto bad;
@@ -403,14 +393,14 @@ mgc_load(const char *path)
         goto nomem;
       }
   }
-  free(buf);
+  munmap(buf, len);
   return db;
 bad:
-  free(buf);
+  munmap(buf, len);
   errno = ENOEXEC;
   return NULL;
 nomem:
-  free(buf);
+  munmap(buf, len);
   errno = ENOMEM;
   return NULL;
 }
