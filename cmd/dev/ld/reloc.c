@@ -11,7 +11,19 @@ struct Slots {
 };
 
 static struct Slots  got, gottp, iplt;
-static struct InSec *igot, *rela_iplt;
+static struct InSec *igot, *rela_iplt, *rel_dyn;
+
+/* a word of a shared object that holds an address */
+struct Stored {
+  struct InSec  *in;
+  uint64_t       offset;
+  struct Symbol *sym;
+  int64_t        addend;
+  uint32_t       type;
+};
+
+static struct Stored *stored;
+static size_t         nstored, capstored;
 
 static int
 slot(struct Slots *t, struct Symbol *s, uint32_t *at)
@@ -41,9 +53,32 @@ need_got(void)
 }
 
 static uint32_t
-irelative_size(void)
+entry_size(void)
 {
   return arch->wordsize == 8 ? 24 : 8;
+}
+
+static struct InSec *
+reloc_section(const char *name)
+{
+  struct InSec *s = internal_section(name, arch->wordsize == 8 ? SHT_RELA : SHT_REL, SHF_ALLOC,
+                                     arch->wordsize);
+
+  s->entsize = entry_size();
+  return s;
+}
+
+static void
+store(struct InSec *in, uint64_t offset, struct Symbol *sym, int64_t addend, uint32_t type)
+{
+  if (!rel_dyn)
+    rel_dyn = reloc_section(arch->wordsize == 8 ? ".rela.dyn" : ".rel.dyn");
+  if (nstored == capstored) {
+    capstored = 2 * capstored + 64;
+    stored    = ereallocarray(stored, capstored, sizeof(*stored));
+  }
+  stored[nstored++] = (struct Stored){in, offset, sym, addend, type};
+  rel_dyn->size += entry_size();
 }
 
 static void
@@ -52,15 +87,71 @@ need_iplt(struct Symbol *s)
   if (!iplt.sec) {
     iplt.sec  = table_section(".iplt", SHF_EXECINSTR, 16);
     igot      = table_section(".igot.plt", SHF_WRITE, arch->wordsize);
-    rela_iplt = internal_section(".rela.iplt", arch->wordsize == 8 ? SHT_RELA : SHT_REL,
-                                 SHF_ALLOC, arch->wordsize);
-    rela_iplt->entsize = irelative_size();
+    rela_iplt = reloc_section(".rela.iplt");
   }
   if (slot(&iplt, s, &s->iplt)) {
     iplt.sec->size += arch->iplt_size;
     igot->size += arch->wordsize;
-    rela_iplt->size += irelative_size();
+    rela_iplt->size += entry_size();
   }
+}
+
+/* what keeps a relocation out of a shared object whatever it names, NULL if nothing */
+static const char *
+unshared(int kind, const struct Symbol *sym)
+{
+  if (sym->type == STT_GNU_IFUNC)
+    return "is an ifunc, which a shared object is not given yet";
+  switch (kind) {
+    case R_GOT_ABS:
+      return "has its got slot named by address, compile with -fPIC";
+    case R_GOTTP_PC:
+    case R_GOTTP_ABS:
+    case R_GOTTP_PAGE:
+    case R_GOTTP_OFF:
+    case R_TLSGD:
+    case R_TLSLD:
+      return "is thread local, which a shared object is not given yet";
+    default:
+      return NULL;
+  }
+}
+
+/* nothing binds a name when a shared object is loaded, so what it names is its
+ * own, or weak and nowhere. only what is in the object moves with it */
+void
+relocs_relative(void)
+{
+  size_t n = 0;
+
+  for (size_t i = 0; i < nstored; ++i) {
+    struct Stored *w    = &stored[i];
+    struct Symbol *sym  = w->sym;
+    const char    *why  = NULL;
+    int            here = sym->kind == SYM_DEFINED;
+
+    if (!here && sym->binding != STB_WEAK)
+      why = "is bound at load time, which nothing does yet";
+    else if (!here || !(sym->script || (sym->sec && !sym->sec->discarded)))
+      continue;
+    else if (w->type != arch->absolute[0] && w->type != arch->absolute[1])
+      why = "is held in less than a word, compile with -fPIC";
+    else if (!(w->in->flags & SHF_WRITE))
+      why = "is held in a read only section, compile with -fPIC";
+    if (why)
+      error("%s: %s %s", w->in->obj->name, *sym->name ? sym->name : w->in->name, why);
+    else
+      stored[n++] = *w;
+  }
+  nstored = n;
+  if (rel_dyn)
+    rel_dyn->size = n * entry_size();
+}
+
+struct InSec *
+relative_section(void)
+{
+  return rel_dyn;
 }
 
 void
@@ -84,16 +175,15 @@ relocs_scan(void)
           error("%s: relocation type %u in %s is not supported", o->name, s->rel[k].type, s->name);
           continue;
         }
-        /* an address written into a shared object is only right once it is
-         * moved to where the object is loaded, which nothing is told to do */
-        if (opt.shared
-            && (kind == R_ABS ? sym->kind != SYM_DEFINED || sym->sec || sym->script
-                              : kind == R_GOT_PC || kind == R_GOT_ABS || kind == R_GOT_PAGE
-                                    || kind == R_GOT_OFF || kind == R_GOTTP_PC
-                                    || kind == R_TLSGD || kind == R_TLSLD)) {
-          error("%s: %s needs a dynamic relocation, which is not made yet", o->name,
-                *sym->name ? sym->name : s->name);
-          continue;
+        if (opt.shared) {
+          const char *why = unshared(kind, sym);
+
+          if (why) {
+            error("%s: %s %s", o->name, *sym->name ? sym->name : s->name, why);
+            continue;
+          }
+          if (kind == R_ABS)
+            store(s, s->rel[k].offset, sym, s->rel[k].addend, s->rel[k].type);
         }
         if (sym->type == STT_GNU_IFUNC && sym->kind == SYM_DEFINED)
           need_iplt(sym);
@@ -103,8 +193,11 @@ relocs_scan(void)
           case R_GOT_PAGE:
           case R_GOT_OFF:
             need_got();
-            if (slot(&got, sym, &sym->got))
+            if (slot(&got, sym, &sym->got)) {
               got.sec->size += arch->wordsize;
+              if (opt.shared)
+                store(got.sec, (uint64_t)(sym->got - 1) * arch->wordsize, sym, 0, arch->absolute[0]);
+            }
             break;
           case R_GOT_REL:
           case R_GOTBASE_PC:
@@ -329,6 +422,29 @@ word(uint8_t *p, uint64_t v)
   wr(p, v, arch->wordsize);
 }
 
+/* an entry that names no symbol. a short one has its addend at the place */
+static void
+reloc_entry(uint8_t *r, uint64_t place, uint32_t type, uint64_t addend)
+{
+  unsigned ws = arch->wordsize;
+
+  word(r, place);
+  wr(r + ws, type, ws);
+  if (ws == 8)
+    wr(r + 16, addend, 8);
+}
+
+static void
+fill_relative(void)
+{
+  if (!rel_dyn)
+    return;
+  rel_dyn->data = ecalloc(nstored ? nstored : 1, entry_size());
+  for (size_t i = 0; i < nstored; ++i)
+    reloc_entry(rel_dyn->data + i * entry_size(), layout_address(stored[i].in) + stored[i].offset,
+                arch->relative, target_address(stored[i].sym, stored[i].addend));
+}
+
 void
 synthetic_fill(void)
 {
@@ -341,6 +457,7 @@ synthetic_fill(void)
     for (size_t i = 0; i < gottp.n; ++i)
       word(got.sec->data + (got.n + i) * ws, tp(gottp.v[i], 0));
   }
+  fill_relative();
   if (!iplt.sec)
     return;
   iplt.sec->data  = ecalloc(iplt.sec->size, 1);
@@ -349,15 +466,12 @@ synthetic_fill(void)
   for (size_t i = 0; i < iplt.n; ++i) {
     uint64_t slot_at  = layout_address(igot) + i * ws;
     uint64_t resolver = symbol_address(iplt.v[i], 0);
-    uint8_t *r        = rela_iplt->data + i * irelative_size();
+    uint8_t *r        = rela_iplt->data + i * entry_size();
 
     arch->iplt(iplt.sec->data + i * arch->iplt_size,
                layout_address(iplt.sec) + i * arch->iplt_size, slot_at);
-    word(r, slot_at);
-    wr(r + ws, arch->irelative, ws);
-    if (ws == 8)
-      wr(r + 16, resolver, 8);
-    else
+    reloc_entry(r, slot_at, arch->irelative, resolver);
+    if (ws != 8)
       word(igot->data + i * ws, resolver);
   }
 }

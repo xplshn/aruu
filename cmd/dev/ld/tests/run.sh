@@ -71,7 +71,7 @@ if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; th
 	for hash in sysv gnu both; do
 		"$ld" -shared -Bsymbolic --hash-style=$hash --version-script "$src/shared.map" \
 			-soname shared.so -o shared.so shared.o &&
-			[ "$(./loads ./shared.so)" = "6 1" ] || fail shared "with $hash hashes"
+			[ "$(./loads ./shared.so)" = "6 1 42" ] || fail shared "with $hash hashes"
 	done
 	[ $status = "$before" ] && echo "shared: ok"
 else

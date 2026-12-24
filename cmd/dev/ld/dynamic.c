@@ -1,7 +1,7 @@
 /* what a shared object says of itself to what loads it: the symbols it offers
  * and their versions, the tables that find them by name, and the dynamic
- * section that points at all of it. nothing is left to be relocated when it is
- * loaded, and reloc.c refuses what would need that */
+ * section that points at all of it. a load only moves addresses, reloc.c
+ * refuses what would need a name bound */
 
 #include "script.h"
 
@@ -160,6 +160,8 @@ entries(void)
   if (!opt.bsymbolic)
     --n;
   n += !!sysv + !!gnu;
+  /* the table of what moves, its size and that of an entry. ends if it has none */
+  n += 3;
   if (nnamed)
     n += 3;
   return n;
@@ -368,7 +370,8 @@ link_to(struct InSec *s, struct InSec *to, uint32_t info)
 void
 dynamic_fill(void)
 {
-  uint8_t *p;
+  struct InSec *rel;
+  uint8_t      *p;
 
   if (!dynamic)
     return;
@@ -389,6 +392,11 @@ dynamic_fill(void)
   entry(&p, DT_SYMENT, dynsym->entsize);
   entry(&p, DT_STRTAB, layout_address(dynstr));
   entry(&p, DT_STRSZ, nnames);
+  if ((rel = relative_section())) {
+    entry(&p, ws == 8 ? DT_RELA : DT_REL, layout_address(rel));
+    entry(&p, ws == 8 ? DT_RELASZ : DT_RELSZ, rel->size);
+    entry(&p, ws == 8 ? DT_RELAENT : DT_RELENT, rel->entsize);
+  }
   if (gnu)
     entry(&p, DT_GNU_HASH, layout_address(gnu));
   if (sysv)
@@ -401,6 +409,7 @@ dynamic_fill(void)
   entry(&p, DT_NULL, 0);
 
   link_to(dynsym, dynstr, 1);
+  link_to(rel, dynsym, 0);
   link_to(dynamic, dynstr, 0);
   link_to(sysv, dynsym, 0);
   link_to(gnu, dynsym, 0);

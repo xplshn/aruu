@@ -20,6 +20,8 @@ static const char default_script[] =
     "  .note.gnu.build-id : { *(.note.gnu.build-id) }\n"
     "  .note.gnu.property : { *(.note.gnu.property) }\n"
     "  .note.ABI-tag : { *(.note.ABI-tag) }\n"
+    "  .rela.dyn : { *(.rela.dyn) }\n"
+    "  .rel.dyn : { *(.rel.dyn) }\n"
     "  .rela.iplt : {\n"
     "    PROVIDE_HIDDEN(__rela_iplt_start = .);\n"
     "    PROVIDE_HIDDEN(__rel_iplt_start = .);\n"

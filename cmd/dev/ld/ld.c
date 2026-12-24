@@ -444,6 +444,8 @@ main(int argc, char *argv[])
   if (opt.shared)
     dynamic_prepare();
   layout_prepare();
+  if (opt.shared)
+    relocs_relative();
   layout();
   if (opt.map)
     layout_map(opt.map);

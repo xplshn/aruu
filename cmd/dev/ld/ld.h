@@ -141,6 +141,9 @@ void     layout_map(const char *path);
 
 /* reloc.c */
 void relocs_scan(void);
+/* sizes what a shared object has moved when it is loaded, once the script has named its symbols */
+void          relocs_relative(void);
+struct InSec *relative_section(void);
 /* drops the sections that nothing reaches */
 void relocs_gc(void);
 void relocate_section(struct InSec *, uint8_t *at);

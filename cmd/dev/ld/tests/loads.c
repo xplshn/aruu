@@ -7,7 +7,7 @@ int
 main(int argc, char **argv)
 {
 	void *so = dlopen(argv[argc - 1], RTLD_NOW);
-	int (*add)(int, int), (*calls)(void);
+	int (*add)(int, int), (*calls)(void), (*table)(int);
 
 	if (!so) {
 		puts(dlerror());
@@ -15,8 +15,10 @@ main(int argc, char **argv)
 	}
 	add = (int (*)(int, int))dlvsym(so, "shared_add", "SHARED_1");
 	calls = (int (*)(void))dlsym(so, "shared_calls");
-	if (!add || !calls || dlsym(so, "helper"))
+	table = (int (*)(int))dlsym(so, "shared_table");
+	if (!add || !calls || !table || dlsym(so, "helper"))
 		return 1;
-	printf("%d %d\n", add(2, 3), calls());
+	printf("%d %d ", add(2, 3), calls());
+	printf("%d\n", table(0));
 	return 0;
 }

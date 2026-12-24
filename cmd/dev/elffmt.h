@@ -97,9 +97,15 @@
 #define DT_HASH       4
 #define DT_STRTAB     5
 #define DT_SYMTAB     6
+#define DT_RELA       7
+#define DT_RELASZ     8
+#define DT_RELAENT    9
 #define DT_STRSZ      10
 #define DT_SYMENT     11
 #define DT_SONAME     14
+#define DT_REL        17
+#define DT_RELSZ      18
+#define DT_RELENT     19
 #define DT_FLAGS      30
 #define DT_GNU_HASH   0x6ffffef5
 #define DT_VERSYM     0x6ffffff0
