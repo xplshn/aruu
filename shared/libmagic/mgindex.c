@@ -89,25 +89,6 @@ add_mime(struct MagicIndex *ix, size_t *cap, const char *mime, size_t g)
 }
 
 static int
-compile(struct MagicLine *l)
-{
-  if (l->type != MT_REGEX || l->rx || l->rxbad)
-    return 0;
-  if (!(l->rx = malloc(sizeof(*l->rx))))
-    return -1;
-  if (regcomp(
-          l->rx,
-          l->value.s,
-          REG_EXTENDED | REG_NEWLINE | (l->sflags & SF_IGNORE_CASE ? REG_ICASE : 0)
-      )) {
-    free(l->rx);
-    l->rx    = NULL;
-    l->rxbad = 1;
-  }
-  return 0;
-}
-
-static int
 index_db(struct MagicIndex *ix, struct MagicDb *db, size_t *gcap, size_t *mcap)
 {
   struct MagicLine  *v = db->v[0];
@@ -172,14 +153,9 @@ magic_prepare(struct Magic *m)
     return 0;
   if (!(ix = calloc(1, sizeof(*ix))))
     return -1;
-  for (db = m->db; db; db = db->next) {
-    for (int s = 0; s < MG_SETS; s++)
-      for (size_t i = 0; i < db->n[s]; i++)
-        if (compile(&db->v[s][i]) < 0)
-          goto fail;
+  for (db = m->db; db; db = db->next)
     if (index_db(ix, db, &gcap, &mcap) < 0)
       goto fail;
-  }
   qsort(ix->mime, ix->nmime, sizeof(*ix->mime), by_mime);
   m->ix = ix;
   return 0;
