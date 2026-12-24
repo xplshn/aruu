@@ -147,6 +147,10 @@ main(int argc, char *argv[])
   }
   ARGEND
 
+  if (options && !xflag) {
+    weprintf("-o is for -x: the console takes no xkb options\n");
+    return 1;
+  }
   if (lflag)
     return argc > 1 ? (usage(), 1) : list(dir, argc ? argv[0] : NULL);
   if (argc > 2)
