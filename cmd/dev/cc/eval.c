@@ -25,7 +25,7 @@ cast(struct expr *expr)
       expr->u.constant.f = (double)expr->u.constant.f;
   } else if (t->prop & PROPINT) {
     m = 1ull << (t->u.arith.width - 1);
-    expr->u.constant.u &= m | m - 1;
+    expr->u.constant.u &= m | (m - 1);
     if (t->u.arith.issigned)
       expr->u.constant.u = (expr->u.constant.u ^ m) - m;
   }

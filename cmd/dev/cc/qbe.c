@@ -1088,7 +1088,7 @@ funccopy(
   struct value      *tmp, *inc;
   unsigned long long off;
 
-  assert((align & align - 1) == 0);
+  assert((align & (align - 1)) == 0);
   if (!size)
     return;
   class = 'w';
@@ -1133,7 +1133,7 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
   if (tq & QUALCONST)
     error(&tok.loc, "cannot store to 'const' object");
   tp = t->prop;
-  assert(!lval.bits.before && !lval.bits.after || tp & PROPINT);
+  assert((!lval.bits.before && !lval.bits.after) || (tp & PROPINT));
   r = v;
   switch (t->kind) {
     case TYPESTRUCT:
@@ -2461,7 +2461,7 @@ zero(
   if (align > 8)
     align = 8;
   while (offset < end) {
-    if ((align - (offset & align - 1)) & a) {
+    if ((align - (offset & (align - 1))) & a) {
       tmp = offset ? funcinst(func, IADD, ptrclass, addr, mkintconst(offset)) : addr;
       funcinst(func, store[a], 0, &z, tmp);
       offset += a;

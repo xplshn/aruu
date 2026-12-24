@@ -130,7 +130,7 @@ word(char *buf, size_t len)
   if (tok.kind == TNUMBER || tok.kind == TCHARCONST || tok.kind == TSTRINGLIT)
     return NULL;
   name = tokenstr(tok.kind);
-  if (!name || !(*name == '_' || *name >= 'a' && *name <= 'z' || *name >= 'A' && *name <= 'Z'))
+  if (!name || !(*name == '_' || (*name >= 'a' && *name <= 'z') || (*name >= 'A' && *name <= 'Z')))
     return NULL;
   return strip(name, buf, len);
 }
@@ -188,7 +188,7 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
       n = 16;
       if (consume(TLPAREN)) {
         n = intconstexpr(s, false);
-        if (!n || n & n - 1 || n > 1 << 30)
+        if (!n || (n & (n - 1)) || n > 1 << 30)
           error(&tok.loc, "invalid alignment %llu", n);
         expect(TRPAREN, "after alignment");
       }

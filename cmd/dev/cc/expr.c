@@ -2203,8 +2203,8 @@ condexpr(struct scope *s)
   } else if ((lt->prop & PROPARITH || lt->kind == TYPECOMPLEX)
              && (rt->prop & PROPARITH || rt->kind == TYPECOMPLEX)) {
     t = typecommonreal(lt, bitfieldwidth(l), rt, bitfieldwidth(r));
-  } else if (lt->kind == TYPEVOID && rt->kind == TYPEVOID
-             || ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID)) {
+  } else if ((lt->kind == TYPEVOID && rt->kind == TYPEVOID)
+             || (ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID))) {
     /* gnu c takes one side of nothing, and then so is the whole */
     t = &typevoid;
   } else {
