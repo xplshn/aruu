@@ -383,6 +383,7 @@
   (cmd/pseudo 1)
   (cmd/extra 1)
   (cmd/extra/fsck.fat 1)
+  (cmd/extra/fsck.ext4 1)
   (cmd/dev 1)
   (cmd/dev/nm 1)
   (cmd/dev/xelf 1)
@@ -393,8 +394,8 @@
   (cmd/dev/readelf 1)
   (cmd/dev/objtool 1))
 
-; the page of a file is named by its stem, so a page whose name differs (the cc
-; driver, driver.c) is a literal rule: it claims the file and the wildcard steps aside
+; a page takes the stem of its file, or the name of the directory for a main.c (PAGE in
+; expand.c). the cc driver is named by a literal rule, which claims the file and so the wildcard steps aside
 (template MAN (NAME GLOB PAGE FMT SUFFIX)
   (rule MAN_$(NAME)
     (in man)
@@ -404,8 +405,8 @@
     (out "man/man$(SEC_OF:$(DIR))/$(PAGE).$(SEC_OF:$(DIR))$(SUFFIX)")
     (exec scripts/mkman/mkman -fmt $(FMT) -config scripts/mk/config.kv $(MATCH))
     (redirect)))
-(use MAN MDOC "cmd/**/*.c" "$(BASESTEM)" mdoc "")
-(use MAN TXT "cmd/**/*.c" "$(BASESTEM)" txt .txt)
+(use MAN MDOC "cmd/**/*.c" "$(PAGE)" mdoc "")
+(use MAN TXT "cmd/**/*.c" "$(PAGE)" txt .txt)
 (use MAN CC_MDOC "cmd/dev/cc/driver.c" cc mdoc "")
 (use MAN CC_TXT "cmd/dev/cc/driver.c" cc txt .txt)
 

@@ -402,6 +402,8 @@ expand_rule(const char *name)
       kv_set_raw(&ov, "STEM", stem);
       kv_set_raw(&ov, "BASESTEM", basestem);
       kv_set_raw(&ov, "IDENT", ident);
+      /* a main.c is the program of its directory, so its man page takes the name of the directory */
+      kv_set_raw(&ov, "PAGE", strcmp(basestem, "main") == 0 ? base_of(dir) : basestem);
       local_overlay = &ov;
 
       if (r->gate && gate_has_dyn(r->gate)) {
