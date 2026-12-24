@@ -100,13 +100,6 @@ onint(void)
   sigemptyset(&sigs);
   sigprocmask(SIG_SETMASK, &sigs, NULL);
 
-  /*
-   * this doesnt seem to be needed, since main() emits a newline
-   */
-#if 0
-	if (tcgetpgrp(0) == getpid())
-		write(STDERR_FILENO, "\n", 1);
-#endif
   if (rootshell && iflag)
     exraise(EXINT);
   else {

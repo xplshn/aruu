@@ -265,11 +265,7 @@ main(int argc, char *argv[])
   if (!safe)
     envinit(environ);
   yyparse();
-#if 0
-	/* doing this would comply with POSIX, but is not compatible with
-	 * other awks and with what most users expect. so comment it out */
-	setlocale(LC_NUMERIC, ""); /* back to whatever it is locally */
-#endif
+  /* LC_NUMERIC stays C: posix would set it here, but other awks and most users expect the C radix */
   if (fs)
     *FS = qstring(fs, '\0');
   DPRINTF("errorflag=%d\n", errorflag);
