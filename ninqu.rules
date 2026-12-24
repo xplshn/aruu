@@ -390,7 +390,8 @@
   (cmd/dev/as 1)
   (cmd/dev/ld 1)
   (cmd/dev/objcopy 1)
-  (cmd/dev/readelf 1))
+  (cmd/dev/readelf 1)
+  (cmd/dev/objtool 1))
 
 ; the page of a file is named by its stem, so a page whose name differs (the cc
 ; driver, driver.c) is a literal rule: it claims the file and the wildcard steps aside

@@ -370,6 +370,29 @@ ask_hacks(const char *list, int *asked)
   free(copy);
 }
 
+// ?man objtool: change an object for the linux kernel, as the kernel's objtool does before linking
+// ?man synopsis: [--hacks=noinstr,jump_label] [--static-call] [--retpoline] [--rethunk] [--module] [checks that change nothing] object
+// ?man objtool rewrites the object in place. the object is an elf relocatable file with symbols, of x86-64, aarch64 or riscv64,
+// ?man and it is written back under the same name with every change the options ask for.
+// ?man the stack of each function is not checked, as the kernel's objtool checks it, and nothing is changed that was not asked for.
+// ?man --hacks:the changes to make, as a comma list of noinstr and jump_label
+// ?man noinstr erases the calls that instrumentation put in code that must not be instrumented: the sections .noinstr.text,
+// ?man .entry.text and .cpuidle.text, and calls to the functions named __sanitizer_cov_, __tsan_, __msan_ and ftrace_likely_update.
+// ?man jump_label makes a jump that the kernel switches on and off do nothing when its key says it starts off. a label that is no jump is an error.
+// ?man --static-call:write the table .static_call_sites of the calls to static call trampolines, with the key of each
+// ?man --retpoline:write the table .retpoline_sites of the calls to indirect thunks
+// ?man --rethunk:write the table .return_sites of the jumps to the return thunk
+// ?man --module:the object is a module, so a static call whose key is not in it is allowed; the trampoline stands where the key would
+// ?man ## Checks that change nothing
+// ?man --uaccess, --stackval, --noabs, --noinstr, --sls, --werror, --Werror, --no-unreachable, --link, --backtrace, --stats
+// ?man and --verbose are accepted and change nothing. --noinstr is one of them and is not --hacks=noinstr, which makes the change.
+// ?man ## Exit status
+// ?man
+// ?man 0
+// ?man : the object is written, or nothing was asked for that changes it
+// ?man
+// ?man 1
+// ?man : an option is not known, the file is not an elf object with symbols of a known machine, or a change cannot be made
 int
 main(int argc, char *argv[])
 {
