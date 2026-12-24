@@ -238,7 +238,7 @@
      ((glob "cmd/posix/bc.c") (after POSIX_BC_C) (use OBJ)))
 (use MULTI POSIX_AWK build_posix_awk cmd/posix/awk cmd/posix/awk/awk awk (posix awk) (LIBUTIL LIBUTF) (-lm)
      ((glob "cmd/posix/awk/*.c") (skip "maketab.c") (after POSIX_AWK_C) (use OBJ -Icmd/posix/awk)))
-(use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBUTIL LIBUTF LIBREDLINE) ()
+(use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBREDLINE LIBUTIL LIBUTF) ()
      ((glob "cmd/posix/sh/*.c") (skip "mknodes.c" "mksyntax.c") (after POSIX_SH_C)
       (use OBJ -includeshared/source.h -DSHELL -Icmd/posix/sh)))
 (use MULTI POSIX_MAKE build_posix_make cmd/posix/make cmd/posix/make/make make (posix make) (LIBUTIL LIBUTF) ()
