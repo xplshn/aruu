@@ -59,11 +59,7 @@ __COPYRIGHT("@(#) Copyright (c) 1980, 1986, 1993\
 #endif /* not lint */
 
 #ifndef lint
-#if 0
-static char sccsid[] = "@(#)main.c	8.2 (Berkeley) 1/23/94";
-#else
 __RCSID("$NetBSD: main.c,v 1.41 2020/04/05 15:25:39 joerg Exp $");
-#endif
 #endif /* not lint */
 
 #include <sys/param.h>

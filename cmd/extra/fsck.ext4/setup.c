@@ -54,11 +54,7 @@
  */
 
 #ifndef lint
-#if 0
-static char sccsid[] = "@(#)setup.c	8.5 (Berkeley) 11/23/94";
-#else
 __RCSID("$NetBSD: setup.c,v 1.39 2019/03/31 13:16:52 mlelstv Exp $");
-#endif
 #endif /* not lint */
 
 #define FSTYPENAMES

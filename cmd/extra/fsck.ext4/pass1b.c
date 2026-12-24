@@ -54,11 +54,7 @@
  */
 
 #ifndef lint
-#if 0
-static char sccsid[] = "@(#)pass1b.c	8.1 (Berkeley) 6/5/93";
-#else
 __RCSID("$NetBSD: pass1b.c,v 1.8 2009/10/19 18:41:08 bouyer Exp $");
-#endif
 #endif /* not lint */
 
 #include <sys/param.h>
