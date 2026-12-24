@@ -391,7 +391,7 @@
     (in man)
     (glob "cmd/**/*.c")
     (mark "?man")
-    (dep CONFIG_KV (after MKMAN))
+    (dep $(MATCH) CONFIG_KV (after MKMAN))
     (out "man/man$(SEC_OF:$(DIR))/$(BASESTEM).$(SEC_OF:$(DIR))$(SUFFIX)")
     (exec scripts/mkman/mkman -fmt $(FMT) -config scripts/mk/config.kv $(MATCH))
     (redirect)))
