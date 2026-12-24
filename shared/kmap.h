@@ -127,7 +127,7 @@ long kmap_dead(const char *sym);
 /* the console's keyboard set to k, through the system's own interface: the
    linux console (kmap_linux.c), wscons on netbsd and openbsd
    (kmap_wscons.c), syscons and vt on freebsd (kmap_fbsd.c). 0, or -1 with
-   the reason said, as on a system kmap has no backend for (kmap_posix.c) */
+   the reason said, as on a system kmap has no backend for (kmap_other.c) */
 int kmap_load_console(const struct kmap *k);
 
 /* a whole xkb keymap, needing no xkb data: the key codes, types and
