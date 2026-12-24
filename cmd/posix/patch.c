@@ -1096,8 +1096,8 @@ plan_a(const char *filename)
     tmp_filename2 = strdup(filename);
     if (tmp_filename1 == NULL || tmp_filename2 == NULL)
       fatal("strdupping filename");
-    filebase = basename(tmp_filename1);
-    filedir  = dirname(tmp_filename2);
+    filebase = (basename)(tmp_filename1);
+    filedir  = (dirname)(tmp_filename2);
 
     lbufsz = INITLINELEN;
     if ((lbuf = malloc(bufsz)) == NULL)
@@ -2626,7 +2626,7 @@ best_name(const struct FileName *names, int assume_exists)
     if ((tmp = num_components(names[i].path)) > min_components)
       continue;
     min_components = tmp;
-    if ((tmp = strlen(basename(names[i].path))) > min_baselen)
+    if ((tmp = strlen((basename)(names[i].path))) > min_baselen)
       continue;
     min_baselen = tmp;
     if ((tmp = strlen(names[i].path)) > min_len)
@@ -2642,7 +2642,7 @@ best_name(const struct FileName *names, int assume_exists)
       if ((tmp = num_components(names[i].path)) > min_components)
         continue;
       min_components = tmp;
-      if ((tmp = strlen(basename(names[i].path))) > min_baselen)
+      if ((tmp = strlen((basename)(names[i].path))) > min_baselen)
         continue;
       min_baselen = tmp;
       if ((tmp = strlen(names[i].path)) > min_len)
@@ -2964,8 +2964,8 @@ checked_in(char *file)
   char       *filebase, *filedir, tmpbuf[PATH_MAX];
   struct stat filestat;
 
-  filebase = basename(file);
-  filedir  = dirname(file);
+  filebase = (basename)(file);
+  filedir  = (dirname)(file);
 
 #define try(f, a1, a2, a3)                                                                         \
   (snprintf(tmpbuf, sizeof tmpbuf, f, a1, a2, a3), stat(tmpbuf, &filestat) == 0)
@@ -3046,7 +3046,7 @@ find_backup_file_name(const char *file)
   tmp_file = strdup(file);
   if (tmp_file == NULL)
     return NULL;
-  base_versions = patch_concat(basename(tmp_file), ".~");
+  base_versions = patch_concat((basename)(tmp_file), ".~");
   free(tmp_file);
   if (base_versions == NULL)
     return NULL;
@@ -3055,7 +3055,7 @@ find_backup_file_name(const char *file)
     free(base_versions);
     return NULL;
   }
-  dir = dirname(tmp_file);
+  dir = (dirname)(tmp_file);
   if (dir == NULL) {
     free(base_versions);
     free(tmp_file);

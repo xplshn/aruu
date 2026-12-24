@@ -33,7 +33,7 @@ main(int argc, char *argv[])
     usage();
 
   if (argv[0][0])
-    p = basename(argv[0]);
+    p = (basename)(argv[0]);
   if (argc == 2 && (slen = strlen(argv[1])) > 0) {
     off = strlen(p) - slen;
     if (off > 0 && !strcmp(p + off, argv[1]))

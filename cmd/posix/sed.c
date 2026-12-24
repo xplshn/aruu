@@ -390,7 +390,7 @@ create_temp_file(const char *orig_path, char **temp_path)
   int   fd;
 
   dircopy = estrdup(orig_path);
-  dir     = dirname(dircopy);
+  dir     = (dirname)(dircopy);
   tmpl    = emalloc(strlen(dir) + 16);
   sprintf(tmpl, "%s/sedtmpXXXXXX", dir);
   free(dircopy);

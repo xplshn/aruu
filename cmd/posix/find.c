@@ -400,7 +400,7 @@ pri_name(struct arg *arg)
   char *path;
 
   path = estrdup(arg->path);
-  ret  = !fnmatch((char *)arg->extra.p, basename(path), 0);
+  ret  = !fnmatch((char *)arg->extra.p, (basename)(path), 0);
   free(path);
 
   return ret;
@@ -1142,7 +1142,7 @@ pri_iname(struct arg *arg)
   char *path;
 
   path = estrdup(arg->path);
-  ret  = !fnmatch_fold((char *)arg->extra.p, basename(path));
+  ret  = !fnmatch_fold((char *)arg->extra.p, (basename)(path));
   free(path);
 
   return ret;

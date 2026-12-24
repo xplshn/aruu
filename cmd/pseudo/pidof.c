@@ -55,7 +55,7 @@ each(const struct procinfo *p, void *arg)
     if ((sp = strchr(cmdline, ' ')))
       *sp = '\0';
     cmd     = cmdline;
-    cmdbase = basename(cmdline);
+    cmdbase = (basename)(cmdline);
   }
   /* workaround for login shells */
   if (cmd[0] == '-')

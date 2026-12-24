@@ -936,7 +936,7 @@ dirbase(char *name, int which)
   char *copy, *r;
 
   copy = estrdup(name);
-  r    = estrdup(which == 'D' ? dirname(copy) : basename(copy));
+  r    = estrdup(which == 'D' ? (dirname)(copy) : (basename)(copy));
   free(copy);
   free(name);
   return r;

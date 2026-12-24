@@ -54,7 +54,7 @@ relpath(const char *from_dir, const char *to_path, char *out, size_t outsz)
 
   strlcpy(to_dir_buf, to_path, sizeof(to_dir_buf));
   strlcpy(to_base_buf, to_path, sizeof(to_base_buf));
-  if (!realpath(dirname(to_dir_buf), to_real))
+  if (!realpath((dirname)(to_dir_buf), to_real))
     eprintf("realpath %s:", to_path);
 
   nfrom = split_path(from_real, from_parts, MAXPATHPARTS);
@@ -71,7 +71,7 @@ relpath(const char *from_dir, const char *to_path, char *out, size_t outsz)
     strlcat(out, to_parts[i], outsz);
     strlcat(out, "/", outsz);
   }
-  strlcat(out, basename(to_base_buf), outsz);
+  strlcat(out, (basename)(to_base_buf), outsz);
 }
 #endif
 
@@ -205,7 +205,7 @@ main(int argc, char *argv[])
 
   for (; *argv; argc--, argv++) {
     if (!hastarget)
-      target = basename(*argv);
+      target = (basename)(*argv);
 
     if (!sflag) {
       if (stat(*argv, &st) < 0) {
@@ -249,7 +249,7 @@ main(int argc, char *argv[])
 
       if (hastarget) {
         strlcpy(dirbuf, target, sizeof(dirbuf));
-        fromdir = dirname(dirbuf);
+        fromdir = (dirname)(dirbuf);
       }
       relpath(fromdir, *argv, relbuf, sizeof(relbuf));
     }

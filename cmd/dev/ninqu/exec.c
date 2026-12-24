@@ -116,7 +116,7 @@ mk_out_dir(const char *out)
   if (!out || !out[0])
     return;
   estrlcpy(tmp, out, sizeof tmp);
-  dir = dirname(tmp);
+  dir = (dirname)(tmp);
   if (strcmp(dir, ".") == 0 || strcmp(dir, "/") == 0)
     return;
   mkdirp(dir, 0777, 0777);

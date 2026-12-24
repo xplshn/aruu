@@ -59,7 +59,7 @@ main(int argc, char **argv)
       usage();
   }
 
-  prog = basename(argv0);
+  prog = (basename)(argv0);
   file = (!strcmp(prog, "last")) ? WTMP_PATH : BTMP_PATH;
   if (session_each(file, show, user) < 0)
     eprintf("fopen %s:", file);

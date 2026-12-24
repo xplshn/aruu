@@ -40,14 +40,14 @@ main(int argc, char *argv[])
       weprintf("rmdir %s:", *argv);
       ret = 1;
     } else if (pflag) {
-      d = dirname(*argv);
+      d = (dirname)(*argv);
       for (; strcmp(d, "/") && strcmp(d, ".");) {
         if (rmdir(d) < 0) {
           weprintf("rmdir %s:", d);
           ret = 1;
           break;
         }
-        d = dirname(d);
+        d = (dirname)(d);
       }
     }
   }
