@@ -212,6 +212,12 @@ mg_free(struct MagicDb *db)
       free(db->rx);
     }
     free(db->names);
+    if (db->kept)
+      for (i = 0; i < total; i++)
+        free(db->kept[i]);
+    free(db->kept);
+    free(db->seen);
+    free(db->cont);
     for (i = 0; i < MG_SETS; i++)
       free(db->v[i]);
     if (db->map)
@@ -340,16 +346,25 @@ rec_type(const struct MagicDb *db, size_t set, size_t j)
   return mgc_type(db->map + (rec_number(db, set, j) + 1) * db->esize, db->version);
 }
 
-/* the continuation count of record j of a set, read from the bytes */
+/* the continuation count of record j of a set. the records lie far apart, so
+ * the count is kept rather than read from the file again */
 static int
-rec_cont(const struct MagicDb *db, size_t set, size_t j)
+rec_cont(struct MagicDb *db, size_t set, size_t j)
 {
   const unsigned char *p;
+  size_t               g;
+  int                  n;
 
   if (!db->map)
     return db->v[set][j].cont;
-  p = db->map + (rec_number(db, set, j) + 1) * db->esize;
-  return db->version >= 20 ? p[2] : (uint8_t)get16(p, db->be);
+  g = rec_number(db, set, j);
+  if (db->cont && db->cont[g])
+    return db->cont[g] - 1;
+  p = db->map + (g + 1) * db->esize;
+  n = db->version >= 20 ? p[2] : (uint8_t)get16(p, db->be);
+  if (db->cont)
+    db->cont[g] = (uint16_t)(n + 1);
+  return n;
 }
 
 /* decode record j of a set into m, with the regex the cache holds for it */
@@ -375,13 +390,62 @@ rec_get(struct MagicDb *db, size_t set, size_t j, struct MagicLine *m)
   return 0;
 }
 
+/* the tables of the records a mapped file keeps, made on the first cursor */
+static int
+keep_tables(struct MagicDb *db)
+{
+  size_t n = db->n[0] + db->n[1];
+
+  if (!db->map || db->kept || !n)
+    return 0;
+  db->kept = calloc(n, sizeof(*db->kept));
+  db->seen = calloc(n, sizeof(*db->seen));
+  db->cont = calloc(n, sizeof(*db->cont));
+  if (db->kept && db->seen && db->cont)
+    return 0;
+  free(db->kept);
+  free(db->seen);
+  free(db->cont);
+  db->kept = NULL;
+  db->seen = NULL;
+  db->cont = NULL;
+  return -1;
+}
+
+/* the kept copy of record j of a set, made the second time it is read; *out is
+ * NULL on the first read. -1 on error */
+static int
+rec_kept(struct MagicDb *db, size_t set, size_t j, struct MagicLine **out)
+{
+  size_t            g = rec_number(db, set, j);
+  struct MagicLine *m;
+
+  *out = db->kept[g];
+  if (*out)
+    return 0;
+  if (!db->seen[g]) {
+    db->seen[g] = 1;
+    return 0;
+  }
+  if (!(m = malloc(sizeof(*m))))
+    return -1;
+  if (rec_get(db, set, j, m) < 0) {
+    free(m);
+    return -1;
+  }
+  *out = db->kept[g] = m;
+  return 0;
+}
+
 struct MagicCursor *
 mg_open(struct MagicDb *db, size_t set, size_t first, size_t n)
 {
   struct MagicCursor *c;
 
-  if (!(c = calloc(1, sizeof(*c))))
+  if (keep_tables(db) < 0 || !(c = malloc(sizeof(*c))))
     return NULL;
+  /* a slot is read only once its tag is set, so the slots are left as they are */
+  memset(c->tag, 0, sizeof(c->tag));
   c->db    = db;
   c->set   = set;
   c->first = first;
@@ -399,8 +463,17 @@ mg_close(struct MagicCursor *c)
 struct MagicLine *
 mg_at(struct MagicCursor *c, size_t i)
 {
-  size_t s = i % MG_WINDOW;
+  size_t            s = i % MG_WINDOW;
+  struct MagicLine *m;
 
+  if (c->db->map) {
+    if (c->tag[s] == i + 1)
+      return &c->win[s];
+    if (rec_kept(c->db, c->set, c->first + i, &m) < 0)
+      return NULL;
+    if (m)
+      return m;
+  }
   if (c->tag[s] != i + 1) {
     if (rec_get(c->db, c->set, c->first + i, &c->win[s]) < 0) {
       c->tag[s] = 0;

@@ -220,6 +220,11 @@ struct MagicDb {
   size_t               n[MG_SETS];
   struct MimeTab       mimes;
   struct MagicRx      *rx; /* by record number, allocated when the first regex is compiled */
+  /* by record number, for a mapped file: a record read twice is kept decoded,
+   * so one file costs few records and many files decode each at most twice */
+  struct MagicLine   **kept;
+  uint8_t             *seen;
+  uint16_t            *cont; /* the continuation count plus one, 0 until read */
   struct MagicName    *names; /* the named tests of set 1, in record order */
   size_t               nnames;
   struct MagicDb      *next;
