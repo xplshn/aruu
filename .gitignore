@@ -258,3 +258,10 @@ build.ninja
 /cmd/xsi/login
 /cmd/xsi/mknod
 /cmd/xsi/mkpasswd
+
+# make box and the tools kept out of it, made in the tree
+/aruu-box
+/.box/
+/setuid/
+/cmd/posix/pr
+/cmd/xsi/strip

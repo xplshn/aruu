@@ -461,8 +461,7 @@
 
   printf ' CLEAN misc\n'
   rm -rf man/man1 man/man8
-  rm -rf aruu-box .box
-  rm -rf .ninqu build.ninja
+  rm -rf aruu-box .box setuid
 
   printf ' CLEAN done\n'
   "))

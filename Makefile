@@ -77,3 +77,4 @@ all default box dev man install install-base uninstall remove \
 clean: $(NINQU)
 	$(NINQU) clean
 	rm -f $(NINQU) build.ninja
+	rm -rf .ninqu

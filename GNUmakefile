@@ -71,6 +71,7 @@ FORCE:
 clean: $(NINQU)
 	$(NINQU) clean
 	rm -f $(NINQU) build.ninja
+	rm -rf .ninqu
 
 scripts/mk/config.set: build.cfg scripts/genconfig.sh
 	sh scripts/genconfig.sh config-set
