@@ -109,7 +109,11 @@ nth(char *buf, size_t sz, const char *list, int n)
 // ?man and vt).
 // ?man with no layout it loads what /etc/kmap names ("layout variant").
 // ?man with -x it writes the layouts as one xkb keymap instead, a group
-// ?man each, for wayland compositors and x: what a compositor keyboard is made from
+// ?man each, for wayland compositors and x: what a compositor keyboard is made from.
+// ?man what a layout states and a backend cannot carry is lost. the console loads the first layout of a list
+// ?man only. -o is for -x alone, and kmap refuses it without -x. type, actions, vmods, modmap and norepeat are
+// ?man written by -x alone, as no console reads them. the linux console does not read level3 ralt, and wscons
+// ?man does not read caps. -x does not write caps, so such a key gets the type xkb gives it unless type is set.
 int
 main(int argc, char *argv[])
 {
