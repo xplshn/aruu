@@ -64,10 +64,8 @@ static const struct SectionFlag {
   int         contents; /* the section has bytes in the file */
 } sectionflags[] = {
     {"alloc", SHF_ALLOC, 0, 0},     {"readonly", 0, SHF_WRITE, 0}, {"code", SHF_EXECINSTR, 0, 0},
-    {"merge", SHF_MERGE, 0, 0},     {"strings", SHF_STRINGS, 0, 0},
-    {"exclude", SHF_EXCLUDE, 0, 0}, {"contents", 0, 0, 1},         {"load", 0, 0, 1},
-    {"noload", 0, 0, 0},            {"data", 0, 0, 0},             {"debug", 0, 0, 0},
-    {"rom", 0, 0, 0},               {"share", 0, 0, 0},
+    {"merge", SHF_MERGE, 0, 0},     {"strings", SHF_STRINGS, 0, 0}, {"exclude", SHF_EXCLUDE, 0, 0},
+    {"contents", 0, 0, 1},          {"load", 0, 0, 1},
 };
 
 /* sections that hold what only a debugger reads, and those that stripping
@@ -199,7 +197,7 @@ set_flags(struct ElfSection *s, const char *list)
     while (i < LEN(sectionflags) && strcmp(word, sectionflags[i].word))
       ++i;
     if (i == LEN(sectionflags))
-      eprintf("%s: unknown section flag %s\n", argv0, word);
+      eprintf("unknown section flag %s\n", word);
     flags = (flags | sectionflags[i].set) & ~sectionflags[i].clear;
     contents |= sectionflags[i].contents;
   }
@@ -362,7 +360,7 @@ write_binary(struct Elf *e, const char *path)
 // ?man --keep-global-symbol:keep this global symbol and remove the other globals
 // ?man --strip-unneeded-symbol:remove this symbol when nothing needs it
 // ?man --redefine-sym:rename a symbol, given as old=new
-// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents and load; noload, data, debug, rom and share are taken and change nothing in an elf file
+// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents and load; any other word is refused with an error
 // ?man --prefix-symbols:add the prefix to the name of every symbol
 int
 main(int argc, char *argv[])
