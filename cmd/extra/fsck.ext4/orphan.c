@@ -30,7 +30,7 @@ static void
 cut(struct ext2fs_dinode *dp, uint64_t ndb)
 {
   uint64_t start = EXT2FS_NDADDR, span = EXT2_NINDIR(&sblock);
-  int      i;
+  uint64_t i;
 
   for (i = 0; i < EXT2FS_NDADDR; i++)
     if (i >= ndb)

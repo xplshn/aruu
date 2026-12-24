@@ -182,9 +182,9 @@ setup(const char *dev)
     uint32_t inodemap        = fs2h32(gd->ext2bgd_i_bitmap);
     uint32_t table           = fs2h32(gd->ext2bgd_i_tables);
 
-    if (cgoverhead(cg) > end - first || (fs2h16(gd->ext2bgd_flags) & ~E2FS_BG_INODE_ZEROED)
+    if ((uint64_t)cgoverhead(cg) > end - first || (fs2h16(gd->ext2bgd_flags) & ~E2FS_BG_INODE_ZEROED)
         || blockmap < first || blockmap >= end || inodemap < first || inodemap >= end
-        || table < first || table >= end || sblock.e2fs_itpg > end - table)
+        || table < first || table >= end || (uint64_t)sblock.e2fs_itpg > end - table)
       errexit("invalid or unsupported group %ld", cg);
   }
   /*
@@ -299,7 +299,7 @@ readsb(int listerr)
 
   if ((uint64_t)sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg != sblock.e2fs.e2fs_icount
       || sblock.e2fs.e2fs_icount < EXT2_FIRSTINO || sblock.e2fs.e2fs_icount >= UINT32_MAX - 2
-      || 1 + sblock.e2fs_ngdb > sblock.e2fs.e2fs_bpg)
+      || (uint64_t)(1 + sblock.e2fs_ngdb) > sblock.e2fs.e2fs_bpg)
     errexit("invalid ext group or inode count");
   havesb = 1;
   return 1;
