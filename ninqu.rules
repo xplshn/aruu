@@ -575,7 +575,11 @@
     for h in cmd/dev/cc/include/*.h; do
       rm -f \"$d/lib/aruu/include/${h##*/}\"
     done
-    rmdir \"$d/lib/aruu/include\" \"$d/lib/aruu\" 2>/dev/null || :
+    for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu\"; do
+      if [ -d \"$dir\" ] && [ -z \"`ls -A \"$dir\"`\" ]; then
+        rmdir \"$dir\" || exit 1
+      fi
+    done
 
     printf '  REMOVE %s/lib/libaruu.a\n' '$(PREFIX)'
     rm -f \"$d/lib/libaruu.a\"
@@ -583,7 +587,9 @@
       printf '  REMOVE %s/include/aruu/%s\n' '$(PREFIX)' \"$h\"
       rm -f \"$d/include/aruu/$h\"
     done
-    rmdir \"$d/include/aruu\" 2>/dev/null || :
+    if [ -d \"$d/include/aruu\" ] && [ -z \"`ls -A \"$d/include/aruu\"`\" ]; then
+      rmdir \"$d/include/aruu\" || exit 1
+    fi
   "))
 
 ; formatting, with the tools that keep their upstream's own style left alone
