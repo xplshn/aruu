@@ -672,7 +672,7 @@ declspecs(
         next();
         expect(TLPAREN, "after 'alignas'");
         other = typename(s, NULL, NULL);
-        i     = other ? other->align : intconstexpr(s, false);
+        i     = other ? (uint64_t)other->align : intconstexpr(s, false);
         if ((i & (i - 1)) || i > INT_MAX)
           error(&tok.loc, "invalid alignment: %llu", i);
         if (i > (unsigned long long)*align)

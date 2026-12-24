@@ -36,7 +36,7 @@ struct macro {
   unsigned char kind;
   bool          variadic;
   int           nparam;
-  int          *param;
+  enum tokenkind *param;
   struct token *body;
   int          *ref;
   size_t        nbody;
@@ -66,7 +66,7 @@ struct cond {
 enum ppflags ppflags;
 
 static struct array macros, frames, hsnodes, conds;
-static int          idefined, ivaopt, icounter;
+static enum tokenkind idefined, ivaopt, icounter;
 
 #define ELEM(a, type, i) ((type *)(a).val + (i))
 #define COUNT(a, type)   ((a).len / sizeof(type))
@@ -975,7 +975,8 @@ define(struct token *t, size_t n, const struct location *loc)
   struct array  params = {0};
   struct macro *m, *old;
   size_t        i = 1, k;
-  int           name, p;
+  enum tokenkind name, p;
+  int           q;
 
   if (!n || t[0].kind < TPPIDENT)
     error(loc, "expected a name after #define");
@@ -1012,7 +1013,7 @@ define(struct token *t, size_t n, const struct location *loc)
     ++i;
   }
   m->param  = params.val;
-  m->nparam = COUNT(params, int);
+  m->nparam = COUNT(params, enum tokenkind);
   m->nbody  = i < n ? n - i : 0;
   m->body   = xreallocarray(NULL, m->nbody ? m->nbody : 1, sizeof(*m->body));
   m->ref    = xreallocarray(NULL, m->nbody ? m->nbody : 1, sizeof(*m->ref));
@@ -1022,9 +1023,9 @@ define(struct token *t, size_t n, const struct location *loc)
     m->body[k].bol   = false;
     m->body[k].touch = k && !m->body[k].space;
     m->ref[k]      = REFNONE;
-    for (p = 0; p < m->nparam; ++p) {
-      if (m->body[k].kind == m->param[p])
-        m->ref[k] = p;
+    for (q = 0; q < m->nparam; ++q) {
+      if (m->body[k].kind == m->param[q])
+        m->ref[k] = q;
     }
     if (m->body[k].kind == ivaopt && m->variadic)
       m->ref[k] = REFVAOPT;

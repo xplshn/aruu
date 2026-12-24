@@ -2036,7 +2036,7 @@ unaryexpr(struct scope *s)
          * archs this needs to be considered if we gain support for
          * those archs
          */
-        e = mkconstexpr(&typeulong, op == TSIZEOF ? t->size : t->align);
+        e = mkconstexpr(&typeulong, op == TSIZEOF ? t->size : (uint64_t)t->align);
       }
       break;
     default:
