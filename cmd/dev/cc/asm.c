@@ -84,6 +84,8 @@ named(struct asmstmt *a, const char *name, size_t len)
     if (a->op[i].name && strlen(a->op[i].name) == len && memcmp(a->op[i].name, name, len) == 0)
       return i;
   error(&tok.loc, "no assembly operand is named '%.*s'", (int)len, name);
+  /* error does not return */
+  return 0;
 }
 
 /* [name] "constraint" (expression) */

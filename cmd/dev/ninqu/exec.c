@@ -48,6 +48,8 @@ spawn_inst(struct Inst *inst, struct StrList *argv)
     fclose(f);
   }
   child_execvp(sl_argv(argv));
+  /* child_execvp does not return */
+  return -1;
 }
 
 /* parent waits on supervisor so pipeline has one exit status */

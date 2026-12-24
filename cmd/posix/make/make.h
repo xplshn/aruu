@@ -4,6 +4,7 @@
 #include "config.h"
 #include "util.h"
 #include "wexec.h"
+#include "noreturn.h"
 
 typedef struct target Target;
 
@@ -73,7 +74,7 @@ int   build(char *);
 int   hash(char *);
 int   parse(char *);
 void  debug(char *, ...);
-void  error(char *, ...) __attribute__((noreturn));
+noreturn void  error(char *, ...);
 void  warning(char *, ...);
 void  adddep(char *, char *);
 void  addrule(char *, struct action *, int);

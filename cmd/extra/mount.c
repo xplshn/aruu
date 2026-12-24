@@ -196,6 +196,7 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
       eargv[i]   = NULL;
 
       wexecvp_self(eprog, (char *const *)eargv);
+      break;
     default:
       if (waitpid(pid, &status, 0) < 0) {
         weprintf("waitpid:");

@@ -7,6 +7,7 @@
 #include <stdint.h>    /* intptr_t */
 #include <stdio.h>     /* FILE */
 #include <sys/types.h> /* ssize_t */
+#include "../noreturn.h"
 
 /* macros also defined by shared/util.h, undef to avoid redefinition warning */
 #undef MIN
@@ -58,7 +59,7 @@ void *realloc_or_die(void *ptr, size_t size);
 
 /* diagnostics */
 void           show_version(const char *exe, int arch);
-_Noreturn void error(const char *fmt, ...);
+noreturn void error(const char *fmt, ...);
 void           show_error_line(const char *line, const char *p, int len);
 
 /* value range checks for immediate operands */

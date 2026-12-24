@@ -20,9 +20,6 @@
 #endif
 #endif
 
-#ifndef __dead2
-#define __dead2 __attribute__((__noreturn__))
-#endif
 
 #ifndef __printf0like
 #define __printf0like(n, m) __attribute__((__format__(__printf__, n, m)))

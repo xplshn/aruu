@@ -27,10 +27,8 @@
  */
 
 #include <sys/types.h>
+#include "noreturn.h"
 
-#ifdef __ANDROID__
-#define __dead2 __attribute__((__noreturn__))
-#endif
 
 struct fstab;
 int checkfstab(
@@ -42,7 +40,7 @@ int         getfsopt(struct fstab *, const char *);
 void        pfatal(const char *, ...) __printflike(1, 2);
 void        pwarn(const char *, ...) __printflike(1, 2);
 void        perr(const char *, ...) __printflike(1, 2);
-void        panic(const char *, ...) __dead2 __printflike(1, 2);
+noreturn void        panic(const char *, ...) __printflike(1, 2);
 const char *devcheck(const char *);
 const char *cdevname(void);
 void        setcdevname(const char *, int);

@@ -456,5 +456,5 @@ dofix(struct inodesc *idesc, const char *msg)
     default:
       errexit("UNKNOWN INODESC FIX MODE %d", idesc->id_fix);
   }
-  /* NOTREACHED */
+  return (0);
 }

@@ -1353,6 +1353,7 @@ repeat:
         break;
       }
       error("unexpected character '!'");
+      break;
     default:
     name:
       if (!itemchar(c))

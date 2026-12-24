@@ -359,4 +359,6 @@ exitcmd(int argc, char **argv)
     exitshell(number(argv[1]));
   else
     exitshell_savedstatus();
+  /* exitshell does not return */
+  return 0;
 }

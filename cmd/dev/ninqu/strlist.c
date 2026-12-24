@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include "noreturn.h"
 
 void
 sl_push(struct StrList *sl, const char *s)

@@ -41,6 +41,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "aruu_paths.h"
+#include "noreturn.h"
 
 #ifndef howmany
 #define howmany(x, y) (((x) + (y) - 1) / (y))
@@ -202,7 +203,7 @@ static unsigned int argtou(const char *, unsigned int, unsigned int, const char 
 static int          oklabel(const char *);
 static void         mklabel(uint8_t *, const char *);
 static void         setstr(uint8_t *, const char *, size_t);
-static void __attribute__((noreturn)) usage(void);
+static noreturn void usage(void);
 
 /*
  * Construct a FAT12, FAT16, or FAT32 file system.
@@ -828,7 +829,7 @@ setstr(uint8_t *dest, const char *src, size_t len)
 /*
  * Print usage message.
  */
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf(

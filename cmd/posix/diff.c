@@ -25,9 +25,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#ifndef __dead
-#define __dead __attribute__((__noreturn__))
-#endif
 
 #define d_status d_type
 

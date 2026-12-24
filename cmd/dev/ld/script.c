@@ -4,6 +4,7 @@
 
 #include <ctype.h>
 #include <string.h>
+#include "noreturn.h"
 
 struct Script script = {.tail = &script.stmts};
 
@@ -123,7 +124,7 @@ region_find(const char *name)
   return NULL;
 }
 
-static void __attribute__((noreturn))
+static noreturn void
 bad(const struct Lexer *lx, const char *what, const char *token)
 {
   fatal("%s:%d: %s%s%s", lx->name, lx->line, what, token ? ": " : "", token ? token : "");

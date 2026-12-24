@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "util.h"
+#include "noreturn.h"
 
 static int             aflag;
 static int             cflag;
@@ -102,7 +103,7 @@ parsetime(char *str)
   return mktime(&t);
 }
 
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf(

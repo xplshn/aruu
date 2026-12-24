@@ -40,9 +40,6 @@
 #include <limits.h>
 #include <sys/param.h>
 
-#ifndef __dead2
-#define __dead2 __attribute__((__noreturn__))
-#endif
 #ifndef __printflike
 #define __printflike(f, a) __attribute__((__format__(__printf__, f, a)))
 #endif

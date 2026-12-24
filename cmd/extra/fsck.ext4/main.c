@@ -78,6 +78,7 @@ __RCSID("$NetBSD: main.c,v 1.41 2020/04/05 15:25:39 joerg Exp $");
 #include "extern.h"
 #include "fsutil.h"
 #include "exitvalues.h"
+#include "noreturn.h"
 
 struct bufarea       bufhead;
 struct bufarea       sblk;
@@ -118,7 +119,7 @@ daddr_t              n_files;
 struct ext2fs_dinode zino;
 
 static int  checkfilesys(const char *, char *, long, int);
-static void usage(void) __dead;
+static noreturn void usage(void);
 int         unresolved; /* a repair was refused */
 int         fatalpending; /* a fault was said and no repair has said yes since */
 

@@ -66,6 +66,8 @@ initmember(const struct type *t, struct expr *e)
       return mkinit(m->offset, m->offset + m->type->size, m->bits, exprassign(e, m->type));
   }
   error(&tok.loc, "no member of the union takes this type");
+  /* error does not return */
+  return NULL;
 }
 
 static void

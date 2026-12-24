@@ -15,9 +15,6 @@
  */
 
 #ifndef SHELL
-#ifndef __dead2
-#define __dead2 __attribute__((__noreturn__))
-#endif
 #ifndef __printf0like
 #define __printf0like(n, m) __attribute__((__format__(__printf__, n, m)))
 #endif
@@ -64,8 +61,9 @@
 #include "bltin.h"
 #else
 #include <locale.h>
+#include "noreturn.h"
 
-static void error(const char *, ...) __dead2 __printf0like(1, 2);
+static noreturn void error(const char *, ...) __printf0like(1, 2);
 
 static void
 error(const char *msg, ...)

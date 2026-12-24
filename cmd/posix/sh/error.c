@@ -49,6 +49,7 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include "noreturn.h"
 
 /*
  * code to handle exceptions in c
@@ -59,7 +60,7 @@ volatile sig_atomic_t exception;
 volatile sig_atomic_t suppressint;
 volatile sig_atomic_t intpending;
 
-static void verrorwithstatus(int, const char *, va_list) __printf0like(2, 0) __dead2;
+static noreturn void verrorwithstatus(int, const char *, va_list) __printf0like(2, 0);
 
 /*
  * called to raise an exception. since c doesnt include exceptions, we

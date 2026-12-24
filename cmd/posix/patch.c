@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "noreturn.h"
 
 #define DEBUGGING
 
@@ -73,9 +74,6 @@
 #define __UNCONST(a) ((void *)(unsigned long)(const void *)(a))
 #endif
 
-#ifndef __dead
-#define __dead __attribute__((__noreturn__))
-#endif
 
 typedef long LINENUM;
 
@@ -200,15 +198,15 @@ int             backup_file(const char *);
 int             move_file(const char *, const char *);
 int             copy_file(const char *, const char *);
 void            say(const char *, ...);
-__dead void     fatal(const char *, ...);
-__dead void     pfatal(const char *, ...);
+noreturn void     fatal(const char *, ...);
+noreturn void     pfatal(const char *, ...);
 void            ask(const char *, ...);
 char           *savestr(const char *);
 void            set_signals(int);
 void            ignore_signals(void);
 void            makedirs(const char *, int);
-__dead void     version(void);
-__dead void     my_exit(int);
+noreturn void     version(void);
+noreturn void     my_exit(int);
 static void    *pch_realloc(void *, size_t, size_t);
 int             mkpath(char *);
 char           *find_backup_file_name(const char *);
@@ -1744,7 +1742,7 @@ skip_to(LINENUM file_pos, LINENUM file_line)
   p_input_line = file_line - 1;
 }
 
-__dead static void
+static noreturn void
 malformed(void)
 {
   fatal("malformed patch at line %ld: %s", p_input_line, buf);
@@ -2899,7 +2897,7 @@ say(const char *fmt, ...)
   fflush(stderr);
 }
 
-__dead void
+noreturn void
 fatal(const char *fmt, ...)
 {
   va_list ap;
@@ -2911,7 +2909,7 @@ fatal(const char *fmt, ...)
   my_exit(2);
 }
 
-__dead void
+noreturn void
 pfatal(const char *fmt, ...)
 {
   va_list ap;
@@ -3052,14 +3050,14 @@ checked_in(char *file)
   return NULL;
 }
 
-__dead void
+noreturn void
 version(void)
 {
   printf("Patch version 2.0-12u9-NetBSD\n");
   my_exit(EXIT_SUCCESS);
 }
 
-__dead void
+noreturn void
 my_exit(int status)
 {
   unlink(TMPINNAME);

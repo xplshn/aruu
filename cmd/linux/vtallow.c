@@ -11,13 +11,14 @@
 
 #include "aruu_paths.h"
 #include "util.h"
+#include "noreturn.h"
 
 #define CONSOLE ARUU_PATH_DEVCONSOLE
 
 #define VT_LOCKSWITCH   0x560B /* disallow vt switching */
 #define VT_UNLOCKSWITCH 0x560C /* allow vt switching */
 
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf("usage: %s n | y\n", argv0);

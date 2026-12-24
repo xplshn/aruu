@@ -24,6 +24,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include "noreturn.h"
 extern int   yywrap(void);
 extern void  setfname(Cell *);
 extern int   constnode(Node *);

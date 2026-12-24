@@ -405,7 +405,7 @@ show_version(const char *exe, int arch)
   }
 }
 
-_Noreturn void
+noreturn void
 error(const char *fmt, ...)
 {
   va_list ap;

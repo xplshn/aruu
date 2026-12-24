@@ -631,6 +631,8 @@ inttype(unsigned long long val, bool decimal, char *suffix)
   }
 notype:
   error(&tok.loc, "no suitable type for constant '%s'", tok.lit);
+  /* error does not return */
+  return NULL;
 }
 
 static int

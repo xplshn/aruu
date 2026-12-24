@@ -129,6 +129,8 @@ unary(struct cursor *c, bool live)
       }
       error(c->loc, "'%s' is not a value in #if", ppspell(c->t));
   }
+  /* error does not return */
+  return r;
 }
 
 static struct value_

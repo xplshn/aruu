@@ -11,11 +11,12 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include "aruu_paths.h"
+#include "noreturn.h"
 
 #define SECTORS_ZEROED                                                                             \
   16384 /* 8 MiB at 512 byte sectors: old signatures that would be seen again */
 
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf(

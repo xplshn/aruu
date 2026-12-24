@@ -32,11 +32,7 @@
 #define false 0
 #endif
 
-#if __STDC_VERSION__ <= 199901L
-#define noreturn
-#else
-#include <stdnoreturn.h>
-#endif
+#include "noreturn.h"
 
 typedef double Awkfloat;
 

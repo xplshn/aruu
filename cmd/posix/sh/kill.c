@@ -41,9 +41,6 @@
 #include "bltin.h"
 #endif
 
-#ifndef __dead2
-#define __dead2 __attribute__((__noreturn__))
-#endif
 
 #include <ctype.h>
 #ifndef SHELL
@@ -54,10 +51,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "noreturn.h"
 
 static void nosig(const char *);
 static void printsignals(FILE *);
-static void usage(void) __dead2;
+static noreturn void usage(void);
 
 int
 main(int argc, char *argv[])

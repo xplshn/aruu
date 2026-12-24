@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include "noreturn.h"
 
 struct Archive;
 struct OutSec;
@@ -107,7 +108,7 @@ extern int                errors;
 extern const struct Arch *arch;
 
 void error(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noreturn));
+noreturn void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 /* input.c */
 extern const char **needed; /* the shared objects the loader is asked for */

@@ -35,6 +35,7 @@ const char *version = "version 20260426";
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "noreturn.h"
 
 extern char **environ;
 extern int    nfields;

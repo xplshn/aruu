@@ -10,8 +10,9 @@
 #include <unistd.h>
 
 #include "util.h"
+#include "noreturn.h"
 
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf("usage: %s [n|y]\n", argv0);

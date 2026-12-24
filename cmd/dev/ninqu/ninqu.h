@@ -13,6 +13,7 @@
 
 #include "arg.h"
 #include "util.h"
+#include "noreturn.h"
 
 /* grow a struct-array when full, n/cap doubles each time */
 #define GROW(arr, n, cap, init)                                                                    \
@@ -35,7 +36,7 @@ void        sl_split(struct StrList *sl, const char *s);
 char       *sl_join(struct StrList *sl);
 char      **sl_argv(struct StrList *sl);
 const char *base_of(const char *path);
-void        child_execvp(char **av) __attribute__((noreturn));
+noreturn void        child_execvp(char **av);
 
 struct Kv {
   char *key;
@@ -301,8 +302,7 @@ struct Backend {
 
 const struct Backend *backend_by_name(const char *name);
 const struct Backend *backend_resolve(char **bin);
-void backend_exec(const struct Backend *be, const char *bin, struct StrList *wanted)
-    __attribute__((noreturn));
+noreturn void backend_exec(const struct Backend *be, const char *bin, struct StrList *wanted);
 
 void do_features(void);
 void do_query(const char *sub, const char *arg);

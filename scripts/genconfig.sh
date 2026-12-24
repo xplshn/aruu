@@ -109,7 +109,7 @@ gen_awk() {
         # maketab, mknodes and mksyntax run here to write sources: they are the host's programs, not the target's
         if newer_than "$dir/maketab.c" "$dir/maketab" || newer_than "$dir/awkgram.tab.h" "$dir/maketab"; then
                 printf "  CC    $dir/maketab\n"
-                ${BOOTSTRAP_CC:-$CC} -o "$dir/maketab" "$dir/maketab.c"
+                ${BOOTSTRAP_CC:-$CC} -Ishared -o "$dir/maketab" "$dir/maketab.c"
         fi
 
         if newer_than "$dir/maketab" "$dir/proctab.c" || newer_than "$dir/awkgram.tab.h" "$dir/proctab.c"; then
@@ -124,7 +124,7 @@ gen_sh() {
 
         if newer_than "$dir/mknodes.c" "$dir/mknodes"; then
                 printf "  CC    $dir/mknodes\n"
-                ${BOOTSTRAP_CC:-$CC} -o "$dir/mknodes" "$dir/mknodes.c"
+                ${BOOTSTRAP_CC:-$CC} -Ishared -o "$dir/mknodes" "$dir/mknodes.c"
         fi
 
         if newer_than "$dir/mksyntax.c" "$dir/mksyntax"; then
