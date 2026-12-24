@@ -1517,7 +1517,6 @@ mklabel(char *name)
 struct gotolabel *
 funcgoto(struct func *f, char *name)
 {
-  struct gotolabel *g;
   struct mapkey     key;
   size_t            idx;
 
@@ -1964,7 +1963,7 @@ struct value *
 funcexpr(struct func *f, struct expr *e)
 {
   struct decl  *d;
-  struct value *l, *r, *v, *v2, *fn, **argvals;
+  struct value *l, *r, *v, **argvals;
   struct lvalue lval;
   struct expr  *arg;
   struct block *b[3];
