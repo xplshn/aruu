@@ -24,11 +24,6 @@
 
 static const char *kbds[] = {ARUU_PATH_DEV "/wskbd", ARUU_PATH_DEV "/wskbd0"};
 
-// right alt, where a layout's level 3 is reached from: its pc scancode
-// (0x38 behind e0, wscons numbers it 0xb8) and its hid usage
-#define PC_RALT  0xb8
-#define HID_RALT 0xe6
-
 static keysym_t
 keysym_of(const char *s)
 {
@@ -90,7 +85,7 @@ kmap_load_console(const struct kmap *k)
     map[code].group2[1] = s[3] == KS_voidSymbol ? s[2] : s[3];
   }
   if (k->level3_ralt) {
-    code = scheme == KMAP_HID ? HID_RALT : PC_RALT;
+    code = kmap_code("RALT", scheme);
     if ((u_int)code < md.maplen) {
       map[code].command   = KS_voidSymbol;
       map[code].group1[0] = map[code].group1[1] = KS_Mode_switch;
