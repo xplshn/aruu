@@ -259,7 +259,7 @@
     (gate $(GATE))
     (dep $(DEPS))
     (out $(OUTP))
-    (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS))))
+    (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS))))
 
 (rule AR_OBJ
   (glob "cmd/dev/ar/*.c")
