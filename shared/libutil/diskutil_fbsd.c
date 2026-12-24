@@ -231,7 +231,7 @@ usb_ugen_of(const struct cam_device *dev, char *ugen, size_t size)
 {
   char        name[128];
   char        loc[256];
-  size_t      len = sizeof(loc);
+  size_t      len = sizeof(loc) - 1;
   size_t      n   = strlen(dev->sim_name);
   const char *at, *end;
 
@@ -242,8 +242,10 @@ usb_ugen_of(const struct cam_device *dev, char *ugen, size_t size)
     return -1;
   }
   snprintf(name, sizeof(name), "dev.%.*s.%u.%%location", (int)n, dev->sim_name, (unsigned)dev->sim_unit_number);
+  /* the kernel does not always end the string it gives: the read is one byte short so the end can be set here */
   if (sysctlbyname(name, loc, &len, NULL, 0) < 0)
     return -1;
+  loc[len] = '\0';
   at = strstr(loc, "ugen=");
   if (!at) {
     errno = ENOENT;
