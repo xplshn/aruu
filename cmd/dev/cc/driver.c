@@ -201,7 +201,7 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -680,7 +680,7 @@ main(int argc, char *argv[])
     } else if (strcmp(arg, "-nostdinc") == 0) {
       nostdinc = true;
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
-    } else if (strcmp(arg, "-static") == 0) {
+    } else if (strcmp(arg, "-static") == 0 || strcmp(arg, "-shared") == 0) {
       arrayaddptr(&stages[LINK].cmd, arg);
     } else if (strcmp(arg, "-no-pie") == 0) {
       /* no programme of ours is position independent */
