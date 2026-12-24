@@ -16,7 +16,7 @@
 static int
 decodetable(const CODE *table, char *name)
 {
-  CODE *c;
+  const CODE *c;
 
   for (c = table; c->c_name; c++)
     if (!strcasecmp(name, c->c_name))
