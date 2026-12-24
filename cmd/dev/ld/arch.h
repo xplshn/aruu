@@ -40,6 +40,7 @@ struct Arch {
   uint32_t relative;  /* adds where a shared object is loaded to an address */
   uint32_t absolute[2]; /* the word sized address relocations, which that can follow */
   unsigned iplt_size;
+  int      iplt_absolute; /* the stub names its slot by address, so cannot be moved */
   int      got_base_at_end; /* the got symbol points past its start */
   int (*kind)(uint32_t type);
   /* writes v into the place, 0 if it does not fit */

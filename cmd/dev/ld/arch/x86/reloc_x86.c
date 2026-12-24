@@ -109,6 +109,7 @@ const struct Arch arch_x86 = {
     .relative = I_RELATIVE,
     .absolute = {I_32},
     .iplt_size       = 16,
+    .iplt_absolute   = 1,
     .got_base_at_end = 0,
     .kind            = kind,
     .put             = put,

@@ -17,7 +17,7 @@ static size_t       nscripts, nversion_scripts;
 /* inputs are read once every -L is known */
 static struct {
   const char *name;
-  int         library, whole;
+  int         library, whole, statically;
 }     *inputs;
 static size_t ninputs;
 
@@ -71,7 +71,8 @@ input(const char *name, int library)
   inputs          = ereallocarray(inputs, ninputs + 1, sizeof(*inputs));
   inputs[ninputs].name    = name;
   inputs[ninputs].library = library;
-  inputs[ninputs++].whole = opt.whole_archive;
+  inputs[ninputs].statically = opt.static_libs;
+  inputs[ninputs++].whole    = opt.whole_archive;
 }
 
 static void
@@ -184,7 +185,7 @@ static int
 ignored(char ***argv)
 {
   static const char *const plain[] = {
-      "static",        "Bstatic",        "dn",          "no-pie",          "nostdlib",
+      "no-pie",          "nostdlib",
       "as-needed",     "no-as-needed",   "start-group", "end-group",       "(",
       ")",             "warn-common",    "fatal-warnings", "no-warn-rwx-segments",
       "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
@@ -236,6 +237,10 @@ arguments(char **argv)
       input(a, 0);
     } else if (is(a, "r") || is(a, "i") || is(a, "relocatable")) {
       opt.relocatable = 1;
+    } else if (is(a, "static") || is(a, "Bstatic") || is(a, "dn")) {
+      opt.static_libs = 1;
+    } else if (is(a, "Bdynamic") || is(a, "dy") || is(a, "call_shared")) {
+      opt.static_libs = 0;
     } else if (is(a, "pie")) {
       fatal("%s: position independent programs are not made yet", a);
     } else if (is(a, "shared") || is(a, "Bshareable")) {
@@ -419,6 +424,7 @@ main(int argc, char *argv[])
   arguments(argv + 1);
   for (size_t i = 0; i < ninputs; ++i) {
     opt.whole_archive = inputs[i].whole;
+    opt.static_libs   = inputs[i].statically;
     if (inputs[i].library)
       input_library(inputs[i].name);
     else

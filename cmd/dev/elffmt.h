@@ -94,6 +94,7 @@
 #define PT_GNU_RELRO 0x6474e552
 
 #define DT_NULL       0
+#define DT_NEEDED     1
 #define DT_HASH       4
 #define DT_STRTAB     5
 #define DT_SYMTAB     6

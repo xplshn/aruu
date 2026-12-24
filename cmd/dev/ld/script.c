@@ -32,6 +32,7 @@ static const char default_script[] =
     "  . = ALIGN(CONSTANT(MAXPAGESIZE));\n"
     "  .init : { KEEP(*(.init)) }\n"
     "  .iplt : { *(.iplt) }\n"
+    "  .plt : { *(.plt) }\n"
     "  .text : {\n"
     "    *(.text.unlikely .text.unlikely.*)\n"
     "    *(.text.hot .text.hot.*)\n"

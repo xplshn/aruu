@@ -68,10 +68,12 @@ target=shared runner=
 if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; then
 	clang -O1 -fPIC -fno-asynchronous-unwind-tables -c "$src/shared.c"
 	before=$status
+	clang -O1 -fPIC -fno-asynchronous-unwind-tables -c "$src/user.c"
 	for hash in sysv gnu both; do
 		"$ld" -shared -Bsymbolic --hash-style=$hash --version-script "$src/shared.map" \
 			-soname shared.so -o shared.so shared.o &&
-			[ "$(./loads ./shared.so)" = "6 1 42" ] || fail shared "with $hash hashes"
+			"$ld" -shared -Bsymbolic --hash-style=$hash -o user.so user.o -L. -l:shared.so &&
+			[ "$(./loads ./shared.so ./user.so)" = "6 1 42 89" ] || fail shared "with $hash hashes"
 	done
 	[ $status = "$before" ] && echo "shared: ok"
 else

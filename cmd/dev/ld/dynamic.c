@@ -1,7 +1,7 @@
 /* what a shared object says of itself to what loads it: the symbols it offers
  * and their versions, the tables that find them by name, and the dynamic
- * section that points at all of it. a load only moves addresses, reloc.c
- * refuses what would need a name bound */
+ * section that points at all of it, with the names it takes of other shared
+ * objects and which ones to load for them */
 
 #include "script.h"
 
@@ -18,8 +18,10 @@ enum { VER_LOCAL, VER_GLOBAL, VER_NAMED };
 
 enum { GNU_SHIFT = 26 };
 
-static struct Export *exports;
-static size_t         nexports;
+/* what is taken comes first among the symbols, unhashed by gnu */
+static struct Export *exports, *imports;
+static size_t         nexports, nimports;
+static uint32_t      *needed_names;
 static struct InSec  *sysv, *gnu, *dynsym, *dynstr, *versym, *verdef, *dynamic;
 static char          *names;
 static size_t         nnames;
@@ -114,10 +116,21 @@ by_bucket(const void *a, const void *b)
 static void
 collect(void)
 {
-  size_t cap = 0;
+  size_t cap = 0, icap = 0;
 
   for (struct Symbol *s = symbols; s; s = s->next) {
     int version;
+
+    if (s->kind == SYM_SHARED && s->ref) {
+      if (nimports == icap) {
+        icap    = 2 * icap + 16;
+        imports = ereallocarray(imports, icap, sizeof(*imports));
+      }
+      imports[nimports].s       = s;
+      imports[nimports].version = VER_GLOBAL;
+      s->dynindex               = ++nimports;
+      continue;
+    }
 
     if (s->kind != SYM_DEFINED || s->binding == STB_LOCAL || s->visibility == STV_HIDDEN
         || s->visibility == STV_INTERNAL)
@@ -135,6 +148,20 @@ collect(void)
     exports[nexports].version = version;
     ++nexports;
   }
+}
+
+/* the symbols of the table, with the empty one that starts it */
+static size_t
+count(void)
+{
+  return 1 + nimports + nexports;
+}
+
+/* the one at index i of the table, past the empty one */
+static const struct Export *
+at_index(size_t i)
+{
+  return i <= nimports ? &imports[i - 1] : &exports[i - 1 - nimports];
 }
 
 static struct InSec *
@@ -161,7 +188,7 @@ entries(void)
     --n;
   n += !!sysv + !!gnu;
   /* the table of what moves, its size and that of an entry. ends if it has none */
-  n += 3;
+  n += 3 + nneeded;
   if (nnamed)
     n += 3;
   return n;
@@ -180,6 +207,11 @@ dynamic_prepare(void)
   string("");
   if (opt.soname)
     soname_at = string(opt.soname);
+  needed_names = ereallocarray(NULL, nneeded ? nneeded : 1, sizeof(*needed_names));
+  for (size_t i = 0; i < nneeded; ++i)
+    needed_names[i] = string(needed[i]);
+  for (size_t i = 0; i < nimports; ++i)
+    imports[i].name = string(imports[i].s->name);
   for (size_t i = 0; i < nexports; ++i)
     exports[i].name = string(exports[i].s->name);
   for (size_t i = 0; i < script.nversion; ++i)
@@ -195,19 +227,19 @@ dynamic_prepare(void)
   }
 
   if (opt.hash_style & HASH_SYSV)
-    sysv = table(".hash", SHT_HASH, 0, 4, (2 + 2 * (nexports + 1)) * 4, 4);
+    sysv = table(".hash", SHT_HASH, 0, 4, (2 + 2 * count()) * 4, 4);
   if (opt.hash_style & HASH_GNU) {
     /* a dozen bits of the filter for each symbol, in a power of two words */
     for (nmask = 1; nmask * ws * 8 < nexports * 12; nmask *= 2)
       ;
     gnu = table(".gnu.hash", SHT_GNU_HASH, 0, ws, 16 + nmask * ws + (nbuckets + nexports) * 4, 0);
   }
-  dynsym = table(".dynsym", SHT_DYNSYM, 0, ws, (nexports + 1) * (ws == 8 ? 24 : 16),
+  dynsym = table(".dynsym", SHT_DYNSYM, 0, ws, count() * (ws == 8 ? 24 : 16),
                  ws == 8 ? 24 : 16);
   dynstr = table(".dynstr", SHT_STRTAB, 0, 1, nnames, 0);
   memcpy(dynstr->data, names, nnames);
   if (nnamed) {
-    versym = table(".gnu.version", SHT_GNU_VERSYM, 0, 2, (nexports + 1) * 2, 2);
+    versym = table(".gnu.version", SHT_GNU_VERSYM, 0, 2, count() * 2, 2);
     /* an entry and its name each, and a second name for one with a parent */
     size = 28 * (nnamed + 1);
     for (size_t i = 0; i < script.nversion; ++i)
@@ -237,14 +269,14 @@ fill_symbols(void)
 {
   uint8_t *p = dynsym->data;
 
-  for (size_t i = 0; i < nexports; ++i) {
-    struct Symbol *s     = exports[i].s;
+  for (size_t i = 1; i < count(); ++i) {
+    struct Symbol *s     = at_index(i)->s;
     uint32_t       shndx = SHN_UNDEF;
     uint64_t       value = 0;
 
     p += dynsym->entsize;
     symbol_place(s, &shndx, &value);
-    wr(p, exports[i].name, 4);
+    wr(p, at_index(i)->name, 4);
     if (ws == 8) {
       p[4] = s->binding << 4 | s->type;
       p[5] = s->visibility;
@@ -264,13 +296,13 @@ fill_symbols(void)
 static void
 fill_sysv(void)
 {
-  uint32_t n       = nexports + 1;
+  uint32_t n       = count();
   uint8_t *buckets = sysv->data + 8, *chains = buckets + 4 * n;
 
   wr(sysv->data, n, 4);
   wr(sysv->data + 4, n, 4);
   for (uint32_t i = 1; i < n; ++i) {
-    uint8_t *b = buckets + 4 * (sysv_hash(exports[i - 1].s->name) % n);
+    uint8_t *b = buckets + 4 * (sysv_hash(at_index(i)->s->name) % n);
 
     /* the new one goes in front of the chain */
     memcpy(chains + 4 * i, b, 4);
@@ -287,7 +319,7 @@ fill_gnu(void)
   uint32_t  bits    = ws * 8;
 
   wr(gnu->data, nbuckets, 4);
-  wr(gnu->data + 4, 1, 4); /* the first symbol that is found by name */
+  wr(gnu->data + 4, 1 + nimports, 4); /* the first symbol that is found by name */
   wr(gnu->data + 8, nmask, 4);
   wr(gnu->data + 12, GNU_SHIFT, 4);
   for (size_t i = 0; i < nexports; ++i) {
@@ -297,7 +329,7 @@ fill_gnu(void)
 
     words[h / bits % nmask] |= (uint64_t)1 << h % bits | (uint64_t)1 << (h >> GNU_SHIFT) % bits;
     if (first)
-      wr(buckets + 4 * b, i + 1, 4);
+      wr(buckets + 4 * b, 1 + nimports + i, 4);
     wr(chains + 4 * i, (h & ~(uint32_t)1) | last, 4);
   }
   for (uint32_t i = 0; i < nmask; ++i)
@@ -311,8 +343,8 @@ fill_versions(void)
   uint8_t *p     = verdef->data;
   size_t   index = 0;
 
-  for (size_t i = 0; i < nexports; ++i)
-    wr(versym->data + 2 * (i + 1), exports[i].version, 2);
+  for (size_t i = 1; i < count(); ++i)
+    wr(versym->data + 2 * i, at_index(i)->version, 2);
   for (size_t i = 0; i <= script.nversion; ++i) {
     /* the first names the file, the rest what the script does */
     const struct Version *v      = i ? &script.version[i - 1] : NULL;
@@ -384,6 +416,8 @@ dynamic_fill(void)
     fill_versions();
 
   p = dynamic->data;
+  for (size_t i = 0; i < nneeded; ++i)
+    entry(&p, DT_NEEDED, needed_names[i]);
   if (opt.soname)
     entry(&p, DT_SONAME, soname_at);
   if (opt.bsymbolic)

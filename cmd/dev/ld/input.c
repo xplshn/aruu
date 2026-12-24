@@ -14,6 +14,9 @@
 struct Object        *objects, *internal;
 static struct Object **last = &objects;
 
+const char **needed;
+size_t       nneeded;
+
 struct Archive {
   const char    *name;
   const uint8_t *mem;
@@ -282,51 +285,120 @@ decompress(struct InSec *s, int wide)
   s->flags &= ~(uint64_t)SHF_COMPRESSED;
 }
 
-static void
-read_object(struct Object *o)
+/* checks that an elf file is of this link and reads its section headers, NULL
+ * if it has none */
+static struct Header *
+headers(struct Object *o, int *wide, uint32_t *shstrndx)
 {
   const uint8_t *m = o->mem;
   struct Header *h, first;
-  int            wide, machine;
+  int            machine;
   uint64_t       shoff;
-  uint32_t       shentsize, shstrndx, symtab = 0;
-  const char    *shstr, *str    = "";
-  size_t         nshstr, nstr   = 0;
-  const uint8_t *shndx          = NULL;
+  uint32_t       shentsize;
 
   if (o->size < 52 || (m[4] != ELFCLASS32 && m[4] != ELFCLASS64) || m[5] != ELFDATA2LSB)
     fatal("%s: not a little endian elf file", o->name);
-  wide    = m[4] == ELFCLASS64;
+  *wide   = m[4] == ELFCLASS64;
   machine = field(m + 18, 2);
-  if (field(m + 16, 2) != ET_REL)
-    fatal("%s: only relocatable objects can be linked, shared ones not yet", o->name);
   if (!opt.machine)
     opt.machine = machine;
   if (machine != opt.machine)
     fatal("%s: made for another machine", o->name);
   if (!(arch = arch_find(machine)))
     fatal("%s: machine %d is not supported", o->name, machine);
-  opt.eflags |= field(m + (wide ? 48 : 36), 4);
+  opt.eflags |= field(m + (*wide ? 48 : 36), 4);
 
-  shoff     = field(m + (wide ? 40 : 32), wide ? 8 : 4);
-  shentsize = field(m + (wide ? 58 : 46), 2);
-  o->nsec   = field(m + (wide ? 60 : 48), 2);
-  shstrndx  = field(m + (wide ? 62 : 50), 2);
+  shoff     = field(m + (*wide ? 40 : 32), *wide ? 8 : 4);
+  shentsize = field(m + (*wide ? 58 : 46), 2);
+  o->nsec   = field(m + (*wide ? 60 : 48), 2);
+  *shstrndx = field(m + (*wide ? 62 : 50), 2);
   if (!shoff)
-    return;
+    return NULL;
   if (shoff > o->size)
     fatal("%s: the section headers are outside the file", o->name);
-  header(o, m + shoff, wide, &first);
+  header(o, m + shoff, *wide, &first);
   if (!o->nsec)
     o->nsec = first.size;
-  if (shstrndx == SHN_XINDEX)
-    shstrndx = first.link;
-  if (shstrndx >= o->nsec)
+  if (*shstrndx == SHN_XINDEX)
+    *shstrndx = first.link;
+  if (*shstrndx >= o->nsec)
     fatal("%s: no section names", o->name);
 
   h = ecalloc(o->nsec, sizeof(*h));
   for (uint32_t i = 0; i < o->nsec; ++i)
-    header(o, m + shoff + (uint64_t)i * shentsize, wide, &h[i]);
+    header(o, m + shoff + (uint64_t)i * shentsize, *wide, &h[i]);
+  return h;
+}
+
+static void
+need(const char *name)
+{
+  for (size_t i = 0; i < nneeded; ++i)
+    if (!strcmp(needed[i], name))
+      return;
+  needed            = ereallocarray(needed, nneeded + 1, sizeof(*needed));
+  needed[nneeded++] = name;
+}
+
+/* a shared object is not linked in: it says which names the loader finds in it,
+ * and what to ask the loader for. called is that when it names itself nothing */
+static void
+read_shared(struct Object *o, const char *called)
+{
+  struct Header *h;
+  uint32_t       shstrndx;
+  int            wide;
+
+  if (!opt.shared)
+    fatal("%s: a programme is not linked against a shared object yet", o->name);
+  if (!(h = headers(o, &wide, &shstrndx)))
+    fatal("%s: a shared object without sections", o->name);
+  for (uint32_t i = 0; i < o->nsec; ++i) {
+    const uint8_t *data;
+    const char    *str;
+    size_t         nstr, ws = wide ? 8 : 4, size = wide ? 24 : 16;
+
+    if (h[i].type != SHT_DYNSYM && h[i].type != SHT_DYNAMIC)
+      continue;
+    if (h[i].link >= o->nsec)
+      fatal("%s: a dynamic table has no names", o->name);
+    data = contents(o, &h[i]);
+    str  = (const char *)contents(o, &h[h[i].link]);
+    nstr = h[h[i].link].size;
+    if (h[i].type == SHT_DYNAMIC) {
+      for (size_t at = 0; at + 2 * ws <= h[i].size; at += 2 * ws)
+        if (field(data + at, ws) == DT_SONAME && field(data + at + ws, ws) < nstr)
+          called = str + field(data + at + ws, ws);
+      continue;
+    }
+    for (size_t at = h[i].info * size; at + size <= h[i].size; at += size) {
+      const uint8_t *e    = data + at;
+      uint32_t       name = field(e, 4), shndx = field(e + (wide ? 6 : 14), 2);
+      int            type = e[wide ? 4 : 12] & 15, visibility = e[wide ? 5 : 13] & 3;
+
+      if (shndx != SHN_UNDEF && name < nstr && visibility != STV_HIDDEN && visibility != STV_INTERNAL)
+        symbol_shared(str + name, type);
+    }
+  }
+  need(called);
+  free(h);
+}
+
+static void
+read_object(struct Object *o)
+{
+  const uint8_t *m = o->mem;
+  struct Header *h;
+  int            wide;
+  uint32_t       shstrndx, symtab = 0;
+  const char    *shstr, *str = "";
+  size_t         nshstr, nstr = 0;
+  const uint8_t *shndx = NULL;
+
+  if (o->size >= 18 && field(m + 16, 2) != ET_REL)
+    fatal("%s: only relocatable and shared objects can be linked", o->name);
+  if (!(h = headers(o, &wide, &shstrndx)))
+    return;
   shstr  = (const char *)contents(o, &h[shstrndx]);
   nshstr = h[shstrndx].size;
 
@@ -632,12 +704,37 @@ read_archive(const char *path, const uint8_t *mem, size_t size)
   }
 }
 
-void
-input_file(const char *path, int searched)
+static void
+load(const char *path, const char *called)
 {
   size_t   size;
   uint8_t *mem;
-  char    *found = NULL;
+
+  mem = read_file(path, &size);
+  if (size >= 8 && (!memcmp(mem, "!<arch>\n", 8) || !memcmp(mem, "!<thin>\n", 8))) {
+    read_archive(estrdup(path), mem, size);
+  } else if (size >= 4 && !memcmp(mem, "\177ELF", 4)) {
+    if (size >= 18 && field(mem + 16, 2) == ET_DYN) {
+      struct Object so = {.name = path, .mem = mem, .size = size};
+
+      read_shared(&so, estrdup(called));
+    } else {
+      struct Object *o = new_object(estrdup(path));
+
+      o->mem  = mem;
+      o->size = size;
+      read_object(o);
+    }
+  } else {
+    script_parse(estrdup(path), (const char *)mem);
+  }
+  symbols_resolve();
+}
+
+void
+input_file(const char *path, int searched)
+{
+  char *found = NULL;
 
   /* a script names files that may only be in the library directories */
   if (searched && !exists(path))
@@ -650,19 +747,22 @@ input_file(const char *path, int searched)
         break;
       }
     }
-  mem = read_file(path, &size);
-  if (size >= 8 && (!memcmp(mem, "!<arch>\n", 8) || !memcmp(mem, "!<thin>\n", 8))) {
-    read_archive(estrdup(path), mem, size);
-  } else if (size >= 4 && !memcmp(mem, "\177ELF", 4)) {
-    struct Object *o = new_object(estrdup(path));
+  load(path, path);
+  free(found);
+}
 
-    o->mem  = mem;
-    o->size = size;
-    read_object(o);
-  } else {
-    script_parse(estrdup(path), (const char *)mem);
-  }
-  symbols_resolve();
+/* the file of a library in dir, NULL if it is not there */
+static char *
+in_dir(const char *dir, const char *form, const char *name)
+{
+  char *path = emalloc(strlen(dir) + strlen(form) + strlen(name) + 2);
+
+  sprintf(path, "%s/", dir);
+  sprintf(path + strlen(path), form, name);
+  if (exists(path))
+    return path;
+  free(path);
+  return NULL;
 }
 
 void
@@ -671,18 +771,17 @@ input_library(const char *name)
   char *path = NULL;
 
   for (size_t i = 0; i < opt.nlibdir && !path; ++i) {
-    path = emalloc(strlen(opt.libdir[i]) + strlen(name) + 8);
-    if (name[0] == ':')
-      sprintf(path, "%s/%s", opt.libdir[i], name + 1);
-    else
-      sprintf(path, "%s/lib%s.a", opt.libdir[i], name);
-    if (!exists(path)) {
-      free(path);
-      path = NULL;
+    if (name[0] == ':') {
+      path = in_dir(opt.libdir[i], "%s", name + 1);
+      continue;
     }
+    if (opt.shared && !opt.static_libs)
+      path = in_dir(opt.libdir[i], "lib%s.so", name);
+    if (!path)
+      path = in_dir(opt.libdir[i], "lib%s.a", name);
   }
   if (!path)
     fatal("cannot find the library %s", name);
-  input_file(path, 0);
+  load(path, strrchr(path, '/') + 1);
   free(path);
 }

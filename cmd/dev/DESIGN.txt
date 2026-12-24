@@ -87,13 +87,16 @@ into the place. The value is worked out once, for all machines.
 
 A shared object is made with -shared -Bsymbolic, with sysv and gnu hashes and
 the versions a script gives: the vdso of the kernel and libc.so. It binds its
-own names, so a load only moves the addresses it holds, each a relative
-relocation, whether in data or in the got. What would need a name bound at load
-(another object, thread locals, ifunc) is refused by name.
+own names, so a load moves the addresses it holds, each a relative relocation,
+whether in data or in the got. Other shared objects may be linked against: only
+their names and what to ask the loader for are read. Their addresses are bound
+at load, and a call to one jumps by a got slot (no lazy binding, and not on
+i386, whose stub cannot be moved). Thread locals, ifunc and reaching the data of
+another object without the got are refused by name.
 
-Not made yet: linking against a shared object, the relocations that bind names
-and the plt, position independent executables, tail merging of strings,
-relaxation on riscv and aarch64, unwind table search headers.
+Not made yet: programmes linked against shared objects, position independent
+executables, lazy binding, tail merging of strings, relaxation on riscv and
+aarch64, unwind table search headers.
 
 The linux kernel
 ----------------
