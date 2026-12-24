@@ -14,6 +14,7 @@
 #include <sys/param.h>
 #include <sys/sysctl.h>
 #include <sys/types.h>
+#include <sys/uio.h>
 
 void
 blockdev_sys_size(struct BlockDev *dev)
@@ -139,24 +140,71 @@ blockdev_get_list(void)
   return head;
 }
 
+/* a name and its value for nmount, a NULL value for a bare option such as ro */
+static void
+iov_pair(struct iovec *iov, size_t *n, const char *name, const char *value)
+{
+  iov[*n].iov_base = (void *)name;
+  iov[*n].iov_len  = strlen(name) + 1;
+  (*n)++;
+  iov[*n].iov_base = (void *)value;
+  iov[*n].iov_len  = value ? strlen(value) + 1 : 0;
+  (*n)++;
+}
+
+/* data is the filesystem's options as name or name=value, comma separated */
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data)
 {
-  (void)dev;
-  (void)dir;
-  (void)fstype;
-  (void)flags;
-  (void)data;
-  errno = ENOSYS;
-  return -1;
+  struct iovec *iov;
+  char         *opts, *tok, *eq;
+  size_t        n = 0, nopts = 1;
+  int           rc, e;
+
+  if (!fstype) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (data)
+    for (const char *c = data; *c; c++)
+      if (*c == ',')
+        nopts++;
+  iov  = ecalloc(2 * (nopts + 8), sizeof(*iov));
+  opts = estrdup(data ? data : "");
+
+  iov_pair(iov, &n, "fstype", fstype);
+  iov_pair(iov, &n, "fspath", dir);
+  iov_pair(iov, &n, "from", dev);
+  if (flags & BLOCKDEV_RDONLY)
+    iov_pair(iov, &n, "ro", NULL);
+  if (flags & BLOCKDEV_NOSUID)
+    iov_pair(iov, &n, "nosuid", NULL);
+  if (flags & BLOCKDEV_NODEV)
+    iov_pair(iov, &n, "nodev", NULL);
+  if (flags & BLOCKDEV_NOEXEC)
+    iov_pair(iov, &n, "noexec", NULL);
+  for (char *p = opts; (tok = strsep(&p, ",")) != NULL;) {
+    if (!*tok)
+      continue;
+    if ((eq = strchr(tok, '=')) != NULL) {
+      *eq = '\0';
+      iov_pair(iov, &n, tok, eq + 1);
+    } else {
+      iov_pair(iov, &n, tok, NULL);
+    }
+  }
+  rc = nmount(iov, (unsigned int)n, 0);
+  e  = errno;
+  free(opts);
+  free(iov);
+  errno = e;
+  return rc;
 }
 
 int
 blockdev_unmount(const char *dir)
 {
-  (void)dir;
-  errno = ENOSYS;
-  return -1;
+  return unmount(dir, 0);
 }
 
 int
