@@ -1115,7 +1115,7 @@ eval(struct tok *tok, struct arg *arg)
  * recurse
  */
 #if FEATURE_FIND_INAME || FEATURE_FIND_IPATH
-/* FNM_CASEFOLD is a glibc extension, so both sides are folded instead */
+/* FNM_CASEFOLD is not in posix, so both sides are folded instead */
 static int
 fnmatch_fold(const char *pat, const char *str)
 {

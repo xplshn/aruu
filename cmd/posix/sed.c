@@ -6,7 +6,7 @@
  * nul bytes cause explosions due to use of libc string functions. thoughts?
  * lack of newline at end of file, currently we add one. what should we do?
  * allow "\\t" for "\t" etc. in regex? in replacement text?
- * POSIX says dont flush on n when out of input, but GNU and busybox do
+ * POSIX says dont flush on n when out of input, but busybox and the other seds do
  */
 
 #if FEATURE_SED_ASCII
@@ -808,11 +808,11 @@ insert_labels(void)
  * ifoobar\
  * baz
  *
- * FIXME: GNU and busybox discard leading spaces
+ * FIXME: busybox and the other seds discard leading spaces
  * i foobar
  * i foobar
  * ifoobar
- * are equivalent in GNU and busybox. we dont. should we?
+ * are equivalent in busybox and the other seds. we dont. should we?
  */
 static char *
 get_aci_arg(Cmd *c, char *s)
@@ -1801,7 +1801,7 @@ new_line(void)
 
 /* append new line, continue current cycle
  * FIXME: used for n, POSIX specifies do not print pattern space when out of
- * input, but GNU does so busybox does as well. currently we dont
+ * input, but the other seds do so, and busybox does as well. currently we dont
  * should we?
  */
 static void

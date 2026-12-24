@@ -1558,8 +1558,8 @@ popvars(Target *tp)
 #endif
 
 #if FEATURE_MAKE_GMAKE
-// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern rule of gnu
-// make. there is none here, so it says nothing, and one with commands is refused
+// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern rule of the other makes
+// there is none here, so it says nothing, and one with commands is refused
 static int
 patternrule(char *targets[], int ntargets)
 {

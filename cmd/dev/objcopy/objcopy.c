@@ -1,7 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
 /* an elf file written again with sections and symbols removed or changed, or
- * the bytes it loads alone. options mean what they do to gnu and llvm
+ * the bytes it loads alone. options mean what they do to the other objcopy and to llvm
  * objcopy, and only those the builds here give are taken */
 
 #include "../obj/elfobj.h"

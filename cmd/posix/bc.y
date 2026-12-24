@@ -707,7 +707,7 @@ iden(int ch)
 		return p->token;
 
 	// posix bc names variables and functions with one lowercase letter,
-	// but real scripts use longer names, as GNU bc does
+	// but real scripts use longer names, as other bcs do
 #if !FEATURE_BC_MULTICHAR
 	if (!sflag)
 		yyerror("invalid keyword");
@@ -779,7 +779,7 @@ string(int ch)
 		if ((ch = getc(filep)) == '"')
 			break;
 #if FEATURE_BC_ESCAPES
-		// posix bc has no string escapes, but scripts assume GNU \n \t etc,
+		// posix bc has no string escapes, but scripts assume \n \t etc,
 		// and dc passes a literal byte through with nothing to turn it into a
 		// newline later
 		if (ch == '\\') {
@@ -806,7 +806,7 @@ string(int ch)
 				ch = '\v';
 				break;
 			case 'q':
-				// GNU escape for a literal double quote, the only way into a bc string
+				// escape for a literal double quote, the only way into a bc string
 				ch = '"';
 				break;
 			case '\\':
