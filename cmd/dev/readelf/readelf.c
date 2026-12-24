@@ -88,6 +88,11 @@ relocations(const char *path)
     printf("\nThere are no relocations in this file.\n");
 }
 
+// ?man readelf: print the relocations of elf files
+// ?man synopsis: -r [-W] file ...
+// ?man each file gets its relocations, or a line that says it has none.
+// ?man -r:print the relocations. it is the only action, so it is required.
+// ?man -W:accepted, and changes nothing
 int
 main(int argc, char *argv[])
 {

@@ -385,7 +385,11 @@
   (cmd/dev 1)
   (cmd/dev/nm 1)
   (cmd/dev/xelf 1)
-  (cmd/dev/ar 1))
+  (cmd/dev/ar 1)
+  (cmd/dev/as 1)
+  (cmd/dev/ld 1)
+  (cmd/dev/objcopy 1)
+  (cmd/dev/readelf 1))
 
 (template MAN (NAME FMT SUFFIX)
   (rule MAN_$(NAME)
