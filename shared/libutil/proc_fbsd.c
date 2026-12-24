@@ -7,7 +7,7 @@
 #include <sys/sysctl.h>
 #include <sys/stat.h>
 
-#include <freebsd/sys/user.h>
+#include <sys/user.h>
 
 #include <errno.h>
 #include <stdlib.h>
