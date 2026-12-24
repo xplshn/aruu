@@ -3,6 +3,7 @@
 #include "../reboot.h"
 
 #include <sys/reboot.h>
+#include <unistd.h>
 
 int
 machine_reboot(int how)
