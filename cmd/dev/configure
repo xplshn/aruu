@@ -17,6 +17,14 @@ fail() {
 	exit 1
 }
 
+# the host directories this script searches, named once here: the libraries, the
+# gcc runtime (a glob, each match a directory), the headers, and the multiarch
+# header directory of x86_64 hosts, which the target triple selects
+host_libdirs="/usr/lib /lib /usr/local/lib"
+host_gccdirs="/usr/lib/gcc/*/*/ /usr/local/lib/gcc/*/*/"
+host_incdirs="/usr/include /usr/local/include"
+host_multiarch_incdir=/usr/include/x86_64-linux-gnu
+
 devdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 normpath() {
@@ -50,7 +58,10 @@ done
 # determine host triplet, prefer an explicit --host, then try the c
 # compiler, then fall back to uname so the script works without gcc
 if [ -z "$host" ]; then
-	host=$($CC -dumpmachine 2>/dev/null) || true
+	if ! host=$($CC -dumpmachine 2>/dev/null); then
+		echo "configure: $CC -dumpmachine failed, the host comes from uname" >&2
+		host=
+	fi
 fi
 if [ -z "$host" ]; then
 	m=$(uname -m)
@@ -115,7 +126,7 @@ if [ -n "$root" ]; then
 	done
 else
 	printf 'no sysroot: using standalone host runtime paths\n'
-	for dir in /usr/lib /lib /usr/local/lib; do
+	for dir in $host_libdirs; do
 		if [ -f "$dir/crt1.o" ]; then
 			crtdir=$(normpath "$dir")
 			break
@@ -149,7 +160,7 @@ elif [ -n "$root" ]; then
 		fi
 	done
 elif [ -z "$gcclibdir" ]; then
-	for dir in /usr/lib/gcc/*/*/ /usr/local/lib/gcc/*/*/; do
+	for dir in $host_gccdirs; do
 		if [ -f "${dir}crtbeginT.o" ]; then
 			gcclibdir=$(normpath "$dir")
 			break
@@ -211,9 +222,9 @@ fi
 if [ -n "$root" ]; then
 	sysincdirs=$(runpath "${root%/}${ARUU_PATH_INCLUDE:-/include}")
 else
-	sysincdirs="/usr/include /usr/local/include"
+	sysincdirs="$host_incdirs"
 	case "$target" in
-	x86_64-*|amd64-*) sysincdirs="$sysincdirs /usr/include/x86_64-linux-gnu" ;;
+	x86_64-*|amd64-*) sysincdirs="$sysincdirs $host_multiarch_incdir" ;;
 	esac
 fi
 includedirs=
