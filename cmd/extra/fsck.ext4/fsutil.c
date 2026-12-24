@@ -192,6 +192,7 @@ print_mtime(time_t t)
 
 void catch (int n)
 {
+  (void)n;
   if (ckfinish)
     (*ckfinish)(0);
   _exit(FSCK_EXIT_SIGNALLED);
@@ -205,6 +206,7 @@ void catch (int n)
 void
 catchquit(int n)
 {
+  (void)n;
   static const char msg[]  = "returning to single-user after filesystem check\n";
   int               serrno = errno;
 
@@ -221,6 +223,7 @@ catchquit(int n)
 void
 voidquit(int n)
 {
+  (void)n;
   int serrno = errno;
 
   sleep(1);

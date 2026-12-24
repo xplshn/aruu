@@ -154,10 +154,12 @@ main(int argc, char *argv[])
 /*
  * Check the specified filesystem.
  */
-/* ARGSUSED */
+/* the signature is the one the caller of checkfilesys is written against */
 static int
 checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
 {
+  (void)mntpt;
+  (void)auxdata;
   daddr_t        n_bfree;
   struct dups   *dp;
   struct zlncnt *zlnp;
