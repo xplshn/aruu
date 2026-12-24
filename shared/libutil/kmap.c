@@ -276,6 +276,37 @@ key_in(
   return find_key(pc, name);
 }
 
+// whether key name carries one of mm's keysyms on some level of the groups
+// it is in. a key with actions of its own is given no modifier by its keysyms:
+// the keysym binding would take it for the modifier, as it does the level 3
+// key's keysym on caps lock
+static int
+modded(
+    const char                *name,
+    const struct kmap_modmap  *mm,
+    int                        n,
+    const struct kmap         *pc,
+    const struct kmap         *maps,
+    const struct kmap         *opts,
+    int                        nopts
+)
+{
+  const struct kmap_key *key;
+  int                    g, l, s;
+
+  for (g = 0; g < (n ? n : 1); g++) {
+    if (!(key = key_in(name, g, pc, maps, opts, nopts)))
+      continue;
+    if (key->actions[0])
+      return 0;
+    for (l = 0; l < key->nsym; l++)
+      for (s = 0; s < mm->n; s++)
+        if (!strcmp(key->sym[l], mm->sym[s]))
+          return 1;
+  }
+  return 0;
+}
+
 int
 kmap_write_xkb(
     FILE              *fp,
@@ -289,7 +320,7 @@ kmap_write_xkb(
 {
   const char **names = NULL;
   size_t       i, j, nnames = 0;
-  int          g, m, s;
+  int          g, m;
 
   fputs("xkb_keymap {\n", fp);
   if (put_file(fp, dir, "keycodes.xkb") || put_file(fp, dir, "types.xkb")
@@ -347,12 +378,22 @@ kmap_write_xkb(
     }
     fputs(" };\n", fp);
   }
-  // a modifier follows the keysyms that drive it, wherever a layout put them
+  // a modifier follows the keys that carry the keysyms that drive it, wherever
+  // a layout put them, named by key so that a key with actions is left out
   for (m = 0; m < pc->nmodmaps; m++) {
-    fprintf(fp, "\tmodifier_map %s { ", pc->modmaps[m].mod);
-    for (s = 0; s < pc->modmaps[m].n; s++)
-      fprintf(fp, "%s%s", s ? ", " : "", pc->modmaps[m].sym[s]);
-    fputs(" };\n", fp);
+    int first = 1;
+
+    for (j = 0; j < nnames; j++) {
+      if (!modded(names[j], &pc->modmaps[m], n, pc, maps, opts, nopts))
+        continue;
+      if (first)
+        fprintf(fp, "\tmodifier_map %s { <%s>", pc->modmaps[m].mod, names[j]);
+      else
+        fprintf(fp, ", <%s>", names[j]);
+      first = 0;
+    }
+    if (!first)
+      fputs(" };\n", fp);
   }
   // and the keys that say their own
   for (j = 0; j < nnames; j++) {
