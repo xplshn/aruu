@@ -295,6 +295,9 @@ blockdev_poweroff(const char *disk)
   if (!have_usb)
     return 0;
   /* the port cuts the unit's power, as a hub does for a device it removes */
-  snprintf(path, sizeof(path), "%s/remove", usb);
+  if (snprintf(path, sizeof(path), "%s/remove", usb) >= (int)sizeof(path)) {
+    errno = ENAMETOOLONG;
+    return -1;
+  }
   return sys_write1(path);
 }
