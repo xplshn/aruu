@@ -91,19 +91,24 @@ add_mime(struct MagicIndex *ix, size_t *cap, const char *mime, size_t g)
 static int
 index_db(struct MagicIndex *ix, struct MagicDb *db, size_t *gcap, size_t *mcap)
 {
-  struct MagicLine  *v = db->v[0];
-  struct MagicGroup *g, *more;
-  size_t             i, j, n = db->n[0];
-  long long          r;
-  int                from_end;
+  struct MagicCursor *c;
+  struct MagicLine   *v;
+  struct MagicGroup  *g, *more;
+  size_t              i, j, k, n = db->n[0];
+  long long           r;
+  int                 from_end, rc = 0;
 
+  if (!(c = mg_open(db, 0, 0, n)))
+    return -1;
   for (i = 0; i < n; i = j) {
-    for (j = i + 1; j < n && v[j].cont; j++)
+    for (j = i + 1; j < n && mg_cont(c, j); j++)
       ;
     if (ix->ngroup == *gcap) {
       *gcap = *gcap ? *gcap * 2 : 1024;
-      if (!(more = realloc(ix->group, *gcap * sizeof(*more))))
-        return -1;
+      if (!(more = realloc(ix->group, *gcap * sizeof(*more)))) {
+        rc = -1;
+        goto done;
+      }
       ix->group = more;
     }
     g        = &ix->group[ix->ngroup];
@@ -111,35 +116,49 @@ index_db(struct MagicIndex *ix, struct MagicDb *db, size_t *gcap, size_t *mcap)
     g->first = i;
     g->n     = j - i;
     g->reach = 0;
+    if (!(v = mg_at(c, i))) {
+      rc = -1;
+      goto done;
+    }
     /* continuations of a test at the end read from the end as well */
-    from_end = (v[i].flag & MF_OFFNEG) != 0;
-    for (size_t k = i; k < j; k++) {
+    from_end = (v->flag & MF_OFFNEG) != 0;
+    for (k = i; k < j; k++) {
+      if (!(v = mg_at(c, k))) {
+        rc = -1;
+        goto done;
+      }
       /* a test from the end and what follows it read within the tail,
        * as far back as the test's own offset */
-      if ((v[k].flag & MF_OFFNEG)
-          && (size_t)(uint32_t)v[k].offset + mg_typesize(v[k].type) + v[k].vallen > ix->tail)
-        ix->tail = (size_t)(uint32_t)v[k].offset + mg_typesize(v[k].type) + v[k].vallen;
-      r = line_reach(&v[k], from_end && !(v[k].flag & MF_OFFPOS));
+      if ((v->flag & MF_OFFNEG)
+          && (size_t)(uint32_t)v->offset + mg_typesize(v->type) + v->vallen > ix->tail)
+        ix->tail = (size_t)(uint32_t)v->offset + mg_typesize(v->type) + v->vallen;
+      r = line_reach(v, from_end && !(v->flag & MF_OFFPOS));
       if (r < 0 || g->reach < 0)
         g->reach = -1;
       else if (r > g->reach)
         g->reach = r;
-      if (v[k].mime[0] && add_mime(ix, mcap, v[k].mime, ix->ngroup) < 0)
-        return -1;
+      if (v->mime[0] && add_mime(ix, mcap, v->mime, ix->ngroup) < 0) {
+        rc = -1;
+        goto done;
+      }
     }
     if (g->reach > ix->reach)
       ix->reach = g->reach;
     if (g->reach > MAGIC_CHARSET_MAX) {
-      size_t *more = realloc(ix->far, (ix->nfar + 1) * sizeof(*more));
+      size_t *far = realloc(ix->far, (ix->nfar + 1) * sizeof(*far));
 
-      if (!more)
-        return -1;
-      ix->far             = more;
+      if (!far) {
+        rc = -1;
+        goto done;
+      }
+      ix->far             = far;
       ix->far[ix->nfar++] = ix->ngroup;
     }
     ix->ngroup++;
   }
-  return 0;
+done:
+  mg_close(c);
+  return rc;
 }
 
 int
@@ -228,6 +247,32 @@ read_line(struct MagicRun *r, const struct MagicLine *l, unsigned char *buf, siz
   return mg_pread(r, buf + off, (size_t)(end - off), off) < 0 ? -1 : 0;
 }
 
+/* whether a far group can still match: its top test holds on the bytes read
+ * so far, and then its continuations are read too. -1 on error, else 1 or 0 */
+static int
+far_alive(struct MagicRun *r, const struct MagicGroup *g, unsigned char *buf, size_t have, size_t n, const struct MagicBuf *b)
+{
+  struct MagicCursor *c;
+  struct MagicLine   *v;
+  int                 holds = -1;
+
+  if (!(c = mg_open(g->db, 0, g->first, g->n)))
+    return -1;
+  if (!(v = mg_at(c, 0)) || read_line(r, v, buf, have, n) < 0)
+    goto done;
+  if ((holds = mg_top_holds(r, v, b)) <= 0)
+    goto done;
+  holds = 1;
+  for (size_t l = 1; l < g->n; l++)
+    if (!(v = mg_at(c, l)) || read_line(r, v, buf, have, n) < 0) {
+      holds = -1;
+      break;
+    }
+done:
+  mg_close(c);
+  return holds;
+}
+
 /*
  * the far groups that can still match, into alive: a group whose top
  * level test fails needs nothing more read. those that hold get the
@@ -243,20 +288,12 @@ mg_index_probe(struct MagicRun *r, unsigned char *buf, size_t have, size_t n, si
   size_t                   k  = 0;
 
   for (size_t i = 0; i < ix->nfar; i++) {
-    const struct MagicGroup *g = &ix->group[ix->far[i]];
-    struct MagicLine        *v = g->db->v[0] + g->first;
-    int                      holds;
+    int holds = far_alive(r, &ix->group[ix->far[i]], buf, have, n, &b);
 
-    if (read_line(r, &v[0], buf, have, n) < 0)
+    if (holds < 0)
       return (size_t)-1;
-    if ((holds = mg_top_holds(r, &v[0], &b)) < 0)
-      return (size_t)-1;
-    if (!holds)
-      continue;
-    for (size_t l = 1; l < g->n; l++)
-      if (read_line(r, &v[l], buf, have, n) < 0)
-        return (size_t)-1;
-    alive[k++] = ix->far[i];
+    if (holds)
+      alive[k++] = ix->far[i];
   }
   return k;
 }

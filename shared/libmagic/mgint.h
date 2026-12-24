@@ -184,21 +184,56 @@ struct MagicLine {
   regex_t         *rx;    /* compiled lazily on first use */
   union MagicValue value;
   char             desc[MG_DESCLEN];
-  const char      *mime;   /* a string of the database table, never NULL once loaded */
+  const char      *mime;   /* never NULL once loaded: in the file, or in the text source's table */
+  struct MagicDb  *db;     /* the database and the record's number in it, which key its regexes */
+  uint32_t         index;
 };
 
-/* each mime type of a database is kept once, and the records name it by pointer */
+/* the name of a named test and its record in set 1 */
+struct MagicName {
+  const char *s;
+  size_t      j;
+};
+
+/* a compiled regex of a record, or the fact that it does not compile */
+struct MagicRx {
+  regex_t *rx;
+  int      bad;
+};
+
+/* the mime types of a text source, each kept once; a compiled file names them in place */
 struct MimeTab {
   char  **s;
   size_t  n, cap;
 };
 
-/* one loaded database: set 0 holds the tests, set 1 the named tests */
+/* one loaded database: set 0 holds the tests, set 1 the named tests. a
+ * compiled file stays mapped and its records are decoded as they are read,
+ * a text source keeps its records decoded in v */
 struct MagicDb {
-  struct MagicLine *v[MG_SETS];
-  size_t            n[MG_SETS];
-  struct MimeTab    mimes;
-  struct MagicDb   *next;
+  const unsigned char *map;
+  size_t               maplen;
+  size_t               esize;
+  int                  be;
+  uint32_t             version;
+  struct MagicLine    *v[MG_SETS];
+  size_t               n[MG_SETS];
+  struct MimeTab       mimes;
+  struct MagicRx      *rx; /* by record number, allocated when the first regex is compiled */
+  struct MagicName    *names; /* the named tests of set 1, in record order */
+  size_t               nnames;
+  struct MagicDb      *next;
+};
+
+/* records first..first+n-1 of a set, decoded when a match reads them. the
+ * slots are kept by record number modulo MG_WINDOW, so the two records a
+ * match holds at once never share one, and a match never holds a set decoded */
+#define MG_WINDOW 32
+struct MagicCursor {
+  struct MagicDb   *db;
+  size_t            set, first, n;
+  size_t            tag[MG_WINDOW]; /* the record number a slot holds, plus one */
+  struct MagicLine  win[MG_WINDOW];
 };
 
 /* a top level test and its continuations, and how far into a file they
@@ -286,6 +321,12 @@ int      mg_load(struct Magic *, const char *);
 locale_t mg_locale_enter(struct Magic *);
 void     mg_locale_leave(struct Magic *, locale_t);
 void     mg_free(struct MagicDb *);
+struct MagicCursor *mg_open(struct MagicDb *, size_t, size_t, size_t);
+struct MagicLine *mg_at(struct MagicCursor *, size_t);
+int                mg_cont(struct MagicCursor *, size_t);
+int                mg_type(struct MagicCursor *, size_t);
+void              mg_close(struct MagicCursor *);
+int               mg_rx_keep(const struct MagicLine *);
 int      mg_isstring(int);
 size_t   mg_typesize(int);
 uint64_t mg_signextend(const struct MagicLine *, uint64_t);
@@ -293,7 +334,7 @@ uint64_t mg_signextend(const struct MagicLine *, uint64_t);
 /* mgmatch.c */
 int    mg_softmagic(struct MagicRun *, const struct MagicBuf *, int, int);
 int    mg_top_holds(struct MagicRun *, struct MagicLine *, const struct MagicBuf *);
-int    mg_find(struct Magic *, const char *, struct MagicLine **, size_t *);
+int    mg_find(struct Magic *, const char *, struct MagicDb **, size_t *, size_t *);
 size_t mg_pstrlen_size(uint32_t);
 
 /* mgtext.c */

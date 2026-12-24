@@ -198,23 +198,29 @@ void
 mg_free(struct MagicDb *db)
 {
   struct MagicDb *next;
-  size_t          i, j;
+  size_t          i, total;
 
   for (; db; db = next) {
-    next = db->next;
-    for (i = 0; i < MG_SETS; i++) {
-      for (j = 0; j < db->n[i]; j++) {
-        if (db->v[i][j].rx) {
-          regfree(db->v[i][j].rx);
-          free(db->v[i][j].rx);
+    next  = db->next;
+    total = db->n[0] + db->n[1];
+    if (db->rx) {
+      for (i = 0; i < total; i++)
+        if (db->rx[i].rx) {
+          regfree(db->rx[i].rx);
+          free(db->rx[i].rx);
         }
-      }
-      free(db->v[i]);
+      free(db->rx);
     }
+    free(db->names);
+    for (i = 0; i < MG_SETS; i++)
+      free(db->v[i]);
+    if (db->map)
+      munmap((void *)db->map, db->maplen);
     mime_free(&db->mimes);
     free(db);
   }
 }
+
 
 /* compiled databases: fields are in the byte order of the machine that wrote them */
 static uint32_t
@@ -239,12 +245,27 @@ get64(const unsigned char *p, int be)
   return (uint64_t)get32(p + 4, 0) << 32 | get32(p, 0);
 }
 
+/* the type of a record, from its bytes: format 21 renumbered the types from MT_LEGUID on */
 static int
-mgc_decode(struct MagicLine *m, struct MimeTab *mt, const unsigned char *p, int be, uint32_t version)
+mgc_type(const unsigned char *p, uint32_t version)
+{
+  int t = p[6];
+
+  if (version < 21 && t >= MT_LEGUID)
+    t += 2;
+  return t < MT_NTYPES ? t : MT_INVALID;
+}
+
+/* offsets of a record's fields in the compiled file, past the numbers that the decoder reads in place */
+#define MGC_VALUE 32
+#define MGC_DESC  160
+#define MGC_MIME  224
+
+static int
+mgc_decode(struct MagicLine *m, const unsigned char *p, int be, uint32_t version)
 {
   uint32_t u32;
   uint64_t u64;
-  int      t;
 
   memset(m, 0, sizeof(*m));
   /* format 20 swapped the widths of flag and cont, 21 inserted leguid and beguid at 50 */
@@ -258,18 +279,13 @@ mgc_decode(struct MagicLine *m, struct MimeTab *mt, const unsigned char *p, int 
   m->factor    = p[3];
   m->reln      = p[4];
   m->vallen    = p[5];
-  t            = p[6];
   m->in_type   = p[7];
   m->in_op     = p[8];
   m->mask_op   = p[9];
   m->factor_op = p[11];
-  if (version < 21) {
-    if (t >= MT_LEGUID)
-      t += 2;
-    if (m->in_type >= MT_LEGUID)
-      m->in_type = (uint8_t)(m->in_type + 2);
-  }
-  m->type      = t < MT_NTYPES ? t : MT_INVALID;
+  m->type      = mgc_type(p, version);
+  if (version < 21 && m->in_type >= MT_LEGUID)
+    m->in_type = (uint8_t)(m->in_type + 2);
   m->offset    = (int32_t)get32(p + 12, be);
   m->in_offset = (int32_t)get32(p + 16, be);
   m->lineno    = get32(p + 20, be);
@@ -283,27 +299,195 @@ mgc_decode(struct MagicLine *m, struct MimeTab *mt, const unsigned char *p, int 
     case MT_FLOAT:
     case MT_BEFLOAT:
     case MT_LEFLOAT:
-      u32 = get32(p + 32, be);
+      u32 = get32(p + MGC_VALUE, be);
       memcpy(&m->value.f, &u32, sizeof(u32));
       break;
     case MT_DOUBLE:
     case MT_BEDOUBLE:
     case MT_LEDOUBLE:
-      u64 = get64(p + 32, be);
+      u64 = get64(p + MGC_VALUE, be);
       memcpy(&m->value.d, &u64, sizeof(u64));
       break;
     default:
       if (mg_isstring(m->type) || mg_typesize(m->type) == 16 || m->type == MT_DER)
-        memcpy(m->value.s, p + 32, MG_STRLEN);
+        memcpy(m->value.s, p + MGC_VALUE, MG_STRLEN);
       else
-        m->value.q = get64(p + 32, be);
+        m->value.q = get64(p + MGC_VALUE, be);
       break;
   }
-  memcpy(m->desc, p + 160, MG_DESCLEN);
+  memcpy(m->desc, p + MGC_DESC, MG_DESCLEN);
   m->desc[MG_DESCLEN - 1] = '\0';
-  if (!(m->mime = mime_intern(mt, (const char *)p + 224, strnlen((const char *)p + 224, MG_MIMELEN - 1))))
+  /* the name is read in place, so it has to end inside its field */
+  if (!memchr(p + MGC_MIME, '\0', MG_MIMELEN))
     return -1;
+  m->mime = (const char *)p + MGC_MIME;
   return 0;
+}
+
+/* the record number g of a set's record j, counted over both sets */
+static size_t
+rec_number(const struct MagicDb *db, size_t set, size_t j)
+{
+  return (set ? db->n[0] : 0) + j;
+}
+
+/* the type of record j of a set, read from the bytes */
+static int
+rec_type(const struct MagicDb *db, size_t set, size_t j)
+{
+  if (!db->map)
+    return db->v[set][j].type;
+  return mgc_type(db->map + (rec_number(db, set, j) + 1) * db->esize, db->version);
+}
+
+/* the continuation count of record j of a set, read from the bytes */
+static int
+rec_cont(const struct MagicDb *db, size_t set, size_t j)
+{
+  const unsigned char *p;
+
+  if (!db->map)
+    return db->v[set][j].cont;
+  p = db->map + (rec_number(db, set, j) + 1) * db->esize;
+  return db->version >= 20 ? p[2] : (uint8_t)get16(p, db->be);
+}
+
+/* decode record j of a set into m, with the regex the cache holds for it */
+static int
+rec_get(struct MagicDb *db, size_t set, size_t j, struct MagicLine *m)
+{
+  size_t g = rec_number(db, set, j);
+
+  if (db->map) {
+    if (mgc_decode(m, db->map + (g + 1) * db->esize, db->be, db->version) < 0)
+      return -1;
+  } else {
+    *m = db->v[set][j];
+  }
+  m->db    = db;
+  m->index = (uint32_t)g;
+  m->rx    = NULL;
+  m->rxbad = 0;
+  if (db->rx) {
+    m->rx    = db->rx[g].rx;
+    m->rxbad = db->rx[g].bad;
+  }
+  return 0;
+}
+
+struct MagicCursor *
+mg_open(struct MagicDb *db, size_t set, size_t first, size_t n)
+{
+  struct MagicCursor *c;
+
+  if (!(c = calloc(1, sizeof(*c))))
+    return NULL;
+  c->db    = db;
+  c->set   = set;
+  c->first = first;
+  c->n     = n;
+  return c;
+}
+
+void
+mg_close(struct MagicCursor *c)
+{
+  free(c);
+}
+
+/* record i of the cursor's range, valid until the next call on the cursor */
+struct MagicLine *
+mg_at(struct MagicCursor *c, size_t i)
+{
+  size_t s = i % MG_WINDOW;
+
+  if (c->tag[s] != i + 1) {
+    if (rec_get(c->db, c->set, c->first + i, &c->win[s]) < 0) {
+      c->tag[s] = 0;
+      return NULL;
+    }
+    c->tag[s] = i + 1;
+  }
+  return &c->win[s];
+}
+
+/* the continuation count of record i, read without decoding it */
+int
+mg_cont(struct MagicCursor *c, size_t i)
+{
+  return rec_cont(c->db, c->set, c->first + i);
+}
+
+/* the type of record i of the cursor's range, read without decoding it */
+int
+mg_type(struct MagicCursor *c, size_t i)
+{
+  return rec_type(c->db, c->set, c->first + i);
+}
+
+/* keeps the regex a record compiled, or the fact that it does not compile, for
+ * the records that follow it; the cache is made on first use */
+int
+mg_rx_keep(const struct MagicLine *m)
+{
+  struct MagicDb *db = m->db;
+
+  if (!db->rx && !(db->rx = calloc(db->n[0] + db->n[1], sizeof(*db->rx))))
+    return -1;
+  db->rx[m->index].rx  = m->rx;
+  db->rx[m->index].bad = m->rxbad;
+  return 0;
+}
+/* adds the name of set 1's record j; the name stays where the database keeps it */
+static int
+names_add(struct MagicDb *db, const char *s, size_t j)
+{
+  struct MagicName *more;
+  size_t            cap;
+
+  if (db->nnames == 0 || (db->nnames & (db->nnames - 1)) == 0) {
+    cap = db->nnames ? 2 * db->nnames : 16;
+    if (!(more = realloc(db->names, cap * sizeof(*more))))
+      return -1;
+    db->names = more;
+  }
+  db->names[db->nnames].s = s;
+  db->names[db->nnames].j = j;
+  db->nnames++;
+  return 0;
+}
+
+/* the named tests of a text source, once its records are final */
+static int
+text_names(struct MagicDb *db)
+{
+  size_t j;
+
+  for (j = 0; j < db->n[1]; j++)
+    if (db->v[1][j].type == MT_NAME && names_add(db, db->v[1][j].value.s, j) < 0)
+      return -1;
+  return 0;
+}
+
+/* the first named test of the databases called name, and its records: the
+ * group is the test and the continuations after it, as in set 1 */
+int
+mg_find(struct Magic *mg, const char *name, struct MagicDb **dbp, size_t *firstp, size_t *n)
+{
+  struct MagicDb *db;
+  size_t          k, j;
+
+  for (db = mg->db; db; db = db->next)
+    for (k = 0; k < db->nnames; k++)
+      if (strcmp(db->names[k].s, name) == 0) {
+        j       = db->names[k].j;
+        *dbp    = db;
+        *firstp = j;
+        for (*n = 1; j + *n < db->n[1] && rec_cont(db, 1, j + *n); (*n)++)
+          ;
+        return 0;
+      }
+  return -1;
 }
 
 /* the compiled database is read in place: its records are decoded from the
@@ -345,7 +529,8 @@ mgc_load(const char *path)
 {
   struct MagicDb *db;
   unsigned char  *buf;
-  size_t          len, esize, nent, i, j, k;
+  size_t          len, esize, nent, i;
+  struct MagicLine rec;
   uint32_t        version, cnt[MG_SETS];
   int             be;
 
@@ -379,31 +564,41 @@ mgc_load(const char *path)
   cnt[1] = get32(buf + 12, be);
   if (cnt[0] > nent || cnt[1] > nent || (size_t)cnt[0] + cnt[1] + 1 != nent)
     goto bad;
-  if (!(db = calloc(1, sizeof(*db))))
-    goto nomem;
-  for (i = 0, k = 1; i < MG_SETS; i++) {
-    if (!cnt[i])
-      continue;
-    if (!(db->v[i] = calloc(cnt[i], sizeof(*db->v[i])))) {
-      mg_free(db);
-      goto nomem;
-    }
-    db->n[i] = cnt[i];
-    for (j = 0; j < cnt[i]; j++, k++)
-      if (mgc_decode(&db->v[i][j], &db->mimes, buf + k * esize, be, version) < 0) {
-        mg_free(db);
-        goto nomem;
-      }
+  if (!(db = calloc(1, sizeof(*db)))) {
+    munmap(buf, len);
+    errno = ENOMEM;
+    return NULL;
   }
-  munmap(buf, len);
+  db->map     = buf;
+  db->maplen  = len;
+  db->esize   = esize;
+  db->be      = be;
+  db->version = version;
+  db->n[0]    = cnt[0];
+  db->n[1]    = cnt[1];
+  /* every record is checked here, so a record decoded later cannot fail, and
+   * the names of set 1 are found while the file is mapped */
+  for (i = 1; i < nent; i++) {
+    if (mgc_decode(&rec, buf + i * esize, be, version) < 0)
+      goto badrec;
+    if (i > cnt[0] && rec.type == MT_NAME) {
+      if (!memchr(buf + i * esize + MGC_VALUE, '\0', MG_STRLEN))
+        goto badrec;
+      if (names_add(db, (const char *)(buf + i * esize + MGC_VALUE), i - 1 - cnt[0]) < 0) {
+        mg_free(db);
+        errno = ENOMEM;
+        return NULL;
+      }
+    }
+  }
   return db;
+badrec:
+  mg_free(db);
+  errno = ENOEXEC;
+  return NULL;
 bad:
   munmap(buf, len);
   errno = ENOEXEC;
-  return NULL;
-nomem:
-  munmap(buf, len);
-  errno = ENOMEM;
   return NULL;
 }
 
@@ -1548,10 +1743,10 @@ group_image(struct Group *g)
   } else {
     memcpy(p + 24, &m->mask, 8);
   }
-  memcpy(p + 32, &m->value, MG_STRLEN);
-  memcpy(p + 160, m->desc, MG_DESCLEN);
-  memset(p + 224, 0, MG_MIMELEN);
-  memcpy(p + 224, m->mime, strnlen(m->mime, MG_MIMELEN - 1));
+  memcpy(p + MGC_VALUE, &m->value, MG_STRLEN);
+  memcpy(p + MGC_DESC, m->desc, MG_DESCLEN);
+  memset(p + MGC_MIME, 0, MG_MIMELEN);
+  memcpy(p + MGC_MIME, m->mime, strnlen(m->mime, MG_MIMELEN - 1));
   memcpy(p + 304, g->apple, sizeof(g->apple));
   memcpy(p + 312, g->ext, sizeof(g->ext));
 }
@@ -1705,7 +1900,7 @@ text_load(const char *path, int isdir)
   if (!e && t.nbad && !t.set[0].n && !t.set[1].n)
     e = ENOEXEC;
   if (!e) {
-    if (!(db = calloc(1, sizeof(*db))) || text_flatten(&t, db) < 0) {
+    if (!(db = calloc(1, sizeof(*db))) || text_flatten(&t, db) < 0 || text_names(db) < 0) {
       mg_free(db);
       db = NULL;
       e  = ENOMEM;
