@@ -468,8 +468,10 @@ blake3_hash_many_portable(
 /* cpu features detection */
 enum { SSE2 = 1 << 0, SSE41 = 1 << 1, AVX2 = 1 << 2, AVX512 = 1 << 3 };
 
-static int blake3_cpu_features = 0;
 static int blake3_cpu_detected = 0;
+#if BLAKE3_X86_SIMD
+static int blake3_cpu_features = 0;
+#endif
 
 #if BLAKE3_X86_SIMD
 #include <cpuid.h>
