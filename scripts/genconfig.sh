@@ -39,11 +39,18 @@ else
         exit 1
 fi
 
+# stat takes -c (linux) or -f (bsd) for the modification time
+mtime() {
+        stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null
+}
+
 newer_than() {
         [ -e "$2" ] || return 0
         local s t
-        s=$(stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null || echo 0)
-        t=$(stat -c '%Y' "$2" 2>/dev/null || stat -f '%m' "$2" 2>/dev/null || echo 0)
+        if ! s=$(mtime "$1") || ! t=$(mtime "$2"); then
+                echo "genconfig: cannot read the modification time of $1 or $2" >&2
+                exit 1
+        fi
         [ "$s" -gt "$t" ]
 }
 
