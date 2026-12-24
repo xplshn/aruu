@@ -1,1 +1,2 @@
 mkfs.vfat, mkfs.ext4, fsck
+cc: vector_size is refused with an error until the qbe backend has vector types (QBE work)
