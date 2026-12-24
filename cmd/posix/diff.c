@@ -120,7 +120,7 @@ static struct Algorithm algorithms[] = {
 };
 
 /* options */
-#define OPTIONS "0123456789A:aBbC:cdD:efF:HhI:iL:lnNPpqrS:sTtU:uwW:X:x:y"
+#define OPTIONS "0123456789A:aBbC:cdD:efF:I:iL:lnNPpqrS:sTtU:uwW:X:x:y"
 /* the columns between tab stops, as expand and the side by side output count them */
 #define TABSIZE 8
 
@@ -439,12 +439,6 @@ main(int argc, char **argv)
         if (FORMAT_MISMATCHED(D_REVERSE))
           conflicting_format();
         diff_format = D_REVERSE;
-        break;
-      // ?man -H: speed up large files (stub)
-      case 'H':
-        break;
-      // ?man -h: backward compatibility (stub)
-      case 'h':
         break;
       // ?man -B: ignore blank lines
       case 'B':
