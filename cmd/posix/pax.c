@@ -1193,7 +1193,7 @@ writeustar(FILE *f, struct header *h)
     strncpy(buf, h->path, 100);
     memset(buf + 345, 0, 155);
   }
-  if (h->mode > 07777777)
+  if ((uintmax_t)h->mode > 07777777)
     fatal("mode is too large: %ju", (uintmax_t)h->mode);
   snprintf(tmp, sizeof(tmp), "%.7lo", (unsigned long)h->mode & 07777777);
   memcpy(buf + 100, tmp, 8);
