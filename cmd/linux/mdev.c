@@ -259,12 +259,19 @@ node(const struct rule *r, const char *name, int adding)
       unlink(dev);
   } else {
     /* a path ending in / keeps the name under it */
+    int k;
+
     if (r->path[strlen(r->path) - 1] == '/')
-      snprintf(
+      k = snprintf(
           to, sizeof to, ARUU_PATH_DEV "/%s%s", r->path, strrchr(name, '/') ? strrchr(name, '/') + 1 : name
       );
     else
-      snprintf(to, sizeof to, ARUU_PATH_DEV "/%s", r->path);
+      k = snprintf(to, sizeof to, ARUU_PATH_DEV "/%s", r->path);
+    if (k < 0 || (size_t)k >= sizeof to) {
+      errno = ENAMETOOLONG;
+      weprintf("%s:", name);
+      return;
+    }
     if (adding) {
       parents(to);
       if (rename(dev, to) == 0 && r->place == '>')
@@ -369,7 +376,7 @@ scan(const char *dir)
   if (!(d = opendir(dir)))
     return;
   while ((ent = readdir(d))) {
-    char         path[PATH_MAX], buf[EVENT_MAX], link[PATH_MAX], sub[80];
+    char         path[PATH_MAX], buf[EVENT_MAX], link[PATH_MAX], sub[PATH_MAX + sizeof "SUBSYSTEM="];
     struct event e;
     ssize_t      n, k;
     int          fd;
