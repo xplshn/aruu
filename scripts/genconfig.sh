@@ -250,7 +250,7 @@ config_resolve() {
                         esac
                         tools="$tools $b"
                 done
-                tools=$(printf '%s\n' ${tools} | sort -u | grep -v '^$' || true)
+                tools=$(printf '%s\n' ${tools} | sort -u | sed '/^$/d')
                 for b in ${tools}; do
                         u_tool=$(printf '%s' "$b" | tr 'a-z.-' 'A-Z__')
                         var_name="BUILD_${u_category}_${u_tool}"

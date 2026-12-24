@@ -53,7 +53,10 @@ tag_known="$tag_known_os $tag_known_arch $tag_known_family $tag_known_protocol"
 # OS and ARCH, from the compiler's target when the caller has not said: uname would describe the build machine, not
 # the one cross compiled for. tag_why says how they were settled
 tag_target() {
-        triple=$($CC -dumpmachine 2>/dev/null || :)
+        if ! triple=$($CC -dumpmachine 2>/dev/null); then
+                echo "tags.sh: $CC -dumpmachine failed, the target comes from uname" >&2
+                triple=
+        fi
         tag_why="OS and ARCH given"
         [ -n "$OS" ] && [ -n "$ARCH" ] || tag_why="from $CC's target ${triple:-, which it does not say, so uname}"
         if [ -z "$OS" ]; then
