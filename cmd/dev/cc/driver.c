@@ -52,12 +52,23 @@ struct input {
   unsigned      stages;
   enum filetype filetype;
   bool          lib;
+  /* what "-Wl," passes to the linker, which keeps its place among the files */
+  bool          option;
 };
 
 static struct {
-  bool nostdlib;
+  bool nostartfiles;
+  bool nodefaultlibs;
+  bool pthread;
   bool verbose;
 } flags;
+
+/* what was asked about dependencies */
+static struct {
+  char       *also;
+  const char *file;
+  bool        only, target;
+} deps;
 
 static struct stageinfo stages[] = {
     [PREPROCESS] = {.name = "preprocess"},
@@ -67,9 +78,112 @@ static struct stageinfo stages[] = {
     [LINK]       = {.name = "link"},
 };
 
+/* what the compiler does anyway: it assumes no aliasing or overflow rules,
+ * keeps frame pointers and emits no unwind tables or stack guards */
 static const char *const ignoreflags[] = {
-    "fno-builtin", "ffreestanding", "pedantic", "pedantic-errors", "pipe"
+    "fno-builtin",
+    "ffreestanding",
+    "pedantic",
+    "pedantic-errors",
+    "pipe",
+    "fno-strict-aliasing",
+    "fno-strict-overflow",
+    "fwrapv",
+    "fno-common",
+    "fno-delete-null-pointer-checks",
+    "fno-omit-frame-pointer",
+    "fno-asynchronous-unwind-tables",
+    "fno-unwind-tables",
+    "fno-allow-store-data-races",
+    /* what is asked for is what is done: no red zone, only the registers of
+     * x86-64 itself once without sse, functions that begin with endbr64 and
+     * are aligned to 16, and a stack aligned at least as much as asked */
+    "mno-red-zone",
+    "mcmodel=small",
+    "mcmodel=kernel",
+    "m64",
+    "march=x86-64",
+    "mtune=generic",
+    "mno-mmx",
+    "mno-sse2",
+    "mno-3dnow",
+    "mno-avx",
+    "mno-sse4a",
+    "mno-80387",
+    "mno-fp-ret-in-387",
+    "mskip-rax-setup",
+    "mstack-alignment=8",
+    "mpreferred-stack-boundary=3",
+    "mindirect-branch-register",
+    "fcf-protection=none",
+    "fcf-protection=branch",
+    "fno-jump-tables",
+    "fno-stack-check",
+    "fno-stack-clash-protection",
+    "falign-functions=16",
+    "falign-loops=1",
+    "fomit-frame-pointer",
+    /* every object has one section of code and one of each kind of data */
+    "fno-function-sections",
+    "fno-data-sections",
+    /* hints about code, which nothing here has to follow */
+    "foptimize-sibling-calls",
+    "fno-gcse",
+    /* only a code generator of 32 bits would read these, and there is none */
+    "mregparm=3",
+    "march=i386",
+    "mstack-alignment=4",
+    "mpreferred-stack-boundary=2",
+    "fstrict-flex-arrays=1",
+    "fstrict-flex-arrays=2",
+    "fstrict-flex-arrays=3",
+    "fconserve-stack",
+    "fverbose-asm",
+    /* none are written yet, which only those who unwind the vdso would miss */
+    "fasynchronous-unwind-tables",
 };
+
+/* what qbe is asked with -m for a canary, naming the place on amd64 only,
+ * where it is not the thread block the c library fills */
+static char *
+guardflag(const char *qbearch, const char *reg, const char *sym, const char *off)
+{
+  char  *s;
+  size_t n;
+
+  if (strncmp(qbearch, "amd64", 5) != 0)
+    return "guard";
+  n = strlen(reg) + strlen(sym ? sym : off) + 24;
+  s = xmalloc(n);
+  if (sym)
+    snprintf(s, n, "guard=%%%s:%s(%%rip)", reg, sym);
+  else
+    snprintf(s, n, "guard=%%%s:%s", reg, off);
+  return s;
+}
+
+/* what qbe is asked with -m for the flag that asks it of a compiler */
+static const char *
+machineflag(const char *flag)
+{
+  static const struct {
+    const char *flag, *machine;
+  } flags[] = {
+      {"-mno-sse", "nofp"},
+      {"-mindirect-branch=thunk-extern", "retpoline"},
+      {"-mfunction-return=thunk-extern", "retthunk"},
+  };
+  size_t i;
+
+  for (i = 0; i < countof(flags); ++i) {
+    if (strcmp(flags[i].flag, flag) == 0)
+      return flags[i].machine;
+  }
+  return NULL;
+}
+
+/* what the preprocessor was told, told also to a compiler that reads c itself */
+static struct array ppargs;
 
 static void
 usage(const char *fmt, ...)
@@ -87,7 +201,7 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-nostdinc] [-L dir] [-l library] [-static] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -118,6 +232,25 @@ detectfiletype(const char *name)
   }
 
   return OBJ;
+}
+
+/* name with its extension replaced, in the same directory */
+static char *
+withext(const char *name, const char *ext)
+{
+  const char *slash, *dot;
+  char       *result;
+  size_t      len;
+
+  slash = strrchr(name, '/');
+  dot   = strrchr(slash ? slash : name, '.');
+  len   = dot ? (size_t)(dot - name) : strlen(name);
+  result = xmalloc(len + strlen(ext) + 2);
+  memcpy(result, name, len);
+  result[len] = '.';
+  strcpy(result + len + 1, ext);
+
+  return result;
 }
 
 static char *
@@ -156,12 +289,18 @@ spawn(pid_t *pid, struct array *args, posix_spawn_file_actions_t *actions)
 }
 
 static int
-spawnphase(struct stageinfo *phase, int *fd, char *input, char *output, bool last)
+spawnphase(
+    struct stageinfo *phase, int *fd, char *input, char *output, bool last, bool asmpp, bool csource
+)
 {
   int                        ret, pipefd[2];
   posix_spawn_file_actions_t actions;
 
   phase->cmd.len = phase->cmdbase;
+  if (asmpp && phase == &stages[PREPROCESS])
+    arrayaddptr(&phase->cmd, "-lang-asm");
+  if (csource && phase == &stages[COMPILE] && ppargs.len)
+    arrayaddbuf(&phase->cmd, ppargs.val, ppargs.len);
   if (last && output) {
     arrayaddptr(&phase->cmd, "-o");
     arrayaddptr(&phase->cmd, output);
@@ -266,7 +405,15 @@ buildobj(struct input *input, char *output)
     if (!(input->stages & 1 << i))
       continue;
     input->stages &= ~(1 << i);
-    ret = spawnphase(&stages[i], &fd, input->name, output, !input->stages);
+    ret = spawnphase(
+        &stages[i],
+        &fd,
+        input->name,
+        output,
+        !input->stages,
+        input->filetype == ASMPP,
+        input->filetype == C
+    );
     if (ret) {
       warn("%s: spawn \"%s\": %s", stages[i].name, *(char **)stages[i].cmd.val, strerror(ret));
       goto kill;
@@ -317,14 +464,24 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
 
   arrayaddptr(&s->cmd, "-o");
   arrayaddptr(&s->cmd, output);
-  if (!flags.nostdlib && startfiles[0])
+  /* the directories of this system are searched after those asked for */
+  if (countof(linkcmd) > 1)
+    arrayaddbuf(&s->cmd, linkcmd + 1, sizeof(linkcmd) - sizeof(linkcmd[0]));
+  if (!flags.nostartfiles)
     arrayaddbuf(&s->cmd, startfiles, sizeof(startfiles));
   for (i = 0; i < ninputs; ++i) {
     if (inputs[i].lib)
       arrayaddptr(&s->cmd, "-l");
     arrayaddptr(&s->cmd, inputs[i].name);
   }
-  if (!flags.nostdlib && endfiles[0])
+  /* a library is searched for what was asked before it */
+  if (flags.pthread) {
+    arrayaddptr(&s->cmd, "-l");
+    arrayaddptr(&s->cmd, "pthread");
+  }
+  if (!flags.nodefaultlibs)
+    arrayaddbuf(&s->cmd, deflibs, sizeof(deflibs));
+  if (!flags.nostartfiles)
     arrayaddbuf(&s->cmd, endfiles, sizeof(endfiles));
   arrayaddptr(&s->cmd, NULL);
 
@@ -398,9 +555,18 @@ main(int argc, char *argv[])
   enum stage    last     = LINK;
   enum filetype filetype = 0;
   char         *arg, *end, *output = NULL, *arch, *qbearch;
+  const char   *machine;
+  bool          guard = false;
+  const char   *direct = NULL;
+  const char   *narrow = NULL;
+  const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
   struct array  inputs = {0}, *cmd;
+  bool          nostdinc = false;
+  /* the headers of the compiler stay, those of this system go */
+  bool          nostdlibinc = false;
+  char         *name;
   struct input *input;
-  size_t        i;
+  size_t        i, files;
 
   argv0 = progname(argv[0], "cc");
 
@@ -411,11 +577,6 @@ main(int argc, char *argv[])
   char *ld_path  = resolvepath(argv[0], "ld", "../ld/ld");
 
   arrayaddptr(&stages[PREPROCESS].cmd, cpp_path);
-  if (countof(preprocesscmd) > 1) {
-    arrayaddbuf(
-        &stages[PREPROCESS].cmd, preprocesscmd + 1, sizeof(preprocesscmd) - sizeof(preprocesscmd[0])
-    );
-  }
 
   arrayaddptr(&stages[COMPILE].cmd, cc1_path);
 
@@ -432,9 +593,6 @@ main(int argc, char *argv[])
   }
 
   arrayaddptr(&stages[LINK].cmd, ld_path);
-  if (countof(linkcmd) > 1) {
-    arrayaddbuf(&stages[LINK].cmd, linkcmd + 1, sizeof(linkcmd) - sizeof(linkcmd[0]));
-  }
 
   if (hasprefix(target, "x86_64-apple-")) {
     arch    = "x86_64-sysv";
@@ -466,6 +624,7 @@ main(int argc, char *argv[])
       input           = arrayadd(&inputs, sizeof(*input));
       input->name     = arg;
       input->lib      = false;
+      input->option   = false;
       input->filetype = filetype == NONE && arg[1] ? detectfiletype(arg) : filetype;
       switch (input->filetype) {
         case ASM:
@@ -503,33 +662,120 @@ main(int argc, char *argv[])
         goto ignore;
     }
 
-    if (strncmp(arg, "--as-path=", 10) == 0) {
-      /* another assembler or linker than the one beside cc */
+    if (strncmp(arg, "--qbe-path=", 11) == 0) {
+      /* another code generator, assembler or linker than the one beside cc */
+      ((char **)stages[CODEGEN].cmd.val)[0] = arg + 11;
+    } else if (strncmp(arg, "--as-path=", 10) == 0) {
       ((char **)stages[ASSEMBLE].cmd.val)[0] = arg + 10;
     } else if (strncmp(arg, "--ld-path=", 10) == 0) {
       ((char **)stages[LINK].cmd.val)[0] = arg + 10;
     } else if (strcmp(arg, "-nostdlib") == 0) {
-      flags.nostdlib = true;
+      flags.nostartfiles = flags.nodefaultlibs = true;
+    } else if (strcmp(arg, "-nostartfiles") == 0) {
+      flags.nostartfiles = true;
+    } else if (strcmp(arg, "-nodefaultlibs") == 0) {
+      flags.nodefaultlibs = true;
+    } else if (strcmp(arg, "-nostdlibinc") == 0) {
+      nostdlibinc = true;
     } else if (strcmp(arg, "-nostdinc") == 0) {
+      nostdinc = true;
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
-    } else if (strcmp(arg, "-static") == 0) {
+    } else if (strcmp(arg, "-static") == 0 || strcmp(arg, "-shared") == 0) {
       arrayaddptr(&stages[LINK].cmd, arg);
+    } else if (strcmp(arg, "-no-pie") == 0) {
+      /* no programme of ours is position independent */
     } else if (strcmp(arg, "-emit-qbe") == 0) {
       if (last > COMPILE)
         last = COMPILE;
     } else if (
         strcmp(arg, "-idirafter") == 0 || strcmp(arg, "-isystem") == 0
-        || strcmp(arg, "-iquote") == 0
+        || strcmp(arg, "-iquote") == 0 || strcmp(arg, "-include") == 0
     ) {
       if (!--argc)
         usage(NULL);
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
+    } else if (
+        strncmp(arg, "-idirafter", 10) == 0 || strncmp(arg, "-isystem", 8) == 0
+        || strncmp(arg, "-iquote", 7) == 0 || strncmp(arg, "-include", 8) == 0
+    ) {
+      /* with what it names joined to it */
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+    } else if (strcmp(arg, "-M") == 0 || strcmp(arg, "-MM") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      deps.only = true;
+      if (last > PREPROCESS)
+        last = PREPROCESS;
+    } else if (strcmp(arg, "-MD") == 0 || strcmp(arg, "-MMD") == 0) {
+      deps.also = arg;
+    } else if (strcmp(arg, "-MP") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+    } else if (strcmp(arg, "-MF") == 0 || strcmp(arg, "-MT") == 0 || strcmp(arg, "-MQ") == 0) {
+      if (!--argc)
+        usage(NULL);
+      if (arg[2] == 'F')
+        deps.file = argv[1];
+      else
+        deps.target = true;
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
+    } else if (strncmp(arg, "-Wp,-MD,", 8) == 0 || strncmp(arg, "-Wp,-MMD,", 9) == 0) {
+      /* the preprocessor form of -MD names its file, as the kernel writes it */
+      end           = strchr(arg + 4, ',');
+      *end          = '\0';
+      deps.also     = arg + 4;
+      deps.file     = end + 1;
+      arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
+      arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
+    } else if (strncmp(arg, "-fgnuc-version=", 15) == 0 || strcmp(arg, "-funsigned-char") == 0
+               || strcmp(arg, "-fsigned-char") == 0 || strcmp(arg, "-fshort-wchar") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-m16") == 0 || strcmp(arg, "-m32") == 0) {
+      narrow = arg;
+    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strcmp(arg, "-dM") == 0) {
+      arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      if (arg[1] == 'f')
+        arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strncmp(arg, "-fno-builtin-", 13) == 0) {
+      /* no call is made into another, as with -fno-builtin */
+    } else if (strncmp(arg, "-print-file-name=", 17) == 0) {
+      /* none of the files asked for this way is ours, as told by the name */
+      puts(arg + 17);
+      return 0;
+    } else if (strcmp(arg, "-fno-pie") == 0 || strcmp(arg, "-fno-PIE") == 0
+               || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0
+               || strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0) {
+      /* an executable reaches what it names directly, wherever it is put */
+      direct = arg;
+    } else if (strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
+      direct = NULL;
+    } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
+      arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-fstack-protector") == 0
+               || strcmp(arg, "-fstack-protector-strong") == 0) {
+      guard = true;
+    } else if (strcmp(arg, "-fno-stack-protector") == 0) {
+      guard = false;
+    } else if (strcmp(arg, "-mstack-protector-guard=tls") == 0) {
+    } else if (strncmp(arg, "-mstack-protector-guard-reg=", 28) == 0) {
+      guardreg = arg + 28;
+    } else if (strncmp(arg, "-mstack-protector-guard-symbol=", 31) == 0) {
+      guardsym = arg + 31;
+    } else if (strncmp(arg, "-mstack-protector-guard-offset=", 31) == 0) {
+      guardoff = arg + 31;
+    } else if ((machine = machineflag(arg))) {
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
+    } else if (strcmp(arg, "-fms-extensions") == 0) {
+      arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strncmp(arg, "-std=", 5) == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-pthread") == 0) {
-      arrayaddptr(&stages[LINK].cmd, "-l");
-      arrayaddptr(&stages[LINK].cmd, "pthread");
+      flags.pthread = true;
+    } else if (strcmp(arg, "--version") == 0) {
+      puts("cc (aruu)");
+      return 0;
     } else if (strcmp(arg, "-dumpmachine") == 0) {
       puts(target);
       return 0;
@@ -537,6 +783,9 @@ main(int argc, char *argv[])
       if (arg[2] != '\0' && strchr("cESsv", arg[1]))
         usage(NULL);
       switch (arg[1]) {
+        case 'C':
+          /* comments are not kept, which linker scripts do not mind */
+          break;
         case 'c':
           if (last > ASSEMBLE)
             last = ASSEMBLE;
@@ -563,6 +812,7 @@ main(int argc, char *argv[])
           input           = arrayadd(&inputs, sizeof(*input));
           input->name     = nextarg(&argv);
           input->lib      = true;
+          input->option   = false;
           input->filetype = OBJ;
           input->stages   = 1 << LINK;
           break;
@@ -598,7 +848,7 @@ main(int argc, char *argv[])
                 cmd = &stages[ASSEMBLE].cmd;
                 break;
               case 'l':
-                cmd = &stages[LINK].cmd;
+                cmd = NULL;
                 break;
               default:
                 usage(NULL);
@@ -607,7 +857,14 @@ main(int argc, char *argv[])
               end = strchr(arg, ',');
               if (end)
                 *end = '\0';
-              arrayaddptr(cmd, arg);
+              if (cmd) {
+                arrayaddptr(cmd, arg);
+                continue;
+              }
+              input  = arrayadd(&inputs, sizeof(*input));
+              *input = (struct input){
+                  .name = arg, .filetype = OBJ, .stages = 1 << LINK, .option = true
+              };
             }
           }
           break;
@@ -636,15 +893,60 @@ main(int argc, char *argv[])
     }
   }
 
+  if (direct)
+    arrayaddptr(&stages[COMPILE].cmd, (char *)direct);
+  if (narrow) {
+    /* assembly alone, which says itself what size its code is */
+    arrayforeach(&inputs, input)
+    {
+      if (input->filetype != ASM && input->filetype != ASMPP && input->filetype != OBJ)
+        usage("%s: only assembly is taken with %s, there is no 32 bit code generator",
+              input->name, narrow);
+    }
+    arrayaddptr(&stages[PREPROCESS].cmd, "-t");
+    arrayaddptr(&stages[PREPROCESS].cmd, "i386");
+    arrayaddptr(&stages[ASSEMBLE].cmd, "--32");
+  }
+  if (guard) {
+    arrayaddptr(&stages[CODEGEN].cmd, "-m");
+    arrayaddptr(&stages[CODEGEN].cmd, guardflag(qbearch, guardreg, guardsym, guardoff));
+  }
+  for (i = 0; !nostdinc && !nostdlibinc && i < countof(sysincdirs); ++i) {
+    arrayaddptr(&stages[PREPROCESS].cmd, "-isystem");
+    arrayaddptr(&stages[PREPROCESS].cmd, strdup(sysincdirs[i]));
+  }
+  if (deps.also) {
+    /* the dependency file and its target follow the output that was asked for */
+    files = 0;
+    arrayforeach(&inputs, input) files += !input->option;
+    name = files == 1 && output ? output : NULL;
+    arrayaddptr(&stages[PREPROCESS].cmd, deps.also);
+    if (!deps.file && name) {
+      arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
+      arrayaddptr(&stages[PREPROCESS].cmd, withext(name, "d"));
+    }
+    if (!deps.target && name && last != LINK) {
+      arrayaddptr(&stages[PREPROCESS].cmd, "-MQ");
+      arrayaddptr(&stages[PREPROCESS].cmd, name);
+    }
+  }
+  /* everything after the name of the preprocessor */
+  arrayaddbuf(
+      &ppargs,
+      (char **)stages[PREPROCESS].cmd.val + 1,
+      stages[PREPROCESS].cmd.len - sizeof(char *)
+  );
   for (i = 0; i < countof(stages); ++i)
     stages[i].cmdbase = stages[i].cmd.len;
-  if (inputs.len == 0)
+  files = 0;
+  arrayforeach(&inputs, input) files += !input->option;
+  if (files == 0)
     usage(NULL);
   if (output) {
     if (strcmp(output, "-") == 0) {
       if (last >= ASSEMBLE)
         usage("cannot write object to stdout");
-    } else if (last != LINK && inputs.len > sizeof(*input)) {
+    } else if (last != LINK && files > 1) {
       usage(
           "cannot specify -o with multiple input files "
           "without linking"
@@ -653,6 +955,9 @@ main(int argc, char *argv[])
   }
   arrayforeach(&inputs, input)
   {
+    /* cc1 preprocesses what it compiles */
+    if (input->filetype == C && last > PREPROCESS)
+      input->stages &= ~(1 << PREPROCESS);
     if (!(input->stages & 1 << last))
       continue;
     input->stages &= (1 << (last + 1)) - 1;

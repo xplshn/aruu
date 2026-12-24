@@ -3,6 +3,7 @@
 #include "../source.h"
 #include "redline.h"
 #include "../aruu_paths.h"
+#include "../util.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -411,27 +412,19 @@ getCursorPosition(int ifd, int ofd)
 static int
 getColumns(int ifd, int ofd)
 {
-  struct winsize ws;
-  char          *cols_env;
-  int            tty_fd;
-  int            cols = 0;
+  // the output first, then whatever else is the terminal
+  const int fds[] = { ofd, ifd, STDERR_FILENO, STDOUT_FILENO, STDIN_FILENO };
+  char     *cols_env;
+  int       tty_fd;
+  int       cols = 0;
 
-  if (tcgetwinsize(ofd, &ws) == 0 && ws.ws_col >= 20)
-    return ws.ws_col;
-  if (tcgetwinsize(ifd, &ws) == 0 && ws.ws_col >= 20)
-    return ws.ws_col;
-  if (tcgetwinsize(STDERR_FILENO, &ws) == 0 && ws.ws_col >= 20)
-    return ws.ws_col;
-  if (tcgetwinsize(STDOUT_FILENO, &ws) == 0 && ws.ws_col >= 20)
-    return ws.ws_col;
-  if (tcgetwinsize(STDIN_FILENO, &ws) == 0 && ws.ws_col >= 20)
-    return ws.ws_col;
+  for (size_t i = 0; i < sizeof(fds) / sizeof(*fds); i++)
+    if ((cols = termcolumns(fds[i])) >= 20)
+      return cols;
 
   tty_fd = open(ARUU_PATH_DEVTTY, O_RDWR | O_NOCTTY);
   if (tty_fd >= 0) {
-    if (tcgetwinsize(tty_fd, &ws) == 0 && ws.ws_col >= 20) {
-      cols = ws.ws_col;
-    }
+    cols = termcolumns(tty_fd);
     close(tty_fd);
     if (cols >= 20)
       return cols;

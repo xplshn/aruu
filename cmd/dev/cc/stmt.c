@@ -5,26 +5,76 @@
 #include <string.h>
 #include "util.h"
 #include "cc.h"
+#include "pp.h"
 
 /* 6.8.1 labeled statements */
+static struct scope *
+leave(struct func *f, struct scope *s)
+{
+  funccleanup(f, s->cleanups, s->parent->cleanups);
+  return delscope(s);
+}
+
+static void
+incase(struct scope *s)
+{
+  if (s->cleanups != s->switchcases->cleanups)
+    error(&tok.loc, "a case in the scope of a variable with a cleanup");
+}
+
+struct gotolabel *
+scopelabel(struct scope *s, char *name)
+{
+  struct scope      *p;
+  struct locallabel *l;
+
+  for (p = s; p && p->func == s->func; p = p->parent)
+    for (l = p->labels; l; l = l->next)
+      if (strcmp(l->name, name) == 0)
+        return l->label;
+  return funcgoto(s->func, name);
+}
+
+/* __label__ a, b; */
+static bool
+locallabels(struct scope *s)
+{
+  struct locallabel *l;
+
+  if (!consume(T__LABEL__))
+    return false;
+  do {
+    l         = xmalloc(sizeof(*l));
+    l->name   = expect(TIDENT, "after '__label__'");
+    l->label  = mklabel((char *)l->name);
+    l->next   = s->labels;
+    s->labels = l;
+  } while (consume(TCOMMA));
+  expect(TSEMICOLON, "after the labels");
+  return true;
+}
+
 static bool
 label(struct func *f, struct scope *s)
 {
   char              *name;
   struct gotolabel  *g;
   struct block      *b;
-  unsigned long long i;
+  unsigned long long i, hi;
 
-  attr(NULL, 0);
+  stdattributes(s);
   switch (tok.kind) {
     case TCASE:
       next();
       if (!s->switchcases)
         error(&tok.loc, "'case' label must be in switch");
+      incase(s);
       b = mkblock("switch_case");
       funclabel(f, b);
-      i = intconstexpr(s, true);
-      switchcase(s->switchcases, i, b);
+      i = hi = intconstexpr(s, true);
+      if (consume(TELLIPSIS))
+        hi = intconstexpr(s, true);
+      switchcase(s->switchcases, i, hi, b);
       expect(TCOLON, "after case expression");
       break;
     case TDEFAULT:
@@ -33,6 +83,7 @@ label(struct func *f, struct scope *s)
         error(&tok.loc, "'default' label must be in switch");
       if (s->switchcases->defaultlabel)
         error(&tok.loc, "multiple 'default' labels");
+      incase(s);
       expect(TCOLON, "after 'default'");
       s->switchcases->defaultlabel = mkblock("switch_default");
       funclabel(f, s->switchcases->defaultlabel);
@@ -43,8 +94,11 @@ label(struct func *f, struct scope *s)
       name = tokenstr(tok.kind);
       if (!peek(TCOLON))
         return false;
-      g          = funcgoto(f, name);
-      g->defined = true;
+      g = scopelabel(s, name);
+      if (g->defined)
+        error(&tok.loc, "label '%s' is defined twice", name);
+      g->defined  = true;
+      g->cleanups = s->cleanups;
       funclabel(f, g->label);
       break;
   }
@@ -59,6 +113,78 @@ labelstmt(struct func *f, struct scope *s)
   stmt(f, s);
 }
 
+static bool
+startsstatement(enum tokenkind kind)
+{
+  switch (kind) {
+    case TLBRACE:
+    case TSEMICOLON:
+    case TIF:
+    case TSWITCH:
+    case TWHILE:
+    case TDO:
+    case TFOR:
+    case TGOTO:
+    case TCONTINUE:
+    case TBREAK:
+    case TRETURN:
+    case T__ASM__:
+    case TCASE:
+    case TDEFAULT:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/* a block whose value is that of the expression it ends with */
+struct expr *
+stmtexpr(struct scope *s)
+{
+  struct func  *f = s->func;
+  struct block *start, *end;
+  struct value *v = NULL;
+  struct type  *t = &typevoid;
+  struct expr  *e;
+
+  if (!f)
+    error(&tok.loc, "a statement expression outside a function");
+  end = funcdetach(f, &start);
+  next();
+  s = mkscope(s);
+  while (tok.kind != TRBRACE) {
+    if (locallabels(s) || label(f, s) || decl(s, f))
+      continue;
+    stdattributes(s);
+    if (startsstatement(tok.kind)) {
+      stmt(f, s);
+      continue;
+    }
+    e = expr(s);
+    expect(TSEMICOLON, "after expression");
+    if (tok.kind == TRBRACE) {
+      if (e->kind == EXPRBITFIELD)
+        e = exprpromote(e);
+      t = e->type;
+      v = funcexpr(f, e);
+    } else {
+      funcexpr(f, e);
+    }
+    delexpr(e);
+  }
+  if (v && s->cleanups != s->parent->cleanups)
+    v = funckeep(f, t, v);
+  s = leave(f, s);
+  next();
+
+  e               = xmalloc(sizeof(*e));
+  *e              = (struct expr){.kind = EXPRSTMT, .type = t};
+  e->u.stmt.value = v;
+  e->u.stmt.end   = funcattach(f, end);
+  e->u.stmt.start = start;
+  return e;
+}
+
 /* 6.8 statements and blocks */
 void
 stmt(struct func *f, struct scope *s)
@@ -70,17 +196,17 @@ stmt(struct func *f, struct scope *s)
   struct block      *b[4];
   struct switchcases swtch;
 
-  attr(NULL, 0);
+  stdattributes(s);
   switch (tok.kind) {
     /* 6.8.2 compound statement */
     case TLBRACE:
       next();
       s = mkscope(s);
       while (tok.kind != TRBRACE) {
-        if (!label(f, s) && !decl(s, f))
+        if (!locallabels(s) && !label(f, s) && !decl(s, f))
           stmt(f, s);
       }
-      s = delscope(s);
+      s = leave(f, s);
       next();
       break;
 
@@ -117,7 +243,7 @@ stmt(struct func *f, struct scope *s)
       funclabel(f, b[0]);
       s = mkscope(s);
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
 
       if (consume(TELSE)) {
         b[2] = mkblock("if_join");
@@ -125,12 +251,12 @@ stmt(struct func *f, struct scope *s)
         funclabel(f, b[1]);
         s = mkscope(s);
         labelstmt(f, s);
-        s = delscope(s);
+        s = leave(f, s);
         funclabel(f, b[2]);
       } else {
         funclabel(f, b[1]);
       }
-      s = delscope(s);
+      s = leave(f, s);
       break;
     case TSWITCH:
       next();
@@ -159,16 +285,18 @@ stmt(struct func *f, struct scope *s)
       funcjmp(f, b[0]);
       s              = mkscope(s);
       s->breaklabel  = b[1];
+      s->breakclean = s->cleanups;
       s->switchcases = &swtch;
+      swtch.cleanups = s->cleanups;
       labelstmt(f, s);
       funcjmp(f, b[1]);
 
       funclabel(f, b[0]);
       funcswitch(f, v, &swtch, swtch.defaultlabel ? swtch.defaultlabel : b[1]);
-      s = delscope(s);
+      s = leave(f, s);
 
       funclabel(f, b[1]);
-      s = delscope(s);
+      s = leave(f, s);
       break;
 
     /* 6.8.5 iteration statements */
@@ -195,12 +323,14 @@ stmt(struct func *f, struct scope *s)
       funclabel(f, b[1]);
       s                = mkscope(s);
       s->continuelabel = b[0];
+      s->continueclean = s->cleanups;
       s->breaklabel    = b[2];
+      s->breakclean = s->cleanups;
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
       funcjmp(f, b[0]);
       funclabel(f, b[2]);
-      s = delscope(s);
+      s = leave(f, s);
       break;
     case TDO:
       next();
@@ -212,10 +342,12 @@ stmt(struct func *f, struct scope *s)
       s                = mkscope(s);
       s                = mkscope(s);
       s->continuelabel = b[1];
+      s->continueclean = s->cleanups;
       s->breaklabel    = b[2];
+      s->breakclean = s->cleanups;
       funclabel(f, b[0]);
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
 
       expect(TWHILE, "after 'do' statement");
       expect(TLPAREN, "after 'while'");
@@ -232,7 +364,7 @@ stmt(struct func *f, struct scope *s)
 
       funcbranch(f, e, b[0], b[2]);
       funclabel(f, b[2]);
-      s = delscope(s);
+      s = leave(f, s);
       expect(TSEMICOLON, "after 'do' statement");
       break;
     case TFOR:
@@ -273,9 +405,11 @@ stmt(struct func *f, struct scope *s)
       funclabel(f, b[1]);
       s                = mkscope(s);
       s->breaklabel    = b[3];
+      s->breakclean = s->cleanups;
       s->continuelabel = b[2];
+      s->continueclean = s->cleanups;
       labelstmt(f, s);
-      s = delscope(s);
+      s = leave(f, s);
 
       funclabel(f, b[2]);
       if (e) {
@@ -284,20 +418,29 @@ stmt(struct func *f, struct scope *s)
       }
       funcjmp(f, b[0]);
       funclabel(f, b[3]);
-      s = delscope(s);
+      s = leave(f, s);
       break;
 
     /* 6.8.6 jump statements */
     case TGOTO:
       next();
-      name = expect(TIDENT, "after 'goto'");
-      funcjmp(f, funcgoto(f, name)->label);
+      if (consume(TMUL)) {
+        e = expr(s);
+        if (e->type->kind != TYPEPOINTER)
+          error(&tok.loc, "goto * needs a pointer");
+        funccomputedgoto(f, s->cleanups, funcexpr(f, e));
+        delexpr(e);
+      } else {
+        name = expect(TIDENT, "after 'goto'");
+        funcjmp(f, funcgotoblock(f, s->cleanups, scopelabel(s, name)));
+      }
       expect(TSEMICOLON, "after 'goto' statement");
       break;
     case TCONTINUE:
       next();
       if (!s->continuelabel)
         error(&tok.loc, "'continue' statement must be in loop");
+      funccleanup(f, s->cleanups, s->continueclean);
       funcjmp(f, s->continuelabel);
       expect(TSEMICOLON, "after 'continue' statement");
       break;
@@ -305,6 +448,7 @@ stmt(struct func *f, struct scope *s)
       next();
       if (!s->breaklabel)
         error(&tok.loc, "'break' statement must be in loop or switch");
+      funccleanup(f, s->cleanups, s->breakclean);
       funcjmp(f, s->breaklabel);
       expect(TSEMICOLON, "after 'break' statement");
       break;
@@ -315,14 +459,26 @@ stmt(struct func *f, struct scope *s)
         e = exprassign(expr(s), t->base);
         v = funcexpr(f, e);
         delexpr(e);
+        if (s->cleanups)
+          v = funckeep(f, t->base, v);
       } else {
         v = NULL;
+        /* gnu c returns a call that returns nothing */
+        if (ppgnu && tok.kind != TSEMICOLON) {
+          e = expr(s);
+          if (e->type != &typevoid)
+            error(&tok.loc, "a function that returns nothing returns a value");
+          funcexpr(f, e);
+          delexpr(e);
+        }
       }
+      funccleanup(f, s->cleanups, NULL);
       funcret(f, v);
       expect(TSEMICOLON, "after 'return' statement");
       break;
 
     case T__ASM__:
-      error(&tok.loc, "inline assembly is not yet supported");
+      asmstmt(f, s);
+      break;
   }
 }

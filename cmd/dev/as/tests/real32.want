@@ -1,0 +1,36 @@
+ b8 00 00 66 b8 00 00 00 00 8b 1e 00 00 66 8b 0e
+ 04 00 2e 66 8b 16 6d 00 be 6d 00 a0 6e 00 e8 fe
+ ff 66 e8 fc ff ff ff e8 fe ff 66 e8 fc ff ff ff
+ e9 fe ff ea 00 00 00 10 66 ea 00 00 00 00 10 00
+ 66 0f 01 1e 6d 00 66 b8 48 00 00 00 68 6d 00 66
+ 68 00 00 00 00 b8 00 00 00 00 8b 1d 00 00 00 00
+ e8 fc ff ff ff eb 99 0f 84 fc ff ff ff 00 00 00
+ 00 08 00 00 00 f8 ff ff ff 6d 00 00 00 01
+00000000 R_386_32 .text
+00000001 R_386_16 .data
+00000004 R_386_PC32 start
+00000005 R_386_32 .data
+0000000b R_386_16 .data
+00000010 R_386_16 .data
+00000016 R_386_16 .text
+00000019 R_386_16 .text
+0000001c R_386_16 .text
+0000001f R_386_PC16 start
+00000023 R_386_PC32 start
+00000028 R_386_PC16 elsewhere
+0000002c R_386_PC32 elsewhere
+00000031 R_386_PC16 elsewhere
+00000034 R_386_16 start
+0000003a R_386_32 elsewhere
+00000044 R_386_16 .text
+00000048 R_386_PC32 elsewhere
+0000004d R_386_16 .text
+00000051 R_386_32 elsewhere
+00000056 R_386_32 .data
+0000005c R_386_32 .data
+00000061 R_386_PC32 elsewhere
+00000069 R_386_PC32 elsewhere
+0000006d R_386_32 start
+00000071 R_386_32 elsewhere
+00000079 R_386_16 .text
+0000007b R_386_16 elsewhere

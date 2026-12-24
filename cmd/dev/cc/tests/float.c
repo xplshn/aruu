@@ -1,0 +1,24 @@
+#include "t.h"
+
+int
+main(void)
+{
+	volatile double d = 2.5, z = 0.0;
+	volatile float f = 0.1f;
+	volatile long l = 1L << 40;
+	volatile unsigned long u = 0xfffffffffffff000UL;
+	double nan;
+
+	CHECK(d * 4 == 10.0);
+	CHECK((int)d == 2 && (int)-d == -2);
+	CHECK(f * 10 > 0.99f && f * 10 < 1.01f);
+	CHECK((double)l == 1099511627776.0);
+	CHECK((double)u > 1.8e19);
+	CHECK((unsigned long)(double)u == u);
+	nan = z / z;
+	CHECK(nan != nan);
+	CHECK(!(nan < 1) && !(nan >= 1));
+	CHECK(0x1p4 == 16.0);
+	CHECK(1.0 / 3 < 0.34 && -d < d);
+	return 0;
+}

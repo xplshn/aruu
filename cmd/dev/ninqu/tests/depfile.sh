@@ -20,3 +20,8 @@ touch -t 203001010000 hdr
 touch -t 203101010000 out
 "$NINQU" -DBACKEND=internal -f ninqu.rules all
 [ "$(lines log)" = 2 ]
+# newer by less than a second is newer
+touch -d 2032-01-01T00:00:00.100Z out
+touch -d 2032-01-01T00:00:00.200Z hdr
+"$NINQU" -DBACKEND=internal -f ninqu.rules all
+[ "$(lines log)" = 3 ]

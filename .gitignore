@@ -61,6 +61,10 @@ build.ninja
 /cmd/dev/cc/cc1
 /cmd/dev/cc/cpp
 /cmd/dev/ld/ld
+/cmd/dev/nm/nm
+/cmd/dev/readelf/readelf
+/cmd/dev/objcopy/objcopy
+/cmd/dev/objtool/objtool
 /cmd/dev/ninqu/ninqu
 /cmd/dev/xelf/xelf
 /cmd/extra/b3sum
@@ -68,6 +72,7 @@ build.ninja
 /cmd/extra/dc
 /cmd/extra/fdisk
 /cmd/extra/file
+/cmd/extra/fsck
 /cmd/extra/fsck.ext4/fsck.ext4
 /cmd/extra/fsck.fat/fsck.fat
 /cmd/extra/install
@@ -75,10 +80,14 @@ build.ninja
 /cmd/extra/lsblk
 /cmd/extra/mkfs.ext4
 /cmd/extra/mkfs.fat
+/cmd/extra/mount
+/cmd/extra/mountpoint
 /cmd/extra/partplan
 /cmd/extra/pgrep
 /cmd/extra/signify
 /cmd/extra/sync
+/cmd/extra/sysctl
+/cmd/extra/umount
 /cmd/extra/yap/yap
 /cmd/linux/blkdiscard
 /cmd/linux/chvt

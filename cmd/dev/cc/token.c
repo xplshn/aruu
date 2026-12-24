@@ -177,6 +177,19 @@ diagloc(const struct location *loc)
 }
 
 void
+warnat(const struct location *loc, const char *fmt, ...)
+{
+  va_list ap;
+
+  diagloc(loc);
+  fputs("warning: ", stderr);
+  va_start(ap, fmt);
+  vfprintf(stderr, fmt, ap);
+  va_end(ap);
+  putc('\n', stderr);
+}
+
+void
 error(const struct location *loc, const char *fmt, ...)
 {
   va_list ap;

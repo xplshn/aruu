@@ -1,0 +1,409 @@
+/* what a shared object says of itself to what loads it: the symbols it offers
+ * and their versions, the tables that find them by name, and the dynamic
+ * section that points at all of it. nothing is left to be relocated when it is
+ * loaded, and reloc.c refuses what would need that */
+
+#include "script.h"
+
+#include <string.h>
+
+struct Export {
+  struct Symbol *s;
+  uint32_t       name, hash;
+  uint16_t       version;
+};
+
+/* versions 0 and 1 are what stays inside and what has no version */
+enum { VER_LOCAL, VER_GLOBAL, VER_NAMED };
+
+enum { GNU_SHIFT = 26 };
+
+static struct Export *exports;
+static size_t         nexports;
+static struct InSec  *sysv, *gnu, *dynsym, *dynstr, *versym, *verdef, *dynamic;
+static char          *names;
+static size_t         nnames;
+static uint32_t      *verdef_names;
+static uint32_t       nbuckets, nmask, soname_at, nnamed, ws;
+
+static uint32_t
+string(const char *s)
+{
+  size_t   n  = strlen(s) + 1;
+  uint32_t at = nnames;
+
+  names = erealloc(names, nnames + n);
+  memcpy(names + nnames, s, n);
+  nnames += n;
+  return at;
+}
+
+static uint32_t
+sysv_hash(const char *s)
+{
+  uint32_t h = 0, g;
+
+  for (; *s; ++s) {
+    h = (h << 4) + (unsigned char)*s;
+    g = h & 0xf0000000;
+    h ^= g >> 24;
+    h &= ~g;
+  }
+  return h;
+}
+
+static uint32_t
+gnu_hash(const char *s)
+{
+  uint32_t h = 5381;
+
+  for (; *s; ++s)
+    h = h * 33 + (unsigned char)*s;
+  return h;
+}
+
+/* how exact a pattern is: a name beats a pattern, which beats "*" */
+static int
+exactness(const char *p)
+{
+  if (!strcmp(p, "*"))
+    return 0;
+  return strpbrk(p, "*?[") ? 1 : 2;
+}
+
+static int
+listed(const struct Names *n, const char *name, int exact)
+{
+  for (size_t i = 0; i < n->n; ++i)
+    if (exactness(n->v[i]) == exact && matches(n->v[i], name))
+      return 1;
+  return 0;
+}
+
+/* the version the script gives name, or VER_LOCAL when it keeps it in */
+static int
+version_of(const char *name)
+{
+  for (int exact = 2; exact >= 0; --exact) {
+    int index = VER_NAMED;
+
+    for (size_t i = 0; i < script.nversion; ++i) {
+      const struct Version *v = &script.version[i];
+      int                   n = v->name ? index++ : VER_GLOBAL;
+
+      if (listed(&v->global, name, exact))
+        return n;
+      if (listed(&v->local, name, exact))
+        return VER_LOCAL;
+    }
+  }
+  return VER_GLOBAL;
+}
+
+static int
+by_bucket(const void *a, const void *b)
+{
+  const struct Export *x = a, *y = b;
+  uint32_t             i = x->hash % nbuckets, j = y->hash % nbuckets;
+
+  if (i != j)
+    return i < j ? -1 : 1;
+  return strcmp(x->s->name, y->s->name);
+}
+
+static void
+collect(void)
+{
+  size_t cap = 0;
+
+  for (struct Symbol *s = symbols; s; s = s->next) {
+    int version;
+
+    if (s->kind != SYM_DEFINED || s->binding == STB_LOCAL || s->visibility == STV_HIDDEN
+        || s->visibility == STV_INTERNAL)
+      continue;
+    if (s->sec && (s->sec->discarded || !s->sec->live))
+      continue;
+    if ((version = version_of(s->name)) == VER_LOCAL)
+      continue;
+    if (nexports == cap) {
+      cap     = 2 * cap + 16;
+      exports = ereallocarray(exports, cap, sizeof(*exports));
+    }
+    exports[nexports].s       = s;
+    exports[nexports].hash    = gnu_hash(s->name);
+    exports[nexports].version = version;
+    ++nexports;
+  }
+}
+
+static struct InSec *
+table(const char *name, uint32_t type, uint64_t flags, uint64_t align, uint64_t size,
+      uint32_t entsize)
+{
+  struct InSec *s = internal_section(name, type, SHF_ALLOC | flags, align);
+
+  s->size    = size;
+  s->entsize = entsize;
+  s->data    = ecalloc(size ? size : 1, 1);
+  return s;
+}
+
+static size_t
+entries(void)
+{
+  /* soname, flags, symtab, syment, strtab, strsz and the end */
+  size_t n = 7;
+
+  if (!opt.soname)
+    --n;
+  if (!opt.bsymbolic)
+    --n;
+  n += !!sysv + !!gnu;
+  if (nnamed)
+    n += 3;
+  return n;
+}
+
+void
+dynamic_prepare(void)
+{
+  struct Symbol *d;
+  size_t         defs = 0, size;
+
+  ws = arch->wordsize;
+  collect();
+  nbuckets = nexports / 4 + 1;
+  qsort(exports, nexports, sizeof(*exports), by_bucket);
+  string("");
+  if (opt.soname)
+    soname_at = string(opt.soname);
+  for (size_t i = 0; i < nexports; ++i)
+    exports[i].name = string(exports[i].s->name);
+  for (size_t i = 0; i < script.nversion; ++i)
+    nnamed += !!script.version[i].name;
+  if (nnamed) {
+    const char *base = strrchr(opt.output, '/');
+
+    verdef_names    = ereallocarray(NULL, nnamed + 1, sizeof(*verdef_names));
+    verdef_names[0] = opt.soname ? soname_at : string(base ? base + 1 : opt.output);
+    for (size_t i = 0; i < script.nversion; ++i)
+      if (script.version[i].name)
+        verdef_names[++defs] = string(script.version[i].name);
+  }
+
+  if (opt.hash_style & HASH_SYSV)
+    sysv = table(".hash", SHT_HASH, 0, 4, (2 + 2 * (nexports + 1)) * 4, 4);
+  if (opt.hash_style & HASH_GNU) {
+    /* a dozen bits of the filter for each symbol, in a power of two words */
+    for (nmask = 1; nmask * ws * 8 < nexports * 12; nmask *= 2)
+      ;
+    gnu = table(".gnu.hash", SHT_GNU_HASH, 0, ws, 16 + nmask * ws + (nbuckets + nexports) * 4, 0);
+  }
+  dynsym = table(".dynsym", SHT_DYNSYM, 0, ws, (nexports + 1) * (ws == 8 ? 24 : 16),
+                 ws == 8 ? 24 : 16);
+  dynstr = table(".dynstr", SHT_STRTAB, 0, 1, nnames, 0);
+  memcpy(dynstr->data, names, nnames);
+  if (nnamed) {
+    versym = table(".gnu.version", SHT_GNU_VERSYM, 0, 2, (nexports + 1) * 2, 2);
+    /* an entry and its name each, and a second name for one with a parent */
+    size = 28 * (nnamed + 1);
+    for (size_t i = 0; i < script.nversion; ++i)
+      size += script.version[i].name && script.version[i].parent ? 8 : 0;
+    verdef = table(".gnu.version_d", SHT_GNU_VERDEF, 0, 4, size, 0);
+  }
+  dynamic = table(".dynamic", SHT_DYNAMIC, SHF_WRITE, ws, entries() * 2 * ws, 2 * ws);
+
+  d             = symbol_get("_DYNAMIC");
+  d->kind       = SYM_DEFINED;
+  d->binding    = STB_GLOBAL;
+  d->visibility = STV_HIDDEN;
+  d->type       = STT_OBJECT;
+  d->obj        = internal;
+  d->sec        = dynamic;
+  d->value      = 0;
+}
+
+struct InSec *
+dynamic_section(void)
+{
+  return dynamic;
+}
+
+static void
+fill_symbols(void)
+{
+  uint8_t *p = dynsym->data;
+
+  for (size_t i = 0; i < nexports; ++i) {
+    struct Symbol *s     = exports[i].s;
+    uint32_t       shndx = SHN_UNDEF;
+    uint64_t       value = 0;
+
+    p += dynsym->entsize;
+    symbol_place(s, &shndx, &value);
+    wr(p, exports[i].name, 4);
+    if (ws == 8) {
+      p[4] = s->binding << 4 | s->type;
+      p[5] = s->visibility;
+      wr(p + 6, shndx, 2);
+      wr(p + 8, value, 8);
+      wr(p + 16, s->size, 8);
+    } else {
+      wr(p + 4, value, 4);
+      wr(p + 8, s->size, 4);
+      p[12] = s->binding << 4 | s->type;
+      p[13] = s->visibility;
+      wr(p + 14, shndx, 2);
+    }
+  }
+}
+
+static void
+fill_sysv(void)
+{
+  uint32_t n       = nexports + 1;
+  uint8_t *buckets = sysv->data + 8, *chains = buckets + 4 * n;
+
+  wr(sysv->data, n, 4);
+  wr(sysv->data + 4, n, 4);
+  for (uint32_t i = 1; i < n; ++i) {
+    uint8_t *b = buckets + 4 * (sysv_hash(exports[i - 1].s->name) % n);
+
+    /* the new one goes in front of the chain */
+    memcpy(chains + 4 * i, b, 4);
+    wr(b, i, 4);
+  }
+}
+
+static void
+fill_gnu(void)
+{
+  uint8_t  *filter  = gnu->data + 16, *buckets = filter + nmask * ws,
+           *chains  = buckets + 4 * nbuckets;
+  uint64_t *words   = ecalloc(nmask, sizeof(*words));
+  uint32_t  bits    = ws * 8;
+
+  wr(gnu->data, nbuckets, 4);
+  wr(gnu->data + 4, 1, 4); /* the first symbol that is found by name */
+  wr(gnu->data + 8, nmask, 4);
+  wr(gnu->data + 12, GNU_SHIFT, 4);
+  for (size_t i = 0; i < nexports; ++i) {
+    uint32_t h = exports[i].hash, b = h % nbuckets;
+    int      first = !i || exports[i - 1].hash % nbuckets != b;
+    int      last  = i + 1 == nexports || exports[i + 1].hash % nbuckets != b;
+
+    words[h / bits % nmask] |= (uint64_t)1 << h % bits | (uint64_t)1 << (h >> GNU_SHIFT) % bits;
+    if (first)
+      wr(buckets + 4 * b, i + 1, 4);
+    wr(chains + 4 * i, (h & ~(uint32_t)1) | last, 4);
+  }
+  for (uint32_t i = 0; i < nmask; ++i)
+    wr(filter + i * ws, words[i], ws);
+  free(words);
+}
+
+static void
+fill_versions(void)
+{
+  uint8_t *p     = verdef->data;
+  size_t   index = 0;
+
+  for (size_t i = 0; i < nexports; ++i)
+    wr(versym->data + 2 * (i + 1), exports[i].version, 2);
+  for (size_t i = 0; i <= script.nversion; ++i) {
+    /* the first names the file, the rest what the script does */
+    const struct Version *v      = i ? &script.version[i - 1] : NULL;
+    const char           *name   = v ? v->name : names + verdef_names[0];
+    uint32_t              parent = 0, count = 1, size;
+
+    if (v && !v->name)
+      continue;
+    if (v && v->parent) {
+      for (size_t k = 0, n = 0; k < script.nversion; ++k)
+        if (script.version[k].name) {
+          ++n;
+          if (!strcmp(script.version[k].name, v->parent))
+            parent = verdef_names[n];
+        }
+      if (!parent)
+        fatal("version %s follows %s, which is not one", v->name, v->parent);
+      count = 2;
+    }
+    size = 20 + 8 * count;
+    wr(p, 1, 2);
+    wr(p + 2, !v, 2); /* the base */
+    wr(p + 4, index + 1, 2);
+    wr(p + 6, count, 2);
+    wr(p + 8, sysv_hash(name), 4);
+    wr(p + 12, 20, 4);
+    wr(p + 16, index < nnamed ? size : 0, 4);
+    wr(p + 20, verdef_names[index], 4);
+    wr(p + 24, count > 1 ? 8 : 0, 4);
+    if (count > 1)
+      wr(p + 28, parent, 4);
+    p += size;
+    ++index;
+  }
+}
+
+static void
+entry(uint8_t **p, uint64_t tag, uint64_t value)
+{
+  wr(*p, tag, ws);
+  wr(*p + ws, value, ws);
+  *p += 2 * ws;
+}
+
+static void
+link_to(struct InSec *s, struct InSec *to, uint32_t info)
+{
+  if (s && s->out) {
+    s->out->linked = to->out;
+    s->out->info   = info;
+  }
+}
+
+/* once every section has its place and index */
+void
+dynamic_fill(void)
+{
+  uint8_t *p;
+
+  if (!dynamic)
+    return;
+  fill_symbols();
+  if (sysv)
+    fill_sysv();
+  if (gnu)
+    fill_gnu();
+  if (versym)
+    fill_versions();
+
+  p = dynamic->data;
+  if (opt.soname)
+    entry(&p, DT_SONAME, soname_at);
+  if (opt.bsymbolic)
+    entry(&p, DT_FLAGS, DF_SYMBOLIC);
+  entry(&p, DT_SYMTAB, layout_address(dynsym));
+  entry(&p, DT_SYMENT, dynsym->entsize);
+  entry(&p, DT_STRTAB, layout_address(dynstr));
+  entry(&p, DT_STRSZ, nnames);
+  if (gnu)
+    entry(&p, DT_GNU_HASH, layout_address(gnu));
+  if (sysv)
+    entry(&p, DT_HASH, layout_address(sysv));
+  if (nnamed) {
+    entry(&p, DT_VERSYM, layout_address(versym));
+    entry(&p, DT_VERDEF, layout_address(verdef));
+    entry(&p, DT_VERDEFNUM, nnamed + 1);
+  }
+  entry(&p, DT_NULL, 0);
+
+  link_to(dynsym, dynstr, 1);
+  link_to(dynamic, dynstr, 0);
+  link_to(sysv, dynsym, 0);
+  link_to(gnu, dynsym, 0);
+  link_to(versym, dynsym, 0);
+  link_to(verdef, dynstr, nnamed + 1);
+}

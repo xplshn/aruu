@@ -1,0 +1,148 @@
+The ARUU toolchain
+==================
+
+cpp, cc1 and cc (cmd/dev/cc), as, ld and ar. What they are for decides how
+they are built:
+
+  - compile C as the linux kernel and ordinary programmes write it, which is
+    GNU C, without any GNU tool
+  - be the parts a second language is built from: the code generator is qbe
+    used as a library, the assembler and linker are to be libraries too
+
+Layers
+------
+
+    source -> preprocessor -> parser and checker -> IL -> qbe -> assembly
+           -> assembler -> object -> linker -> image
+
+The preprocessor and the parser are one programme (cc1), tokens are not
+printed and read again between them. cpp is the preprocessor alone.
+
+The IL is qbe's. cc1 writes it as text, so that any qbe serves. What plain
+qbe cannot say (inline assembly, weak and alias symbols, sections) needs a
+qbe that reads it, and fails there with the name of the instruction when it
+does not: nothing is silently left out.
+
+long double is the x87 one on amd64. qbe has no operation on it: a value
+is the address of its 16 bytes, cc1 writes each operation as an assembly of
+x87 instructions, and qbe only knows how one is passed and returned (the
+fields x and cx). This needs a qbe of API 2.4. A constant has the precision
+of the long double of the machine that compiles it. The quad format of
+arm64 and riscv64 is not written yet and is an error there.
+
+qbe has no atomic operation either. On amd64 cc1 writes each atomic builtin
+as assembly (atomic.c), sequentially consistent whatever order is asked. The
+other machines call __atomic_load_4 and the like, which are in no library cc
+links yet.
+
+A second language shares everything below the IL. It builds the IL through
+the qbe library and assembles and links through the libraries of as and ld.
+
+Rules
+-----
+
+  - an extension the compiler accepts has its effect. one it cannot honour
+    is an error, and one that only advises the compiler (cold, unused) is
+    listed as such and ignored
+  - tables, not chains of names: keywords, attributes, builtins and
+    instructions are each one table with the facts about every entry
+  - tokens, macros and instructions are arrays in arenas, identifiers are
+    numbers that index their tables
+  - a target is data plus one file, named for it
+
+The assembler
+-------------
+
+A source is a stack of texts (files, macro expansions, repeats) read one
+statement at a time. A section is a list of fragments: most bytes are fixed
+when read, and only alignment, branch reach, .org and the like wait for
+layout. What a symbol decides is a fixup: an expression, a width and whether
+it is relative, which becomes bytes or a relocation when the addresses are
+known.
+
+arch/NAME knows the instructions and nothing of files or objects. It parses
+one instruction, encodes it in its short or long form, and names the
+relocation a fixup needs. elf.c and macho.c write the object with their own
+definitions of the formats, so any host writes either.
+
+GNU as is the reference: the same source gives the same section bytes,
+relocations and symbols. Where it differs, it is a bug unless it is written
+here: _GLOBAL_OFFSET_TABLE_ is not made up, local commons are not moved to the
+end of .bss, .cfi_* and .loc are dropped, so there are no unwind or line
+tables yet.
+
+The linker
+----------
+
+One mechanism lays out every result: a linker script. Without -T a script
+built into ld is used, so the default layout and a kernel layout are the same
+code. A partial link is the same code with no script and no addresses.
+
+What the linker makes itself (the got, the table that runs ifunc resolvers,
+common symbols, merged constants, the build id) is made of input sections,
+so a script places them like any other.
+
+arch/NAME says what kind of value each relocation type wants and writes it
+into the place. The value is worked out once, for all machines.
+
+A shared object is made when nothing in it needs relocating at load, which is
+what the kernel asks for its vdso: -shared -Bsymbolic with sysv and gnu
+hashes and the versions a script gives. What would need a dynamic relocation
+is refused by name.
+
+Not made yet: dynamic relocations and the plt, position independent
+executables, tail merging of strings, relaxation on riscv and aarch64, unwind
+table search headers.
+
+The linux kernel
+----------------
+
+tinyconfig with a serial console builds with cpp, cc1, qbe, as, ar, ld, nm,
+objcopy, readelf and objtool and boots. the programmes the build runs on the
+host are compiled by cc too. kbuild is told CC, LD and AR, and LLVM=1 only so
+that the configuration knows what kind of tools these are. cc answers
+-fgnuc-version=8.1.0 and ld says it is LLD, which is what the configuration
+asks them. cmd/dev/tests/linux.sh does it and needs make and bc of the host.
+
+The default configuration and a bzImage are not there: the boot code is
+16 and 32 bit C, and qbe has no 32 bit x86 target.
+
+Order of work
+-------------
+
+  1. preprocessor: the standard macro algorithm with hide sets, the built in
+     macros, the GNU variadic forms, -include and dependency files
+  2. front end: GNU C spelling and expressions, attributes, builtins
+  3. inline assembly, through the IL to qbe
+  4. as: a table driven x86 encoder for AT&T syntax with macros
+  5. ld: linker scripts, partial links. ar: thin archives
+
+Tests
+-----
+
+cmd/dev/cc/tests/run.sh CC compiles and runs programmes that check
+themselves. The same programmes pass when CC is a host compiler, which is
+how a test is checked.
+
+cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
+.want files, which run.sh /usr/bin/as -w writes from GNU as.
+
+cmd/dev/ld/tests/run.sh LD links programmes for x86_64, i386, aarch64,
+riscv64 and arm, runs them (under qemu where needed), and compares a kernel
+like script with what lld makes of it.
+
+cmd/dev/tests/selfhost.sh QBE-SOURCE builds qbe with these tools and compares
+what it writes with what a host build writes. cmd/dev/tests/linux.sh SOURCE
+BUILD builds a kernel with them and boots it in qemu.
+
+The object tools
+----------------
+
+nm, readelf, objcopy and objtool share one reader and writer of elf files
+(obj/elfobj). What differs between machines is data: the list of relocations
+of each, obj/arch/NAME/relocs.def, which as and ld take their numbers from
+too. objtool knows instructions in one file per architecture, objtool/arch,
+and finds what it wants by relocations, so it decodes no section.
+
+The reference for nm and objcopy is what llvm writes for the same input, and
+for objtool what the one of a kernel tree does (tests of each).

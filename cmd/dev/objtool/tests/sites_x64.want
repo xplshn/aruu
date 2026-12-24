@@ -1,0 +1,35 @@
+.text e800000000e8000000000f84000000006690e90000000085c00f84000000000f8500000000e900000000e900000000
+.noinstr.text 0f1f440000e800000000e900000000
+__jump_table 0000000000000000000000000000000000000000000000000000000000000000
+.static_call_sites 0000000000000000000000000000000000000000000000000000000000000000
+.retpoline_sites 0000000000000000
+.return_sites 000000000000000000000000
+'.rela.discard.addressable' 0000000000000000 R_X86_64_64              __SCK__tick +0
+'.rela__jump_table' 0000000000000000 R_X86_64_PC32            .text +16
+'.rela__jump_table' 0000000000000004 R_X86_64_PC32            .text +23
+'.rela__jump_table' 0000000000000008 R_X86_64_PC64            key +2
+'.rela__jump_table' 0000000000000010 R_X86_64_PC32            .text +18
+'.rela__jump_table' 0000000000000014 R_X86_64_PC32            .text +23
+'.rela__jump_table' 0000000000000018 R_X86_64_PC64            key +0
+'.rela.noinstr.text' 0000000000000006 R_X86_64_PLT32           __SCT__tick -4
+'.rela.noinstr.text' 000000000000000b R_X86_64_PLT32           __x86_return_thunk -4
+'.rela.retpoline_sites' 0000000000000000 R_X86_64_PC32            .text +10
+'.rela.retpoline_sites' 0000000000000004 R_X86_64_PC32            .text +0
+'.rela.return_sites' 0000000000000000 R_X86_64_PC32            .text +31
+'.rela.return_sites' 0000000000000004 R_X86_64_PC32            .text +42
+'.rela.return_sites' 0000000000000008 R_X86_64_PC32            .noinstr.text +10
+'.rela.static_call_sites' 0000000000000000 R_X86_64_PC32            .text +25
+'.rela.static_call_sites' 0000000000000004 R_X86_64_PC32            __SCK__tick +1
+'.rela.static_call_sites' 0000000000000008 R_X86_64_PC32            .text +37
+'.rela.static_call_sites' 000000000000000c R_X86_64_PC32            __SCK__tick +1
+'.rela.static_call_sites' 0000000000000010 R_X86_64_PC32            .text +5
+'.rela.static_call_sites' 0000000000000014 R_X86_64_PC32            __SCK__tick +0
+'.rela.static_call_sites' 0000000000000018 R_X86_64_PC32            .noinstr.text +5
+'.rela.static_call_sites' 000000000000001c R_X86_64_PC32            __SCK__tick +0
+'.rela.text' 0000000000000001 R_X86_64_PLT32           __x86_indirect_thunk_rax -4
+'.rela.text' 0000000000000006 R_X86_64_PLT32           __SCT__tick -4
+'.rela.text' 000000000000000c R_X86_64_PLT32           __x86_indirect_thunk_r11 -4
+'.rela.text' 000000000000001b R_X86_64_PLT32           __SCT__tick -4
+'.rela.text' 0000000000000021 R_X86_64_PLT32           __x86_return_thunk -4
+'.rela.text' 0000000000000026 R_X86_64_PLT32           __SCT__tick -4
+'.rela.text' 000000000000002b R_X86_64_PLT32           __x86_return_thunk -4

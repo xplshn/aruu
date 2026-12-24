@@ -4,6 +4,7 @@
 #include <string.h>
 #include "util.h"
 #include "cc.h"
+#include "pp.h"
 
 struct object {
   unsigned long long offset;
@@ -13,6 +14,8 @@ struct object {
     unsigned long long idx;
   } u;
   bool iscur;
+  /* how many elements from this one a range designator asked to be alike */
+  unsigned long long count;
 };
 
 struct initparser {
@@ -33,8 +36,36 @@ mkinit(unsigned long long start, unsigned long long end, struct bitfield bits, s
   init->expr  = expr;
   init->bits  = bits;
   init->next  = NULL;
+  init->of    = NULL;
+  init->value = NULL;
 
   return init;
+}
+
+/* whether a member can be given e without a change of its meaning */
+static bool
+takes(struct type *t, struct expr *e)
+{
+  struct type *et = e->type;
+
+  if (typecompatible(t, et))
+    return true;
+  if (t->kind != TYPEPOINTER || et->kind != TYPEPOINTER)
+    return t->kind == TYPEPOINTER && nullpointer(e);
+  return t->base == &typevoid || et->base == &typevoid || typecompatible(t->base, et->base);
+}
+
+/* the initializer of a union by e, in the first member that takes it */
+struct init *
+initmember(const struct type *t, struct expr *e)
+{
+  const struct member *m;
+
+  for (m = t->u.structunion.members; m; m = m->next) {
+    if (takes(m->type, e))
+      return mkinit(m->offset, m->offset + m->type->size, m->bits, exprassign(e, m->type));
+  }
+  error(&tok.loc, "no member of the union takes this type");
 }
 
 static void
@@ -63,18 +94,55 @@ initadd(struct initparser *p, struct init *new)
   p->last   = &new->next;
 }
 
+/* a compound literal of the member being initialized is its own initializers,
+ * which gnu c allows and a static object needs. what was there before goes, as
+ * the literal is the whole value */
+static void
+splice(struct initparser *p, const struct init *i)
+{
+  unsigned long long start = p->sub->offset, end = start + p->sub->type->size;
+  struct init      **link  = &p->init;
+
+  while (*link) {
+    if ((*link)->start >= start && (*link)->end <= end)
+      *link = (*link)->next;
+    else
+      link = &(*link)->next;
+  }
+  p->last = &p->init;
+  for (; i; i = i->next)
+    initadd(p, mkinit(start + i->start, start + i->end, i->bits, i->expr));
+}
+
+/* a flexible array member grows the object, so only one that ends the whole
+ * object is given an initializer. it is counted in a type of its own */
+static struct type *
+flexible(const struct initparser *p, const struct type *t)
+{
+  const struct object *o;
+
+  for (o = p->obj; o < p->sub; ++o) {
+    if ((o->type->kind != TYPESTRUCT && o->type->kind != TYPEUNION) || o->u.mem->name)
+      error(&tok.loc, "a flexible array member is initialized only in the outermost struct");
+  }
+  return mkarraytype(t->base, t->qual, 0);
+}
+
 static void
 subobj(struct initparser *p, struct type *t, unsigned long long off)
 {
-  /* the subobject could be incomplete if its a flexible array member */
-  if (t->incomplete)
-    error(&tok.loc, "initializer specified for incomplete type");
+  if (t->incomplete) {
+    if (t->kind != TYPEARRAY || p->sub->type->kind == TYPEARRAY)
+      error(&tok.loc, "initializer specified for incomplete type");
+    t = flexible(p, t);
+  }
   off += p->sub->offset;
   if (++p->sub == p->obj + countof(p->obj))
     fatal("internal error: too many designators");
   p->sub->type   = t;
   p->sub->offset = off;
   p->sub->iscur  = false;
+  p->sub->count  = 0;
 }
 
 static bool
@@ -90,6 +158,7 @@ findmember(struct initparser *p, const char *name)
         return true;
       }
     } else {
+      p->sub->u.mem = m;
       subobj(p, m->type, m->offset);
       if (findmember(p, name))
         return true;
@@ -99,11 +168,55 @@ findmember(struct initparser *p, const char *name)
   return false;
 }
 
+/* gives the other elements of a range what the first one was given */
+static void
+repeat(struct initparser *p, struct object *o)
+{
+  unsigned long long size = o->type->size, k;
+  struct init       *i, *copy, **v;
+  struct array       first = {0};
+
+  for (i = p->init; i && i->start < o->offset + size; i = i->next) {
+    if (i->start >= o->offset && i->end <= o->offset + size)
+      arrayaddptr(&first, i);
+  }
+  p->last = &p->init;
+  for (k = 1; k < o->count; ++k) {
+    for (v = first.val; v != (struct init **)((char *)first.val + first.len); ++v) {
+      i    = *v;
+      copy = mkinit(i->start + k * size, i->end + k * size, i->bits, i->expr);
+      /* evaluated once, wherever it is stored */
+      copy->of = i->of ? i->of : i;
+      initadd(p, copy);
+    }
+  }
+  free(first.val);
+  o->count = 0;
+}
+
+/* the ranges designated inside the current braces, once what they were given
+ * is whole: when a brace closes or another designator follows, or else when
+ * the element itself has just been finished */
+static void
+ranges(struct initparser *p, bool finished)
+{
+  struct object *o;
+
+  for (o = p->sub; o > p->cur; --o) {
+    if (!o->count)
+      continue;
+    if (!finished && o != p->sub)
+      error(&tok.loc, "a range designator needs braces around its element");
+    repeat(p, o);
+  }
+}
+
 static void
 designator(struct scope *s, struct initparser *p)
 {
-  struct type *t;
-  char        *name;
+  struct type       *t;
+  char              *name;
+  unsigned long long lo, hi;
 
   p->last = &p->init;
   p->sub  = p->cur;
@@ -118,7 +231,13 @@ designator(struct scope *s, struct initparser *p)
               "valid for array types"
           );
         next();
-        p->sub->u.idx = intconstexpr(s, false) * t->base->size;
+        lo = hi = intconstexpr(s, false);
+        if (consume(TELLIPSIS))
+          hi = intconstexpr(s, false);
+        if (hi < lo)
+          error(&tok.loc, "the range of an index designator is empty");
+        /* what comes next follows the last of the range */
+        p->sub->u.idx = hi * t->base->size;
         if (p->sub->u.idx >= t->size) {
           if (!t->incomplete)
             error(
@@ -129,7 +248,8 @@ designator(struct scope *s, struct initparser *p)
           t->size = p->sub->u.idx + t->base->size;
         }
         expect(TRBRACK, "for index designator");
-        subobj(p, t->base, p->sub->u.idx);
+        subobj(p, t->base, lo * t->base->size);
+        p->sub->count = hi > lo ? hi - lo + 1 : 0;
         break;
       case TPERIOD:
         if (t->kind != TYPESTRUCT && t->kind != TYPEUNION)
@@ -229,7 +349,7 @@ parseinit(struct scope *s, struct type *t)
   p.last        = &p.init;
   if (t->incomplete && t->kind != TYPEARRAY)
     error(&tok.loc, "initializer specified for incomplete type");
-  if (t->kind == TYPEARRAY && t->base->size == 0)
+  if (t->kind == TYPEARRAY && isvla(t->base))
     error(&tok.loc, "initializer specified for variable length array type");
   for (;;) {
     if (p.cur) {
@@ -242,12 +362,15 @@ parseinit(struct scope *s, struct type *t)
     }
     if (consume(TLBRACE)) {
       if (consume(TRBRACE)) {
-        if (p.sub->type->incomplete)
-          error(
-              &tok.loc,
-              "array of unknown size has empty "
-              "initializer"
-          );
+        if (p.sub->type->incomplete) {
+          if (!ppgnu)
+            error(
+                &tok.loc,
+                "array of unknown size has empty "
+                "initializer"
+            );
+          p.sub->type->incomplete = false;
+        }
         goto next;
       }
       if (p.cur == p.sub) {
@@ -286,10 +409,12 @@ parseinit(struct scope *s, struct type *t)
           goto add;
         case TYPESTRUCT:
         case TYPEUNION:
-        case TYPECOMPLEX:
           if (typecompatible(expr->type, t))
             goto add;
           break;
+        case TYPECOMPLEX:
+          expr = exprassign(expr, t);
+          goto add;
         default: /* scalar type */
           assert(t->prop & PROPSCALAR);
           expr = exprassign(expr, t);
@@ -302,7 +427,12 @@ parseinit(struct scope *s, struct type *t)
       bits = p.sub[-1].u.mem->bits;
     else
       bits = (struct bitfield){0};
-    initadd(&p, mkinit(p.sub->offset, p.sub->offset + p.sub->type->size, bits, expr));
+    t = p.sub->type;
+    if ((t->kind == TYPESTRUCT || t->kind == TYPEUNION) && expr->kind == EXPRCOMPOUND
+        && !expr->toeval)
+      splice(&p, expr->u.compound.init);
+    else
+      initadd(&p, mkinit(p.sub->offset, p.sub->offset + p.sub->type->size, bits, expr));
     for (;;) {
       if (p.sub->type->incomplete)
         p.sub->type->incomplete = false;
@@ -311,11 +441,14 @@ parseinit(struct scope *s, struct type *t)
         return p.init;
       if (tok.kind == TCOMMA) {
         next();
-        if (tok.kind != TRBRACE)
+        if (tok.kind != TRBRACE) {
+          ranges(&p, tok.kind == TLBRACK || tok.kind == TPERIOD);
           break;
+        }
       } else if (tok.kind != TRBRACE) {
         error(&tok.loc, "expected ',' or '}' after initializer");
       }
+      ranges(&p, true);
       next();
       p.sub = p.cur;
       do

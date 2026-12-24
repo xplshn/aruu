@@ -72,7 +72,7 @@ typedef struct {
 #define atomic_flag_clear(f)                 __atomic_store_n(&(f)->_flag, 0, memory_order_seq_cst)
 #define atomic_flag_clear_explicit(f, order) __atomic_store_n(&(f)->_flag, 0, (order))
 
-#define atomic_thread_fence(order) ((void)(order))
-#define atomic_signal_fence(order) ((void)(order))
+#define atomic_thread_fence(order) __atomic_thread_fence(order)
+#define atomic_signal_fence(order) __atomic_signal_fence(order)
 
 #endif /* _STDATOMIC_H */

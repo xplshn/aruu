@@ -1,0 +1,6 @@
+SHARED_1 {
+global:
+	shared_*;
+local:
+	*;
+};

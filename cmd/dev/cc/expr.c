@@ -7,7 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "pp.h"
 #include "utf.h"
+
+/* above zero while what is read has to be a constant */
+static int needconstant;
 
 static struct expr *
 mkexpr(enum exprkind k, struct type *t, struct expr *b)
@@ -33,6 +37,9 @@ delexpr(struct expr *e)
   struct expr *sub;
 
   switch (e->kind) {
+    case EXPRTEMP:
+      /* named from more than one place */
+      return;
     case EXPRCALL:
       delexpr(e->base);
       while ((sub = e->u.call.args)) {
@@ -190,7 +197,7 @@ exprconvert(struct expr *e, struct type *t)
   return mkexpr(EXPRCAST, t, e);
 }
 
-static bool
+bool
 nullpointer(struct expr *e)
 {
   if (e->kind != EXPRCONST)
@@ -200,6 +207,21 @@ nullpointer(struct expr *e)
   if (!(e->type->prop & PROPINT) && (e->type->kind != TYPEPOINTER || e->type->base != &typevoid))
     return false;
   return e->u.constant.u == 0;
+}
+
+/* gnu c only warns where the sign is all that differs */
+static bool
+signonly(const struct type *a, const struct type *b)
+{
+  return a->prop & b->prop & PROPINT && a->kind == b->kind && a->size == b->size
+         && a->kind != TYPEENUM;
+}
+
+/* a real or a complex number */
+static bool
+isnumber(const struct type *t)
+{
+  return t->prop & PROPREAL || t->kind == TYPECOMPLEX;
 }
 
 struct expr *
@@ -226,14 +248,15 @@ exprassign(struct expr *e, struct type *t)
             "assignment to pointer must be from "
             "pointer or null pointer constant"
         );
-      if (t->base != &typevoid && et->base != &typevoid && !typecompatible(t->base, et->base))
+      if (t->base != &typevoid && et->base != &typevoid && !typecompatible(t->base, et->base)
+          && !(ppgnu && signonly(t->base, et->base)))
         error(
             &tok.loc,
             "base types of pointer assignment must "
             "be compatible or void"
         );
       if ((et->qual & t->qual) != et->qual)
-        error(&tok.loc, "assignment to pointer discards qualifiers");
+        warnat(&tok.loc, "assignment to pointer discards qualifiers");
       break;
     case TYPENULLPTR:
       if (!nullpointer(e))
@@ -246,20 +269,21 @@ exprassign(struct expr *e, struct type *t)
       break;
     case TYPESTRUCT:
     case TYPEUNION:
-    case TYPECOMPLEX:
       if (!typecompatible(t, et))
         error(
             &tok.loc,
             "assignment to %s type must be from compatible "
             "type",
-            t->kind == TYPEUNION     ? "union"
-            : t->kind == TYPECOMPLEX ? "complex"
-                                     : "struct"
+            t->kind == TYPEUNION ? "union" : "struct"
         );
+      break;
+    case TYPECOMPLEX:
+      if (!isnumber(et))
+        error(&tok.loc, "assignment to complex type must be from a number");
       break;
     default:
       assert(t->prop & PROPARITH);
-      if (!(et->prop & PROPARITH))
+      if (!(et->prop & PROPARITH) && et->kind != TYPECOMPLEX)
         error(
             &tok.loc,
             "assignment to arithmetic type must be "
@@ -268,6 +292,31 @@ exprassign(struct expr *e, struct type *t)
       break;
   }
   return exprconvert(e, t);
+}
+
+/* a union made of the one member that takes e */
+static struct expr *
+mkunion(struct scope *s, struct expr *e, struct type *t)
+{
+  struct expr *u;
+  struct decl *d;
+
+  u                  = mkexpr(EXPRCOMPOUND, t, NULL);
+  u->lvalue          = true;
+  d                  = mkdecl(NULL, DECLOBJECT, t, QUALNONE, LINKNONE);
+  d->u.obj.storage   = s == &filescope ? SDSTATIC : SDAUTO;
+  u->u.compound.decl = d;
+  u->u.compound.init = initmember(t, e);
+  return decay(u);
+}
+
+/* what a parameter is given */
+static struct expr *
+exprargument(struct scope *s, struct expr *e, struct type *t)
+{
+  if (t->kind == TYPEUNION && t->u.structunion.transparent && !typecompatible(t, e->type))
+    return mkunion(s, e, t);
+  return exprassign(e, t);
 }
 
 struct expr *
@@ -291,12 +340,22 @@ commonreal(struct expr **e1, struct expr **e2)
   return t;
 }
 
+/* gnu c counts a pointer to void or to a function in bytes */
+static bool
+bytewise(struct type *t)
+{
+  return ppgnu && (t->kind == TYPEVOID || t->kind == TYPEFUNC);
+}
+
 static struct expr *
 mksizeofexpr(struct type *t)
 {
   struct expr *e;
 
-  if (t->kind == TYPEARRAY && t->size == 0) {
+  if (bytewise(t))
+    return mkconstexpr(&typeulong, 1);
+
+  if (isvla(t)) {
     e              = mkexpr(EXPRSIZEOF, &typeulong, NULL);
     e->u.szof.type = t;
   } else {
@@ -340,12 +399,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
     case TNEQ:
       t = &typeint;
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(
-              loc,
-              "'%s' between complex operands requires the same complex type on both sides",
-              tokenstr(op)
-          );
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        commonreal(&l, &r);
         break;
       }
       if (lp & PROPARITH && rp & PROPARITH) {
@@ -370,7 +426,8 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
         e = l, l = r, r = e;
       if (r->type->base->kind == TYPEVOID && l->type->base->kind != TYPEFUNC)
         r = exprconvert(r, l->type);
-      else if (!typecompatible(l->type->base, r->type->base))
+      else if (!typecompatible(l->type->base, r->type->base) && !ppgnu)
+        /* gnu c only warns, as for a void pointer against a function */
         error(
             loc,
             "pointer operands to '%s' operator are to "
@@ -404,9 +461,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       break;
     case TADD:
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(loc, "'+' between complex operands requires the same complex type on both sides");
-        t = l->type;
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        t = commonreal(&l, &r);
         break;
       }
       if (lp & PROPARITH && rp & PROPARITH) {
@@ -418,7 +475,7 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       if (l->type->kind != TYPEPOINTER || !(rp & PROPINT))
         error(loc, "invalid operands to '+' operator");
       t = l->type;
-      if (t->base->incomplete || t->base->kind == TYPEFUNC)
+      if ((t->base->incomplete || t->base->kind == TYPEFUNC) && !bytewise(t->base))
         error(
             loc,
             "pointer operand to '+' must be to complete "
@@ -428,9 +485,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       break;
     case TSUB:
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(loc, "'-' between complex operands requires the same complex type on both sides");
-        t = l->type;
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        t = commonreal(&l, &r);
         break;
       }
       if (lp & PROPARITH && rp & PROPARITH) {
@@ -439,7 +496,8 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       }
       if (l->type->kind != TYPEPOINTER || (!(rp & PROPINT) && r->type->kind != TYPEPOINTER))
         error(loc, "invalid operands to '-' operator");
-      if (l->type->base->incomplete || l->type->base->kind == TYPEFUNC)
+      if ((l->type->base->incomplete || l->type->base->kind == TYPEFUNC)
+          && !bytewise(l->type->base))
         error(
             loc,
             "pointer operand to '-' must be to complete "
@@ -470,13 +528,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
     case TMUL:
     case TDIV:
       if (iscomplexop(l, r)) {
-        if (l->type->kind != TYPECOMPLEX || r->type->kind != TYPECOMPLEX || l->type != r->type)
-          error(
-              loc,
-              "'%s' between complex operands requires the same complex type on both sides",
-              tokenstr(op)
-          );
-        t = l->type;
+        if (!isnumber(l->type) || !isnumber(r->type))
+          error(loc, "'%s' wants numbers", tokenstr(op));
+        t = commonreal(&l, &r);
         break;
       }
       if (!(lp & PROPARITH) || !(rp & PROPARITH))
@@ -599,7 +653,7 @@ hexval(int c)
   return -1;
 }
 
-static size_t
+size_t
 decodechar(
     const char *src, uint_least32_t *chr, bool *hexoct, const char *desc, struct location *loc
 )
@@ -626,6 +680,10 @@ decodechar(
         break;
       case 'b':
         c = '\b';
+        ++s;
+        break;
+      case 'e': /* gnu c, the escape of a terminal */
+        c = 27;
         ++s;
         break;
       case 'f':
@@ -667,7 +725,8 @@ decodechar(
         ++s;
         c = 0;
         v = hexval(*s);
-        assert(v >= 0);
+        if (v < 0)
+          error(loc, "%s has a \\x with no digits", desc);
         do {
           if (c > 0xffffffff / 16)
             error(
@@ -683,7 +742,8 @@ decodechar(
       default:
         c = 0;
         v = octval(*s);
-        assert(v >= 0);
+        if (v < 0)
+          error(loc, "%s has an unknown escape '\\%c'", desc, *s);
         i = 0;
         do {
           if (c > 0xffffffff / 8)
@@ -918,6 +978,18 @@ generic(struct scope *s)
   return match;
 }
 
+/* the complex number with these two parts, both of one floating type */
+static struct expr *
+mkcomplex(struct expr *re, struct expr *im)
+{
+  struct expr *e;
+
+  e = mkexpr(EXPRBUILTIN, typecommonreal(re->type, -1, &typefloatcomplex, -1), re);
+  e->u.builtin.kind = BUILTINCOMPLEX;
+  e->u.builtin.val  = im;
+  return e;
+}
+
 /* 6.5 expressions */
 static struct expr *
 primaryexpr(struct scope *s)
@@ -1000,17 +1072,37 @@ primaryexpr(struct scope *s)
       }
       if (strpbrk(tok.lit, base == 16 ? ".pP" : ".eE")) {
         /* floating constant */
+        char  suffix[4] = "";
+        bool  imaginary = false;
+        char *p;
+
         e->u.constant.f = strtod(tok.lit, &end);
         if (end == tok.lit)
           error(&tok.loc, "invalid floating constant '%s'", tok.lit);
-        if (!end[0])
+        /* gnu c marks an imaginary one with an i or a j beside the other */
+        for (p = end; *p && strlen(suffix) < sizeof(suffix) - 1; p++) {
+          if (strchr("iIjJ", *p) && !imaginary)
+            imaginary = true;
+          else
+            suffix[strlen(suffix)] = *p;
+        }
+        if (!*p && !suffix[0])
           e->type = &typedouble;
-        else if ((end[0] == 'f' || end[0] == 'F') && !end[1])
+        else if (!*p && (suffix[0] == 'f' || suffix[0] == 'F') && !suffix[1])
           e->type = &typefloat;
-        else if ((end[0] == 'l' || end[0] == 'L') && !end[1])
-          e->type = &typeldouble;
-        else
+        else if (!*p && (suffix[0] == 'l' || suffix[0] == 'L') && !suffix[1]) {
+          /* read once more, with all its digits */
+          e->u.constant.f = strtold(tok.lit, NULL);
+          e->type         = &typeldouble;
+        } else {
           error(&tok.loc, "invalid floating constant suffix '%s'", end);
+        }
+        if (imaginary) {
+          struct expr *zero = mkexpr(EXPRCONST, e->type, NULL);
+
+          zero->u.constant.f = 0;
+          e                  = mkcomplex(zero, e);
+        }
       } else {
         src = tok.lit;
         if (base == 2)
@@ -1036,7 +1128,7 @@ primaryexpr(struct scope *s)
       break;
     case TLPAREN:
       next();
-      e = expr(s);
+      e = tok.kind == TLBRACE ? stmtexpr(s) : expr(s);
       expect(TRPAREN, "after expression");
       break;
     case T_GENERIC:
@@ -1045,6 +1137,8 @@ primaryexpr(struct scope *s)
     default:
       if (tok.kind >= TIDENT) {
         d = scopegetdecl(s, tokenstr(tok.kind), 1);
+        if (!d)
+          d = libbuiltin(tokenstr(tok.kind));
         if (!d)
           error(&tok.loc, "undeclared identifier: %s", tokenstr(tok.kind));
         e               = mkexpr(EXPRIDENT, d->type, NULL);
@@ -1063,12 +1157,14 @@ primaryexpr(struct scope *s)
 }
 
 /* TODO: merge with init.c:designator() */
-static void
+/* what follows the member of "offsetof". an index that is no constant is
+ * summed apart, which gnu c allows */
+static struct expr *
 designator(struct scope *s, struct type *t, unsigned long long *offset)
 {
-  char              *name;
-  struct member     *m;
-  unsigned long long i;
+  char          *name;
+  struct member *m;
+  struct expr   *i, *var = NULL;
 
   for (;;) {
     switch (tok.kind) {
@@ -1080,10 +1176,19 @@ designator(struct scope *s, struct type *t, unsigned long long *offset)
               "valid for array types"
           );
         next();
-        i = intconstexpr(s, false);
+        i = eval(expr(s));
         expect(TRBRACK, "for index designator");
         t = t->base;
-        *offset += i * t->size;
+        if (i->kind == EXPRCONST) {
+          *offset += i->u.constant.u * t->size;
+          break;
+        }
+        if (!(i->type->prop & PROPINT))
+          error(&tok.loc, "an index is an integer");
+        i   = mkbinaryexpr(
+            &tok.loc, TMUL, exprassign(i, &typeulong), mkconstexpr(&typeulong, t->size)
+        );
+        var = var ? mkbinaryexpr(&tok.loc, TADD, var, i) : i;
         break;
       case TPERIOD:
         if (t->kind != TYPESTRUCT && t->kind != TYPEUNION)
@@ -1105,7 +1210,7 @@ designator(struct scope *s, struct type *t, unsigned long long *offset)
         t = m->type;
         break;
       default:
-        return;
+        return var;
     }
   }
 }
@@ -1123,8 +1228,136 @@ atomicptrarg(struct scope *s, const char *msg)
   return ptr;
 }
 
+/* a value computed once and named where it is needed */
 static struct expr *
-builtinfunc(struct scope *s, enum builtinkind kind)
+tempexpr(struct type *t)
+{
+  struct expr *e;
+
+  e         = mkexpr(EXPRTEMP, t, NULL);
+  e->lvalue = true;
+  e->u.temp = NULL;
+  return e;
+}
+
+static struct expr *
+mkcomma(struct expr *first, struct expr *value)
+{
+  first->next = value;
+  return mkexpr(EXPRCOMMA, value->type, first);
+}
+
+static struct expr *mkassignexpr(struct expr *, struct expr *);
+
+/* computes in a type wide enough to be exact, stores what fits and says
+ * whether that lost anything */
+static struct expr *
+overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, struct expr *res)
+{
+  struct expr *x, *stored, *lost, *e;
+  struct type *w;
+
+  if (!(a->type->prop & PROPINT) || !(b->type->prop & PROPINT) || !(r->prop & PROPINT))
+    error(&tok.loc, "overflow builtins take integers");
+  if (r->size > 8)
+    error(&tok.loc, "overflow builtins with a 128 bit result are not supported");
+  a = exprpromote(a);
+  b = exprpromote(b);
+  if (a->type->size <= 4 && b->type->size <= 4) {
+    w = op == TMUL && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeulong
+                                                                             : &typelong;
+  } else {
+    w = op != TSUB && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeuint128
+                                                                             : &typeint128;
+  }
+  x      = tempexpr(w);
+  e      = mkassignexpr(x, mkbinaryexpr(&tok.loc, op, exprconvert(a, w), exprconvert(b, w)));
+  stored = exprconvert(x, r);
+  if (res)
+    stored = mkassignexpr(mkunaryexpr(TMUL, res), stored);
+  else
+    stored = exprconvert(stored, &typevoid);
+  lost = mkbinaryexpr(&tok.loc, TNEQ, exprconvert(exprconvert(x, r), w), x);
+  /* a conversion to a type of the same width and other sign loses nothing but
+   * the sign */
+  if (r->size == w->size && r->u.arith.issigned != w->u.arith.issigned) {
+    lost = mkbinaryexpr(
+        &tok.loc,
+        TBOR,
+        lost,
+        mkbinaryexpr(
+            &tok.loc, TLESS, exprconvert(x, &typelong), mkconstexpr(&typelong, 0)
+        )
+    );
+  }
+  return mkcomma(e, mkcomma(stored, exprconvert(lost, &typebool)));
+}
+
+/* whether a value is a whole number or an address that can be had again with
+ * nothing happening */
+static bool
+plain(const struct expr *e)
+{
+  if (!(e->type->prop & PROPINT) && e->type->kind != TYPEPOINTER)
+    return false;
+  if (e->type->size > 8)
+    return false;
+  switch (e->kind) {
+    case EXPRCONST:
+      return true;
+    case EXPRIDENT:
+      return !(e->qual & QUALVOLATILE);
+    case EXPRCAST:
+      return plain(e->base);
+    case EXPRUNARY:
+      return e->op != TMUL && plain(e->base);
+    case EXPRBINARY:
+      return plain(e->u.binary.l) && plain(e->u.binary.r);
+    default:
+      return false;
+  }
+}
+
+/* the most bytes a memory builtin of a known size moves without a call */
+#define INLINEMEM 128
+
+/* __builtin_memcpy and __builtin_memset: stores in place for a small known
+ * size, which code that may not call the library counts on, else the call */
+static struct expr *
+membuiltin(struct scope *s, enum builtinkind kind)
+{
+  int                copy = kind == BUILTINMEMCPY;
+  struct decl       *d    = libbuiltin(copy ? "__builtin_memcpy" : "__builtin_memset");
+  struct type       *ptr  = mkpointertype(&typevoid, QUALNONE);
+  struct expr       *dst, *src, *len, *n, *e, *callee;
+
+  dst = exprassign(assignexpr(s), ptr);
+  expect(TCOMMA, "after the destination");
+  src = exprassign(assignexpr(s), copy ? mkpointertype(&typevoid, QUALCONST) : &typeint);
+  expect(TCOMMA, "after the second argument");
+  len = exprassign(assignexpr(s), &typeulong);
+  n   = eval(len);
+  if (n->kind == EXPRCONST && n->u.constant.u <= INLINEMEM
+      && (copy || (src = eval(src))->kind == EXPRCONST)) {
+    e                  = mkexpr(EXPRBUILTIN, ptr, dst);
+    e->u.builtin.kind  = kind;
+    e->u.builtin.val   = src;
+    e->u.builtin.val2  = n;
+    return e;
+  }
+  callee          = mkexpr(EXPRIDENT, d->type, NULL);
+  callee->u.ident.decl = d;
+  e               = mkexpr(EXPRCALL, d->type->base, decay(callee));
+  dst->next       = src;
+  src->next       = n;
+  n->next         = NULL;
+  e->u.call.args  = dst;
+  e->u.call.nargs = 3;
+  return e;
+}
+
+static struct expr *
+builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
 {
   struct expr       *e, *toeval;
   struct expr       *ptr, *val, *val2;
@@ -1134,6 +1367,18 @@ builtinfunc(struct scope *s, enum builtinkind kind)
   unsigned long long offset;
 
   switch (kind) {
+    case BUILTINMEMCPY:
+    case BUILTINMEMSET:
+      e = membuiltin(s, kind);
+      break;
+    case BUILTINCOMPLEX:
+      val = assignexpr(s);
+      expect(TCOMMA, "after the real part");
+      val2 = assignexpr(s);
+      if (!(val->type->prop & PROPFLOAT) || val2->type != val->type)
+        error(&tok.loc, "__builtin_complex wants two of the same floating type");
+      e = mkcomplex(val, val2);
+      break;
     case BUILTINATOMICLOAD:
       ptr     = atomicptrarg(s, "first argument to __atomic_load_n");
       pointee = ptr->type->base;
@@ -1196,8 +1441,26 @@ builtinfunc(struct scope *s, enum builtinkind kind)
       e                 = mkexpr(EXPRBUILTIN, mkpointertype(&typevoid, QUALNONE), e);
       e->u.builtin.kind = BUILTINALLOCA;
       break;
+    case BUILTINFRAMEADDRESS:
+    case BUILTINRETURNADDRESS:
+      val               = mkconstexpr(&typeulong, intconstexpr(s, false));
+      e                 = mkexpr(EXPRBUILTIN, mkpointertype(&typevoid, QUALNONE), NULL);
+      e->u.builtin.kind = kind;
+      e->u.builtin.val  = val;
+      break;
+    case BUILTINEXTRACTRETURNADDRESS:
+      e = exprassign(assignexpr(s), mkpointertype(&typevoid, QUALNONE));
+      break;
     case BUILTINCONSTANTP:
-      e = mkconstexpr(&typeint, eval(condexpr(s))->kind == EXPRCONST);
+      val = eval(condexpr(s));
+      /* in a function a value may be known only once it is copied into a
+       * caller, unless a constant is asked for right here */
+      if (val->kind != EXPRCONST && s != &filescope && !needconstant && plain(val)) {
+        e                 = mkexpr(EXPRBUILTIN, &typeint, val);
+        e->u.builtin.kind = kind;
+      } else {
+        e = mkconstexpr(&typeint, val->kind == EXPRCONST);
+      }
       break;
     case BUILTINEXPECT:
       /* just a no-op for now */
@@ -1206,6 +1469,133 @@ builtinfunc(struct scope *s, enum builtinkind kind)
       e = assignexpr(s);
       expect(TCOMMA, "after expression");
       delexpr(assignexpr(s));
+      if (consume(TCOMMA))
+        delexpr(assignexpr(s));
+      break;
+    case BUILTINADDOVERFLOW:
+    case BUILTINSUBOVERFLOW:
+    case BUILTINMULOVERFLOW:
+    case BUILTINADDOVERFLOWP:
+    case BUILTINSUBOVERFLOWP:
+    case BUILTINMULOVERFLOWP: {
+      enum tokenkind op;
+      bool           pred = kind >= BUILTINADDOVERFLOWP;
+
+      op  = kind == BUILTINADDOVERFLOW || kind == BUILTINADDOVERFLOWP   ? TADD
+            : kind == BUILTINSUBOVERFLOW || kind == BUILTINSUBOVERFLOWP ? TSUB
+                                                                       : TMUL;
+      val = assignexpr(s);
+      expect(TCOMMA, "after first operand");
+      val2 = assignexpr(s);
+      expect(TCOMMA, "after second operand");
+      ptr = assignexpr(s);
+      if (pred) {
+        t = ptr->type;
+        e = overflowexpr(op, val, val2, t, NULL);
+      } else {
+        if (ptr->type->kind != TYPEPOINTER)
+          error(&tok.loc, "the result of an overflow builtin is a pointer");
+        e = overflowexpr(op, val, val2, ptr->type->base, ptr);
+      }
+      break;
+    }
+    case BUILTINCHOOSEEXPR:
+      offset = intconstexpr(s, true);
+      expect(TCOMMA, "after the condition");
+      e = assignexpr(s);
+      expect(TCOMMA, "after the first choice");
+      val = assignexpr(s);
+      if (!offset)
+        e = val;
+      break;
+    case BUILTINPREFETCH:
+      e = exprconvert(assignexpr(s), &typevoid);
+      while (consume(TCOMMA))
+        delexpr(assignexpr(s));
+      break;
+    case BUILTINOBJECTSIZE:
+      /* the size is never known here, which the builtin may answer */
+      delexpr(assignexpr(s));
+      expect(TCOMMA, "after the pointer");
+      offset = intconstexpr(s, false);
+      e      = mkconstexpr(&typeulong, offset & 2 ? 0 : -1);
+      break;
+    case BUILTINASSUMEALIGNED:
+      e = exprassign(assignexpr(s), mkpointertype(&typevoid, QUALNONE));
+      while (consume(TCOMMA))
+        delexpr(assignexpr(s));
+      break;
+    case BUILTINSIGNALFENCE:
+    case BUILTINTHREADFENCE:
+      /* the order, which __sync_synchronize has none of */
+      if (tok.kind != TRPAREN)
+        delexpr(assignexpr(s));
+      e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
+      e->u.builtin.kind = kind;
+      break;
+    case BUILTINPAUSE:
+      if (!targ->pause)
+        error(&tok.loc, "__builtin_ia32_pause is of an x86 machine");
+      e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
+      e->u.builtin.kind = BUILTINPAUSE;
+      break;
+    case BUILTINTRAP:
+      e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
+      e->u.builtin.kind = BUILTINUNREACHABLE;
+      break;
+    case BUILTINISNAN:
+    case BUILTINISINF:
+    case BUILTINISFINITE:
+      val = assignexpr(s);
+      if (!(val->type->prop & PROPFLOAT))
+        error(&tok.loc, "argument must have floating type");
+      ptr = tempexpr(val->type);
+      e   = mkassignexpr(ptr, val);
+      if (kind == BUILTINISNAN) {
+        val2 = mkbinaryexpr(&tok.loc, TNEQ, ptr, ptr);
+      } else if (kind == BUILTINISFINITE) {
+        val2 = mkbinaryexpr(
+            &tok.loc,
+            TEQL,
+            mkbinaryexpr(&tok.loc, TSUB, ptr, ptr),
+            exprconvert(mkconstexpr(&typeint, 0), ptr->type)
+        );
+      } else {
+        struct expr *inf = mkexpr(EXPRCONST, &typedouble, NULL);
+        struct expr *neg = mkexpr(EXPRCONST, &typedouble, NULL);
+
+        inf->u.constant.f = strtod("inf", NULL);
+        neg->u.constant.f = -inf->u.constant.f;
+        val2              = mkbinaryexpr(
+            &tok.loc,
+            TBOR,
+            mkbinaryexpr(&tok.loc, TEQL, exprconvert(ptr, &typedouble), inf),
+            mkbinaryexpr(&tok.loc, TEQL, exprconvert(ptr, &typedouble), neg)
+        );
+      }
+      e = mkcomma(e, val2);
+      break;
+    case BUILTININF:
+      e               = mkexpr(EXPRCONST, operand, NULL);
+      e->u.constant.f = strtod("inf", NULL);
+      break;
+    case BUILTINNAN:
+      e = assignexpr(s);
+      if (!e->decayed || e->base->kind != EXPRSTRING || e->base->u.string.size > 1)
+        error(&tok.loc, "__builtin_nan takes an empty string literal");
+      e               = mkexpr(EXPRCONST, operand, NULL);
+      e->u.constant.f = strtod("nan", NULL);
+      break;
+    case BUILTINCLZ:
+    case BUILTINCTZ:
+    case BUILTINFFS:
+    case BUILTINCLRSB:
+    case BUILTINPOPCOUNT:
+    case BUILTINPARITY:
+    case BUILTINBSWAP:
+      val               = exprassign(assignexpr(s), operand);
+      e                 = mkexpr(EXPRBUILTIN, kind == BUILTINBSWAP ? operand : &typeint, val);
+      e->u.builtin.kind = kind;
       break;
     case BUILTININFF:
       e = mkexpr(EXPRCONST, &typefloat, NULL);
@@ -1234,8 +1624,10 @@ builtinfunc(struct scope *s, enum builtinkind kind)
       m      = typemember(t, name, &offset);
       if (!m)
         error(&tok.loc, "struct/union has no member named '%s'", name);
-      designator(s, m->type, &offset);
-      e = mkconstexpr(&typeulong, offset);
+      val = designator(s, m->type, &offset);
+      e   = mkconstexpr(&typeulong, offset);
+      if (val)
+        e = mkbinaryexpr(&tok.loc, TADD, val, e);
       break;
     case BUILTINTYPESCOMPATIBLEP:
       t = typename(s, NULL, NULL);
@@ -1308,10 +1700,69 @@ mkincdecexpr(enum tokenkind op, struct expr *base, bool post)
   return e;
 }
 
+static bool
+isfunc(const struct expr *e, const char *name)
+{
+  if (e->decayed)
+    e = e->base;
+  return e->kind == EXPRIDENT && e->u.ident.decl->linkage == LINKEXTERN && e->u.ident.decl->name
+         && strcmp(e->u.ident.decl->name, name) == 0;
+}
+
+/* the bytes of the literal of char that e is, if it is one */
+static const struct stringlit *
+literal(const struct expr *e)
+{
+  if (e->kind == EXPRCAST)
+    e = e->base;
+  if (!e->decayed || e->base->kind != EXPRSTRING || e->base->type->base->size != 1)
+    return NULL;
+  return &e->base->u.string;
+}
+
+/* what a comparison of two literals comes to, so that a test of one can be
+ * dropped with all it guards */
+static struct expr *
+foldcompare(const struct expr *call)
+{
+  const struct expr      *arg = call->u.call.args;
+  const struct stringlit *a, *b;
+  const unsigned char    *x, *y;
+  unsigned long long      n = -1, i;
+  bool                    str;
+
+  str = !isfunc(call->base, "memcmp");
+  if (str && !isfunc(call->base, "strcmp") && !isfunc(call->base, "strncmp"))
+    return NULL;
+  if (call->u.call.nargs != (isfunc(call->base, "strcmp") ? 2 : 3))
+    return NULL;
+  if (!(a = literal(arg)) || !(b = literal(arg->next)))
+    return NULL;
+  if (call->u.call.nargs == 3) {
+    struct expr *len = eval(arg->next->next);
+
+    if (len->kind != EXPRCONST)
+      return NULL;
+    n = len->u.constant.u;
+  }
+  x = (const unsigned char *)a->data;
+  y = (const unsigned char *)b->data;
+  for (i = 0; i < n; ++i) {
+    if (i >= a->size || i >= b->size)
+      return NULL;
+    if (x[i] != y[i])
+      return mkconstexpr(call->type, x[i] < y[i] ? -1ull : 1);
+    if (str && !x[i])
+      break;
+  }
+  return mkconstexpr(call->type, 0);
+}
+
 static struct expr *
 postfixexpr(struct scope *s, struct expr *r)
 {
-  struct expr       *e, *arr, *idx, *tmp, **end;
+  const struct stringlit *lit;
+  struct expr       *e, *arr, *idx, *tmp, **end, *folded;
   struct type       *t;
   struct decl       *p;
   struct member     *m;
@@ -1349,7 +1800,7 @@ postfixexpr(struct scope *s, struct expr *r)
       case TLPAREN: /* function call */
         next();
         if (r->kind == EXPRIDENT && r->u.ident.decl->kind == DECLBUILTIN) {
-          e = builtinfunc(s, r->u.ident.decl->u.builtin);
+          e = builtinfunc(s, r->u.ident.decl->u.builtin, r->u.ident.decl->type);
           expect(TRPAREN, "after builtin parameters");
           break;
         }
@@ -1368,17 +1819,17 @@ postfixexpr(struct scope *s, struct expr *r)
                 "or ')' after function "
                 "call argument"
             );
-          if (!p && !t->u.func.isvararg)
+          if (!p && !t->u.func.isvararg && !t->u.func.noproto)
             error(
                 &tok.loc,
                 "too many arguments "
                 "for function call"
             );
           *end = assignexpr(s);
-          if (t->u.func.isvararg && !p)
+          if ((t->u.func.isvararg || t->u.func.noproto) && !p)
             *end = exprpromote(*end);
           else
-            *end = exprassign(*end, p->type);
+            *end = exprargument(s, *end, p->type);
           end = &(*end)->next;
           ++e->u.call.nargs;
           if (p)
@@ -1386,6 +1837,12 @@ postfixexpr(struct scope *s, struct expr *r)
         }
         if (p && !t->u.func.isvararg)
           error(&tok.loc, "not enough arguments for function call");
+        /* the length of a literal is known, and a constant may need it */
+        if (e->u.call.nargs == 1 && isfunc(r, "strlen")
+            && (lit = literal(e->u.call.args)))
+          e = mkconstexpr(t->base, strnlen(lit->data, lit->size));
+        else if ((folded = foldcompare(e)))
+          e = folded;
         e = decay(e);
         next();
         break;
@@ -1417,7 +1874,7 @@ postfixexpr(struct scope *s, struct expr *r)
         offset = 0;
         m      = typemember(t, tokenstr(tok.kind), &offset);
         if (!m)
-          error(&tok.loc, "struct/union has no member named '%s'", tok.lit);
+          error(&tok.loc, "struct/union has no member named '%s'", tokenstr(tok.kind));
         r = mkbinaryexpr(
             &tok.loc, TADD, exprconvert(r, &typeulong), mkconstexpr(&typeulong, offset)
         );
@@ -1466,6 +1923,18 @@ unaryexpr(struct scope *s)
     case TMUL:
       next();
       return mkunaryexpr(op, castexpr(s));
+    case TLAND: {
+      struct decl *d;
+
+      next();
+      if (!s->func)
+        error(&tok.loc, "the address of a label outside a function");
+      d = funclabeladdr(s->func, scopelabel(s, expect(TIDENT, "after '&&'")));
+      e = mkexpr(EXPRIDENT, d->type, NULL);
+      e->lvalue       = true;
+      e->u.ident.decl = d;
+      return mkunaryexpr(TBAND, e);
+    }
     case TADD:
       next();
       e = castexpr(s);
@@ -1547,11 +2016,16 @@ unaryexpr(struct scope *s)
           );
         t = e->type;
       }
-      if (t->incomplete)
+      if (op == TSIZEOF && bytewise(t)) {
+        e = mkconstexpr(&typeulong, 1);
+        break;
+      }
+      /* an array of unknown length has the alignment of its elements */
+      if (t->incomplete && !(op != TSIZEOF && t->kind == TYPEARRAY))
         error(&tok.loc, "%s operator applied to incomplete type", tokenstr(op));
       if (t->kind == TYPEFUNC)
         error(&tok.loc, "%s operator applied to function type", tokenstr(op));
-      if (t->kind == TYPEARRAY && t->size == 0 && op == TSIZEOF) {
+      if (isvla(t) && op == TSIZEOF) {
         e              = mkexpr(EXPRSIZEOF, &typeulong, e);
         e->u.szof.type = t;
       } else {
@@ -1584,13 +2058,14 @@ castexpr(struct scope *s)
     tq = QUALNONE;
     t  = typename(s, &tq, &toeval);
     if (!t) {
-      e = expr(s);
+      e = tok.kind == TLBRACE ? stmtexpr(s) : expr(s);
       expect(TRPAREN, "after expression to match '('");
       e = postfixexpr(s, e);
       goto done;
     }
     expect(TRPAREN, "after type name");
     if (tok.kind == TLBRACE) {
+      t                  = ownarray(t);
       e                  = mkexpr(EXPRCOMPOUND, t, NULL);
       e->toeval          = toeval;
       e->qual            = tq;
@@ -1600,6 +2075,16 @@ castexpr(struct scope *s)
       e->u.compound.decl = d;
       e->u.compound.init = parseinit(s, t);
       e                  = postfixexpr(s, decay(e));
+      goto done;
+    }
+    /* gnu c casts a struct or union to itself and a member to its union */
+    if (t->kind == TYPEUNION || t->kind == TYPESTRUCT) {
+      e = castexpr(s);
+      if (!typecompatible(t, e->type)) {
+        if (t->kind != TYPEUNION)
+          error(&tok.loc, "cast type must be scalar");
+        e = mkunion(s, e, t);
+      }
       goto done;
     }
     if (t != &typevoid && t->kind != TYPECOMPLEX && !(t->prop & PROPSCALAR))
@@ -1679,9 +2164,25 @@ binaryexpr(struct scope *s, struct expr *l, int i)
   return l;
 }
 
+/* whether a condition is known where it stands: a constant of any scalar, or
+ * the address of something that cannot be missing, as a string is. else -1 */
+static int
+truth(const struct expr *e)
+{
+  const struct decl *d;
+
+  if (e->kind == EXPRCONST && !(e->type->prop & PROPFLOAT))
+    return e->u.constant.u != 0;
+  if (e->kind != EXPRUNARY || e->op != TBAND || e->base->kind != EXPRIDENT)
+    return -1;
+  d = e->base->u.ident.decl;
+  return d->attrs & ATTRWEAK ? -1 : 1;
+}
+
 struct expr *
 condexpr(struct scope *s)
 {
+  int           known;
   struct expr  *e, *l, *r;
   struct type  *t, *lt, *rt;
   enum typequal tq;
@@ -1697,9 +2198,12 @@ condexpr(struct scope *s)
   rt = r->type;
   if (lt == rt) {
     t = lt;
-  } else if (lt->prop & PROPARITH && rt->prop & PROPARITH) {
+  } else if ((lt->prop & PROPARITH || lt->kind == TYPECOMPLEX)
+             && (rt->prop & PROPARITH || rt->kind == TYPECOMPLEX)) {
     t = typecommonreal(lt, bitfieldwidth(l), rt, bitfieldwidth(r));
-  } else if (lt == &typevoid && rt == &typevoid) {
+  } else if (lt->kind == TYPEVOID && rt->kind == TYPEVOID
+             || ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID)) {
+    /* gnu c takes one side of nothing, and then so is the whole */
     t = &typevoid;
   } else {
     l = eval(l);
@@ -1716,6 +2220,9 @@ condexpr(struct scope *s)
         t = &typevoid;
       } else if (typecompatible(lt, rt)) {
         t = typecomposite(lt, rt);
+      } else if (ppgnu) {
+        /* which gnu c only warns of */
+        t = &typevoid;
       } else {
         error(
             &tok.loc,
@@ -1729,8 +2236,8 @@ condexpr(struct scope *s)
     }
   }
   e = eval(e);
-  if (e->kind == EXPRCONST && e->type->prop & PROPINT)
-    return exprconvert(e->u.constant.u ? l : r, t);
+  if ((known = truth(e)) >= 0)
+    return exprconvert(known ? l : r, t);
   e           = mkexpr(EXPRCOND, t, e);
   e->u.cond.t = l;
   e->u.cond.f = r;
@@ -1742,7 +2249,9 @@ intconstexpr(struct scope *s, bool allowneg)
 {
   struct expr *e;
 
+  needconstant++;
   e = eval(condexpr(s));
+  needconstant--;
   if (e->kind != EXPRCONST || !(e->type->prop & PROPINT))
     error(&tok.loc, "not an integer constant expression");
   if (!allowneg && e->type->u.arith.issigned && e->u.constant.u >> 63)
@@ -1821,10 +2330,8 @@ assignexpr(struct scope *s)
   } else {
     bit = NULL;
   }
-  tmp         = mkexpr(EXPRTEMP, mkpointertype(l->type, l->qual), NULL);
-  tmp->lvalue = true;
-  tmp->u.temp = NULL;
-  e           = mkassignexpr(tmp, mkunaryexpr(TBAND, l));
+  tmp = tempexpr(mkpointertype(l->type, l->qual));
+  e   = mkassignexpr(tmp, mkunaryexpr(TBAND, l));
   l           = mkunaryexpr(TMUL, tmp);
   if (bit) {
     bit->base = l;

@@ -5,6 +5,12 @@
 
 enum { F = 1 << 8, S = 2 << 8 };
 
+/* two constants under an arithmetic operator, in the precision the target
+ * computes it in */
+#define FLOATS(o)                                                              \
+  (expr->type->size == 8 ? (double)l->u.constant.f o(double) r->u.constant.f    \
+                         : l->u.constant.f o r->u.constant.f)
+
 static void
 cast(struct expr *expr)
 {
@@ -15,6 +21,8 @@ cast(struct expr *expr)
   if (t->prop & PROPFLOAT) {
     if (t->size == 4)
       expr->u.constant.f = (float)expr->u.constant.f;
+    else if (t->size == 8)
+      expr->u.constant.f = (double)expr->u.constant.f;
   } else if (t->prop & PROPINT) {
     m = 1ull << (t->u.arith.width - 1);
     expr->u.constant.u &= m | m - 1;
@@ -58,7 +66,7 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.u = l->u.constant.u * r->u.constant.u;
       break;
     case TMUL | F:
-      expr->u.constant.f = l->u.constant.f * r->u.constant.f;
+      expr->u.constant.f = FLOATS(*);
       break;
     case TDIV:
       expr->u.constant.u = l->u.constant.u / r->u.constant.u;
@@ -67,7 +75,7 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.i = l->u.constant.i / r->u.constant.i;
       break;
     case TDIV | F:
-      expr->u.constant.f = l->u.constant.f / r->u.constant.f;
+      expr->u.constant.f = FLOATS(/);
       break;
     case TMOD:
       expr->u.constant.u = l->u.constant.u % r->u.constant.u;
@@ -80,14 +88,14 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.u = l->u.constant.u + r->u.constant.u;
       break;
     case TADD | F:
-      expr->u.constant.f = l->u.constant.f + r->u.constant.f;
+      expr->u.constant.f = FLOATS(+);
       break;
     case TSUB:
     case TSUB | S:
       expr->u.constant.u = l->u.constant.u - r->u.constant.u;
       break;
     case TSUB | F:
-      expr->u.constant.f = l->u.constant.f - r->u.constant.f;
+      expr->u.constant.f = FLOATS(-);
       break;
     case TSHL:
     case TSHL | S:
@@ -167,6 +175,44 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
   cast(expr);
 }
 
+unsigned long long
+bitop(enum builtinkind kind, int width, unsigned long long x)
+{
+  unsigned long long n = 0, mask = width < 64 ? (1ull << width) - 1 : -1ull;
+  int                i;
+
+  x &= mask;
+  switch (kind) {
+    case BUILTINCLRSB:
+      if (x >> (width - 1))
+        x = ~x & mask;
+      /* fallthrough */
+    case BUILTINCLZ:
+      for (i = width - 1; i >= 0 && !(x >> i & 1); --i)
+        ++n;
+      return kind == BUILTINCLRSB ? n - 1 : n;
+    case BUILTINCTZ:
+    case BUILTINFFS:
+      if (!x)
+        return kind == BUILTINFFS ? 0 : width;
+      while (!(x >> n & 1))
+        ++n;
+      return kind == BUILTINFFS ? n + 1 : n;
+    case BUILTINPOPCOUNT:
+    case BUILTINPARITY:
+      for (; x; x &= x - 1)
+        ++n;
+      return kind == BUILTINPARITY ? n & 1 : n;
+    case BUILTINBSWAP:
+      for (i = 0; i < width; i += 8)
+        n |= (x >> i & 0xff) << (width - 8 - i);
+      return n;
+    default:
+      fatal("internal error; not a bit operation");
+  }
+  return 0;
+}
+
 struct expr *
 eval(struct expr *expr)
 {
@@ -176,6 +222,16 @@ eval(struct expr *expr)
 
   t = expr->type;
   switch (expr->kind) {
+    case EXPRBUILTIN:
+      if (expr->u.builtin.kind < BUILTINCLZ || expr->u.builtin.kind > BUILTINBSWAP)
+        break;
+      l = eval(expr->base);
+      if (l->kind == EXPRCONST) {
+        expr->kind = EXPRCONST;
+        expr->u.constant.u
+            = bitop(expr->u.builtin.kind, l->type->size * 8, l->u.constant.u);
+      }
+      break;
     case EXPRIDENT:
       d = expr->u.ident.decl;
       if (d->kind != DECLCONST)
@@ -221,7 +277,8 @@ eval(struct expr *expr)
       break;
     case EXPRCAST:
       l = eval(expr->base);
-      if (l->kind == EXPRCONST) {
+      /* a complex number is not held as a constant */
+      if (l->kind == EXPRCONST && t->kind != TYPECOMPLEX && l->type->kind != TYPECOMPLEX) {
         expr->kind = EXPRCONST;
         if (l->type->prop & PROPINT && t->prop & PROPFLOAT) {
           if (l->type->u.arith.issigned)
@@ -238,7 +295,7 @@ eval(struct expr *expr)
                   "%g cannot be "
                   "represented as signed "
                   "integer",
-                  l->u.constant.f
+                  (double)l->u.constant.f
               );
             expr->u.constant.i = l->u.constant.f;
           } else {
@@ -250,7 +307,7 @@ eval(struct expr *expr)
                   "%g cannot be "
                   "represented as unsigned "
                   "integer",
-                  l->u.constant.f
+                  (double)l->u.constant.f
               );
             expr->u.constant.u = l->u.constant.f;
           }
@@ -285,13 +342,18 @@ eval(struct expr *expr)
           if (l->kind == EXPRCONST) {
             binary(expr, expr->op, l, r);
           } else if (
-              l->kind == EXPRBINARY && l->type->kind == TYPEPOINTER && l->op == TADD
+              l->kind == EXPRBINARY && !(expr->type->prop & PROPFLOAT) && l->op == TADD
               && l->u.binary.r->kind == EXPRCONST
           ) {
-            /* (p + C1) C2 -> p + (C1 C2) */
+            /* (p + C1) C2 -> p + (C1 C2), also of an address kept in an
+             * integer */
             binary(expr->u.binary.r, expr->op, l->u.binary.r, r);
             expr->op         = TADD;
             expr->u.binary.l = l->u.binary.l;
+          } else if (expr->op == TSUB && l->kind == EXPRUNARY && l->op == TBAND) {
+            /* a relocation is only ever added to */
+            r->u.constant.u = -r->u.constant.u;
+            expr->op        = TADD;
           }
           break;
         case TLOR:

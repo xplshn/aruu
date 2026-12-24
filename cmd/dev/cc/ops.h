@@ -1,4 +1,8 @@
 /* arithmetic and bits */
+OP(IASM, "asm")
+OP(IASMARG, "asmarg")
+OP(IISCON, "iscon")
+OP(ISTACKPTR, "stackptr")
 OP(IADD, "add")
 OP(ISUB, "sub")
 OP(INEG, "neg")
@@ -102,3 +106,5 @@ OP(ICALL, "call")
 /* variadic */
 OP(IVASTART, "vastart")
 OP(IVAARG, "vaarg")
+OP(IFRAME, "frame")
+OP(ILABEL, "label")

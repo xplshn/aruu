@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #ifndef noreturn
@@ -31,10 +32,14 @@ struct location {
 
 struct token {
   enum tokenkind kind;
-  /* whether or not the token is ineligible for expansion */
-  bool hide;
   /* whether or not the token was preceeded by a space */
-  bool            space;
+  bool space;
+  /* whether or not it is the first of its line */
+  bool bol;
+  /* it stood right after the one before it in the body of a macro */
+  bool touch;
+  /* the macros that made it, which may not expand it again */
+  unsigned        hide;
   struct location loc;
   char           *lit;
 };
@@ -83,7 +88,6 @@ enum typeprop {
   PROPSCALAR = 1 << 4,
   PROPFLOAT  = 1 << 5,
   PROPVM     = 1 << 6, /* variably-modified type */
-  PROPFLEX   = 1 << 7, /* struct with flexible array member */
 };
 
 struct bitfield {
@@ -125,12 +129,18 @@ struct type {
     } array;
     struct {
       bool         isvararg;
+      /* declared with empty parentheses before c23: what it takes is not said */
+      bool         noproto;
+      /* of the convention of the other system, which is not compiled */
+      bool         msabi;
       struct decl *params;
       size_t       nparam;
     } func;
     struct {
       char          *tag;
       struct member *members;
+      /* a parameter of this union takes what any member takes */
+      bool transparent;
     } structunion;
   } u;
 };
@@ -157,6 +167,10 @@ enum storageduration {
 
 enum builtinkind {
   BUILTINALLOCA,
+  BUILTINFRAMEADDRESS,
+  BUILTINRETURNADDRESS,
+  BUILTINEXTRACTRETURNADDRESS,
+  BUILTINCOMPLEX,
   BUILTINCONSTANTP,
   BUILTINEXPECT,
   BUILTININFF,
@@ -169,6 +183,36 @@ enum builtinkind {
   BUILTINVAEND,
   BUILTINVALIST,
   BUILTINVASTART,
+  BUILTINADDOVERFLOW,
+  BUILTINSUBOVERFLOW,
+  BUILTINMULOVERFLOW,
+  BUILTINADDOVERFLOWP,
+  BUILTINSUBOVERFLOWP,
+  BUILTINMULOVERFLOWP,
+  BUILTINCHOOSEEXPR,
+  BUILTINPAUSE,
+  BUILTINPREFETCH,
+  BUILTINSIGNALFENCE,
+  BUILTINTHREADFENCE,
+  BUILTINOBJECTSIZE,
+  BUILTINMEMCPY,
+  BUILTINMEMSET,
+  BUILTINASSUMEALIGNED,
+  BUILTINTRAP,
+  BUILTINISNAN,
+  BUILTINISINF,
+  BUILTINISFINITE,
+  BUILTININF,
+  BUILTININFL,
+  BUILTINNAN,
+  /* bit operations, from BUILTINCLZ to BUILTINBSWAP */
+  BUILTINCLZ,
+  BUILTINCTZ,
+  BUILTINFFS,
+  BUILTINCLRSB,
+  BUILTINPOPCOUNT,
+  BUILTINPARITY,
+  BUILTINBSWAP,
   BUILTINATOMICLOAD,
   BUILTINATOMICSTORE,
   BUILTINATOMICEXCHANGE,
@@ -191,6 +235,14 @@ struct decl {
   bool          defined;
   bool          tentative;
   struct decl  *next;
+  /* a register variable: asmname names the register it is in an operand of
+   * inline assembly */
+  bool reg;
+  /* the enum attrkind of what its declarations asked of the symbol */
+  unsigned attrs;
+  char    *section, *alias;
+  /* of a constructor or destructor, -1 for none */
+  int priority;
 
   union {
     struct {
@@ -204,7 +256,14 @@ struct decl {
        * (C11 6.7.4p7) */
       bool inlinedefn;
       bool isnoreturn;
+      /* one of its declarations said "inline" */
+      bool isinline;
+      /* defined with nothing in it and not replaceable, so a call does
+       * nothing but work out its arguments */
+      bool isempty;
     } func;
+    /* what a typedef asks of the objects and members it names */
+    int                typealign;
     unsigned long long enumconst;
     enum builtinkind   builtin;
   } u;
@@ -217,6 +276,12 @@ struct scope {
   struct block       *continuelabel;
   struct switchcases *switchcases;
   struct scope       *parent;
+  /* whose body this scope is in, NULL outside one */
+  struct func        *func;
+  struct locallabel  *labels;
+  /* what runs on the way out: all that is pending here, and what of it was
+   * already when the loop or switch to break or continue began */
+  struct cleanup     *cleanups, *breakclean, *continueclean;
 };
 
 enum exprkind {
@@ -243,6 +308,7 @@ enum exprkind {
 
   EXPRBUILTIN,
   EXPRTEMP,
+  EXPRSTMT,
   EXPRSIZEOF,
 };
 
@@ -274,7 +340,7 @@ struct expr {
     union {
       unsigned long long u;
       long long          i;
-      double             f;
+      long double        f;
     } constant;
     struct stringlit string;
     struct {
@@ -308,6 +374,12 @@ struct expr {
       struct type *type;
     } szof;
     struct value *temp;
+    /* the blocks of a statement expression, until they are put where the
+     * expression is evaluated */
+    struct {
+      struct block *start, *end;
+      struct value *value;
+    } stmt;
   } u;
 };
 
@@ -316,11 +388,18 @@ struct init {
   struct expr       *expr;
   struct bitfield    bits;
   struct init       *next;
+  /* a copy made by a range designator takes the value of what it copies */
+  struct init  *of;
+  struct value *value;
 };
 
 /* token */
 
 extern struct token tok;
+/* the most a member is aligned to by "#pragma pack", 0 for no limit */
+extern unsigned packlimit;
+/* whether "#pragma GCC visibility" hides what is declared now */
+extern bool pragmahidden;
 
 void          tokeninit(void);
 int           tokenget(const void *, size_t);
@@ -329,11 +408,15 @@ char         *tokenstr(enum tokenkind);
 char         *tokencheck(const struct token *, enum tokenkind, const char *);
 void          diagloc(const struct location *);
 noreturn void error(const struct location *, const char *, ...);
+void          warnat(const struct location *, const char *, ...);
 
 /* scan */
 
+extern bool scanasm;
+
 void  scanfrom(const char *, FILE *);
-void  scanopen(void);
+void  scanmem(const char *, const char *, size_t);
+void  scanpop(void);
 void  scansetloc(struct location loc);
 void  scan(struct token *);
 char *scaninclude(bool *);
@@ -347,8 +430,17 @@ enum ppflags {
 
 extern enum ppflags ppflags;
 
+/* takes one option off the arguments and says how many words it was, or none */
+int  ppoption(int, char **);
+/* reads the input, after what the command line and the system define */
+void ppopen(const char *);
 void ppinit(void);
-void addincdir(const char *);
+void ppwrite(FILE *);
+bool ppdepsonly(void);
+bool ppdumpsmacros(void);
+/* the macros that stand, as -dM writes them */
+void ppdumpmacros(FILE *);
+void ppdeps(FILE *);
 
 void  next(void);
 bool  peek(enum tokenkind);
@@ -359,7 +451,11 @@ bool  consume(enum tokenkind);
 
 struct type *mktype(enum typekind, enum typeprop);
 struct type *mkpointertype(struct type *, enum typequal);
+bool         isvla(const struct type *);
 struct type *mkarraytype(struct type *, enum typequal, unsigned long long);
+/* an array of unknown length as one object declares it, whose initializer
+ * gives the length to it and not to the type it was named by */
+struct type *ownarray(struct type *);
 struct type *mkbitinttype(int width, bool sign);
 
 bool           typecompatible(struct type *, struct type *);
@@ -382,7 +478,7 @@ extern struct type  typelong, typeulong;
 extern struct type  typellong, typeullong;
 extern struct type  typeint128, typeuint128;
 extern struct type  typefloat, typedouble, typeldouble;
-extern struct type  typefloatcomplex, typedoublecomplex;
+extern struct type  typefloatcomplex, typedoublecomplex, typeldoublecomplex;
 extern struct type  typenullptr;
 extern struct type *typeadjvalist;
 
@@ -390,41 +486,108 @@ extern struct type *typeadjvalist;
 
 struct target {
   const char  *name;
+  /* a call without a prototype may reach a variadic function, which is told
+   * how many vector registers it was passed */
+  bool         countsvec;
+  /* long double is that of the x87 */
+  bool         x87;
+  /* what __builtin_ia32_pause is, null where the machine is not an x86 */
+  const char  *pause;
+  /* what a full barrier of memory is */
+  const char  *fence;
+  /* the atomic builtins are assembly and not calls (atomic.c) */
+  bool         inlineatomics;
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;
+  /* the lines that predefine its macros */
+  const char *macros;
 };
 
 extern const struct target *targ;
+/* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
+extern int charsign;
+/* "-fno-pie" and "-fpie": symbols are reached directly, not through the got */
+extern bool direct;
+/* "-ftrivial-auto-var-init=zero": what has no initializer is zeroed */
+extern bool autozero;
+/* "-fshort-wchar": wchar_t is of two bytes */
+extern bool shortwchar;
+/* the lines that name the system */
+extern const char *targosmacros, *targobjmacros;
 
 void targinit(const char *);
 
-/* the macros that name the system, from the ospredef file tagged for it */
-extern const char ospredef[];
+/* escapes */
+
+size_t decodechar(const char *, uint_least32_t *, bool *, const char *, struct location *);
+
+/* the value of a bit operation on an operand of the width */
+unsigned long long bitop(enum builtinkind, int width, unsigned long long);
+
+/* the libc function a __builtin_ name stands for, or NULL */
+struct decl *libbuiltin(const char *);
+
+/* what __has_attribute and __has_builtin ask */
+bool attrknown(const char *);
+bool builtinknown(const char *);
 
 /* attr */
 
+/* the attributes that change what is made. the ones a compiler may decline are
+ * taken and set nothing */
 enum attrkind {
-  ATTRNORETURN = 1 << 0,
-
-  /* GNU attributes */
-  ATTRALIGNED     = 1 << 2,
-  ATTRCONSTRUCTOR = 1 << 3,
-  ATTRDESTRUCTOR  = 1 << 4,
-  ATTRPACKED      = 1 << 5,
-  ATTRSECTION     = 1 << 6,
+  ATTRNORETURN    = 1 << 0,
+  ATTRALIGNED     = 1 << 1,
+  ATTRPACKED      = 1 << 2,
+  ATTRSECTION     = 1 << 3,
+  ATTRCONSTRUCTOR = 1 << 4,
+  ATTRDESTRUCTOR  = 1 << 5,
+  ATTRWEAK        = 1 << 6,
+  ATTRHIDDEN      = 1 << 7,
+  ATTRALIAS       = 1 << 8,
+  ATTRUSED        = 1 << 9,
+  ATTRCLEANUP     = 1 << 10,
+  ATTRMODE        = 1 << 11,
+  ATTRGNUINLINE   = 1 << 12,
+  ATTRTRANSPARENT = 1 << 13,
+  ATTRALWAYSINLINE = 1 << 14,
+  ATTRNOINLINE     = 1 << 15,
+  ATTRMSABI        = 1 << 16,
+  ATTRNOGUARD      = 1 << 17,
 };
+
+/* requests about a function, which mean nothing on anything else */
+#define ATTRADVICE (ATTRNOINLINE | ATTRALWAYSINLINE | ATTRNOGUARD)
 
 struct attr {
-  enum attrkind kind;
-  int           align;
-  char         *section;
+  unsigned kind;
+  int      align;
+  /* bytes */
+  int mode;
+  /* of a constructor or destructor, -1 for none */
+  int             priority;
+  char           *section, *alias, *cleanup;
+  struct location loc;
 };
 
-bool attr(struct attr *, enum attrkind);
-bool gnuattr(struct attr *, enum attrkind);
+struct scope;
+
+/* takes the [[...]] and __attribute__ lists that are next */
+bool attributes(struct scope *, struct attr *);
+/* takes [[...]] lists where nothing may apply */
+void stdattributes(struct scope *);
+void attrmerge(struct attr *, const struct attr *);
+/* fails for an attribute that the place cannot honour */
+void attrallow(const struct attr *, unsigned, const char *);
+
+/* the attributes that the symbol carries past its declaration */
+enum { ATTRSYMBOL = ATTRWEAK | ATTRHIDDEN | ATTRALIAS };
 
 /* decl */
+
+/* -fms-extensions: a tagged struct with no name is a member */
+extern bool msextensions;
 
 struct decl *mkdecl(char *name, enum declkind, struct type *, enum typequal, enum linkage);
 bool         decl(struct scope *, struct func *);
@@ -441,6 +604,7 @@ struct scope *mkscope(struct scope *);
 struct scope *delscope(struct scope *);
 
 void         scopeputdecl(struct scope *, struct decl *);
+void         scopeputname(struct scope *, const char *, struct decl *);
 struct decl *scopegetdecl(struct scope *, const char *, bool);
 
 void         scopeputtag(struct scope *, const char *, struct type *);
@@ -459,6 +623,7 @@ unsigned long long intconstexpr(struct scope *, bool);
 void               delexpr(struct expr *);
 
 struct expr *exprassign(struct expr *, struct type *);
+bool         nullpointer(struct expr *);
 struct expr *exprpromote(struct expr *);
 
 /* eval */
@@ -469,25 +634,50 @@ struct expr *eval(struct expr *);
 
 struct init *mkinit(unsigned long long, unsigned long long, struct bitfield, struct expr *);
 struct init *parseinit(struct scope *, struct type *);
+struct init *initmember(const struct type *, struct expr *);
 
 /* stmt */
 
 void stmt(struct func *, struct scope *);
+/* the label that name means here */
+struct gotolabel *scopelabel(struct scope *, char *);
+/* the { } of a ({ }) */
+struct expr *stmtexpr(struct scope *);
 
 /* backend */
 
+/* a variable whose function is called when its scope is left, the newest of
+ * those pending first */
+struct cleanup {
+  struct decl    *object, *function;
+  struct cleanup *next;
+};
+
 struct gotolabel {
-  struct block *label;
-  bool          defined;
+  struct block   *label;
+  bool            defined;
+  struct cleanup *cleanups; /* pending where the label is */
+  /* the object that stands for its address, once one was asked for */
+  struct decl      *addr;
+  struct gotolabel *nexttaken;
+};
+
+/* a name that __label__ keeps to its block */
+struct locallabel {
+  const char        *name;
+  struct gotolabel  *label;
+  struct locallabel *next;
 };
 
 struct switchcases {
+  struct cleanup *cleanups; /* pending where the switch is */
   void         *root;
   struct type  *type;
   struct block *defaultlabel;
 };
 
-void switchcase(struct switchcases *, unsigned long long, struct block *);
+/* the values from lo to hi, both of them, go to the block */
+void switchcase(struct switchcases *, unsigned long long lo, unsigned long long hi, struct block *);
 
 struct block *mkblock(char *);
 
@@ -506,8 +696,62 @@ void          funcjnz(struct func *, struct value *, struct type *, struct block
 void          funcret(struct func *, struct value *);
 void          funchlt(struct func *);
 struct gotolabel *funcgoto(struct func *, char *);
+struct gotolabel *mklabel(char *);
+/* the object whose address is that of the label */
+struct decl *funclabeladdr(struct func *, struct gotolabel *);
+/* goto *v */
+void funccomputedgoto(struct func *, struct cleanup *, struct value *);
+/* what follows is compiled apart from the function, until funcattach gives
+ * the blocks it made and goes back */
+struct block *funcdetach(struct func *, struct block **);
+struct block *funcattach(struct func *, struct block *);
+/* calls what is pending from the first and not yet at the second */
+void funccleanup(struct func *, struct cleanup *, struct cleanup *);
+/* a value that outlives the cleanups run after it was made */
+struct value *funckeep(struct func *, struct type *, struct value *);
+/* where to jump for a goto made with those cleanups pending */
+struct block *funcgotoblock(struct func *, struct cleanup *, struct gotolabel *);
+/* fills the blocks of the gotos, now that every label is known */
+void funcgotos(struct func *);
 void              funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
+void            funcalloc(struct func *, struct decl *);
+/* whether the address of a global comes from the got */
+void            valueextern(struct value *, bool);
 void              funcinit(struct func *, struct decl *, struct init *, bool);
 
-void emitfunc(struct func *, bool);
+/* inline assembly */
+
+struct asmoperand {
+  char        *name, *cons, *imm;
+  struct expr *expr;
+  bool         out, in, mem, flag;
+  /* in memory, to be loaded on the x87 stack and stored back */
+  bool         x87;
+  /* its immediate is told to qbe by an instruction */
+  bool defer;
+  int          size;
+};
+
+struct asmstmt {
+  char              *tmpl, *spec, *clobbers;
+  struct asmoperand *op;
+  size_t             nop;
+  struct block     **label;
+  size_t             nlabel;
+};
+
+void asmstmt(struct func *, struct scope *);
+void asmfile(void);
+void funcasm(struct func *, const struct asmstmt *);
+void emitasmfile(const char *);
+/* a constant as an assembler operand writes it, or NULL when it is none */
+char *asmconst(const struct expr *);
+char *asmmemory(struct expr *);
+
+/* writes a function that is defined, or keeps it until something names it */
+void defunc(struct func *);
+/* a declaration that asks a weak, hidden or alias symbol of the assembler */
+void addsymbol(struct decl *);
+/* writes what waited for the end of the input */
+void emitpending(void);
 void emitdata(struct decl *, struct init *);

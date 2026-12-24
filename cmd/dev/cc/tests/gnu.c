@@ -1,0 +1,194 @@
+#include "t.h"
+
+struct none {};
+struct between {
+	int a;
+	struct none n;
+	int b;
+};
+
+static struct none
+pass(struct none x)
+{
+	return x;
+}
+
+/* nothing defines these: what names them has to be dropped */
+void nothing_defines_this(void);
+extern int nothing_defines_that[];
+
+static void
+ignores(int *p)
+{
+}
+
+static int
+dead_references(void)
+{
+	static int seen;
+
+	ignores(nothing_defines_that);
+	ignores((seen++, nothing_defines_that));
+	CHECK(seen == 1);
+	if (__builtin_strcmp("<", "<") || __builtin_strcmp("a", "b") >= 0 ||
+	    __builtin_strncmp("abc", "abd", 2) || __builtin_memcmp("ab\0c", "ab\0d", 4) >= 0)
+		nothing_defines_this();
+	return 0;
+}
+
+static int
+empty_structs(void)
+{
+	struct none a, b;
+
+	a = b;
+	a = pass(a);
+	CHECK(sizeof(struct none) == 0);
+	CHECK(sizeof(struct between) == 2 * sizeof(int));
+	return 0;
+}
+
+static int
+overflow(void)
+{
+	volatile int big = 2147483647;
+	volatile unsigned long word = -1ul;
+	volatile long long low = -9223372036854775807LL - 1;
+	int i;
+	unsigned long u;
+	long long ll;
+	signed char c;
+
+	CHECK(__builtin_add_overflow(big, 1, &i) && i == -2147483647 - 1);
+	CHECK(!__builtin_add_overflow(big, -1, &i) && i == 2147483646);
+	CHECK(__builtin_add_overflow(word, 1, &u) && u == 0);
+	CHECK(__builtin_sub_overflow(0u, 1u, &u) && u == -1ul);
+	CHECK(!__builtin_sub_overflow(0u, 1u, &i) && i == -1);
+	CHECK(__builtin_mul_overflow(word, 2, &u) && u == -2ul);
+	CHECK(__builtin_mul_overflow(low, -1, &ll) && ll == low);
+	CHECK(__builtin_mul_overflow(big, big, &i) && i == 1);
+	CHECK(__builtin_add_overflow(100, 100, &c) && c == -56);
+	CHECK(__builtin_mul_overflow_p(big, 2, (int)0));
+	CHECK(!__builtin_mul_overflow_p(big, 2, (long)0));
+	return 0;
+}
+
+static int folded[__builtin_popcount(7) + __builtin_ctz(8) + __builtin_ffs(16)];
+
+static int
+bits(void)
+{
+	volatile unsigned x = 0x00f00000;
+	volatile unsigned long y = 1ul << 40;
+	volatile int minus = -1;
+
+	CHECK(sizeof(folded) == 11 * sizeof(int));
+	CHECK(__builtin_clz(x) == 8 && __builtin_ctz(x) == 20 && __builtin_ffs(x) == 21);
+	CHECK(__builtin_popcount(x) == 4 && __builtin_parity(x) == 0);
+	CHECK(__builtin_clzl(y) == 23 && __builtin_ctzll(y) == 40);
+	CHECK(__builtin_ffs(x - x) == 0 && __builtin_ffsl(minus) == 1);
+	CHECK(__builtin_clrsb(minus) == 31 && __builtin_clrsbl(y) == 22);
+	CHECK(__builtin_bswap16(x >> 8) == 0x00f0);
+	CHECK(__builtin_bswap32(x) == 0x0000f000);
+	CHECK(__builtin_bswap64(y) == 0x0000000000010000);
+	return 0;
+}
+
+static int evaluated;
+
+static int
+counted(int v)
+{
+	++evaluated;
+	return v;
+}
+
+/* known sizes are moved in place, others by the library */
+static int
+memory_builtins(void)
+{
+	unsigned char a[160], b[160];
+	unsigned long n = 7;
+	int i, bad = 0;
+
+	for (i = 0; i < 160; ++i)
+		a[i] = i, b[i] = 200;
+	CHECK(__builtin_memcpy(b + 1, a + 3, 15) == b + 1);
+	CHECK(b[0] == 200 && b[1] == 3 && b[15] == 17 && b[16] == 200);
+	CHECK(__builtin_memset(b + 1, 0x1ab, 11) == b + 1);
+	CHECK(b[0] == 200 && b[1] == 0xab && b[11] == 0xab && b[12] == 14);
+	__builtin_memcpy(b, a, sizeof(a));
+	__builtin_memcpy(b, a + 1, n);
+	CHECK(b[0] == 1 && b[6] == 7 && b[7] == 7);
+	__builtin_memset(b, counted(5), 4);
+	__builtin_memset(b + 4, 6, n);
+	CHECK(b[3] == 5 && b[4] == 6 && b[10] == 6 && b[11] == 11);
+	__builtin_memcpy(b, a, 0);
+	for (i = 11; i < 160; ++i)
+		bad += b[i] != i;
+	CHECK(!bad && b[0] == 5);
+	return 0;
+}
+
+static int
+other_builtins(void)
+{
+	volatile double zero = 0, one = 1;
+	char buf[8];
+	int i;
+
+	CHECK(__builtin_choose_expr(1, 2, "no") == 2);
+	CHECK(sizeof(__builtin_choose_expr(0, 1, 2.0)) == sizeof(double));
+	CHECK(__builtin_isnan(zero / zero) && !__builtin_isnan(one));
+	CHECK(__builtin_isinf(one / zero) && __builtin_isinf(-one / zero) && !__builtin_isinf(one));
+	CHECK(__builtin_isfinite(one) && !__builtin_isfinite(__builtin_inf()));
+	__builtin_memcpy(buf, "seven", 6);
+	CHECK(__builtin_strlen(buf) == 5 && __builtin_memcmp(buf, "seven", 5) == 0);
+	CHECK(__builtin_expect(counted(3), 3) == 3 && evaluated == 1);
+	__builtin_prefetch(buf + counted(0), 0, 1);
+	CHECK(evaluated == 2);
+	CHECK(__builtin_object_size(buf, 0) == (__SIZE_TYPE__)-1 || __builtin_object_size(buf, 0) == 8);
+	/* a loop over temporaries of 128 bits takes no new stack each round */
+	for (i = 0; i < 1000000; ++i) {
+		unsigned long r;
+
+		if (__builtin_mul_overflow((unsigned long)i, 3ul, &r))
+			return 1;
+	}
+	return 0;
+}
+
+typedef struct {
+	int token;
+	const char *pattern;
+} table_t[];
+
+static const table_t two = {{1, "a"}, {2, "b"}};
+static const table_t four = {{1, "a"}, {2, "b"}, {3, "c"}, {4, 0}};
+
+static int
+declarations(void)
+{
+	static const int named = "lit" ? sizeof("lit") - 1 : 0, none = (void *)0 ? 7 : 3;
+	int __attribute__((unused)) a = 1, __attribute__((unused)) b = 2;
+	__uint128_t wide = (__uint128_t)0xffffffffu * 0xffffffffu * 16;
+
+	/* each object of an array type of unknown length has its own length */
+	CHECK(sizeof(two) / sizeof(two[0]) == 2 && sizeof(four) / sizeof(four[0]) == 4);
+	CHECK(sizeof((table_t){{0, 0}}) == sizeof(two[0]));
+	CHECK(named == 3 && none == 3 && a + b == 3);
+	CHECK((unsigned long)(wide >> 64) == 15);
+	return 0;
+}
+
+int
+main(void)
+{
+	int r;
+
+	if ((r = empty_structs()) || (r = overflow()) || (r = bits()) || (r = other_builtins())
+	    || (r = memory_builtins())
+	    || (r = dead_references()) || (r = declarations()))
+		return r;
+	return 0;
+}

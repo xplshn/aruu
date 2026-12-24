@@ -64,6 +64,9 @@ struct type typeldouble = FLTTYPE(TYPELDOUBLE, 16);
  * the same complex type are special-cased directly instead */
 struct type typefloatcomplex  = {.kind = TYPECOMPLEX, .size = 8, .align = 4, .base = &typefloat};
 struct type typedoublecomplex = {.kind = TYPECOMPLEX, .size = 16, .align = 8, .base = &typedouble};
+struct type typeldoublecomplex = {
+    .kind = TYPECOMPLEX, .size = 32, .align = 16, .base = &typeldouble
+};
 
 struct type typenullptr = {.kind = TYPENULLPTR, .size = 8, .align = 8, .prop = PROPSCALAR};
 
@@ -74,11 +77,10 @@ mktype(enum typekind kind, enum typeprop prop)
 {
   struct type *t;
 
-  t             = xmalloc(sizeof(*t));
-  t->kind       = kind;
-  t->prop       = prop;
-  t->value      = NULL;
-  t->incomplete = false;
+  t = xmalloc(sizeof(*t));
+  memset(t, 0, sizeof(*t));
+  t->kind = kind;
+  t->prop = prop;
 
   return t;
 }
@@ -99,6 +101,14 @@ mkpointertype(struct type *base, enum typequal qual)
   return t;
 }
 
+/* an array whose size is known only as the program runs. one of no size may
+ * also be of nothing, which gnu c has */
+bool
+isvla(const struct type *t)
+{
+  return t->kind == TYPEARRAY && t->prop & PROPVM && t->size == 0;
+}
+
 struct type *
 mkarraytype(struct type *base, enum typequal qual, unsigned long long len)
 {
@@ -116,6 +126,18 @@ mkarraytype(struct type *base, enum typequal qual, unsigned long long len)
   }
 
   return t;
+}
+
+struct type *
+ownarray(struct type *t)
+{
+  struct type *own;
+
+  if (t->kind != TYPEARRAY || !t->incomplete)
+    return t;
+  own  = xmalloc(sizeof(*own));
+  *own = *t;
+  return own;
 }
 
 struct type *
@@ -174,6 +196,22 @@ typerank(struct type *t)
   return -1;
 }
 
+/* whether a declaration without a prototype can stand for this one: every
+ * argument is then passed as it is promoted */
+static bool
+promoted(const struct type *f)
+{
+  const struct decl *p;
+
+  if (f->u.func.isvararg)
+    return false;
+  for (p = f->u.func.params; p; p = p->next) {
+    if (!typecompatible(typepromote(p->type, -1u), p->type))
+      return false;
+  }
+  return true;
+}
+
 bool
 typecompatible(struct type *t1, struct type *t2)
 {
@@ -205,6 +243,11 @@ typecompatible(struct type *t1, struct type *t2)
         return false;
       goto derived;
     case TYPEFUNC:
+      if (t1->u.func.noproto || t2->u.func.noproto) {
+        if ((!t1->u.func.noproto && !promoted(t1)) || (!t2->u.func.noproto && !promoted(t2)))
+          return false;
+        goto derived;
+      }
       if (t1->u.func.isvararg != t2->u.func.isvararg)
         return false;
       for (p1 = t1->u.func.params, p2 = t2->u.func.params; p1 && p2; p1 = p1->next, p2 = p2->next) {
@@ -232,8 +275,10 @@ typesame(struct type *t1, struct type *t2)
 struct type *
 typecomposite(struct type *t1, struct type *t2)
 {
-  (void)t2;
-  /* XXX: implement 6.2.7 */
+  /* the one that says what it takes */
+  if (t1->kind == TYPEFUNC && t2->kind == TYPEFUNC && t1->u.func.noproto && !t2->u.func.noproto)
+    return t2;
+  /* XXX: implement the rest of 6.2.7 */
   /* XXX: merge with typecompatible? */
   return t1;
 }
@@ -258,6 +303,15 @@ typecommonreal(struct type *t1, unsigned w1, struct type *t2, unsigned w2)
 {
   struct type *tmp;
 
+  /* with one side complex, both are, in the wider of the two real types */
+  if (t1->kind == TYPECOMPLEX || t2->kind == TYPECOMPLEX) {
+    tmp = typecommonreal(
+        t1->kind == TYPECOMPLEX ? t1->base : t1, -1, t2->kind == TYPECOMPLEX ? t2->base : t2, -1
+    );
+    return tmp == &typefloat    ? &typefloatcomplex
+           : tmp == &typedouble ? &typedoublecomplex
+                                : &typeldoublecomplex;
+  }
   assert(t1->prop & PROPREAL && t2->prop & PROPREAL);
   if (t1 == &typeldouble || t2 == &typeldouble)
     return &typeldouble;

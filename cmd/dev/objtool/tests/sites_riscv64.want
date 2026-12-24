@@ -1,0 +1,28 @@
+.text 97000000e780000013000000130000001703000067000300
+.noinstr.text 130000001300000097000000e780000067800000
+__jump_table 0000000000000000000000000000000000000000000000000000000000000000
+.static_call_sites 000000000000000000000000000000000000000000000000
+.retpoline_sites 
+.return_sites 
+'.rela.discard.addressable' 0000000000000000 R_RISCV_64               __SCK__tick +0
+'.rela__jump_table' 0000000000000000 R_RISCV_ADD32            .Ltmp0 +0
+'.rela__jump_table' 0000000000000000 R_RISCV_SUB32            .L0  +0
+'.rela__jump_table' 0000000000000004 R_RISCV_ADD32            .Ltmp1 +0
+'.rela__jump_table' 0000000000000004 R_RISCV_SUB32            .L0  +0
+'.rela__jump_table' 0000000000000008 R_RISCV_ADD64            key +2
+'.rela__jump_table' 0000000000000008 R_RISCV_SUB64            .L0  +0
+'.rela__jump_table' 0000000000000010 R_RISCV_ADD32            .Ltmp2 +0
+'.rela__jump_table' 0000000000000010 R_RISCV_SUB32            .L0  +0
+'.rela__jump_table' 0000000000000014 R_RISCV_ADD32            .Ltmp1 +0
+'.rela__jump_table' 0000000000000014 R_RISCV_SUB32            .L0  +0
+'.rela__jump_table' 0000000000000018 R_RISCV_ADD64            key +0
+'.rela__jump_table' 0000000000000018 R_RISCV_SUB64            .L0  +0
+'.rela.noinstr.text' 0000000000000008 R_RISCV_CALL_PLT         __SCT__tick +0
+'.rela.static_call_sites' 0000000000000000 R_RISCV_32_PCREL          +0
+'.rela.static_call_sites' 0000000000000004 R_RISCV_32_PCREL         __SCK__tick +1
+'.rela.static_call_sites' 0000000000000008 R_RISCV_32_PCREL          +0
+'.rela.static_call_sites' 000000000000000c R_RISCV_32_PCREL         __SCK__tick +0
+'.rela.static_call_sites' 0000000000000010 R_RISCV_32_PCREL          +0
+'.rela.static_call_sites' 0000000000000014 R_RISCV_32_PCREL         __SCK__tick +0
+'.rela.text' 0000000000000000 R_RISCV_CALL_PLT         __SCT__tick +0
+'.rela.text' 0000000000000010 R_RISCV_CALL_PLT         __SCT__tick +0

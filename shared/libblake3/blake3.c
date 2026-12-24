@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
-#if defined(__x86_64__) && (defined(__clang__) || (defined(__GNUC__) && !defined(__TINYC__)))
+/* the intrinsics come from clang's own header, so only clang takes this path: aruu's cc defines the compiler version macros too */
+#if defined(__x86_64__) && defined(__clang__)
 #define BLAKE3_X86_SIMD 1
 #else
 #define BLAKE3_X86_SIMD 0

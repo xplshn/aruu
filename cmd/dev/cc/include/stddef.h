@@ -22,8 +22,6 @@ typedef union {
 #undef offsetof
 #define offsetof(type, field) __builtin_offsetof(type, field)
 
-void *alloca(size_t size);
-
 #endif
 
 /* some older libcs require a wint_t from <stddef.h> (when requested
