@@ -14,7 +14,7 @@
 #include "util.h"
 
 static int
-decodetable(CODE *table, char *name)
+decodetable(const CODE *table, char *name)
 {
   CODE *c;
 
