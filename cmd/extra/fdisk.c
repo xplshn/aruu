@@ -459,7 +459,12 @@ do_fdisk(const char *path)
         blockdev_close(&dev);
         return -1;
       }
-      gpt_set_name(gp->name, opt_name);
+      {
+        uint16_t name[36];
+
+        gpt_set_name(name, opt_name);
+        memcpy(gp->name, name, sizeof(name));
+      }
 
       if (gpt_write(&dev, &gpt_hdr, gpt_parts) < 0) {
         weprintf("cannot update GPT on %s:", path);
