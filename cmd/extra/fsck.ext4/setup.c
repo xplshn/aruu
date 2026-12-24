@@ -91,8 +91,6 @@ setup(const char *dev)
   long            bmapsize;
   struct stat     statb;
   struct BlockDev target = {0};
-  off_t           sizepb;
-  uint64_t        maxfilesize;
   int             flags = O_RDONLY | O_NONBLOCK | O_NOCTTY;
 
   flags |= blockdev_claim_flags();
@@ -136,12 +134,6 @@ setup(const char *dev)
   }
   maxfsblock  = sblock.e2fs.e2fs_bcount;
   maxino      = sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg;
-  sizepb      = sblock.e2fs_bsize;
-  maxfilesize = sblock.e2fs_bsize * EXT2FS_NDADDR - 1;
-  for (i = 0; i < EXT2FS_NIADDR; i++) {
-    sizepb *= EXT2_NINDIR(&sblock);
-    maxfilesize += sizepb;
-  }
   /*
    * Check and potentially fix certain fields in the super block.
    */

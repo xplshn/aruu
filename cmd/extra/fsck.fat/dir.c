@@ -457,9 +457,9 @@ checksize(struct fat_descriptor *fat, u_char *p, struct dosDirEntry *dir)
     pwarn("%s has too many clusters allocated\n", fullpath(dir));
     if (ask(1, "Drop superfluous clusters")) {
       cl_t      cl;
-      u_int32_t sz, len;
+      u_int32_t sz;
 
-      for (cl = dir->head, len = sz = 0; (sz += boot->ClusterSize) < dir->size; len++)
+      for (cl = dir->head, sz = 0; (sz += boot->ClusterSize) < dir->size;)
         cl = fat_get_cl_next(fat, cl);
       clearchain(fat, fat_get_cl_next(fat, cl));
       ret = fat_set_cl_next(fat, cl, CLUST_EOF);
@@ -470,8 +470,8 @@ checksize(struct fat_descriptor *fat, u_char *p, struct dosDirEntry *dir)
   return FSOK;
 }
 
-static const u_char dot_name[11]    = ".          ";
-static const u_char dotdot_name[11] = "..         ";
+static const char dot_name[]    = ".          ";
+static const char dotdot_name[] = "..         ";
 
 /*
  * Basic sanity check if the subdirectory have good '.' and '..' entries,
@@ -526,12 +526,12 @@ check_subdirectory(struct fat_descriptor *fat, struct dosDirEntry *dir)
    * and be ATTR_DIRECTORY of a valid subdirectory.
    */
   cp = buf;
-  if (memcmp(cp, dot_name, sizeof(dot_name)) != 0 || (cp[11] & ATTR_DIRECTORY) != ATTR_DIRECTORY) {
+  if (memcmp(cp, dot_name, sizeof(dot_name) - 1) != 0 || (cp[11] & ATTR_DIRECTORY) != ATTR_DIRECTORY) {
     pwarn("%s: Incorrect `.' for %s.\n", __func__, dir->name);
     retval |= FSERROR;
   }
   cp += 32;
-  if (memcmp(cp, dotdot_name, sizeof(dotdot_name)) != 0
+  if (memcmp(cp, dotdot_name, sizeof(dotdot_name) - 1) != 0
       || (cp[11] & ATTR_DIRECTORY) != ATTR_DIRECTORY) {
     pwarn("%s: Incorrect `..' for %s. \n", __func__, dir->name);
     retval |= FSERROR;
@@ -760,7 +760,7 @@ readDosDirSection(struct fat_descriptor *fat, struct dosDirEntry *dir)
       if (k < 0 || dirent.name[k] != '\0')
         k++;
       if (dirent.name[0] == SLOT_E5)
-        dirent.name[0] = 0xe5;
+        dirent.name[0] = (char)0xe5;
 
       if (dirent.flags & ATTR_VOLUME) {
         if (vallfn || invlfn) {

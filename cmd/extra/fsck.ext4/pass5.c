@@ -83,10 +83,9 @@ pass5(void)
   struct inodesc   idesc[3];
   struct bufarea  *ino_bitmap = NULL, *blk_bitmap = NULL;
   char            *ibmap, *bbmap;
-  u_int32_t        cs_ndir, cs_nbfree, cs_nifree;
+  u_int32_t        cs_nbfree, cs_nifree;
   char             msg[255];
 
-  cs_ndir   = 0;
   cs_nbfree = 0;
   cs_nifree = 0;
 
@@ -157,7 +156,7 @@ pass5(void)
 
     /* fill in unused par of the inode map */
     for (i = fs->e2fs.e2fs_ipg / NBBY; i < (uint32_t)fs->e2fs_bsize; i++)
-      ibmap[i] = 0xff;
+      ibmap[i] = (char)0xff;
 
     dbase = c * sblock.e2fs.e2fs_bpg + sblock.e2fs.e2fs_first_dblock;
     dmax  = (daddr_t)(c + 1) * sblock.e2fs.e2fs_bpg + sblock.e2fs.e2fs_first_dblock;
@@ -172,7 +171,6 @@ pass5(void)
     }
     cs_nbfree += nbfree;
     cs_nifree += nifree;
-    cs_ndir += ndirs;
 
     if (debug
         && (fs2h16(fs->e2fs_gd[c].ext2bgd_nbfree) != nbfree
