@@ -382,7 +382,9 @@
   (cmd/pseudo 1)
   (cmd/extra 1)
   (cmd/extra/fsck.fat 1)
-  (cmd/dev 1))
+  (cmd/dev 1)
+  (cmd/dev/nm 1)
+  (cmd/dev/xelf 1))
 
 (template MAN (NAME FMT SUFFIX)
   (rule MAN_$(NAME)
