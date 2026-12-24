@@ -177,7 +177,7 @@ setup(const char *dev)
   for (cg = 0; cg < sblock.e2fs_ncg; cg++) {
     const struct ext2_gd *gd = &sblock.e2fs_gd[cg];
     uint64_t first           = (uint64_t)cg * sblock.e2fs.e2fs_bpg + sblock.e2fs.e2fs_first_dblock;
-    uint64_t end             = MIN(first + sblock.e2fs.e2fs_bpg, maxfsblock);
+    uint64_t end             = MIN(first + sblock.e2fs.e2fs_bpg, (uint64_t)maxfsblock);
     uint32_t blockmap        = fs2h32(gd->ext2bgd_b_bitmap);
     uint32_t inodemap        = fs2h32(gd->ext2bgd_i_bitmap);
     uint32_t table           = fs2h32(gd->ext2bgd_i_tables);
