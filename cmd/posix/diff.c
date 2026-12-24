@@ -12,7 +12,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <fnmatch.h>
-#include <getopt.h>
 #include <limits.h>
 #include <math.h>
 #include <poll.h>
@@ -128,72 +127,9 @@ static struct Algorithm algorithms[] = {
 
 /* options */
 #define OPTIONS "0123456789A:aBbC:cdD:efF:HhI:iL:lnNPpqrS:sTtU:uwW:X:x:y"
-enum {
-  OPT_TSIZE = CHAR_MAX + 1,
-  OPT_STRIPCR,
-  OPT_IGN_FN_CASE,
-  OPT_NO_IGN_FN_CASE,
-  OPT_NORMAL,
-  OPT_HELP,
-  OPT_HORIZON_LINES,
-  OPT_CHANGED_GROUP_FORMAT,
-  OPT_SUPPRESS_COMMON,
-  OPT_COLOR,
-  OPT_NO_DEREFERENCE,
-  OPT_VERSION,
-};
 
-static struct option longopts[] = {
-    {"algorithm", required_argument, 0, 'A'},
-    {"text", no_argument, 0, 'a'},
-    {"ignore-space-change", no_argument, 0, 'b'},
-    {"context", optional_argument, 0, 'C'},
-    {"ifdef", required_argument, 0, 'D'},
-    {"minimal", no_argument, 0, 'd'},
-    {"ed", no_argument, 0, 'e'},
-    {"forward-ed", no_argument, 0, 'f'},
-    {"show-function-line", required_argument, 0, 'F'},
-    {"speed-large-files", no_argument, NULL, 'H'},
-    {"ignore-blank-lines", no_argument, 0, 'B'},
-    {"ignore-matching-lines", required_argument, 0, 'I'},
-    {"ignore-case", no_argument, 0, 'i'},
-    {"paginate", no_argument, NULL, 'l'},
-    {"label", required_argument, 0, 'L'},
-    {"new-file", no_argument, 0, 'N'},
-    {"rcs", no_argument, 0, 'n'},
-    {"unidirectional-new-file", no_argument, 0, 'P'},
-    {"show-c-function", no_argument, 0, 'p'},
-    {"brief", no_argument, 0, 'q'},
-    {"recursive", no_argument, 0, 'r'},
-    {"report-identical-files", no_argument, 0, 's'},
-    {"starting-file", required_argument, 0, 'S'},
-    {"expand-tabs", no_argument, 0, 't'},
-    {"initial-tab", no_argument, 0, 'T'},
-    {"unified", optional_argument, 0, 'U'},
-    {"ignore-all-space", no_argument, 0, 'w'},
-    {"width", required_argument, 0, 'W'},
-    {"exclude", required_argument, 0, 'x'},
-    {"exclude-from", required_argument, 0, 'X'},
-    {"side-by-side", no_argument, NULL, 'y'},
-    {"ignore-file-name-case", no_argument, NULL, OPT_IGN_FN_CASE},
-    {"help", no_argument, NULL, OPT_HELP},
-    {"horizon-lines", required_argument, NULL, OPT_HORIZON_LINES},
-    {"no-dereference", no_argument, NULL, OPT_NO_DEREFERENCE},
-    {"no-ignore-file-name-case", no_argument, NULL, OPT_NO_IGN_FN_CASE},
-    {"normal", no_argument, NULL, OPT_NORMAL},
-    {"strip-trailing-cr", no_argument, NULL, OPT_STRIPCR},
-    {"tabsize", required_argument, NULL, OPT_TSIZE},
-    {"changed-group-format", required_argument, NULL, OPT_CHANGED_GROUP_FORMAT},
-    {"suppress-common-lines", no_argument, NULL, OPT_SUPPRESS_COMMON},
-    {"color", optional_argument, NULL, OPT_COLOR},
-    {"version", no_argument, NULL, OPT_VERSION},
-    {NULL, 0, 0, '\0'}
-};
-
-static const char diff_version[] = "FreeBSD diff 20240307";
 int               lflag, Nflag, Pflag, rflag, sflag, Tflag, cflag;
 int               ignore_file_case, suppress_common, color, noderef;
-static int        help = 0;
 int               diff_format, diff_context, diff_algorithm, status;
 int               diff_algorithm_set;
 int               tabsize = 8, width = 130;
@@ -422,7 +358,7 @@ main(int argc, char **argv)
   diff_algorithm     = D_DIFFMYERS;
   diff_algorithm_set = 0;
 #define FORMAT_MISMATCHED(type) (diff_format != D_UNSET && diff_format != (type))
-  while ((ch = getopt_long(argc, argv, OPTIONS, longopts, NULL)) != -1) {
+  while ((ch = getopt(argc, argv, OPTIONS)) != -1) {
     // ?man -0: context length
     // ?man -1: context length
     // ?man -2: context length
@@ -637,58 +573,6 @@ main(int argc, char **argv)
           conflicting_format();
         diff_format = D_SIDEBYSIDE;
         break;
-      case OPT_CHANGED_GROUP_FORMAT:
-        if (FORMAT_MISMATCHED(D_GFORMAT))
-          conflicting_format();
-        diff_format  = D_GFORMAT;
-        group_format = optarg;
-        break;
-      case OPT_HELP:
-        help = 1;
-        usage();
-        break;
-      case OPT_HORIZON_LINES:
-        break;
-      case OPT_IGN_FN_CASE:
-        ignore_file_case = 1;
-        break;
-      case OPT_NO_IGN_FN_CASE:
-        ignore_file_case = 0;
-        break;
-      case OPT_NORMAL:
-        if (FORMAT_MISMATCHED(D_NORMAL))
-          conflicting_format();
-        diff_format = D_NORMAL;
-        break;
-      case OPT_TSIZE:
-        tabsize = (int)strtonum(optarg, 1, INT_MAX, &errstr);
-        if (errstr) {
-          weprintf("invalid tabsize argument");
-          usage();
-        }
-        break;
-      case OPT_STRIPCR:
-        dflags |= D_STRIPCR;
-        break;
-      case OPT_SUPPRESS_COMMON:
-        suppress_common = 1;
-        break;
-      case OPT_COLOR:
-        if (optarg == NULL || strncmp(optarg, "auto", 4) == 0)
-          colorflag = COLORFLAG_AUTO;
-        else if (strncmp(optarg, "always", 6) == 0)
-          colorflag = COLORFLAG_ALWAYS;
-        else if (strncmp(optarg, "never", 5) == 0)
-          colorflag = COLORFLAG_NEVER;
-        else
-          enprintf(2, "unsupported color option %s", optarg);
-        break;
-      case OPT_NO_DEREFERENCE:
-        noderef = 1;
-        break;
-      case OPT_VERSION:
-        printf("%s\n", diff_version);
-        exit(0);
       default:
         usage();
         break;
