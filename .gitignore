@@ -47,6 +47,7 @@ __pycache__/
 
 # generated man pages
 man/man*/
+/scripts/mkman/mkman
 
 # ninja backend generator output and state
 build.ninja
