@@ -376,6 +376,7 @@
 (map SEC_OF
   (cmd/posix 1)
   (cmd/posix/make 1)
+  (cmd/dev/cc 1)
   (cmd/linux 8)
   (cmd/net 8)
   (cmd/xsi 1)
@@ -391,17 +392,21 @@
   (cmd/dev/objcopy 1)
   (cmd/dev/readelf 1))
 
-(template MAN (NAME FMT SUFFIX)
+; the page of a file is named by its stem, so a page whose name differs (the cc
+; driver, driver.c) is a literal rule: it claims the file and the wildcard steps aside
+(template MAN (NAME GLOB PAGE FMT SUFFIX)
   (rule MAN_$(NAME)
     (in man)
-    (glob "cmd/**/*.c")
+    (glob "$(GLOB)")
     (mark "?man")
     (dep $(MATCH) CONFIG_KV (after MKMAN))
-    (out "man/man$(SEC_OF:$(DIR))/$(BASESTEM).$(SEC_OF:$(DIR))$(SUFFIX)")
+    (out "man/man$(SEC_OF:$(DIR))/$(PAGE).$(SEC_OF:$(DIR))$(SUFFIX)")
     (exec scripts/mkman/mkman -fmt $(FMT) -config scripts/mk/config.kv $(MATCH))
     (redirect)))
-(use MAN MDOC mdoc "")
-(use MAN TXT txt .txt)
+(use MAN MDOC "cmd/**/*.c" "$(BASESTEM)" mdoc "")
+(use MAN TXT "cmd/**/*.c" "$(BASESTEM)" txt .txt)
+(use MAN CC_MDOC "cmd/dev/cc/driver.c" cc mdoc "")
+(use MAN CC_TXT "cmd/dev/cc/driver.c" cc txt .txt)
 
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST
