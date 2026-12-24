@@ -288,6 +288,13 @@ standardmacros(void)
   predefine("__TIME__", buf);
   predefine("__STDC__", "1");
   predefine("__STDC_HOSTED__", "1");
+  /* the memory orders of the __atomic builtins, numbered as gcc numbers them */
+  predefine("__ATOMIC_RELAXED", "0");
+  predefine("__ATOMIC_CONSUME", "1");
+  predefine("__ATOMIC_ACQUIRE", "2");
+  predefine("__ATOMIC_RELEASE", "3");
+  predefine("__ATOMIC_ACQ_REL", "4");
+  predefine("__ATOMIC_SEQ_CST", "5");
   if (ppstd) {
     snprintf(buf, sizeof(buf), "%dL", ppstd);
     predefine("__STDC_VERSION__", buf);
