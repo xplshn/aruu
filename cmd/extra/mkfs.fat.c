@@ -219,7 +219,7 @@ main(int argc, char *argv[])
   off_t          create_size = 0;
   char           buf[PATH_MAX];
   struct stat    sb;
-  struct timeval tv;
+  struct timespec ts;
   struct bpb     bpb;
   struct tm     *tm;
   struct bs     *bs;
@@ -566,9 +566,9 @@ main(int argc, char *argv[])
   }
   print_bpb(&bpb);
   if (!opt_N) {
-    if (gettimeofday(&tv, NULL) < 0)
-      eprintf("gettimeofday:");
-    now = tv.tv_sec;
+    if (clock_gettime(CLOCK_REALTIME, &ts) < 0)
+      eprintf("clock_gettime:");
+    now = ts.tv_sec;
     if ((tm = localtime(&now)) == NULL)
       eprintf("Invalid time\n");
 
@@ -620,7 +620,7 @@ main(int argc, char *argv[])
           x = opt_I;
         else
           x = (((unsigned int)(1 + tm->tm_mon) << 8 | (unsigned int)tm->tm_mday)
-               + ((unsigned int)tm->tm_sec << 8 | (unsigned int)(tv.tv_usec / 10)))
+               + ((unsigned int)tm->tm_sec << 8 | (unsigned int)(ts.tv_nsec / 10000)))
                   << 16
               | ((unsigned int)(1900 + tm->tm_year)
                  + ((unsigned int)tm->tm_hour << 8 | (unsigned int)tm->tm_min));
