@@ -3,11 +3,15 @@
 #include "../diskutil.h"
 #include "../util.h"
 
+/* the eject and the usb cut of a poweroff go through libcam, which the fat libc has not got: a build that
+ * leaves FEATURE_FBSD_CAM off gets no blockdev_poweroff at all, so nothing is linked that cannot run */
+#if FEATURE_FBSD_CAM
 #include <camlib.h>
 #include <cam/cam.h>
 #include <cam/cam_ccb.h>
 #include <cam/scsi/scsi_all.h>
 #include <cam/scsi/scsi_message.h>
+#endif
 
 #include <dirent.h>
 #include <errno.h>
@@ -273,6 +277,7 @@ blockdev_unmount(const char *dir, int flags)
   return unmount(dir, flags & BLOCKDEV_FORCE ? MNT_FORCE : 0);
 }
 
+#if FEATURE_FBSD_CAM
 /* the SIM of a USB disk is named for its bus driver, and the driver's unit is the SIM's unit */
 #define CAM_SIM_SUFFIX "-sim"
 #define CAM_STOP_TIMEOUT 120000
@@ -401,3 +406,4 @@ blockdev_poweroff(const char *disk)
     return rc;
   return usb_power_off(ugen);
 }
+#endif
