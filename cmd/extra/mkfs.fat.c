@@ -208,6 +208,12 @@ static noreturn void usage(void);
 /*
  * Construct a FAT12, FAT16, or FAT32 file system.
  */
+// ?man mkfs.fat: create a FAT12, FAT16 or FAT32 file system on a device or an image
+// ?man arguments: [-CN] [-a FAT-size] [-B boot] [-b block-size] [-c cluster-size] [-e dirents] [-F FAT-type] [-f format] [-h heads] [-I volid] [-i info] [-k backup] [-L label] [-m media] [-A FATs] [-O OEM] [-o hidden] [-r reserved] [-S sector-size] [-s total] [-u track-size] device|image
+// ?man Writes a file system over the device or image. With -C the image is created first, as the size in kilobytes that follows the name, and it must not exist.
+// ?man With -N the layout is printed and nothing is written. -f takes one of the floppy sizes 160, 180, 320, 360, 720, 1200, 1440 or 2880 (in kilobytes), and the options given with it replace its values.
+// ?man Either -b or -c sets the cluster: -b gives it in bytes, -c in sectors. -e is for FAT12 and FAT16 only; -i and -k are for FAT32 only.
+// ?man Either -n or -L gives the volume label, and -A gives the number of FATs. -q and -t are accepted for compatibility with newfs and do nothing.
 int
 main(int argc, char *argv[])
 {
