@@ -1,4 +1,8 @@
 /* see LICENSE file for copyright and license details */
+/* mount and umount2 are linux's own calls, which pmusl declares for the gnu extensions alone, as cmd/linux does */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "../source.h" /* realpath, sync */
 #include "../diskutil.h"
 #include "../util.h"
