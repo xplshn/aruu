@@ -143,15 +143,32 @@ set(int fd, int table, int code, unsigned short v)
   return 0;
 }
 
+// caps lock shifts a console letter only as a latin-1 code, in the kernel's
+// one byte letter entries, so a key whose first two levels are wider than that
+// is loaded without caps, and kmap says which keys those are
+static int
+caps_left(const struct kmap_key *key)
+{
+  int l;
+
+  if (!key->caps)
+    return 0;
+  for (l = 0; l < key->nsym && l < 2; l++)
+    if (kmap_unicode(key->sym[l]) >= 0x100)
+      return 1;
+  return 0;
+}
+
 int
 kmap_load_console(const struct kmap *k)
 {
   // the console has four of a key's levels
   static const int  tables[4] = {0, T_SHIFT, T_ALTGR, T_SHIFT | T_ALTGR};
   struct kbdiacrsuc acc;
-  int               fd = console(), rc = 0, l, code, mode;
+  int               fd, rc = 0, l, code, mode;
   size_t            i, j;
 
+  fd = console();
   if (fd < 0)
     return -1;
   // a graphical session turns the keyboard off, and the kernel then refuses
@@ -218,5 +235,7 @@ kmap_load_console(const struct kmap *k)
     rc = -1;
   }
   close(fd);
+  if (rc == 0)
+    kmap_report_left("caps lock is left out of the keys whose letters are wider than latin-1", k, caps_left);
   return rc;
 }

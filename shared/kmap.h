@@ -130,6 +130,10 @@ long kmap_dead(const char *sym);
    the reason said, as on a system kmap has no backend for (kmap_other.c) */
 int kmap_load_console(const struct kmap *k);
 
+/* said once on stderr, after a console has loaded k without some of it: what
+   is left out, and the names of the keys left is true for */
+void kmap_report_left(const char *what, const struct kmap *k, int (*left)(const struct kmap_key *));
+
 /* a whole xkb keymap, needing no xkb data: the key codes, types and
    compatibility in dir/xkb, the pc keyboard pc, the n layouts of maps as a
    group each over it, then the nopts options over every group. 0, or -1

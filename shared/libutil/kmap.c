@@ -511,3 +511,19 @@ kmap_dead(const char *s)
       return deads[i].c;
   return -1;
 }
+
+void
+kmap_report_left(const char *what, const struct kmap *k, int (*left)(const struct kmap_key *))
+{
+  size_t i, n = 0;
+
+  for (i = 0; i < k->nkeys; i++) {
+    if (!left(&k->keys[i]))
+      continue;
+    if (n++ == 0)
+      fprintf(stderr, "%s%s%s:", argv0 ? argv0 : "", argv0 ? ": " : "", what);
+    fprintf(stderr, " %s", k->keys[i].name);
+  }
+  if (n)
+    fputc('\n', stderr);
+}
