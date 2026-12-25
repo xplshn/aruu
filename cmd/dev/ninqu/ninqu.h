@@ -86,6 +86,12 @@ struct SNode {
   int            line;
 };
 
+/* the text of an atom or a string as the lexer reads it: it grows with the text, so no text is cut */
+struct SBuf {
+  char  *s;
+  size_t len, cap;
+};
+
 struct SLex {
   const char *src;
   size_t      pos;
@@ -102,8 +108,8 @@ int           s_is_list(struct SNode *n);
 const char   *s_head(struct SNode *n);
 char         *subst_tmpl(const char *s, struct StrList *params, struct SNode **bind);
 struct SNode *snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind);
-void          lex_swallow_dollar(struct SLex *lx, char *buf, size_t *blen, size_t bsz);
-void          lex_string(struct SLex *lx, char *buf, size_t bsz);
+void          lex_swallow_dollar(struct SLex *lx, struct SBuf *b);
+void          lex_string(struct SLex *lx, struct SBuf *b);
 const char   *find_dollar_close(const char *inner);
 
 /* gate: (not x) | (and x...) | (or x...) | bare var */

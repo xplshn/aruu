@@ -31,8 +31,6 @@ sl_split(struct StrList *sl, const char *s)
   sl->n = 0;
   while (*p) {
     const char *start;
-    char        buf[4096];
-    size_t      len;
 
     while (*p && isspace((unsigned char)*p))
       p++;
@@ -41,12 +39,8 @@ sl_split(struct StrList *sl, const char *s)
     start = p;
     while (*p && !isspace((unsigned char)*p))
       p++;
-    len = (size_t)(p - start);
-    if (len >= sizeof buf)
-      len = sizeof buf - 1;
-    memcpy(buf, start, len);
-    buf[len] = '\0';
-    sl_push(sl, buf);
+    GROW(sl->v, sl->n, sl->cap, 8);
+    sl->v[sl->n++] = estrndup(start, (size_t)(p - start));
   }
 }
 

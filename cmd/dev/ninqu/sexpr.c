@@ -227,16 +227,37 @@ snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind)
   return out;
 }
 
+/* the byte at the end of the text is always the terminator, so the room is one more than the text */
+static void
+sbuf_put(struct SBuf *b, int c)
+{
+  GROW(b->s, b->len + 2, b->cap, 64);
+  b->s[b->len++] = (char)c;
+  b->s[b->len]   = '\0';
+}
+
+static void
+sbuf_reset(struct SBuf *b)
+{
+  b->len = 0;
+  if (b->s)
+    b->s[0] = '\0';
+}
+
+static const char *
+sbuf_text(struct SBuf *b)
+{
+  return b->s ? b->s : "";
+}
+
 /* swallow a balanced $(...) inside a bare atom */
 void
-lex_swallow_dollar(struct SLex *lx, char *buf, size_t *blen, size_t bsz)
+lex_swallow_dollar(struct SLex *lx, struct SBuf *b)
 {
   int depth = 1;
 
-  if (*blen + 2 < bsz) {
-    buf[(*blen)++] = '$';
-    buf[(*blen)++] = '(';
-  }
+  sbuf_put(b, '$');
+  sbuf_put(b, '(');
   lx->pos += 2;
   while (depth > 0) {
     int e = lx->src[lx->pos];
@@ -246,15 +267,12 @@ lex_swallow_dollar(struct SLex *lx, char *buf, size_t *blen, size_t bsz)
       lx->line++;
     if (e == '$' && lx->src[lx->pos + 1] == '(') {
       depth++;
-      if (*blen + 2 < bsz) {
-        buf[(*blen)++] = e;
-        buf[(*blen)++] = lx->src[lx->pos + 1];
-      }
+      sbuf_put(b, e);
+      sbuf_put(b, lx->src[lx->pos + 1]);
       lx->pos += 2;
       continue;
     }
-    if (*blen < bsz - 1)
-      buf[(*blen)++] = e;
+    sbuf_put(b, e);
     if (e == ')')
       depth--;
     lx->pos++;
@@ -264,10 +282,9 @@ lex_swallow_dollar(struct SLex *lx, char *buf, size_t *blen, size_t bsz)
 /* \" \\ \n \t \r \$ are recognized. anything else keeps the backslash
  * so shell escapes like \( survive */
 void
-lex_string(struct SLex *lx, char *buf, size_t bsz)
+lex_string(struct SLex *lx, struct SBuf *b)
 {
-  int    line = lx->line;
-  size_t blen = 0;
+  int line = lx->line;
 
   lx->pos++;
   while (lx->src[lx->pos] && lx->src[lx->pos] != '"') {
@@ -291,8 +308,7 @@ lex_string(struct SLex *lx, char *buf, size_t bsz)
           e = esc;
           break;
         default:
-          if (blen < bsz - 1)
-            buf[blen++] = '\\';
+          sbuf_put(b, '\\');
           e = esc;
           break;
       }
@@ -302,20 +318,17 @@ lex_string(struct SLex *lx, char *buf, size_t bsz)
     }
     if (e == '\n')
       lx->line++;
-    if (blen < bsz - 1)
-      buf[blen++] = (char)e;
+    sbuf_put(b, e);
   }
   if (lx->src[lx->pos] != '"')
     eprintf("manifest: unterminated string on line %d\n", line);
   lx->pos++;
-  buf[blen] = '\0';
 }
 
 struct SNode *
 snode_parse(struct SLex *lx)
 {
-  char           buf[8192];
-  size_t         blen;
+  struct SBuf    buf = {NULL, 0, 0};
   int            line;
   struct SNode  *root  = snode_list(lx->line);
   struct SNode **stack = emalloc(16 * sizeof *stack);
@@ -362,33 +375,33 @@ snode_parse(struct SLex *lx)
     }
     if (c == '"') {
       line = lx->line;
-      lex_string(lx, buf, sizeof buf);
-      snode_push(stack[sp - 1], snode_atom(buf, line));
+      sbuf_reset(&buf);
+      lex_string(lx, &buf);
+      snode_push(stack[sp - 1], snode_atom(sbuf_text(&buf), line));
       continue;
     }
 
     /* bare atom */
     line = lx->line;
-    blen = 0;
+    sbuf_reset(&buf);
     while (lx->src[lx->pos]) {
       int d = lx->src[lx->pos];
       if (d == '(' || d == ')' || d == '"' || d == ';' || isspace((unsigned char)d))
         break;
       if (d == '$' && lx->src[lx->pos + 1] == '(') {
-        lex_swallow_dollar(lx, buf, &blen, sizeof buf);
+        lex_swallow_dollar(lx, &buf);
         continue;
       }
-      if (blen < sizeof buf - 1)
-        buf[blen++] = d;
+      sbuf_put(&buf, d);
       lx->pos++;
     }
-    buf[blen] = '\0';
-    snode_push(stack[sp - 1], snode_atom(buf, line));
+    snode_push(stack[sp - 1], snode_atom(sbuf_text(&buf), line));
   }
 
   if (sp != 1)
     eprintf("manifest: %d unclosed '(' at end of file\n", sp - 1);
 
+  free(buf.s);
   free(stack);
   return root;
 }
