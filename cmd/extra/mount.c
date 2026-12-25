@@ -56,6 +56,7 @@ static char  fsopts[FSOPTS_MAXLEN] = "";
 static char  data[FSOPTS_MAXLEN]   = ""; /* the options the filesystem takes itself */
 static int   nofail_opt            = 0;
 static int   loop_opt              = 0;
+static int   named                 = 0; /* the flags the options name, set or cleared */
 static char  loop_dev[PATH_MAX]    = ""; /* loop=: the device asked for */
 
 static char *
@@ -71,11 +72,54 @@ findtype(const char *types, const char *t)
   return NULL;
 }
 
+/* the flags of a mount that its table entry names: a remount or a bind sets them, and the table is
+ * read back for them */
+#define STATEFLAGS                                                                                             \
+  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NODEV | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME | BLOCKDEV_SYNC | \
+   BLOCKDEV_DIRSYNC | BLOCKDEV_NODIRATIME | BLOCKDEV_MANDLOCK | BLOCKDEV_RELATIME)
+
+/* the flag an option name sets (on is 1) or clears (on is 0). the name must be whole: a prefix of one is no option.
+ * -1 when no name matches */
+static int
+optflag(const char *name, size_t len, int *on)
+{
+  size_t i;
+
+  for (i = 0; optnames[i].opt; i++) {
+    if (optnames[i].opt && strlen(optnames[i].opt) == len && !strncmp(name, optnames[i].opt, len)) {
+      *on = 1;
+      return optnames[i].flag;
+    }
+    if (optnames[i].notopt && strlen(optnames[i].notopt) == len && !strncmp(name, optnames[i].notopt, len)) {
+      *on = 0;
+      return optnames[i].flag;
+    }
+  }
+  return -1;
+}
+
+/* the flags that the options of a mount table entry leave set */
+static int
+optstate(const char *opts)
+{
+  const char *name = opts, *e;
+  int         state = 0, on, f;
+
+  do {
+    e = strchr(name, ',');
+    f = optflag(name, e ? (size_t)(e - name) : strlen(name), &on);
+    if (f >= 0)
+      state = on ? state | f : state & ~f;
+    name = e ? e + 1 : NULL;
+  } while (name);
+  return state;
+}
+
 /* the options of popts into flags, and the ones no flag names into data */
 static void
 parseopts(const char *popts)
 {
-  unsigned int i, validopt;
+  unsigned int validopt;
   size_t       optlen, dlen = 0;
   const char  *name, *e;
 
@@ -100,16 +144,13 @@ parseopts(const char *popts)
         loop_dev[optlen - 5] = '\0';
       }
     }
-    for (i = 0; !validopt && optnames[i].opt; i++) {
-      if (optnames[i].opt && !strncmp(name, optnames[i].opt, optlen)) {
-        flags |= optnames[i].flag;
+    if (!validopt) {
+      int on, f = optflag(name, optlen, &on);
+
+      if (f >= 0) {
         validopt = 1;
-        break;
-      }
-      if (optnames[i].notopt && !strncmp(name, optnames[i].notopt, optlen)) {
-        flags &= ~optnames[i].flag;
-        validopt = 1;
-        break;
+        flags    = on ? flags | f : flags & ~f;
+        named    |= f;
       }
     }
 
@@ -212,6 +253,30 @@ load_mounts(void)
     weprintf("the mounts:");
 }
 
+/* what is mounted is read again, since a mount made by this program is not in the table read at the start */
+static void
+reload_mounts(void)
+{
+  fs_free_mounts(cur, ncur);
+  cur  = NULL;
+  ncur = 0;
+  load_mounts();
+}
+
+/* the flags the mount at dir has, as the table gives them: the last mount there when several are stacked */
+static int
+mountedflags(const char *dir)
+{
+  int    state = 0;
+  size_t i;
+
+  reload_mounts();
+  for (i = 0; i < ncur; i++)
+    if (strcmp(cur[i].path, dir) == 0)
+      state = optstate(cur[i].opts);
+  return state;
+}
+
 /* the next entry of the fstab (fp), or of what is mounted now when fp is null, where *k says how far that table
  * has been read. the entry is a copy, and the caller frees it */
 static int
@@ -294,6 +359,67 @@ lookup(const char *source, const char *target, struct FsTabEntry *e)
   return 0;
 }
 
+/* the flags of the mount at dir that the options leave alone: what it has, apart from the ones named */
+static int
+keptflags(int base)
+{
+  return ((base & ~named) | (flags & named)) & STATEFLAGS;
+}
+
+static int
+blockcall(const char *dev, const char *dir, const char *type, int bits)
+{
+  if (blockdev_mount(dev, dir, type, bits, data) < 0) {
+    weprintf("mount: %s:", dev);
+    return 1;
+  }
+  return 0;
+}
+
+/* each flag the options name is in effect in the table now. one the kernel did not apply is said, and fails */
+static int
+checkflags(const char *dir)
+{
+  int    now = mountedflags(dir);
+  size_t i;
+
+  for (i = 0; optnames[i].opt; i++) {
+    int bit = optnames[i].flag;
+
+    if (!(named & bit & STATEFLAGS) || ((now & bit) != 0) == ((flags & bit) != 0))
+      continue;
+    weprintf("mount: %s: %s is not in effect\n", dir,
+             (flags & bit) || !optnames[i].notopt ? optnames[i].opt : optnames[i].notopt);
+    return 1;
+  }
+  return 0;
+}
+
+/* the mount is made with its flags, or a remount or a bind changes the flags it has to the ones named. a remount
+ * keeps the others as the kernel gives them, and a bind is made and then changed, since the kernel takes the flags
+ * of a bind only by a remount of it */
+static int
+mountflags(const char *dev, const char *dir, const char *type)
+{
+  int base;
+
+  if (flags & BLOCKDEV_REMOUNT) {
+    base = mountedflags(dir);
+    if (blockcall(dev, dir, type, argflags | (flags & ~STATEFLAGS) | keptflags(base)))
+      return 1;
+  } else {
+    if (blockcall(dev, dir, type, argflags | flags))
+      return 1;
+    if (flags & BLOCKDEV_BIND) {
+      base = mountedflags(dir);
+      if (((base ^ keptflags(base)) & STATEFLAGS) != 0
+          && blockcall(dev, dir, type, BLOCKDEV_REMOUNT | BLOCKDEV_BIND | keptflags(base)))
+        return 1;
+    }
+  }
+  return checkflags(dir);
+}
+
 /* one mount: its source is resolved, a loop device attached for it when asked, its type found when none is
  * given, and then the helper or the backend does it. 0, or 1 where it fails and is said */
 static int
@@ -327,12 +453,8 @@ mount_entry(const char *fsname, const char *dir, const char *type)
   r = mounthelper(realsrc, dir, type);
   if (r == -1)
     return 1;
-  if (r > 0 && blockdev_mount(realsrc, dir, type, argflags | flags, data) < 0) {
-    if (!nofail_opt) {
-      weprintf("mount: %s:", realsrc);
-      return 1;
-    }
-  }
+  if (r > 0 && mountflags(realsrc, dir, type) && !nofail_opt)
+    return 1;
   return 0;
 }
 
@@ -398,6 +520,7 @@ usage(void)
 // ?man mount: mount a filesystem
 // ?man arguments: source [target]
 // ?man mount a filesystem to the directory tree
+// ?man A remount, and a bind with options, keeps the flags the mount has apart from the ones named. Each flag named is then read back from the mount table, and a flag not in effect fails the mount.
 int
 main(int argc, char *argv[])
 {
