@@ -95,6 +95,8 @@ rule_new(const char *name)
     eprintf("manifest: duplicate rule '%s'\n", name);
   if (group_find(name))
     eprintf("manifest: name '%s' already a group\n", name);
+  if (strlen(name) >= sizeof rules[0].name)
+    eprintf("manifest: rule name '%s' is too long\n", name);
   GROW(rules, nrules, rulescap, 16);
   r = &rules[nrules++];
   memset(r, 0, sizeof *r);
@@ -120,6 +122,8 @@ group_new(const char *name)
     eprintf("manifest: duplicate group '%s'\n", name);
   if (rule_find(name))
     eprintf("manifest: name '%s' already a rule\n", name);
+  if (strlen(name) >= sizeof groups[0].name)
+    eprintf("manifest: group name '%s' is too long\n", name);
   GROW(groups, ngroups, groupscap, 16);
   g = &groups[ngroups++];
   memset(g, 0, sizeof *g);
