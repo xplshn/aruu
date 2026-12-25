@@ -144,6 +144,20 @@
 #define ARUU_LINUX_PATH_SYS_CLASS_NET   ARUU_LINUX_PATH_SYS "/class/net"
 #define ARUU_LINUX_PATH_SYS_KERNEL      ARUU_LINUX_PATH_SYS "/kernel"
 #define ARUU_LINUX_PATH_SYS_BUS_USB     ARUU_LINUX_PATH_SYS "/bus/usb/devices"
+#ifndef ARUU_LINUX_PATH_RTC
+#define ARUU_LINUX_PATH_RTC ARUU_PATH_DEV "/rtc"
+#endif
+/* the runtime services of a uefi machine, and the node memory disks are made with */
+#ifndef ARUU_FBSD_PATH_EFI
+#define ARUU_FBSD_PATH_EFI ARUU_PATH_DEV "/efi"
+#endif
+#ifndef ARUU_FBSD_PATH_MDCTL
+#define ARUU_FBSD_PATH_MDCTL ARUU_PATH_DEV "/mdctl"
+#endif
+/* a memory disk is named by this and its number */
+#ifndef ARUU_FBSD_PATH_MD
+#define ARUU_FBSD_PATH_MD ARUU_PATH_DEV "/md"
+#endif
 
 
 #endif
