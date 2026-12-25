@@ -17,6 +17,12 @@ import (
 // config holds strict key-value records from config.kv
 type Config map[string]string
 
+// the manual sections are the digits of the man command's numbering: a page of any of them can be written
+const (
+	manSectionMin = 1
+	manSectionMax = 9
+)
+
 var configKeyPattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 var featureNamePattern = regexp.MustCompile(`^FEATURE_[A-Z][A-Z0-9_]*$`)
 
@@ -281,7 +287,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if section == 0 {
 		section = inferSection(cfile)
 	}
-	if section != 1 && section != 8 {
+	if section < manSectionMin || section > manSectionMax {
 		fmt.Fprintf(stderr, "mkman: invalid man section %d\n", section)
 		return 1
 	}
