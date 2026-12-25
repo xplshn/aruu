@@ -19,13 +19,14 @@ mkdir -p d/sub
 printf 'one\n' > d/m.c
 printf 'two\n' > d/sub/n.h
 
-"$f" d -type f -printf '%f\n' | sort > got; want "m.c
+"$f" d -type f -printf '%f\n' | LC_ALL=C sort > got; want "m.c
 n.h" "-printf writes the base name"
 
 "$f" d -name m.c -printf '%p\n' > got; want "d/m.c" "-printf replaces the default -print"
 
-"$f" d -type f -printf '%h|%s|%m|%%\n' | sort > got; want "d|4|644|%
-d/sub|4|644|%" "-printf writes the directory, size, mode and a percent sign"
+# byte order, whatever the locale: "/" sorts before "|"
+"$f" d -type f -printf '%h|%s|%m|%%\n' | LC_ALL=C sort > got; want "d/sub|4|644|%
+d|4|644|%" "-printf writes the directory, size, mode and a percent sign"
 
 "$f" d/m.c -printf '%T@\n' > got
 case $(cat got) in
