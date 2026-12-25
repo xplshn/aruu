@@ -43,11 +43,3 @@ blockdev_unmount(const char *dir, int flags)
   errno = ENOSYS;
   return -1;
 }
-
-int
-blockdev_poweroff(const char *disk)
-{
-  (void)disk;
-  errno = ENOSYS;
-  return -1;
-}

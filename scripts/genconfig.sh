@@ -198,6 +198,11 @@ config_check() {
         done
 }
 
+# the FEATURE_ switches of build.cfg, by name: a file tagged with one (blockpoweroff_fbsd_cam.c) builds where it is 1
+feature_names() {
+	set | grep '^FEATURE_[A-Za-z0-9_]*=' | cut -d= -f1 | sort
+}
+
 config_resolve() {
         VERSION=${VERSION:-0}
         PREFIX=${PREFIX:-}
@@ -282,7 +287,7 @@ config_resolve() {
         box_extra_libs=""
         [ "${BUILD_EXTRA_YAP:-0}" != 0 ] && box_extra_libs=-ltinfo
         config_build_tools="${config_build_tools} BOX_EXTRA_LIBS=${box_extra_libs}"
-        features=$(set | grep '^FEATURE_[A-Za-z0-9_]*=' | cut -d= -f1 | sort)
+        features=$(feature_names)
 
         cppflags_common="-DPREFIX=\"${PREFIX}\" -D_POSIX_C_SOURCE=200809L -D_FILE_OFFSET_BITS=64 -include scripts/mk/features.h ${CPPFLAGS_TLS}"
         config_check
@@ -402,7 +407,16 @@ config_set() {
                 tag_target
                 emit_set OS "${OS}"
                 emit_set ARCH "${ARCH}"
-                TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
+                # the features of tags.sh are the switches of build.cfg without FEATURE_, in lower case: those that are 1 are
+                # there, and every switch is a name a file may carry as a tag
+                tag_features= tag_all_features=
+                for f in $(feature_names); do
+                        feature_tag=$(printf '%s' "${f#FEATURE_}" | tr '[:upper:]' '[:lower:]')
+                        tag_all_features="$tag_all_features $feature_tag"
+                        eval "val=\$$f"
+                        [ "$val" = 1 ] && tag_features="$tag_features $feature_tag"
+                done
+                TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"

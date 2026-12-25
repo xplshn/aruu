@@ -21,7 +21,6 @@
 #include <unistd.h>
 #include "aruu_paths.h"
 
-#define SYS_BLOCK ARUU_LINUX_PATH_SYS "/block"
 
 void
 blockdev_sys_size(struct BlockDev *dev)
@@ -81,14 +80,14 @@ disk_removable(const char *name)
   FILE *f;
   int   c = 0;
 
-  snprintf(path, sizeof(path), SYS_BLOCK "/%s/removable", name);
+  snprintf(path, sizeof(path), ARUU_LINUX_PATH_SYS_BLOCK "/%s/removable", name);
   if ((f = fopen(path, "r"))) {
     c = fgetc(f);
     fclose(f);
   }
   if (c == '1')
     return 1;
-  snprintf(path, sizeof(path), SYS_BLOCK "/%s", name);
+  snprintf(path, sizeof(path), ARUU_LINUX_PATH_SYS_BLOCK "/%s", name);
   if (!realpath(path, real))
     return 0;
   return strstr(real, "/usb") || strstr(real, "/mmc_host/");
@@ -277,66 +276,4 @@ blockdev_unmount(const char *dir, int flags)
   if (flags & BLOCKDEV_DETACH)
     mf |= MNT_DETACH;
   return umount2(dir, mf);
-}
-
-static int
-sys_write1(const char *path)
-{
-  int fd, n;
-
-  if ((fd = open(path, O_WRONLY)) < 0)
-    return -1;
-  n = write(fd, "1", 1);
-  close(fd);
-  return n == 1 ? 0 : -1;
-}
-
-/* the USB device a disk hangs from: the nearest folder above it in sysfs
- * that has an idVendor, as a device has and its interfaces do not */
-static int
-usb_parent(const char *real, char *out, size_t n)
-{
-  char  path[PATH_MAX];
-  char *slash;
-
-  strlcpy(out, real, n);
-  while ((slash = strrchr(out, '/')) && slash != out) {
-    *slash = '\0';
-    snprintf(path, sizeof(path), "%s/idVendor", out);
-    if (access(path, F_OK) == 0)
-      return 0;
-  }
-  return -1;
-}
-
-int
-blockdev_poweroff(const char *disk)
-{
-  char path[PATH_MAX];
-  char real[PATH_MAX];
-  char usb[PATH_MAX];
-  int  have_usb;
-
-  if (strchr(disk, '/') || disk[0] == '.') {
-    errno = EINVAL;
-    return -1;
-  }
-  snprintf(path, sizeof(path), SYS_BLOCK "/%s", disk);
-  if (!realpath(path, real))
-    return -1;
-  /* found before the disk is let go, which takes its sysfs folders away */
-  have_usb = usb_parent(real, usb, sizeof(usb)) == 0;
-  sync();
-  /* the disk let go of: the kernel flushes its cache and forgets it */
-  snprintf(path, sizeof(path), SYS_BLOCK "/%s/device/delete", disk);
-  if (sys_write1(path) < 0 && !have_usb)
-    return -1;
-  if (!have_usb)
-    return 0;
-  /* the port cuts the unit's power, as a hub does for a device it removes */
-  if (snprintf(path, sizeof(path), "%s/remove", usb) >= (int)sizeof(path)) {
-    errno = ENAMETOOLONG;
-    return -1;
-  }
-  return sys_write1(path);
 }
