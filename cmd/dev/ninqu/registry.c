@@ -34,6 +34,15 @@ struct Index {
 
 enum RuleField { FIELD_NAME, FIELD_OUT, FIELD_PRODUCES };
 
+/* a manifest value that does not fit its field is an error: a value cut short would name another file */
+void
+field_set(char *dst, size_t size, const char *s, const char *what)
+{
+  if (strlen(s) >= size)
+    eprintf("manifest: %s '%s' is too long\n", what, s);
+  strlcpy(dst, s, size);
+}
+
 static struct Index rule_by_name, rule_by_out, rule_by_produces, group_by_name, meta_by_name;
 static int         *tmpl_out;
 static int          ntmpl_out, tmpl_outcap;

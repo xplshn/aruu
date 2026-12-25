@@ -273,6 +273,7 @@ void  run_inst_sync(int idx);
 int   cmd_changed(const struct Inst *inst);
 void  cmd_record(const struct Inst *inst);
 void  restat_finish(const struct Inst *inst, int64_t before);
+void  field_set(char *dst, size_t size, const char *s, const char *what);
 void  run_inst_with_deps(int idx);
 void  materialize_if_missing(const char *path);
 char *capture_argv(struct StrList *argv);
