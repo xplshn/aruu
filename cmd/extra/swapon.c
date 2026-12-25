@@ -1,17 +1,15 @@
 /* see LICENSE file for copyright and license details */
 
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
-#define _PMUSL_NO_WARN
-
-#include <sys/swap.h>
-
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "fstab.h"
-#include "util.h"
 #include "aruu_paths.h"
+#include "diskutil.h"
+#include "fstab.h"
+#include "swap.h"
+#include "util.h"
 
 static void
 usage(void)
@@ -19,9 +17,28 @@ usage(void)
   eprintf("usage: %s [-dp] -a | device\n", argv0);
 }
 
+/* the source of a line, a path or LABEL= or UUID=, and paging started on it. 0, or 1 with what failed said */
+static int
+on(const char *source, int flags)
+{
+  char        buf[PATH_MAX];
+  const char *dev = blockdev_resolve_source(source, buf, sizeof(buf));
+
+  if (!dev) {
+    weprintf("swapon %s: no device has it\n", source);
+    return 1;
+  }
+  if (swap_on(dev, flags) < 0) {
+    weprintf("swapon %s:", dev);
+    return 1;
+  }
+  return 0;
+}
+
 // ?man swapon: enable swap devices
 // ?man arguments: -a | device
 // ?man enable paging and swapping on specified devices
+// ?man A device may be given as LABEL= or UUID=. A flag the kernel has no way to honour fails the call.
 int
 main(int argc, char *argv[])
 {
@@ -35,17 +52,17 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: every swap line of the fstab
     case 'a':
       all = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d: discard the blocks of the area that paging has freed
     case 'd':
-      flags |= SWAP_FLAG_DISCARD;
+      flags |= SWAP_DISCARD;
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: give the area a priority over the others
     case 'p':
-      flags |= SWAP_FLAG_PREFER;
+      flags |= SWAP_PREFER;
       break;
     default:
       usage();
@@ -62,10 +79,7 @@ main(int argc, char *argv[])
     memset(&me, 0, sizeof(me));
     while ((r = fstab_next(fp, &me)) == 1) {
       if (strcmp(me.type, FSTAB_TYPE_SWAP) == 0 && !fstab_has(me.opts, FSTAB_OPT_NOAUTO)) {
-        if (swapon(me.fsname, flags) < 0) {
-          weprintf("swapon %s:", me.fsname);
-          ret = 1;
-        }
+        ret |= on(me.fsname, flags);
       }
       fstab_free(&me);
     }
@@ -75,12 +89,8 @@ main(int argc, char *argv[])
     }
     fclose(fp);
   } else {
-    for (i = 0; i < argc; i++) {
-      if (swapon(argv[i], flags) < 0) {
-        weprintf("swapon %s:", argv[i]);
-        ret = 1;
-      }
-    }
+    for (i = 0; i < argc; i++)
+      ret |= on(argv[i], flags);
   }
   return ret;
 }

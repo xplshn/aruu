@@ -1,22 +1,37 @@
 /* see LICENSE file for copyright and license details */
 
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
-#define _PMUSL_NO_WARN
-
-#include <sys/swap.h>
-
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "fstab.h"
-#include "util.h"
 #include "aruu_paths.h"
+#include "diskutil.h"
+#include "fstab.h"
+#include "swap.h"
+#include "util.h"
 
 static void
 usage(void)
 {
   eprintf("usage: %s -a | device\n", argv0);
+}
+
+static int
+off(const char *source)
+{
+  char        buf[PATH_MAX];
+  const char *dev = blockdev_resolve_source(source, buf, sizeof(buf));
+
+  if (!dev) {
+    weprintf("swapoff %s: no device has it\n", source);
+    return 1;
+  }
+  if (swap_off(dev) < 0) {
+    weprintf("swapoff %s:", dev);
+    return 1;
+  }
+  return 0;
 }
 
 // ?man swapoff: disable swap devices
@@ -34,7 +49,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: every swap line of the fstab
     case 'a':
       all = 1;
       break;
@@ -52,10 +67,8 @@ main(int argc, char *argv[])
       eprintf("open %s:", ARUU_PATH_FSTAB);
     memset(&me, 0, sizeof(me));
     while ((r = fstab_next(fp, &me)) == 1) {
-      if (strcmp(me.type, FSTAB_TYPE_SWAP) == 0 && swapoff(me.fsname) < 0) {
-        weprintf("swapoff %s:", me.fsname);
-        ret = 1;
-      }
+      if (strcmp(me.type, FSTAB_TYPE_SWAP) == 0)
+        ret |= off(me.fsname);
       fstab_free(&me);
     }
     if (r < 0) {
@@ -64,12 +77,8 @@ main(int argc, char *argv[])
     }
     fclose(fp);
   } else {
-    for (i = 0; i < argc; i++) {
-      if (swapoff(argv[i]) < 0) {
-        weprintf("swapoff %s:", argv[i]);
-        ret = 1;
-      }
-    }
+    for (i = 0; i < argc; i++)
+      ret |= off(argv[i]);
   }
   return ret;
 }

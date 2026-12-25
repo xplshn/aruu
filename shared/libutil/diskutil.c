@@ -158,6 +158,8 @@ static const struct FsType fstypes[] = {
     {"exfat", 3, 8, 0x2020205441465845ULL, 0, 100, 4, 0, 0},
     /* iso9660: "CD001" at the primary volume descriptor, LBA 16 */
     {"iso9660", 32769, 5, 0x3130304443ULL, 0, 0, 0, 32808, 32},
+    /* swap: the signature that ends the first page, and its uuid and label before it */
+    {"swap", 4086, 8, 0x4341505350415753ULL, 0, 1036, 16, 1052, 16},
     /* xfs */
     {"xfs", 0, 4, 0x42534658, 0x58465342, 32, 16, 108, 12},
     /* btrfs */
