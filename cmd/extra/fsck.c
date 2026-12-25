@@ -31,6 +31,8 @@ static const struct {
     {"ext2", "fsck.ext4"},
     {"ext3", "fsck.ext4"},
     {"vfat", "fsck.fat"},
+    {"ufs", "fsck_ffs"},
+    {"msdosfs", "fsck_msdosfs"},
 };
 
 /* one file system: its source resolved as mount does, its type from the fstab or from what is on the device, and the checker
