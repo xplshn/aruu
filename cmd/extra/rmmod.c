@@ -1,18 +1,10 @@
+/* see LICENSE file for copyright and license details */
 
-#if FEATURE_LINUX_SYSCALL
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
-#include <sys/syscall.h>
-
-#include <fcntl.h>
-#include <libgen.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
+#include "module.h"
 #include "util.h"
 
 static void
@@ -21,25 +13,25 @@ usage(void)
   eprintf("usage: %s [-fw] module...\n", argv0);
 }
 
-// ?man rmmod: remove a module from the Linux kernel
+// ?man rmmod: remove a module from the kernel
 // ?man arguments: module...
 // ?man rmmod removes a kernel module from the running kernel
 // ?man -f: force removal of a module even if it is busy or in use
-// ?man -w: wait for the module to become unused before removing
+// ?man -w: wait for the module to become unused before removing, where the kernel can
 int
 main(int argc, char *argv[])
 {
-  char *mod, *p;
+  char *p;
   int   i;
-  int   flags = O_NONBLOCK;
+  int   flags = 0;
 
   ARGBEGIN
   {
     case 'f':
-      flags |= O_TRUNC;
+      flags |= MODULE_FORCE;
       break;
     case 'w':
-      flags &= ~O_NONBLOCK;
+      flags |= MODULE_WAIT;
       break;
     default:
       usage();
@@ -50,12 +42,11 @@ main(int argc, char *argv[])
     usage();
 
   for (i = 0; i < argc; i++) {
-    mod = argv[i];
-    p   = strrchr(mod, '.');
+    p = strrchr(argv[i], '.');
     if (p && !strcmp(p, ".ko"))
       *p = '\0';
-    if (syscall(__NR_delete_module, mod, flags) < 0)
-      eprintf("delete_module:");
+    if (module_unload(argv[i], flags) < 0)
+      eprintf("removing %s:", argv[i]);
   }
 
   return 0;
