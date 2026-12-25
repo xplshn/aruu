@@ -2,11 +2,11 @@
 
 #include <sys/swap.h>
 
-#include <mntent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "fstab.h"
 #include "util.h"
 #include "aruu_paths.h"
 
@@ -22,12 +22,13 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  int            i;
-  int            ret   = 0;
-  int            flags = 0;
-  int            all   = 0;
-  struct mntent *me;
-  FILE          *fp;
+  int           i;
+  int           ret   = 0;
+  int           flags = 0;
+  int           all   = 0;
+  struct FsTabEntry me;
+  FILE         *fp;
+  int           r;
 
   ARGBEGIN
   {
@@ -52,18 +53,24 @@ main(int argc, char *argv[])
     usage();
 
   if (all) {
-    fp = setmntent(ARUU_PATH_FSTAB, "r");
+    fp = fopen(ARUU_PATH_FSTAB, "r");
     if (!fp)
-      eprintf("setmntent %s:", ARUU_PATH_FSTAB);
-    while ((me = getmntent(fp)) != NULL) {
-      if (strcmp(me->mnt_type, MNTTYPE_SWAP) == 0 && (hasmntopt(me, MNTOPT_NOAUTO) == NULL)) {
-        if (swapon(me->mnt_fsname, flags) < 0) {
-          weprintf("swapon %s:", me->mnt_fsname);
+      eprintf("open %s:", ARUU_PATH_FSTAB);
+    memset(&me, 0, sizeof(me));
+    while ((r = fstab_next(fp, &me)) == 1) {
+      if (strcmp(me.type, FSTAB_TYPE_SWAP) == 0 && !fstab_has(me.opts, FSTAB_OPT_NOAUTO)) {
+        if (swapon(me.fsname, flags) < 0) {
+          weprintf("swapon %s:", me.fsname);
           ret = 1;
         }
       }
+      fstab_free(&me);
     }
-    endmntent(fp);
+    if (r < 0) {
+      weprintf("%s:", ARUU_PATH_FSTAB);
+      ret = 1;
+    }
+    fclose(fp);
   } else {
     for (i = 0; i < argc; i++) {
       if (swapon(argv[i], flags) < 0) {
