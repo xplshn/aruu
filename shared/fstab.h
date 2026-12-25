@@ -23,6 +23,12 @@ struct FsTabEntry {
 int  fstab_next(FILE *fp, struct FsTabEntry *e);
 void fstab_free(struct FsTabEntry *e);
 
+/* the type of a swap line and the options that leave a line out of -a, or keep
+ * it going when a mount fails */
+#define FSTAB_TYPE_SWAP "swap"
+#define FSTAB_OPT_NOAUTO "noauto"
+#define FSTAB_OPT_NOFAIL "nofail"
+
 /* opts has the option name, as itself or as name=value, the way mount options
  * are looked up */
 int fstab_has(const char *opts, const char *name);

@@ -135,12 +135,12 @@ main(int argc, char *argv[])
     }
     memset(&me, 0, sizeof(me));
     while ((r = fstab_next(fp, &me)) == 1) {
-      if (me.passno != pass || fstab_has(me.opts, "noauto") || (noroot && !strcmp(me.dir, "/"))) {
+      if (me.passno != pass || fstab_has(me.opts, FSTAB_OPT_NOAUTO) || (noroot && !strcmp(me.dir, "/"))) {
         fstab_free(&me);
         continue;
       }
       r = check(me.fsname, me.type, mode);
-      if ((r & ~CORRECTED) && fstab_has(me.opts, "nofail"))
+      if ((r & ~CORRECTED) && fstab_has(me.opts, FSTAB_OPT_NOFAIL))
         r &= CORRECTED;
       rc |= r;
       fstab_free(&me);
