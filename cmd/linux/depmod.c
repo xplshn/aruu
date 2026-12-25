@@ -7,6 +7,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,7 @@ struct ModuleNode {
   char **symbols;
   size_t nsymbols;
 #endif
+  size_t             rank; /* the line of modules.order that names it */
   struct ModuleNode *next;
 };
 
@@ -213,6 +215,7 @@ scan_cb(int fd, const char *name, struct stat *st, void *data, struct recursor *
   }
 
   m       = ecalloc(1, sizeof(*m));
+  m->rank = SIZE_MAX;
   m->path = estrdup(r->path);
   if (strncmp(m->path, "./", 2) == 0)
     memmove(m->path, m->path + 2, strlen(m->path) - 1);
@@ -253,6 +256,66 @@ resolve_deps(struct ModuleNode *m, char ***out_list, size_t *out_count)
       (*out_count)++;
     }
   }
+}
+
+static int
+by_rank(const void *a, const void *b)
+{
+  const struct ModuleNode *x = *(struct ModuleNode *const *)a;
+  const struct ModuleNode *y = *(struct ModuleNode *const *)b;
+
+  if (x->rank != y->rank)
+    return x->rank < y->rank ? -1 : 1;
+  return strcmp(x->path, y->path);
+}
+
+/*
+ * modprobe takes the first of the modules that share an alias, so they are
+ * written as modules.order has them and the rest by path: the order the file
+ * system gives them in would differ from one build to the next
+ */
+static void
+sort_modules(void)
+{
+  struct ModuleNode *m, **all;
+  FILE              *fp;
+  char              *line = NULL;
+  size_t             cap = 0, n = 0, i, rank = 0, l;
+  ssize_t            len;
+
+  if ((fp = fopen("modules.order", "r"))) {
+    while ((len = getline(&line, &cap, fp)) > 0) {
+      if (line[len - 1] == '\n')
+        line[len - 1] = '\0';
+      l = strlen(line);
+      for (m = modules_head; m; m = m->next) {
+        /* a module may be compressed, which the list does not say */
+        if (strncmp(m->path, line, l) == 0 && (m->path[l] == '\0' || m->path[l] == '.'))
+          m->rank = rank;
+      }
+      rank++;
+    }
+    if (ferror(fp))
+      eprintf("read modules.order:");
+    free(line);
+    fclose(fp);
+  } else if (errno != ENOENT) {
+    eprintf("open modules.order:");
+  }
+
+  for (m = modules_head; m; m = m->next)
+    n++;
+  if (!n)
+    return;
+  all = ereallocarray(NULL, n, sizeof(*all));
+  for (i = 0, m = modules_head; m; m = m->next)
+    all[i++] = m;
+  qsort(all, n, sizeof(*all), by_rank);
+  for (i = 0; i + 1 < n; i++)
+    all[i]->next = all[i + 1];
+  all[n - 1]->next = NULL;
+  modules_head     = all[0];
+  free(all);
 }
 
 static void
@@ -310,6 +373,7 @@ main(int argc, char *argv[])
     eprintf("chdir %s:", path);
 
   recurse(AT_FDCWD, ".", NULL, &r);
+  sort_modules();
 
   f_dep   = stdout;
   f_alias = stdout;
