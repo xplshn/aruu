@@ -92,6 +92,7 @@ struct Sched {
   int  *ready;
   int   nready;
   int   nfin;
+  int  *blocked;
 };
 
 /* u is done: what waited for only it is ready */
@@ -104,6 +105,18 @@ finish(struct Sched *s, int u)
   for (j = 0; j < s->ndep[u]; j++)
     if (--s->indeg[s->dependents[u][j]] == 0)
       s->ready[s->nready++] = s->dependents[u][j];
+}
+
+/* a step that did not build leaves what it makes unbuilt: its dependents are marked, and each marked step
+ * finishes without running when it comes up, so it marks its own dependents in turn. nothing is made from a
+ * file that is not there */
+static void
+block_dependents(struct Sched *s, int u)
+{
+  int j;
+
+  for (j = 0; j < s->ndep[u]; j++)
+    s->blocked[s->dependents[u][j]] = 1;
 }
 
 /* cp is the weight of the longest chain from each step to the end of the build, and critical says
@@ -198,6 +211,13 @@ run_ready(struct Sched *s)
       struct Inst *inst = &insts[u];
 
       s->ready[best] = s->ready[--s->nready];
+      if (s->blocked[u]) {
+        weprintf("%s not built: a step it needs failed\n",
+                 inst->out[0] ? inst->out : rules[inst->rule_idx].name);
+        block_dependents(s, u);
+        finish(s, u);
+        continue;
+      }
       if (!inst_stale(inst)) {
         finish(s, u);
         continue;
@@ -243,6 +263,8 @@ run_ready(struct Sched *s)
           weprintf("rule %s failed: %s\n", rules[inst->rule_idx].name, cmd);
           free(cmd);
           failed_any = 1;
+          drop_output(inst);
+          block_dependents(s, u);
         }
         used[inst->pool]--;
         run[i] = run[--nrun];
@@ -279,6 +301,7 @@ schedule_and_run(void)
   s.ready      = emalloc((size_t)ninsts * sizeof *s.ready);
   s.nready     = 0;
   s.nfin       = 0;
+  s.blocked    = ecalloc((size_t)ninsts, sizeof *s.blocked);
 
   for (i = 0; i < ninsts; i++)
     s.indeg[i] = insts[i].n_dep;
@@ -350,5 +373,6 @@ schedule_and_run(void)
   free(s.dependents);
   free(s.ndep);
   free(s.ready);
+  free(s.blocked);
   free(capdep);
 }

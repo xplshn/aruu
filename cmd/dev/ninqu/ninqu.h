@@ -271,6 +271,7 @@ pid_t spawn_pipe(struct Inst *inst);
 void  mk_out_dir(const char *out);
 void  announce_inst(struct Inst *inst);
 void  run_inst_sync(int idx);
+void  drop_output(const struct Inst *inst);
 int   cmd_changed(const struct Inst *inst);
 void  cmd_record(const struct Inst *inst);
 void    restat_finish(const struct Inst *inst, int64_t before, int64_t inmax);

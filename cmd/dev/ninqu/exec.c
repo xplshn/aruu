@@ -164,6 +164,17 @@ restat_finish(const struct Inst *inst, int64_t before, int64_t inmax)
     restat_drop(inst->out);
 }
 
+/* a step that failed may have left its output half written, and a file newer than its inputs counts as
+ * built. the output goes, so the next run makes it again */
+void
+drop_output(const struct Inst *inst)
+{
+  if (!inst->out[0])
+    return;
+  if (unlink(inst->out) != 0 && errno != ENOENT)
+    weprintf("rm %s:", inst->out);
+}
+
 /* exits on failure since a missing producer is unrecoverable */
 void
 run_inst_sync(int idx)
@@ -181,8 +192,10 @@ run_inst_sync(int idx)
   pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
   if (waitpid(pid, &status, 0) < 0)
     eprintf("waitpid:");
-  if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
+  if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0)) {
+    drop_output(inst);
     eprintf("manifest: producer failed (rule %s)\n", rules[inst->rule_idx].name);
+  }
   restat_finish(inst, before, inmax);
   cmd_record(inst);
 }
