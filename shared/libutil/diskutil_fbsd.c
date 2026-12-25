@@ -181,12 +181,12 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
   size_t        n = 0, nopts = 1;
   int           rc, e, mflags = 0;
 
+  if (flags & BLOCKDEV_BIND)
+    fstype = "nullfs";
   if (!fstype || (flags & ~FBSD_MOUNT_FLAGS)) {
     errno = EINVAL;
     return -1;
   }
-  if (flags & BLOCKDEV_BIND)
-    fstype = "nullfs";
   if (data)
     for (const char *c = data; *c; c++)
       if (*c == ',')
@@ -201,8 +201,11 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
     iov_pair(iov, &n, "update", NULL);
     mflags |= MNT_UPDATE;
   }
+  /* an update changes only the options it names, so a remount names its access mode */
   if (flags & BLOCKDEV_RDONLY)
     iov_pair(iov, &n, "ro", NULL);
+  else if (flags & BLOCKDEV_REMOUNT)
+    iov_pair(iov, &n, "rw", NULL);
   if (flags & BLOCKDEV_NOSUID)
     iov_pair(iov, &n, "nosuid", NULL);
   if (flags & BLOCKDEV_NODEV)
