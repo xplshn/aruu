@@ -275,7 +275,7 @@ meta_new(const char *name)
   GROW(metas, nmetas, metascap, 8);
   m = &metas[nmetas++];
   memset(m, 0, sizeof *m);
-  strlcpy(m->name, name, sizeof m->name);
+  field_set(m->name, sizeof m->name, name, "meta name");
   index_add(&meta_by_name, name, (int)(m - metas));
   return m;
 }
@@ -299,7 +299,7 @@ template_new(const char *name)
   GROW(templates, ntemplates, templatescap, 8);
   t = &templates[ntemplates++];
   memset(t, 0, sizeof *t);
-  strlcpy(t->name, name, sizeof t->name);
+  field_set(t->name, sizeof t->name, name, "template name");
   return t;
 }
 

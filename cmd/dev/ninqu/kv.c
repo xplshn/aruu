@@ -159,7 +159,7 @@ map_new(const char *name)
   GROW(maps, nmaps, mapscap, 8);
   m = &maps[nmaps++];
   memset(m, 0, sizeof *m);
-  strlcpy(m->name, name, sizeof m->name);
+  field_set(m->name, sizeof m->name, name, "map name");
   return m;
 }
 
@@ -215,7 +215,7 @@ kv_expand(const char *s)
         char  *colon;
 
         if (nl >= sizeof name)
-          nl = sizeof name - 1;
+          eprintf("manifest: a $(...) reference of %zu bytes is too long\n", nl);
         memcpy(name, inner, nl);
         name[nl] = '\0';
 
@@ -227,7 +227,7 @@ kv_expand(const char *s)
           size_t      mnl = (size_t)(colon - name);
 
           if (mnl >= sizeof mapname)
-            mnl = sizeof mapname - 1;
+            eprintf("manifest: map name '%.*s' is too long\n", (int)mnl, name);
           memcpy(mapname, name, mnl);
           mapname[mnl] = '\0';
           m            = map_find(mapname);
