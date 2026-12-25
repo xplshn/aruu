@@ -273,6 +273,7 @@ void  announce_inst(struct Inst *inst);
 void  run_inst_sync(int idx);
 void  drop_output(const struct Inst *inst);
 int   cmd_changed(const struct Inst *inst);
+void  cmd_begin(const struct Inst *inst);
 void  cmd_record(const struct Inst *inst);
 void    restat_finish(const struct Inst *inst, int64_t before, int64_t inmax);
 int64_t newest_input(const struct Inst *inst);
@@ -289,6 +290,8 @@ char *capture_argv(struct StrList *argv);
 #define NINQU_STATE_DIR  ".ninqu"
 #define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"
 #define NINQU_CMDS_FILE  NINQU_STATE_DIR "/commands"
+#define NINQU_CMDS_TMP   NINQU_STATE_DIR "/commands.new"
+#define NINQU_STATE_PARENT "."
 #define NINJA_LOG_FILE   NINQU_STATE_DIR "/.ninja_log"
 #define NINQU_RESTATS_FILE NINQU_STATE_DIR "/restats"
 /* what a step that is not on the critical path adds to its niceness, so the chain that decides the wall

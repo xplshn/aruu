@@ -223,6 +223,7 @@ run_ready(struct Sched *s)
         continue;
       }
       announce_inst(inst);
+      cmd_begin(inst);
       inst->nice_inc = jobs_n > 1 && !critical[u] ? NICE_OFF_CRITICAL : 0;
       clock_gettime(CLOCK_MONOTONIC, &run[nrun].t0);
       run[nrun].before = mtime_of(inst->out);
