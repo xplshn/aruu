@@ -2,11 +2,13 @@
 #include "wexec.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <libgen.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -131,6 +133,32 @@ announce_inst(struct Inst *inst)
   fflush(stdout);
 }
 
+/* a restat step that left its output as it was (the output's time is what it was before the step ran) gives
+ * the output the newest time of its inputs, as ninja records it. without this the output stays older than
+ * its inputs and the step is stale on every build */
+void
+restat_finish(const struct Inst *inst, int64_t before)
+{
+  struct timespec ts[2];
+  int64_t         newest = -1, ns;
+  int             i;
+
+  if (!inst->restat || !inst->out[0] || before < 0 || mtime_of(inst->out) != before)
+    return;
+  for (i = 0; i < inst->in.n; i++)
+    if ((ns = mtime_of(inst->in.v[i])) > newest)
+      newest = ns;
+  for (i = 0; i < inst->stale_extra.n; i++)
+    if ((ns = mtime_of(inst->stale_extra.v[i])) > newest)
+      newest = ns;
+  if (newest < 0)
+    return;
+  ts[0].tv_sec = ts[1].tv_sec = (time_t)(newest / 1000000000);
+  ts[0].tv_nsec = ts[1].tv_nsec = (long)(newest % 1000000000);
+  if (utimensat(AT_FDCWD, inst->out, ts, 0) != 0)
+    eprintf("restat: set the time of %s:", inst->out);
+}
+
 /* exits on failure since a missing producer is unrecoverable */
 void
 run_inst_sync(int idx)
@@ -138,15 +166,18 @@ run_inst_sync(int idx)
   struct Inst *inst = &insts[idx];
   pid_t        pid;
   int          status;
+  int64_t      before;
 
   if (!inst_stale(inst))
     return;
   announce_inst(inst);
+  before = mtime_of(inst->out);
   pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
   if (waitpid(pid, &status, 0) < 0)
     eprintf("waitpid:");
   if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
     eprintf("manifest: producer failed (rule %s)\n", rules[inst->rule_idx].name);
+  restat_finish(inst, before);
   cmd_record(inst);
 }
 
