@@ -1,8 +1,11 @@
 # a directory, a glob prefix and a $(name) reference longer than the buffers the expansion once held: the
 # piece a rule sees is whole
 . "$LIB"
+# the path is as deep as the system allows below PATH_MAX (1024 on FreeBSD, 4096 on Linux), six segments at most
 seg=$(awk 'BEGIN { for (i = 0; i < 200; i++) printf "d" }')
-deep=$seg/$seg/$seg/$seg/$seg/$seg
+n=$(( ($(getconf PATH_MAX /) - 64) / 201 ))
+[ "$n" -le 6 ] || n=6
+deep=$(awk -v s="$seg" -v n="$n" 'BEGIN { for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? "/" : ""), s }')
 mkdir -p "$deep"
 echo 'int x;' > "$deep/x.c"
 param=$(awk 'BEGIN { for (i = 0; i < 300; i++) printf "P" }')
