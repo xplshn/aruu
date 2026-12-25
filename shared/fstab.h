@@ -26,6 +26,7 @@ void fstab_free(struct FsTabEntry *e);
 /* the type of a swap line and the options that leave a line out of -a, or keep
  * it going when a mount fails */
 #define FSTAB_TYPE_SWAP "swap"
+#define FSTAB_TYPE_AUTO "auto"
 #define FSTAB_OPT_NOAUTO "noauto"
 #define FSTAB_OPT_NOFAIL "nofail"
 

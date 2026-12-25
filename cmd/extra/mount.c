@@ -2,8 +2,6 @@
 
 #include "source.h"
 
-#include <sys/ioctl.h>
-#include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -11,7 +9,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <mntent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,6 +17,7 @@
 
 #include "diskutil.h"
 #include "filesystem.h"
+#include "fstab.h"
 #include "loopdev.h"
 #include "aruu_paths.h"
 #include "text.h"
@@ -28,44 +26,37 @@
 
 #define FSOPTS_MAXLEN 512
 
+/* an option, the name that undoes it, and the flag it sets */
 struct {
-  const char   *opt;
-  const char   *notopt;
-  unsigned long v;
+  const char *opt;
+  const char *notopt;
+  int         flag;
 } optnames[] = {
     {"defaults", NULL, 0},
-    {"remount", NULL, MS_REMOUNT},
-    {"ro", "rw", MS_RDONLY},
-    {"sync", "async", MS_SYNCHRONOUS},
-#ifdef MS_DIRSYNC
-    {"dirsync", NULL, MS_DIRSYNC},
-#endif
-#ifdef MS_NODEV
-    {"nodev", "dev", MS_NODEV},
-#endif
-    {"noatime", "atime", MS_NOATIME},
+    {"remount", NULL, BLOCKDEV_REMOUNT},
+    {"ro", "rw", BLOCKDEV_RDONLY},
+    {"sync", "async", BLOCKDEV_SYNC},
+    {"dirsync", NULL, BLOCKDEV_DIRSYNC},
+    {"nodev", "dev", BLOCKDEV_NODEV},
+    {"noatime", "atime", BLOCKDEV_NOATIME},
     {"noauto", "auto", 0},
     {"nofail", NULL, 0},
-#ifdef MS_NODIRATIME
-    {"nodiratime", "diratime", MS_NODIRATIME},
-#endif
-    {"noexec", "exec", MS_NOEXEC},
-    {"nosuid", "suid", MS_NOSUID},
-#ifdef MS_MANDLOCK
-    {"mand", "nomand", MS_MANDLOCK},
-#endif
-#ifdef MS_RELATIME
-    {"relatime", "norelatime", MS_RELATIME},
-#endif
-    {"bind", NULL, MS_BIND},
+    {"nodiratime", "diratime", BLOCKDEV_NODIRATIME},
+    {"noexec", "exec", BLOCKDEV_NOEXEC},
+    {"nosuid", "suid", BLOCKDEV_NOSUID},
+    {"mand", "nomand", BLOCKDEV_MANDLOCK},
+    {"relatime", "norelatime", BLOCKDEV_RELATIME},
+    {"bind", NULL, BLOCKDEV_BIND},
     {NULL, NULL, 0}
 };
 
-static unsigned long argflags              = 0;
-static char          fsopts[FSOPTS_MAXLEN] = "";
-static int           nofail_opt            = 0;
-static int           loop_opt              = 0;
-static char          loop_dev[PATH_MAX]    = ""; /* loop=: the device asked for */
+static int   argflags              = 0;
+static int   flags                 = 0; /* what the options of this mount set */
+static char  fsopts[FSOPTS_MAXLEN] = "";
+static char  data[FSOPTS_MAXLEN]   = ""; /* the options the filesystem takes itself */
+static int   nofail_opt            = 0;
+static int   loop_opt              = 0;
+static char  loop_dev[PATH_MAX]    = ""; /* loop=: the device asked for */
 
 static char *
 findtype(const char *types, const char *t)
@@ -80,8 +71,9 @@ findtype(const char *types, const char *t)
   return NULL;
 }
 
+/* the options of popts into flags, and the ones no flag names into data */
 static void
-parseopts(const char *popts, unsigned long *flags, char *data, size_t datasiz)
+parseopts(const char *popts)
 {
   unsigned int i, validopt;
   size_t       optlen, dlen = 0;
@@ -96,7 +88,7 @@ parseopts(const char *popts, unsigned long *flags, char *data, size_t datasiz)
       optlen = strlen(name);
 
     validopt = 0;
-    if (optlen == 6 && !strncmp(name, "nofail", 6)) {
+    if (optlen == strlen(FSTAB_OPT_NOFAIL) && !strncmp(name, FSTAB_OPT_NOFAIL, optlen)) {
       nofail_opt = 1;
       validopt   = 1;
     }
@@ -110,20 +102,20 @@ parseopts(const char *popts, unsigned long *flags, char *data, size_t datasiz)
     }
     for (i = 0; !validopt && optnames[i].opt; i++) {
       if (optnames[i].opt && !strncmp(name, optnames[i].opt, optlen)) {
-        *flags |= optnames[i].v;
+        flags |= optnames[i].flag;
         validopt = 1;
         break;
       }
       if (optnames[i].notopt && !strncmp(name, optnames[i].notopt, optlen)) {
-        *flags &= ~optnames[i].v;
+        flags &= ~optnames[i].flag;
         validopt = 1;
         break;
       }
     }
 
     if (!validopt && optlen > 0) {
-      /* unknown option, pass as data option to mount() */
-      if (dlen + optlen + 2 >= datasiz)
+      /* unknown option, pass as data option to the filesystem */
+      if (dlen + optlen + 2 >= sizeof(data))
         return; /* prevent overflow */
       if (dlen)
         data[dlen++] = ',';
@@ -135,15 +127,16 @@ parseopts(const char *popts, unsigned long *flags, char *data, size_t datasiz)
   } while (e);
 }
 
-/* the flags are mount flags and the device is the kernel's business, so what the backend wants is said here */
+/* the loop device is attached read-only when the mount asks for it, and the
+ * descriptor stays open until the exit, which keeps the device for the mount */
 static int
-attach(const char *file, unsigned long *flags, char *dev, size_t size)
+attach(const char *file, char *dev, size_t size)
 {
-  int readonly = (*flags & MS_RDONLY) != 0, fd;
+  int readonly = (flags & BLOCKDEV_RDONLY) != 0, fd;
 
   fd = loopdev_attach(file, loop_dev[0] ? loop_dev : NULL, &readonly, dev, size);
   if (readonly)
-    *flags |= MS_RDONLY;
+    flags |= BLOCKDEV_RDONLY;
   return fd;
 }
 
@@ -156,14 +149,14 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
   char       *found;
   int         status, i;
 
-  if (!fstype || strcmp(fstype, "auto") == 0)
+  if (!fstype || strcmp(fstype, FSTAB_TYPE_AUTO) == 0)
     return 1;
 
   snprintf(eprog, sizeof(eprog), "mount.%s", fstype);
   if (strcmp(argv0, eprog) == 0)
     return 1;
 
-  /* no helper for this type: mount(2) does it, and nothing is printed. a mount.type of the box is this
+  /* no helper for this type: the backend mounts it, and nothing is printed. a mount.type of the box is this
    * program under another name, which is no helper either */
   if (wexec_is_builtin(eprog) || !(found = wwhich(eprog)))
     return 1;
@@ -172,20 +165,17 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
   pid = fork();
   switch (pid) {
     case -1:
-      break;
+      weprintf("fork %s:", eprog);
+      return -1;
     case 0:
       i          = 0;
       eargv[i++] = eprog;
-      if (argflags & MS_BIND)
+      if (argflags & BLOCKDEV_BIND)
         eargv[i++] = "-B";
-#ifdef MS_MOVE
-      if (argflags & MS_MOVE)
+      if (argflags & BLOCKDEV_MOVE)
         eargv[i++] = "-M";
-#endif
-#ifdef MS_REC
-      if (argflags & MS_REC)
+      if (argflags & BLOCKDEV_REC)
         eargv[i++] = "-R";
-#endif
 
       if (fsopts[0]) {
         eargv[i++] = "-o";
@@ -222,24 +212,22 @@ load_mounts(void)
     weprintf("the mounts:");
 }
 
-/* the next mount as a line of the fstab is read, so that what is mounted and what is to be are looked at the same way.
- * fp is the fstab, or null for what is mounted now, and *i says where in that table it is */
-static struct mntent *
-nextent(FILE *fp, size_t *i)
+/* the next entry of the fstab (fp), or of what is mounted now when fp is null, where *k says how far that table
+ * has been read. the entry is a copy, and the caller frees it */
+static int
+next_entry(FILE *fp, size_t *k, struct FsTabEntry *e)
 {
-  static struct mntent me;
-
   if (fp)
-    return getmntent(fp);
-  if (*i >= ncur)
-    return NULL;
-  me.mnt_fsname = cur[*i].source;
-  me.mnt_type   = cur[*i].type;
-  me.mnt_dir    = cur[*i].path;
-  me.mnt_opts   = cur[*i].opts;
-  me.mnt_freq   = me.mnt_passno = 0;
-  (*i)++;
-  return &me;
+    return fstab_next(fp, e);
+  if (*k >= ncur)
+    return 0;
+  e->fsname = estrdup(cur[*k].source);
+  e->type   = estrdup(cur[*k].type);
+  e->dir    = estrdup(cur[*k].path);
+  e->opts   = estrdup(cur[*k].opts);
+  e->freq   = e->passno = 0;
+  (*k)++;
+  return 1;
 }
 
 static int
@@ -264,6 +252,139 @@ mounted(const char *dir)
   return 0;
 }
 
+/* an entry is the one asked for when it names the target, or the source when one is given */
+static int
+matches(const struct FsTabEntry *e, const char *source, const char *target)
+{
+  return strcmp(e->dir, target) == 0 || strcmp(e->fsname, target) == 0
+         || (source && (strcmp(e->dir, source) == 0 || strcmp(e->fsname, source) == 0));
+}
+
+/* the entry for source or target, the first in what is mounted and then in the fstab. 1 when it is found, and
+ * then e holds it, to be freed by the caller */
+static int
+lookup(const char *source, const char *target, struct FsTabEntry *e)
+{
+  FILE  *fp;
+  size_t k;
+  int    i, r = 0;
+
+  load_mounts();
+  for (i = 0; i < 2; i++) {
+    fp = NULL;
+    if (i == 1 && !(fp = fopen(ARUU_PATH_FSTAB, "r"))) {
+      weprintf("open %s:", ARUU_PATH_FSTAB);
+      continue;
+    }
+    k = 0;
+    memset(e, 0, sizeof(*e));
+    while ((r = next_entry(fp, &k, e)) == 1) {
+      if (matches(e, source, target)) {
+        if (fp)
+          fclose(fp);
+        return 1;
+      }
+      fstab_free(e);
+    }
+    if (r < 0)
+      weprintf("%s:", i == 1 ? ARUU_PATH_FSTAB : "the mounts");
+    if (fp)
+      fclose(fp);
+  }
+  return 0;
+}
+
+/* one mount: its source is resolved, a loop device attached for it when asked, its type found when none is
+ * given, and then the helper or the backend does it. 0, or 1 where it fails and is said */
+static int
+mount_entry(const char *fsname, const char *dir, const char *type)
+{
+  char        resbuf[PATH_MAX], typebuf[32], dev[PATH_MAX];
+  const char *realsrc, *det;
+  int         r;
+
+  realsrc = blockdev_resolve_source(fsname, resbuf, sizeof(resbuf));
+  if (!realsrc) {
+    if (nofail_opt)
+      return 0;
+    weprintf("mount: unable to resolve %s\n", fsname);
+    return 1;
+  }
+
+  if (loop_opt && !(flags & (BLOCKDEV_REMOUNT | BLOCKDEV_BIND))) {
+    /* the descriptor is left to the exit: until then it holds the device for the mount */
+    if (attach(realsrc, dev, sizeof(dev)) < 0)
+      return nofail_opt ? 0 : 1;
+    realsrc = dev;
+  }
+
+  if (!type || strcmp(type, FSTAB_TYPE_AUTO) == 0) {
+    det = blockdev_fs_type(realsrc, typebuf, sizeof(typebuf));
+    if (det)
+      type = det;
+  }
+
+  r = mounthelper(realsrc, dir, type);
+  if (r == -1)
+    return 1;
+  if (r > 0 && blockdev_mount(realsrc, dir, type, argflags | flags, data) < 0) {
+    if (!nofail_opt) {
+      weprintf("mount: %s:", realsrc);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static int
+mountall_one(const struct FsTabEntry *me, const char *types)
+{
+  /* has "noauto" option or already mounted: skip. swap has no
+   * directory to mount on, swapon -a takes it */
+  if (strcmp(me->type, FSTAB_TYPE_SWAP) == 0 || fstab_has(me->opts, FSTAB_OPT_NOAUTO) || mounted(me->dir))
+    return 0;
+  flags       = 0;
+  fsopts[0]   = '\0';
+  nofail_opt  = 0;
+  loop_opt    = 0;
+  loop_dev[0] = '\0';
+  if (strlcat(fsopts, me->opts, sizeof(fsopts)) >= sizeof(fsopts)) {
+    weprintf("%s: option string too long\n", me->dir);
+    return 1;
+  }
+  parseopts(fsopts);
+  /* if -t types specified:
+   * if non-match, skip
+   * if match and prefixed with "no", skip */
+  if (types
+      && ((types[0] == 'n' && types[1] == 'o' && findtype(types + 2, me->type)) || (!findtype(types, me->type))))
+    return 0;
+
+  return mount_entry(me->fsname, me->dir, me->type);
+}
+
+static int
+mountall(const char *types)
+{
+  struct FsTabEntry e;
+  FILE             *fp;
+  int               status = 0, r;
+
+  if (!(fp = fopen(ARUU_PATH_FSTAB, "r")))
+    eprintf("open %s:", ARUU_PATH_FSTAB);
+  memset(&e, 0, sizeof(e));
+  while ((r = fstab_next(fp, &e)) == 1) {
+    status |= mountall_one(&e, types);
+    fstab_free(&e);
+  }
+  if (r < 0) {
+    weprintf("%s:", ARUU_PATH_FSTAB);
+    status = 1;
+  }
+  fclose(fp);
+  return status;
+}
+
 static void
 usage(void)
 {
@@ -280,32 +401,26 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char          *types = NULL, data[FSOPTS_MAXLEN] = "", *resolvpath = NULL;
-  const char    *source, *target;
-  struct mntent *me    = NULL;
-  int            aflag = 0, status = 0, i, r;
-  unsigned long  flags = 0;
-  FILE          *fp   = NULL;
-  size_t         k;
+  char       *types = NULL, *resolvpath = NULL;
+  const char *source, *target;
+  struct FsTabEntry found;
+  int         aflag = 0, status = 0;
+  size_t      k;
 
   ARGBEGIN
   {
     // ?man -B: specify option flag
     case 'B':
-      argflags |= MS_BIND;
+      argflags |= BLOCKDEV_BIND;
       break;
-#ifdef MS_MOVE
     // ?man -M: specify option flag
     case 'M':
-      argflags |= MS_MOVE;
+      argflags |= BLOCKDEV_MOVE;
       break;
-#endif
-#ifdef MS_REC
     // ?man -R: operate recursively on directories
     case 'R':
-      argflags |= MS_REC;
+      argflags |= BLOCKDEV_REC;
       break;
-#endif
     // ?man -a: print or show all entries
     case 'a':
       aflag = 1;
@@ -313,7 +428,7 @@ main(int argc, char *argv[])
     // ?man -o:str: mount options; loop or loop=dev mounts a file through a loop device
     case 'o':
       estrlcat(fsopts, EARGF(usage()), sizeof(fsopts));
-      parseopts(fsopts, &flags, data, sizeof(data));
+      parseopts(fsopts);
       break;
     // ?man -t:str: sort or specify timestamp
     case 't':
@@ -338,7 +453,7 @@ main(int argc, char *argv[])
   }
 
   if (aflag == 1)
-    goto mountall;
+    return mountall(types);
 
   source = argv[0];
   target = argv[1];
@@ -353,157 +468,25 @@ main(int argc, char *argv[])
     }
   }
 
-  load_mounts();
-  for (i = 0; i < 2; i++) {
-    k  = 0;
-    fp = NULL;
-    if (i == 1 && !(fp = setmntent(ARUU_PATH_FSTAB, "r"))) {
-      weprintf("setmntent /etc/fstab:");
-      continue;
+  if (lookup(source, target, &found)) {
+    if (!source) {
+      target = found.dir;
+      source = found.fsname;
     }
-    while ((me = nextent(fp, &k))) {
-      if (strcmp(me->mnt_dir, target) == 0 || strcmp(me->mnt_fsname, target) == 0
-          || (source && strcmp(me->mnt_dir, source) == 0)
-          || (source && strcmp(me->mnt_fsname, source) == 0)) {
-        if (!source) {
-          target = me->mnt_dir;
-          source = me->mnt_fsname;
-        }
-        if (!fsopts[0]) {
-          estrlcat(fsopts, me->mnt_opts, sizeof(fsopts));
-          parseopts(fsopts, &flags, data, sizeof(data));
-        }
-        if (!types)
-          types = me->mnt_type;
-        goto mountsingle;
-      }
+    if (!fsopts[0]) {
+      estrlcat(fsopts, found.opts, sizeof(fsopts));
+      parseopts(fsopts);
     }
-    if (fp)
-      endmntent(fp);
-    fp = NULL;
+    if (!types)
+      types = found.type;
+  } else {
+    memset(&found, 0, sizeof(found));
   }
   if (!source)
     eprintf("can't find %s in /etc/fstab\n", target);
 
-mountsingle:
-  {
-    char        resbuf[PATH_MAX];
-    char        typebuf[32];
-    const char *realsrc;
-
-    realsrc = blockdev_resolve_source(source, resbuf, sizeof(resbuf));
-    if (!realsrc) {
-      if (nofail_opt) {
-        if (fp)
-          endmntent(fp);
-        free(resolvpath);
-        return 0;
-      }
-      eprintf("mount: unable to resolve %s\n", source);
-    }
-    source = realsrc;
-
-    if (loop_opt && !(flags & (MS_REMOUNT | MS_BIND))) {
-      static char dev[PATH_MAX];
-
-      if (attach(source, &flags, dev, sizeof(dev)) < 0) {
-        if (fp)
-          endmntent(fp);
-        free(resolvpath);
-        return nofail_opt ? 0 : 1;
-      }
-      /* the descriptor is left to the exit: until then it holds the device for the mount */
-      source = dev;
-    }
-
-    if (!types || strcmp(types, "auto") == 0) {
-      const char *det = blockdev_fs_type(source, typebuf, sizeof(typebuf));
-      if (det)
-        types = (char *)det;
-    }
-
-    r = mounthelper(source, target, types);
-    if (r == -1)
-      status = 1;
-    if (r > 0 && mount(source, target, types, argflags | flags, data) < 0) {
-      if (!nofail_opt) {
-        weprintf("mount: %s:", source);
-        status = 1;
-      }
-    }
-    if (fp)
-      endmntent(fp);
-    free(resolvpath);
-    return status;
-  }
-
-mountall:
-  if (!(fp = setmntent(ARUU_PATH_FSTAB, "r")))
-    eprintf("setmntent %s:", ARUU_PATH_FSTAB);
-  while ((me = getmntent(fp))) {
-    char        resbuf[PATH_MAX];
-    char        typebuf[32];
-    const char *realsrc;
-    const char *mtype = me->mnt_type;
-
-    /* has "noauto" option or already mounted: skip. swap has no
-     * directory to mount on, swapon -a takes it */
-    if (!strcmp(me->mnt_type, MNTTYPE_SWAP) || hasmntopt(me, MNTOPT_NOAUTO) || mounted(me->mnt_dir))
-      continue;
-    flags      = 0;
-    fsopts[0]  = '\0';
-    nofail_opt  = 0;
-    loop_opt    = 0;
-    loop_dev[0] = '\0';
-    if (strlcat(fsopts, me->mnt_opts, sizeof(fsopts)) >= sizeof(fsopts)) {
-      weprintf("%s: option string too long\n", me->mnt_dir);
-      status = 1;
-      continue;
-    }
-    parseopts(fsopts, &flags, data, sizeof(data));
-    /* if -t types specified:
-     * if non-match, skip
-     * if match and prefixed with "no", skip */
-    if (types
-        && ((types[0] == 'n' && types[1] == 'o' && findtype(types + 2, me->mnt_type))
-            || (!findtype(types, me->mnt_type))))
-      continue;
-
-    realsrc = blockdev_resolve_source(me->mnt_fsname, resbuf, sizeof(resbuf));
-    if (!realsrc) {
-      if (nofail_opt)
-        continue;
-      weprintf("mount: unable to resolve %s\n", me->mnt_fsname);
-      status = 1;
-      continue;
-    }
-
-    if (loop_opt && !(flags & (MS_REMOUNT | MS_BIND))) {
-      static char dev[PATH_MAX];
-
-      if (attach(realsrc, &flags, dev, sizeof(dev)) < 0) {
-        if (!nofail_opt)
-          status = 1;
-        continue;
-      }
-      realsrc = dev;
-    }
-
-    if (!mtype || strcmp(mtype, "auto") == 0) {
-      const char *det = blockdev_fs_type(realsrc, typebuf, sizeof(typebuf));
-      if (det)
-        mtype = det;
-    }
-
-    r = mounthelper(realsrc, me->mnt_dir, mtype);
-    if (r > 0 && mount(realsrc, me->mnt_dir, mtype, argflags | flags, data) < 0) {
-      if (!nofail_opt) {
-        weprintf("mount: %s:", realsrc);
-        status = 1;
-      }
-    }
-  }
-  endmntent(fp);
-
+  status = mount_entry(source, target, types);
+  fstab_free(&found);
+  free(resolvpath);
   return status;
 }

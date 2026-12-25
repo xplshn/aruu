@@ -1,11 +1,10 @@
 /* see LICENSE file for copyright and license details */
 
-#include <sys/mount.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "diskutil.h"
 #include "filesystem.h"
 #include "aruu_paths.h"
 #include "util.h"
@@ -103,8 +102,8 @@ umountall(
   }
   fs_free_mounts(mounts, count);
   while (--len >= 0) {
-    if (umount2(mntdirs[len], flags) < 0) {
-      weprintf("umount2 %s:", mntdirs[len]);
+    if (blockdev_unmount(mntdirs[len], flags) < 0) {
+      weprintf("umount %s:", mntdirs[len]);
       ret = 1;
     }
     free(mntdirs[len]);
@@ -148,14 +147,12 @@ main(int argc, char *argv[])
       break;
     // ?man -f: force the operation
     case 'f':
-      flags |= MNT_FORCE;
+      flags |= BLOCKDEV_FORCE;
       break;
-    // ?man -l: list in long format
-#ifdef MNT_DETACH
+    // ?man -l: detach the filesystem now, and unmount it when it is no longer busy
     case 'l':
-      flags |= MNT_DETACH;
+      flags |= BLOCKDEV_DETACH;
       break;
-#endif
     // ?man -n: print line numbers or counts
     case 'n':
       break;
@@ -188,8 +185,8 @@ main(int argc, char *argv[])
     );
 
   for (i = 0; i < argc; i++) {
-    if (umount2(argv[i], flags) < 0) {
-      weprintf("umount2 %s:", argv[i]);
+    if (blockdev_unmount(argv[i], flags) < 0) {
+      weprintf("umount %s:", argv[i]);
       ret = 1;
     }
   }
