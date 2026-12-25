@@ -413,6 +413,11 @@
 (use MAN CC_TXT "cmd/dev/cc/driver.c" cc txt .txt)
 (use MAN BC_MDOC "cmd/posix/bc.y" bc mdoc "")
 (use MAN BC_TXT "cmd/posix/bc.y" bc txt .txt)
+; su and passwd are claimed by SETUID_BIN, which the wildcard above steps aside for, so each is named here
+(use MAN SU_MDOC "cmd/xsi/su.c" su mdoc "")
+(use MAN SU_TXT "cmd/xsi/su.c" su txt .txt)
+(use MAN PASSWD_MDOC "cmd/xsi/passwd.c" passwd mdoc "")
+(use MAN PASSWD_TXT "cmd/xsi/passwd.c" passwd txt .txt)
 
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST
