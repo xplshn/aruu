@@ -7,8 +7,16 @@
 #include <sys/sysctl.h>
 #include <sys/stat.h>
 
-/* musl has a sys/user.h of its own, so the kernel's is named by its freebsd/ path */
+/* the kernel user.h is under freebsd/ where the libc has a header of that name (the fat libc does), and is sys/ on a system without the prefix */
+#if defined __has_include
+#if __has_include(<freebsd/sys/user.h>)
 #include <freebsd/sys/user.h>
+#else
+#include <sys/user.h>
+#endif
+#else
+#include <sys/user.h>
+#endif
 
 #include <errno.h>
 #include <stdlib.h>

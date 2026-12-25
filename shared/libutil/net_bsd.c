@@ -17,7 +17,16 @@
 #include <net/if.h>
 #include <net/if_dl.h>
 #include <net/if_types.h>
+/* the kernel route.h is under freebsd/ where the libc has a header of that name (the fat libc does), and is net/ on a system without the prefix */
+#if defined __has_include
+#if __has_include(<freebsd/net/route.h>)
+#include <freebsd/net/route.h>
+#else
 #include <net/route.h>
+#endif
+#else
+#include <net/route.h>
+#endif
 #include <netinet/in.h>
 
 #include <arpa/inet.h>
