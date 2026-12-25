@@ -429,6 +429,14 @@
   (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
   (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
 
+; tr on bytes it once misread: a NUL in a set is a byte, not the end of the set
+(rule TR_TEST
+  (in test)
+  (phony)
+  (gate build_posix_tr)
+  (dep "cmd/posix/tests/tr.sh" "cmd/posix/tr")
+  (exec sh cmd/posix/tests/tr.sh cmd/posix/tr))
+
 ; fsck.ext4 and mkfs.ext4 on images, with e2fsprogs as the judge: skipped, and it says so, where that is not installed
 (rule FSCK_EXT4_TEST
   (in test)
