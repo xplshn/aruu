@@ -87,14 +87,15 @@ static size_t
 makeset(char *str, struct range **set, unsigned *checks)
 {
   Rune  *rstr;
-  size_t len, i, j, m, n;
+  size_t bytes, len, i, j, m, n;
   size_t q, setranges = 0;
   int    factor, base;
 
+  /* the set has the bytes unescape wrote, a NUL among them: its length, not a string's, counts them */
+  bytes = unescape(str);
   /* rstr defines at most len ranges */
-  unescape(str);
-  rstr = ereallocarray(NULL, utflen(str) + 1, sizeof(*rstr));
-  len  = utftorunestr(str, rstr);
+  rstr = ereallocarray(NULL, utfmemlen(str, bytes) + 1, sizeof(*rstr));
+  len  = utfntorunestr(str, bytes, rstr);
   *set = ereallocarray(NULL, len, sizeof(**set));
 
   for (i = 0; i < len; i++) {
