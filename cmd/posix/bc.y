@@ -1,4 +1,6 @@
 %{
+/* the parser's trace is compiled in, so that bc -d (yydebug) has one to show; a run without -d prints none */
+#define YYDEBUG 1
 #if FEATURE_BC_ASCII
 #include "source.h"
 #endif

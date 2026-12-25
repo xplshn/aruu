@@ -445,6 +445,15 @@
   (dep "cmd/posix/tests/grep.sh" "cmd/posix/grep")
   (exec sh cmd/posix/tests/grep.sh cmd/posix/grep))
 
+; bc -d shows the trace of the parser, and a run without -d shows none
+(rule BC_TEST
+  (in test)
+  (phony)
+  (gate build_posix_bc)
+  (gate build_extra_dc)
+  (dep "cmd/posix/tests/bc.sh" "cmd/posix/bc" "cmd/extra/dc")
+  (exec sh cmd/posix/tests/bc.sh cmd/posix/bc cmd/extra/dc))
+
 ; find -printf as the kernel's initramfs script uses it
 (rule FIND_TEST
   (in test)
