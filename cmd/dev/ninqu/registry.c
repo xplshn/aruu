@@ -17,46 +17,162 @@ struct Inst     *insts;
 int              ninsts, instscap;
 int              nwanted;
 
+/* a lookup by name or by output scanned every rule, and a kernel manifest of eight thousand rules
+ * spent seconds in it. an index maps a key to the rules that have had it, and a lookup answers the
+ * lowest such rule whose field still holds the key: a later (out) overrides an earlier one, so an
+ * entry can be stale, and the answer is the first match in manifest order, as the scan gave */
+struct IndexEnt {
+  char *key;
+  int  *rules;
+  int   nrules, rulescap;
+};
+
+struct Index {
+  struct IndexEnt *e;
+  size_t           cap, n;
+};
+
+enum RuleField { FIELD_NAME, FIELD_OUT, FIELD_PRODUCES };
+
+static struct Index rule_by_name, rule_by_out, rule_by_produces, group_by_name, meta_by_name;
+static int         *tmpl_out;
+static int          ntmpl_out, tmpl_outcap;
+
+static size_t
+index_hash(const char *s)
+{
+  uint32_t h = 2166136261u;
+  for (; *s; s++)
+    h = (h ^ (unsigned char)*s) * 16777619u;
+  return h;
+}
+
+/* the slot that holds key, or the empty slot it would take */
+static struct IndexEnt *
+index_slot(const struct Index *x, const char *key)
+{
+  size_t i = index_hash(key) & (x->cap - 1);
+  while (x->e[i].key && strcmp(x->e[i].key, key) != 0)
+    i = (i + 1) & (x->cap - 1);
+  return &x->e[i];
+}
+
+static void
+index_add(struct Index *x, const char *key, int idx)
+{
+  struct IndexEnt *s;
+  int              k;
+
+  if ((x->n + 1) * 2 > x->cap) {
+    struct Index old = *x;
+    size_t       i;
+    x->cap = old.cap ? old.cap * 2 : 1024;
+    x->e   = ecalloc(x->cap, sizeof *x->e);
+    x->n   = 0;
+    for (i = 0; i < old.cap; i++) {
+      if (!old.e[i].key)
+        continue;
+      *index_slot(x, old.e[i].key) = old.e[i];
+      x->n++;
+    }
+    free(old.e);
+  }
+  s = index_slot(x, key);
+  if (!s->key) {
+    s->key = estrdup(key);
+    x->n++;
+  }
+  for (k = 0; k < s->nrules; k++)
+    if (s->rules[k] == idx)
+      return;
+  GROW(s->rules, s->nrules, s->rulescap, 2);
+  s->rules[s->nrules++] = idx;
+}
+
+/* the lowest rule whose field (named by which, NULL for a name, which does not change) is key */
+static int
+index_get(const struct Index *x, const char *key, enum RuleField which)
+{
+  const struct IndexEnt *s;
+  int                    k, best = -1;
+
+  if (!x->cap)
+    return -1;
+  s = index_slot(x, key);
+  for (k = 0; s->key && k < s->nrules; k++) {
+    const char *now = which == FIELD_OUT       ? rules[s->rules[k]].out
+                      : which == FIELD_PRODUCES ? rules[s->rules[k]].produces
+                                                : key;
+    if (strcmp(now, key) == 0 && (best < 0 || s->rules[k] < best))
+      best = s->rules[k];
+  }
+  return best;
+}
+
 struct Rule *
 rule_find(const char *name)
 {
-  int i;
-  for (i = 0; i < nrules; i++)
-    if (strcmp(rules[i].name, name) == 0)
-      return &rules[i];
-  return NULL;
+  int i = index_get(&rule_by_name, name, FIELD_NAME);
+  return i < 0 ? NULL : &rules[i];
 }
 
-/* match (out) against path, expanding $(...) as needed. used to
- * find a producer for a file that does not exist yet */
+/* match (out) against path. a literal (out) is in the index; one with $(...) is expanded, and
+ * those are few, so they are scanned. the lowest rule index wins in both, as before */
 struct Rule *
 rule_find_output(const char *path)
 {
-  int i;
-  for (i = 0; i < nrules; i++) {
-    if (!rules[i].out[0])
+  int best = index_get(&rule_by_out, path, FIELD_OUT);
+  int k;
+
+  for (k = 0; k < ntmpl_out; k++) {
+    int r = tmpl_out[k];
+    char *exp;
+    int   ok;
+    if ((best >= 0 && r >= best) || !strchr(rules[r].out, '$'))
       continue;
-    if (strchr(rules[i].out, '$')) {
-      char *exp = kv_expand(rules[i].out);
-      int   ok  = strcmp(exp, path) == 0;
-      free(exp);
-      if (ok)
-        return &rules[i];
-    } else if (strcmp(rules[i].out, path) == 0) {
-      return &rules[i];
-    }
+    exp = kv_expand(rules[r].out);
+    ok  = strcmp(exp, path) == 0;
+    free(exp);
+    if (ok)
+      best = r;
   }
-  return NULL;
+  return best < 0 ? NULL : &rules[best];
 }
 
 struct Rule *
 rule_find_produces(const char *name)
 {
-  int i;
-  for (i = 0; i < nrules; i++)
-    if (rules[i].produces[0] && strcmp(rules[i].produces, name) == 0)
-      return &rules[i];
-  return NULL;
+  int i = index_get(&rule_by_produces, name, FIELD_PRODUCES);
+  return i < 0 ? NULL : &rules[i];
+}
+
+/* (out) and (produces) may be set again: the last one is the rule's, as the manifest has always said */
+void
+rule_set_out(struct Rule *r, const char *s)
+{
+  int idx = (int)(r - rules);
+
+  if (strlen(s) >= sizeof r->out)
+    eprintf("manifest: rule %s: (out) '%s' is too long\n", r->name, s);
+  strlcpy(r->out, s, sizeof r->out);
+  if (!s[0])
+    return;
+  if (strchr(s, '$')) {
+    GROW(tmpl_out, ntmpl_out, tmpl_outcap, 16);
+    tmpl_out[ntmpl_out++] = idx;
+  } else {
+    index_add(&rule_by_out, s, idx);
+  }
+}
+
+void
+rule_set_produces(struct Rule *r, const char *s)
+{
+  if (strlen(s) >= sizeof r->produces)
+    eprintf("manifest: rule %s: (produces) '%s' is too long\n", r->name, s);
+  strlcpy(r->produces, s, sizeof r->produces);
+  if (s[0])
+    index_add(&rule_by_produces, s, (int)(r - rules));
 }
 
 struct Pool *pools;
@@ -101,17 +217,15 @@ rule_new(const char *name)
   r = &rules[nrules++];
   memset(r, 0, sizeof *r);
   strlcpy(r->name, name, sizeof r->name);
+  index_add(&rule_by_name, name, (int)(r - rules));
   return r;
 }
 
 struct Group *
 group_find(const char *name)
 {
-  int i;
-  for (i = 0; i < ngroups; i++)
-    if (strcmp(groups[i].name, name) == 0)
-      return &groups[i];
-  return NULL;
+  int i = index_get(&group_by_name, name, FIELD_NAME);
+  return i < 0 ? NULL : &groups[i];
 }
 
 struct Group *
@@ -128,17 +242,15 @@ group_new(const char *name)
   g = &groups[ngroups++];
   memset(g, 0, sizeof *g);
   strlcpy(g->name, name, sizeof g->name);
+  index_add(&group_by_name, name, (int)(g - groups));
   return g;
 }
 
 struct Meta *
 meta_find(const char *name)
 {
-  int i;
-  for (i = 0; i < nmetas; i++)
-    if (strcmp(metas[i].name, name) == 0)
-      return &metas[i];
-  return NULL;
+  int i = index_get(&meta_by_name, name, FIELD_NAME);
+  return i < 0 ? NULL : &metas[i];
 }
 
 struct Meta *
@@ -155,6 +267,7 @@ meta_new(const char *name)
   m = &metas[nmetas++];
   memset(m, 0, sizeof *m);
   strlcpy(m->name, name, sizeof m->name);
+  index_add(&meta_by_name, name, (int)(m - metas));
   return m;
 }
 

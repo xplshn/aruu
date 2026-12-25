@@ -205,6 +205,8 @@ struct Rule     *rule_find(const char *name);
 struct Rule     *rule_find_output(const char *path);
 struct Rule     *rule_find_produces(const char *name);
 struct Rule     *rule_new(const char *name);
+void             rule_set_out(struct Rule *r, const char *s);
+void             rule_set_produces(struct Rule *r, const char *s);
 struct Group    *group_find(const char *name);
 struct Group    *group_new(const char *name);
 struct Meta     *meta_find(const char *name);

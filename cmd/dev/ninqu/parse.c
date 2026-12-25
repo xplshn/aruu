@@ -270,7 +270,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
   } else if (strcmp(h, "after") == 0) {
     parse_dep_clause(clause, &r->extra_deps, &r->extra_deps);
   } else if (strcmp(h, "out") == 0) {
-    strlcpy(r->out, sole_atom(clause, "(out TEMPLATE) takes one template"), sizeof r->out);
+    rule_set_out(r, sole_atom(clause, "(out TEMPLATE) takes one template"));
   } else if (strcmp(h, "exec") == 0) {
     parse_exec_clause(clause, &r->cmd);
   } else if (strcmp(h, "shell") == 0) {
@@ -290,7 +290,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
       eprintf("manifest: rule %s: (pool NAME DEPTH) takes a name and a depth\n", name);
     r->pool = pool_use(clause->kids[1]->atom, (int)estrtonum(clause->kids[2]->atom, 1, INT_MAX));
   } else if (strcmp(h, "produces") == 0) {
-    strlcpy(r->produces, sole_atom(clause, "(produces NAME) takes one name"), sizeof r->produces);
+    rule_set_produces(r, sole_atom(clause, "(produces NAME) takes one name"));
   } else if (strcmp(h, "description") == 0) {
     strlcpy(
         r->description,
