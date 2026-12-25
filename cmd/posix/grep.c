@@ -490,9 +490,9 @@ main(int argc, char *argv[])
       cflag         = 1;
       break;
 #endif
-    // ?man --include=GLOB: search only the files whose base name matches GLOB, in each tree and named on the
+    // ?man --include:glob: search only the files whose base name matches GLOB, in each tree and named on the
     // ?man command line; the option may be given more than once, and a file matching any of them is searched
-    // ?man --group-separator=SEP: write SEP instead of -- between groups of lines given by context
+    // ?man --group-separator:sep: write SEP instead of -- between groups of lines given by context
     case '-':
       if (!strncmp(argv[0] + 1, "include=", 8) && argv[0][9] != '\0') {
         if (ninclude == includecap) {
