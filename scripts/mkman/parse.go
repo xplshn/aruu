@@ -446,7 +446,8 @@ type rawOption struct {
 	Lines  []string
 }
 
-var optionFlagPattern = regexp.MustCompile(`^(?:--|--?[A-Za-z0-9?][A-Za-z0-9?-]*)$`)
+// a long flag may carry its argument as --name=TYPE, the way the command line is written
+var optionFlagPattern = regexp.MustCompile(`^(?:--|--?[A-Za-z0-9?][A-Za-z0-9?-]*(?:=[A-Za-z][A-Za-z0-9_-]*)?)$`)
 var optionTypePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
 
 func parseOption(line string) (Option, error) {
