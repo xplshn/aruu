@@ -802,6 +802,7 @@ done:
 
 /* 6.7.6 declarators */
 static struct decl *parameter(struct scope *);
+static void         krdecls(struct scope *, struct type *);
 
 static bool
 istypename(struct scope *s, const char *name)
@@ -833,6 +834,7 @@ declaratortypes(
   struct decl  *d, **paramend;
   struct expr  *e;
   enum typequal tq;
+  bool          kr;
 
   while (consume(TMUL)) {
     tq = QUALNONE;
@@ -891,6 +893,7 @@ declaratortypes(
         paramend           = &t->u.func.params;
         s                  = mkscope(s);
         d                  = NULL;
+        kr                 = false;
         do {
           if (consume(TELLIPSIS)) {
             t->u.func.isvararg = true;
@@ -898,7 +901,17 @@ declaratortypes(
           }
           if (tok.kind == TRPAREN)
             break;
-          d = parameter(s);
+          if (tok.kind >= TIDENT && !istypename(s, tokenstr(tok.kind)) && (kr || t->u.func.nparam == 0)) {
+            /* 6.7.5.3p3 an identifier list: the types come from the declaration list of a definition */
+            kr = true;
+            d  = mkdecl(tokenstr(tok.kind), DECLOBJECT, NULL, QUALNONE, LINKNONE);
+            d->u.obj.storage = SDAUTO;
+            next();
+          } else {
+            if (kr)
+              error(&tok.loc, "identifier list mixed with parameter declarations");
+            d = parameter(s);
+          }
           if (d->name)
             scopeputdecl(s, d);
           *paramend = d;
@@ -906,6 +919,11 @@ declaratortypes(
           ++t->u.func.nparam;
         } while (consume(TCOMMA));
         expect(TRPAREN, "to close function declarator");
+        if (kr) {
+          krdecls(s, t);
+          if (tok.kind != TLBRACE)
+            error(&tok.loc, "identifier list outside a function definition");
+        }
         if (funcscope && ptr->prev == result) {
           /* we may need to re-open the scope later if
            * this is a function definition */
@@ -1099,6 +1117,56 @@ parameter(struct scope *s)
   d                = mkdecl(name, DECLOBJECT, t.type, t.qual, LINKNONE);
   d->u.obj.storage = SDAUTO;
   return d;
+}
+
+/* the declaration list of a definition whose parameters are an identifier list (6.9.1p6): each name takes its
+ * type here, promoted as an argument is, since the call passes it so (6.9.1p7). a name that is not declared,
+ * declared twice or not a parameter is an error */
+static void
+krdecls(struct scope *s, struct type *t)
+{
+  struct qualtype qt, base;
+  enum storageclass sc;
+  struct attr       a;
+  struct decl      *d;
+  char             *name;
+  bool              any = false;
+
+  for (;;) {
+    a    = (struct attr){0};
+    base = declspecs(s, &sc, NULL, NULL, &a);
+    if (!base.type)
+      break;
+    any = true;
+    if (sc && sc != SCREGISTER)
+      error(&tok.loc, "parameter declaration has invalid storage-class specifier");
+    for (;;) {
+      qt = declarator(s, base, &name, &a, NULL, false);
+      if (!name)
+        error(&tok.loc, "parameter declaration without a name");
+      for (d = t->u.func.params; d; d = d->next)
+        if (d->name && strcmp(d->name, name) == 0)
+          break;
+      if (!d)
+        error(&tok.loc, "'%s' is declared but is not a parameter", name);
+      if (d->type)
+        error(&tok.loc, "parameter '%s' is declared twice", name);
+      attrallow(&a, ATTRMODE | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter");
+      applymode(&qt, &a);
+      qt.type      = typeadjust(qt.type, &qt.qual);
+      d->type      = typepromote(qt.type, -1u);
+      d->qual      = qt.qual;
+      d->u.obj.align = d->type->align;
+      if (!consume(TCOMMA))
+        break;
+    }
+    expect(TSEMICOLON, "after a parameter declaration");
+  }
+  if (!any && tok.kind != TLBRACE)
+    error(&tok.loc, "identifier list outside a function definition");
+  for (d = t->u.func.params; d; d = d->next)
+    if (!d->type)
+      error(&tok.loc, "parameter '%s' is not declared", d->name);
 }
 
 static void
