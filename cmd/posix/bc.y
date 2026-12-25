@@ -108,6 +108,8 @@ static char *dcprog = "dc";
 %type <str> params param locals local
 %type <macro> def if for while
 
+%nonassoc LOWER_THAN_ELSE
+%nonassoc ELSE
 %right	'=' EQOP
 %left	'+' '-'
 %left	'*' '/' '%'
@@ -152,7 +154,7 @@ stat    : exprstat
         | RETURN expr           {$$ = retcode($2);}
         | RETURN '(' ')'        {$$ = retcode(code(" 0"));}
         | while cond optnl stat       {$$ = whilecode($1, $2, $4);}
-        | if cond optnl stat          {$$ = ifcode($1, $2, $4, NULL);}
+        | if cond optnl stat %prec LOWER_THAN_ELSE {$$ = ifcode($1, $2, $4, NULL);}
         | if cond optnl stat ELSE optnl stat  {$$ = ifcode($1, $2, $4, $7);}
         | '{' statlst '}'       {$$ = $2;}
         | for '(' expr ';' rel ';' expr ')' optnl stat  {$$ = forcode($1, $3, $5, $7, $10);}
@@ -1034,13 +1036,13 @@ usage(void)
 #endif
 }
 
-int
-main(int argc, char *argv[])
 // ?man bc: arbitrary-precision arithmetic language
 // ?man arguments: [-c] [-p dc] [file ...]
 // ?man bc runs the files in order, or stdin when none is given, and dc does the arithmetic
 // ?man -c: print the dc code of the program instead of running dc
 // ?man -p:str: run this program in place of dc
+int
+main(int argc, char *argv[])
 {
 	ARGBEGIN {
 	case 'p':
