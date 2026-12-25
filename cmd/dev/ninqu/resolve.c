@@ -172,13 +172,15 @@ looks_like_path(const char *s)
   return strpbrk(s, "$*?/.") != NULL;
 }
 
-static void
+void
 push_rule_ref(struct StrList *out, const char *name)
 {
-  char buf[256];
+  size_t len = strlen(name) + 2;
+  char  *ref = emalloc(len);
 
-  snprintf(buf, sizeof buf, "@%s", name);
-  sl_push(out, buf);
+  snprintf(ref, len, "@%s", name);
+  sl_push(out, ref);
+  free(ref);
 }
 
 /* the rules of g in place of g, a group inside it the same way. a group

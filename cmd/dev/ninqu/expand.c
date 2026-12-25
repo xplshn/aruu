@@ -326,7 +326,7 @@ expand_rule(const char *name)
   if (r->gate && !gate_has_dyn(r->gate) && !gate_eval(r->gate))
     return;
 
-  if (r->require_file[0] && r->globs.n == 0) {
+  if (r->require_file && r->require_file[0] && r->globs.n == 0) {
     char *rf = kv_expand(r->require_file);
     int   ok = file_exists(rf);
     free(rf);
@@ -378,7 +378,7 @@ expand_rule(const char *name)
         continue;
       if (!r_literal && path_claimed_elsewhere(match, r))
         continue;
-      if (r->require_marker[0] && !file_contains(match, r->require_marker))
+      if (r->require_marker && r->require_marker[0] && !file_contains(match, r->require_marker))
         continue;
 
       if (strrchr(match, '/')) {
@@ -415,7 +415,7 @@ expand_rule(const char *name)
           continue;
         }
       }
-      if (r->require_file[0]) {
+      if (r->require_file && r->require_file[0]) {
         char *rf = kv_expand(r->require_file);
         int   ok = file_exists(rf);
         free(rf);

@@ -228,15 +228,30 @@ snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind)
 }
 
 /* the byte at the end of the text is always the terminator, so the room is one more than the text */
-static void
-sbuf_put(struct SBuf *b, int c)
+void
+sbuf_addn(struct SBuf *b, const char *s, size_t n)
 {
-  GROW(b->s, b->len + 2, b->cap, 64);
-  b->s[b->len++] = (char)c;
-  b->s[b->len]   = '\0';
+  size_t need = b->len + n + 1;
+
+  if (need > b->cap) {
+    while (b->cap < need)
+      b->cap = b->cap ? b->cap * 2 : 64;
+    b->s = erealloc(b->s, b->cap);
+  }
+  memcpy(b->s + b->len, s, n);
+  b->len += n;
+  b->s[b->len] = '\0';
 }
 
-static void
+void
+sbuf_put(struct SBuf *b, int c)
+{
+  char ch = (char)c;
+
+  sbuf_addn(b, &ch, 1);
+}
+
+void
 sbuf_reset(struct SBuf *b)
 {
   b->len = 0;
@@ -244,7 +259,7 @@ sbuf_reset(struct SBuf *b)
     b->s[0] = '\0';
 }
 
-static const char *
+const char *
 sbuf_text(struct SBuf *b)
 {
   return b->s ? b->s : "";

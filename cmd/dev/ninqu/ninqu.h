@@ -86,7 +86,7 @@ struct SNode {
   int            line;
 };
 
-/* the text of an atom or a string as the lexer reads it: it grows with the text, so no text is cut */
+/* a byte string that grows with what is put in it, so that no text is cut short */
 struct SBuf {
   char  *s;
   size_t len, cap;
@@ -108,6 +108,11 @@ int           s_is_list(struct SNode *n);
 const char   *s_head(struct SNode *n);
 char         *subst_tmpl(const char *s, struct StrList *params, struct SNode **bind);
 struct SNode *snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind);
+void          push_rule_ref(struct StrList *out, const char *name);
+void          sbuf_addn(struct SBuf *b, const char *s, size_t n);
+void          sbuf_put(struct SBuf *b, int c);
+void          sbuf_reset(struct SBuf *b);
+const char   *sbuf_text(struct SBuf *b);
 void          lex_swallow_dollar(struct SLex *lx, struct SBuf *b);
 void          lex_string(struct SLex *lx, struct SBuf *b);
 const char   *find_dollar_close(const char *inner);
@@ -141,8 +146,8 @@ struct Rule {
   char           name[128];
   struct StrList globs;
   struct StrList skip;
-  char           require_marker[1024];
-  char           require_file[1024];
+  char          *require_marker; /* (mark STR), NULL when none */
+  char          *require_file;   /* (req PATH), NULL when none */
   struct StrList in;
   struct StrList extra_deps;
   char           out[1024];
