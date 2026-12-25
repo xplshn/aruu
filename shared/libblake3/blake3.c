@@ -4145,8 +4145,10 @@ compress_chunks_parallel(
     uint8_t       *out
 )
 {
-  const uint8_t *chunks_array[MAX_SIMD_DEGREE];
-  size_t         input_position   = 0;
+  /* zeroed so that the array passed on is never read as indeterminate, which the inlined hash_many cannot
+   * prove it is not */
+  const uint8_t *chunks_array[MAX_SIMD_DEGREE] = {NULL};
+  size_t         input_position                = 0;
   size_t         chunks_array_len = 0;
 
   assert(0 < input_len);
