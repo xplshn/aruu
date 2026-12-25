@@ -36,8 +36,8 @@ static const struct {
 };
 
 /* one file system: its source resolved as mount does, its type from the fstab or from what is on the device, and the checker
- * of that type run on it. a type with no checker is left to its kernel, which is not an error; what the checker says is
- * what this says */
+ * of that type run on it. a type with no checker fails: a check was asked for, and a file system left unchecked would
+ * look checked. the passes of -A never reach one with passno 0 */
 static int
 check(const char *source, const char *type, const char *mode)
 {
@@ -62,8 +62,10 @@ check(const char *source, const char *type, const char *mode)
   for (i = 0; i < sizeof helpers / sizeof *helpers; i++)
     if (!strcmp(type, helpers[i].type))
       snprintf(helper, sizeof helper, "%s", helpers[i].helper);
-  if (!wwhich(helper))
-    return 0;
+  if (!wwhich(helper)) {
+    weprintf("%s: no checker %s for type %s\n", dev, helper, type);
+    return FAILED;
+  }
   args[n++] = helper;
   if (mode)
     args[n++] = (char *)mode;
@@ -80,7 +82,7 @@ check(const char *source, const char *type, const char *mode)
 // ?man arguments: [source ...]
 // ?man fsck runs the checker of the type of each file system on it: fsck.TYPE, or fsck.ext4 for ext2 and
 // ?man ext3 and fsck.fat for vfat. the type is the one the fstab gives, or what is on the device. a type with no
-// ?man checker is left to its kernel. with -A it checks every file system of the fstab that has a pass number,
+// ?man checker is a failure, said once. with -A it checks every file system of the fstab that has a pass number,
 // ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said,
 // ?man or them all: 1 when one repaired something, 4 when one left a fault, 8 for any other failure of one
 int
