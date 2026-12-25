@@ -180,18 +180,59 @@ struct Run {
  * not start before the build stops is stale anyway, so its mark only makes the next run judge it stale */
 #define PREP_PER_JOB 2
 
-/* the index in s->ready of the step on the longest chain, or -1 when none is ready */
+/* the ready steps are a heap on the critical chain while run_ready runs: the top is the step that starts
+ * first, and a step that becomes ready is sifted up from the end, so a build never scans every ready step */
 static int
-best_ready(const struct Sched *s, const long *cp)
+ready_before(int a, int b, const long *cp)
 {
-  int best = -1;
-  int i;
+  return cp[a] > cp[b] || (cp[a] == cp[b] && a < b);
+}
 
-  for (i = 0; i < s->nready; i++)
-    if (best < 0 || cp[s->ready[i]] > cp[s->ready[best]]
-        || (cp[s->ready[i]] == cp[s->ready[best]] && s->ready[i] < s->ready[best]))
-      best = i;
-  return best;
+static void
+heap_swap(struct Sched *s, int a, int b)
+{
+  int t = s->ready[a];
+
+  s->ready[a] = s->ready[b];
+  s->ready[b] = t;
+}
+
+static void
+heap_down(struct Sched *s, int k, const long *cp)
+{
+  for (;;) {
+    int l = 2 * k + 1, r = l + 1, top = k;
+
+    if (l < s->nready && ready_before(s->ready[l], s->ready[top], cp))
+      top = l;
+    if (r < s->nready && ready_before(s->ready[r], s->ready[top], cp))
+      top = r;
+    if (top == k)
+      return;
+    heap_swap(s, k, top);
+    k = top;
+  }
+}
+
+static void
+heap_up(struct Sched *s, int k, const long *cp)
+{
+  while (k > 0 && ready_before(s->ready[k], s->ready[(k - 1) / 2], cp)) {
+    heap_swap(s, k, (k - 1) / 2);
+    k = (k - 1) / 2;
+  }
+}
+
+/* finish a step and sift the steps it made ready into the heap */
+static void
+finish_ready(struct Sched *s, int u, const long *cp)
+{
+  int before = s->nready;
+  int k;
+
+  finish(s, u);
+  for (k = before; k < s->nready; k++)
+    heap_up(s, k, cp);
 }
 
 /* the index in prep of the step on the longest chain whose pool has room, or -1 */
@@ -232,27 +273,29 @@ run_ready(struct Sched *s)
 
   times_load(&times);
   chains(s, &times, cp, critical);
+  for (i = s->nready / 2 - 1; i >= 0; i--)
+    heap_down(s, i, cp);
 
   while (s->nfin < ninsts) {
     int pi;
 
     if (nprep == 0) {
       while (nprep < window && s->nready > 0) {
-        int          k = best_ready(s, cp);
-        int          u = s->ready[k];
+        int          u = s->ready[0];
         struct Inst *inst;
 
-        s->ready[k] = s->ready[--s->nready];
+        s->ready[0] = s->ready[--s->nready];
+        heap_down(s, 0, cp);
         if (s->blocked[u]) {
           weprintf("%s not built: a step it needs failed\n",
                    insts[u].out[0] ? insts[u].out : rules[insts[u].rule_idx].name);
           block_dependents(s, u);
-          finish(s, u);
+          finish_ready(s, u, cp);
           continue;
         }
         inst = &insts[u];
         if (!inst_stale(inst)) {
-          finish(s, u);
+          finish_ready(s, u, cp);
           continue;
         }
         cmd_begin(inst);
@@ -313,7 +356,7 @@ run_ready(struct Sched *s)
         }
         used[inst->pool]--;
         run[i] = run[--nrun];
-        finish(s, u);
+        finish_ready(s, u, cp);
       }
     } else {
       break;
