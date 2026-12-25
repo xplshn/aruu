@@ -203,6 +203,18 @@ feature_names() {
 	set | grep '^FEATURE_[A-Za-z0-9_]*=' | cut -d= -f1 | sort
 }
 
+# the features of tags.sh are the switches of build.cfg without FEATURE_, in lower case: those that are 1 are there, and
+# every switch is a name a file may carry as a tag
+feature_tags() {
+        tag_features= tag_all_features=
+        for f in $(feature_names); do
+                feature_tag=$(printf '%s' "${f#FEATURE_}" | tr '[:upper:]' '[:lower:]')
+                tag_all_features="$tag_all_features $feature_tag"
+                eval "val=\$$f"
+                [ "$val" = 1 ] && tag_features="$tag_features $feature_tag"
+        done
+}
+
 config_resolve() {
         VERSION=${VERSION:-0}
         PREFIX=${PREFIX:-}
@@ -236,7 +248,9 @@ config_resolve() {
 
         # flags and libraries a system needs are files too: scripts/sys/NOUN_TAG.flags for the compiler, NOUN_TAG.libs for
         # every link, each taken when its tag is active
-        sys_skips=$(TAG_KINDS="flags libs" TAG_ROOTS=scripts/sys TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX= TAG_BACKENDS= tag_resolve)
+        feature_tags
+        sys_skips=$(TAG_KINDS="flags libs" TAG_ROOTS=scripts/sys TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features \
+                TAG_PLURAL= TAG_PREFIX= TAG_BACKENDS= tag_resolve)
         for f in scripts/sys/*.flags; do
                 [ -f "$f" ] || continue
                 stem=${f##*/}
@@ -409,15 +423,7 @@ config_set() {
                 tag_target
                 emit_set OS "${OS}"
                 emit_set ARCH "${ARCH}"
-                # the features of tags.sh are the switches of build.cfg without FEATURE_, in lower case: those that are 1 are
-                # there, and every switch is a name a file may carry as a tag
-                tag_features= tag_all_features=
-                for f in $(feature_names); do
-                        feature_tag=$(printf '%s' "${f#FEATURE_}" | tr '[:upper:]' '[:lower:]')
-                        tag_all_features="$tag_all_features $feature_tag"
-                        eval "val=\$$f"
-                        [ "$val" = 1 ] && tag_features="$tag_features $feature_tag"
-                done
+                feature_tags
                 TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
