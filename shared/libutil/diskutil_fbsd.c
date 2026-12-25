@@ -165,21 +165,56 @@ iov_pair(struct iovec *iov, size_t *n, const char *name, const char *value)
 }
 
 /* the flags nmount gives here, and the pairs it takes beside the options: the
- * fstype, fspath, from and update names, and one for each flag of the set */
-#define FBSD_MOUNT_FLAGS                                                                                         \
-  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NODEV | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME | BLOCKDEV_SYNC | \
-   BLOCKDEV_REMOUNT | BLOCKDEV_BIND)
+ * fstype, fspath, from and update names, and the names of the switches below.
+ * nodev is not one of them: FreeBSD has no flag for it, so it is EINVAL */
+#define FBSD_MOUNT_FLAGS \
+  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME | BLOCKDEV_SYNC | BLOCKDEV_REMOUNT | BLOCKDEV_BIND)
 #define FBSD_FIXED_PAIRS 10
+
+/* a set flag is named by on. a remount names off for a flag the mount has now, which the kernel takes as the
+ * negative of the option: a remount names nothing the mount lacks, since a filesystem may refuse an option it
+ * cannot have, such as atime on tmpfs */
+static const struct {
+  int         bit;
+  unsigned    mnt;
+  const char *on, *off;
+} fbsd_switch[] = {
+    {BLOCKDEV_RDONLY,  MNT_RDONLY,      "ro",      "rw"   },
+    {BLOCKDEV_NOSUID,  MNT_NOSUID,      "nosuid",  "suid" },
+    {BLOCKDEV_NOEXEC,  MNT_NOEXEC,      "noexec",  "exec" },
+    {BLOCKDEV_NOATIME, MNT_NOATIME,     "noatime", "atime"},
+    {BLOCKDEV_SYNC,    MNT_SYNCHRONOUS, "sync",    "async"},
+};
+
+/* the flags of the mount at dir now, from the mount table; -1 with errno when it is not mounted or the table cannot be read */
+static int
+mountedflags(const char *dir, unsigned long long *flags)
+{
+  struct statfs *mp;
+  int            n, i;
+
+  if ((n = getmntinfo(&mp, MNT_NOWAIT)) <= 0)
+    return -1;
+  for (i = 0; i < n; i++) {
+    if (strcmp(mp[i].f_mntonname, dir) == 0) {
+      *flags = mp[i].f_flags;
+      return 0;
+    }
+  }
+  errno = EINVAL;
+  return -1;
+}
 
 /* data is the filesystem's options as name or name=value, comma separated.
  * a bind is a nullfs mount, and a remount is an update of the mount */
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data)
 {
-  struct iovec *iov;
-  char         *opts, *tok, *eq;
-  size_t        n = 0, nopts = 1;
-  int           rc, e, mflags = 0;
+  struct iovec      *iov;
+  char              *opts, *tok, *eq;
+  size_t             n = 0, nopts = 1, i;
+  unsigned long long cur = 0;
+  int                rc, e, mflags = 0;
 
   if (flags & BLOCKDEV_BIND)
     fstype = "nullfs";
@@ -187,6 +222,8 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
     errno = EINVAL;
     return -1;
   }
+  if ((flags & BLOCKDEV_REMOUNT) && mountedflags(dir, &cur) < 0)
+    return -1;
   if (data)
     for (const char *c = data; *c; c++)
       if (*c == ',')
@@ -201,21 +238,13 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
     iov_pair(iov, &n, "update", NULL);
     mflags |= MNT_UPDATE;
   }
-  /* an update changes only the options it names, so a remount names its access mode */
-  if (flags & BLOCKDEV_RDONLY)
-    iov_pair(iov, &n, "ro", NULL);
-  else if (flags & BLOCKDEV_REMOUNT)
-    iov_pair(iov, &n, "rw", NULL);
-  if (flags & BLOCKDEV_NOSUID)
-    iov_pair(iov, &n, "nosuid", NULL);
-  if (flags & BLOCKDEV_NODEV)
-    iov_pair(iov, &n, "nodev", NULL);
-  if (flags & BLOCKDEV_NOEXEC)
-    iov_pair(iov, &n, "noexec", NULL);
-  if (flags & BLOCKDEV_NOATIME)
-    iov_pair(iov, &n, "noatime", NULL);
-  if (flags & BLOCKDEV_SYNC)
-    iov_pair(iov, &n, "sync", NULL);
+  /* an update changes only the options it names, so the switches it clears are named by their negatives */
+  for (i = 0; i < sizeof(fbsd_switch) / sizeof(fbsd_switch[0]); i++) {
+    if (flags & fbsd_switch[i].bit)
+      iov_pair(iov, &n, fbsd_switch[i].on, NULL);
+    else if ((flags & BLOCKDEV_REMOUNT) && (cur & fbsd_switch[i].mnt))
+      iov_pair(iov, &n, fbsd_switch[i].off, NULL);
+  }
   for (char *p = opts; (tok = strsep(&p, ",")) != NULL;) {
     if (!*tok)
       continue;
