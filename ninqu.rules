@@ -453,6 +453,14 @@
   (dep "cmd/posix/tests/find.sh" "cmd/posix/find")
   (exec sh cmd/posix/tests/find.sh cmd/posix/find))
 
+; depmod writes modules.dep in modules.order, the rest by path
+(rule DEPMOD_TEST
+  (in test)
+  (phony)
+  (gate build_linux_depmod)
+  (dep "cmd/linux/tests/depmod.sh" "cmd/linux/depmod")
+  (exec sh cmd/linux/tests/depmod.sh cmd/linux/depmod))
+
 ; fsck.ext4 and mkfs.ext4 on images, with e2fsprogs as the judge: skipped, and it says so, where that is not installed
 (rule FSCK_EXT4_TEST
   (in test)
