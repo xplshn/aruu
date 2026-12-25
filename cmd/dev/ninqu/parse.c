@@ -278,7 +278,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
   } else if (strcmp(h, "pipe") == 0) {
     parse_pipe_clause(clause, &r->cmd);
   } else if (strcmp(h, "dir") == 0) {
-    field_set(r->workdir, sizeof r->workdir, sole_atom(clause, "(dir PATH) takes one path"), "(dir)");
+    text_set(&r->workdir, sole_atom(clause, "(dir PATH) takes one path"));
   } else if (strcmp(h, "phony") == 0) {
     r->phony = 1;
   } else if (strcmp(h, "redirect") == 0) {
@@ -292,12 +292,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
   } else if (strcmp(h, "produces") == 0) {
     rule_set_produces(r, sole_atom(clause, "(produces NAME) takes one name"));
   } else if (strcmp(h, "description") == 0) {
-    field_set(
-        r->description,
-        sizeof r->description,
-        sole_atom(clause, "(description STR) takes one string"),
-        "(description)"
-    );
+    text_set(&r->description, sole_atom(clause, "(description STR) takes one string"));
   } else if (strcmp(h, "in") == 0) {
     int j;
 
@@ -314,7 +309,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
       sl_push(&g->refs, name);
     }
   } else if (strcmp(h, "depfile") == 0) {
-    field_set(r->depfile, sizeof r->depfile, sole_atom(clause, "(depfile PATH) takes one path"), "(depfile)");
+    text_set(&r->depfile, sole_atom(clause, "(depfile PATH) takes one path"));
   } else if (strcmp(h, "use") == 0) {
     struct SNode *made = template_instantiate(clause);
     int           j;
@@ -328,11 +323,11 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
      * line. ALIAS defaults to the rule own name */
     if (clause->nkids < 2 || clause->nkids > 3 || clause->kids[1]->kind != S_ATOM)
       eprintf("manifest: rule %s: (member GROUP [ALIAS]) needs a group name\n", name);
-    field_set(r->member_of, sizeof r->member_of, clause->kids[1]->atom, "(member) group");
+    text_set(&r->member_of, clause->kids[1]->atom);
     if (clause->nkids == 3) {
       if (clause->kids[2]->kind != S_ATOM)
         eprintf("manifest: rule %s: (member GROUP ALIAS) alias must be an atom\n", name);
-      field_set(r->member_alias, sizeof r->member_alias, clause->kids[2]->atom, "(member) alias");
+      text_set(&r->member_alias, clause->kids[2]->atom);
     }
   } else if (strcmp(h, "feature") == 0) {
     sl_push(&r->features, sole_atom(clause, "(feature NAME) takes one name"));

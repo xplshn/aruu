@@ -159,7 +159,7 @@ map_new(const char *name)
   GROW(maps, nmaps, mapscap, 8);
   m = &maps[nmaps++];
   memset(m, 0, sizeof *m);
-  field_set(m->name, sizeof m->name, name, "map name");
+  text_set(&m->name, name);
   return m;
 }
 
@@ -210,27 +210,18 @@ kv_expand(const char *s)
       close = find_dollar_close(inner);
 
       if (close) {
-        char   name[4096];
-        size_t nl = (size_t)(close - inner);
+        char  *name = estrndup(inner, (size_t)(close - inner));
         char  *colon;
-
-        if (nl >= sizeof name)
-          eprintf("manifest: a $(...) reference of %zu bytes is too long\n", nl);
-        memcpy(name, inner, nl);
-        name[nl] = '\0';
 
         colon = top_colon(name);
         if (colon) {
-          char        mapname[128];
+          char       *mapname;
           char       *keypart;
           struct Map *m;
           size_t      mnl = (size_t)(colon - name);
-
-          if (mnl >= sizeof mapname)
-            eprintf("manifest: map name '%.*s' is too long\n", (int)mnl, name);
-          memcpy(mapname, name, mnl);
-          mapname[mnl] = '\0';
+          mapname      = estrndup(name, mnl);
           m            = map_find(mapname);
+          free(mapname);
           keypart      = kv_expand(colon + 1);
           if (m) {
             char *raw = kv_get_raw(&m->entries, keypart);
@@ -264,6 +255,7 @@ kv_expand(const char *s)
         memcpy(out + len, val, strlen(val));
         len += strlen(val);
         free(expanded_val);
+        free(name);
         p = close + 1;
         continue;
       }

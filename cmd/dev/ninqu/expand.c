@@ -285,7 +285,7 @@ setup_inst(struct Inst *inst, struct Rule *r)
   inst->pool     = r->pool;
   if (r->workdir[0]) {
     char *w = kv_expand(r->workdir);
-    field_set(inst->workdir, sizeof inst->workdir, w, "expanded (dir)");
+    text_set(&inst->workdir, w);
     free(w);
   }
 }
@@ -305,14 +305,14 @@ finalize_inst(int idx, struct Rule *r, struct KvStore *ov)
   inst = &insts[idx]; /* may have moved */
   {
     char *o = kv_expand(r->out);
-    field_set(inst->out, sizeof inst->out, o, "expanded (out)");
+    text_set(&inst->out, o);
     free(o);
   }
   kv_set_raw(ov, "IN", sl_join(&inst->in));
   kv_set_raw(ov, "OUT", inst->out);
   {
     char *d = kv_expand(r->depfile);
-    field_set(inst->depfile, sizeof inst->depfile, d, "expanded (depfile)");
+    text_set(&inst->depfile, d);
     free(d);
   }
   kv_set_raw(ov, "DEPFILE", inst->depfile);

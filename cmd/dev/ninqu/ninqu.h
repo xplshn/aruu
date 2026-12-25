@@ -55,7 +55,7 @@ struct KvStore {
 };
 
 struct Map {
-  char           name[128];
+  const char    *name;
   struct KvStore entries;
 };
 
@@ -144,26 +144,26 @@ struct Cmd {
 };
 
 struct Rule {
-  char           name[128];
+  const char    *name;
   struct StrList globs;
   struct StrList skip;
   char          *require_marker; /* (mark STR), NULL when none */
   char          *require_file;   /* (req PATH), NULL when none */
   struct StrList in;
   struct StrList extra_deps;
-  char           out[1024];
+  const char    *out;
   struct Cmd     cmd;
   struct Gate   *gate;
-  char           workdir[1024];
+  const char    *workdir;
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
   int            pool;   /* 1 + its index in pools, 0 for none */
-  char           produces[128];
-  char           description[256];
-  char           depfile[1024]; /* what the step writes, naming the files it read: a make rule */
-  char           member_of[128];
-  char           member_alias[128];
+  const char    *produces;
+  const char    *description;
+  const char    *depfile; /* what the step writes, naming the files it read: a make rule */
+  const char    *member_of;
+  const char    *member_alias;
   struct StrList features;
 
   int *inst_idx;
@@ -172,18 +172,18 @@ struct Rule {
 };
 
 struct Group {
-  char           name[128];
+  const char    *name;
   struct StrList refs;
 };
 
 struct Meta {
-  char           name[128];
+  const char    *name;
   struct StrList keys;
   struct StrList vals;
 };
 
 struct Template {
-  char           name[128];
+  const char    *name;
   struct StrList params;
   struct StrList defaults; /* what a parameter is when its argument is left out, a word for each parameter */
   int            ndefault; /* the last of the parameters that are not rest may be left out */
@@ -193,7 +193,7 @@ struct Template {
 
 /* at most depth steps of a pool run at once, as in ninja */
 struct Pool {
-  char name[64];
+  const char *name;
   int  depth;
 };
 
@@ -228,15 +228,15 @@ struct Inst {
   int            rule_idx;
   struct StrList in;
   struct StrList stale_extra;
-  char           out[1024];
+  const char    *out;
   struct Cmd     cmd;
-  char           workdir[1024];
+  const char    *workdir;
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
   int            pool;   /* 1 + its index in pools, 0 for none */
   int            nice_inc; /* what the child adds to its niceness, set by the scheduler */
-  char           depfile[1024];
+  const char    *depfile;
 
   struct StrList dep_rule_names;
   int           *dep_inst;
@@ -278,7 +278,8 @@ int64_t newest_input(const struct Inst *inst);
 int     restat_get(const char *out, int64_t *inmax, int64_t *outmtime);
 void    restat_put(const char *out, int64_t inmax, int64_t outmtime);
 void    restat_drop(const char *out);
-void  field_set(char *dst, size_t size, const char *s, const char *what);
+extern const char no_text[];
+void              text_set(const char **dst, const char *s);
 void  run_inst_with_deps(int idx);
 void  materialize_for_read(const char *path);
 char *capture_argv(struct StrList *argv);

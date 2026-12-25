@@ -34,13 +34,19 @@ struct Index {
 
 enum RuleField { FIELD_NAME, FIELD_OUT, FIELD_PRODUCES };
 
-/* a manifest value that does not fit its field is an error: a value cut short would name another file */
+/* the text every text field starts with: shared, so text_set never frees it */
+const char no_text[] = "";
+
+/* a field of a rule, group, meta, template, pool, map or step holds a copy of its text, sized to it, so a value
+ * is never cut short. the old copy is freed after the new one is made, so s may be the field's own text */
 void
-field_set(char *dst, size_t size, const char *s, const char *what)
+text_set(const char **dst, const char *s)
 {
-  if (strlen(s) >= size)
-    eprintf("manifest: %s '%s' is too long\n", what, s);
-  strlcpy(dst, s, size);
+  const char *old = *dst;
+
+  *dst = s[0] ? estrdup(s) : no_text;
+  if (old != no_text)
+    free((char *)old);
 }
 
 static struct Index rule_by_name, rule_by_out, rule_by_produces, group_by_name, meta_by_name;
@@ -161,9 +167,7 @@ rule_set_out(struct Rule *r, const char *s)
 {
   int idx = (int)(r - rules);
 
-  if (strlen(s) >= sizeof r->out)
-    eprintf("manifest: rule %s: (out) '%s' is too long\n", r->name, s);
-  strlcpy(r->out, s, sizeof r->out);
+  text_set(&r->out, s);
   if (!s[0])
     return;
   if (strchr(s, '$')) {
@@ -177,9 +181,7 @@ rule_set_out(struct Rule *r, const char *s)
 void
 rule_set_produces(struct Rule *r, const char *s)
 {
-  if (strlen(s) >= sizeof r->produces)
-    eprintf("manifest: rule %s: (produces) '%s' is too long\n", r->name, s);
-  strlcpy(r->produces, s, sizeof r->produces);
+  text_set(&r->produces, s);
   if (s[0])
     index_add(&rule_by_produces, s, (int)(r - rules));
 }
@@ -204,10 +206,9 @@ pool_use(const char *name, int depth)
       eprintf("manifest: pool %s is %d and %d\n", name, pools[i].depth, depth);
     return i + 1;
   }
-  if (strlen(name) >= sizeof pools[0].name)
-    eprintf("manifest: pool name '%s' is too long\n", name);
   GROW(pools, npools, poolscap, 4);
-  strlcpy(pools[npools].name, name, sizeof pools[npools].name);
+  memset(&pools[npools], 0, sizeof pools[0]);
+  text_set(&pools[npools].name, name);
   pools[npools].depth = depth;
   return ++npools;
 }
@@ -220,12 +221,11 @@ rule_new(const char *name)
     eprintf("manifest: duplicate rule '%s'\n", name);
   if (group_find(name))
     eprintf("manifest: name '%s' already a group\n", name);
-  if (strlen(name) >= sizeof rules[0].name)
-    eprintf("manifest: rule name '%s' is too long\n", name);
   GROW(rules, nrules, rulescap, 16);
   r = &rules[nrules++];
   memset(r, 0, sizeof *r);
-  strlcpy(r->name, name, sizeof r->name);
+  text_set(&r->name, name);
+  r->out = r->workdir = r->produces = r->description = r->depfile = r->member_of = r->member_alias = no_text;
   index_add(&rule_by_name, name, (int)(r - rules));
   return r;
 }
@@ -245,12 +245,10 @@ group_new(const char *name)
     eprintf("manifest: duplicate group '%s'\n", name);
   if (rule_find(name))
     eprintf("manifest: name '%s' already a rule\n", name);
-  if (strlen(name) >= sizeof groups[0].name)
-    eprintf("manifest: group name '%s' is too long\n", name);
   GROW(groups, ngroups, groupscap, 16);
   g = &groups[ngroups++];
   memset(g, 0, sizeof *g);
-  strlcpy(g->name, name, sizeof g->name);
+  text_set(&g->name, name);
   index_add(&group_by_name, name, (int)(g - groups));
   return g;
 }
@@ -275,7 +273,7 @@ meta_new(const char *name)
   GROW(metas, nmetas, metascap, 8);
   m = &metas[nmetas++];
   memset(m, 0, sizeof *m);
-  field_set(m->name, sizeof m->name, name, "meta name");
+  text_set(&m->name, name);
   index_add(&meta_by_name, name, (int)(m - metas));
   return m;
 }
@@ -299,7 +297,7 @@ template_new(const char *name)
   GROW(templates, ntemplates, templatescap, 8);
   t = &templates[ntemplates++];
   memset(t, 0, sizeof *t);
-  field_set(t->name, sizeof t->name, name, "template name");
+  text_set(&t->name, name);
   return t;
 }
 
@@ -313,6 +311,7 @@ inst_new(int rule_idx)
   in = &insts[ninsts];
   memset(in, 0, sizeof *in);
   in->rule_idx = rule_idx;
+  in->out = in->workdir = in->depfile = no_text;
 
   if (r->n_inst >= r->cap_inst) {
     r->cap_inst = r->cap_inst ? r->cap_inst * 2 : 4;
