@@ -12,34 +12,46 @@
 static void
 times_load(struct KvStore *t)
 {
-  char  line[2048];
-  FILE *f = fopen(NINJA_LOG_FILE, "r");
+  char   *line = NULL;
+  size_t  cap  = 0;
+  ssize_t len;
+  FILE   *f = fopen(NINJA_LOG_FILE, "r");
 
-  while (f && fgets(line, sizeof line, f)) {
-    long start, end;
-    char out[1024];
-    char ms[32];
+  /* getline, not a fixed buffer: a long output path would otherwise be cut and read as two records. the
+   * output is the field after the third tab, which the width of a sscanf conversion must not cut */
+  while (f && (len = getline(&line, &cap, f)) > 0) {
+    long  start, end;
+    int   n = 0;
+    char  ms[32];
+    char *out, *end_of_out;
 
-    if (line[0] == '#' || sscanf(line, "%ld\t%ld\t%*d\t%1023[^\t\n]", &start, &end, out) != 3)
+    if (line[0] == '#' || sscanf(line, "%ld\t%ld\t%*d\t%n", &start, &end, &n) != 2 || n == 0)
       continue;
+    out = line + n;
+    end_of_out = out + strcspn(out, "\t\n");
+    *end_of_out = '\0';
     snprintf(ms, sizeof ms, "%ld", end > start ? end - start : 1);
     kv_set_raw(t, out, ms);
   }
   if (f)
     fclose(f);
   f = fopen(NINQU_TIMES_FILE, "r");
-  while (f && fgets(line, sizeof line, f)) {
-    long ms;
-    char out[1024];
-    char buf[32];
+  while (f && (len = getline(&line, &cap, f)) > 0) {
+    long  ms;
+    int   n = 0;
+    char  buf[32];
+    char *out;
 
-    if (sscanf(line, "%ld\t%1023[^\n]", &ms, out) != 2)
+    if (sscanf(line, "%ld\t%n", &ms, &n) != 1 || n == 0)
       continue;
+    out = line + n;
+    out[strcspn(out, "\n")] = '\0';
     snprintf(buf, sizeof buf, "%ld", ms);
     kv_set_raw(t, out, buf);
   }
   if (f)
     fclose(f);
+  free(line);
 }
 
 static void
