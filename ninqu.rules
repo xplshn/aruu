@@ -437,6 +437,22 @@
   (dep "cmd/posix/tests/tr.sh" "cmd/posix/tr")
   (exec sh cmd/posix/tests/tr.sh cmd/posix/tr))
 
+; grep as the kernel's checks use it: options after the pattern, group separators, --include
+(rule GREP_TEST
+  (in test)
+  (phony)
+  (gate build_posix_grep)
+  (dep "cmd/posix/tests/grep.sh" "cmd/posix/grep")
+  (exec sh cmd/posix/tests/grep.sh cmd/posix/grep))
+
+; find -printf as the kernel's initramfs script uses it
+(rule FIND_TEST
+  (in test)
+  (phony)
+  (gate build_posix_find)
+  (dep "cmd/posix/tests/find.sh" "cmd/posix/find")
+  (exec sh cmd/posix/tests/find.sh cmd/posix/find))
+
 ; fsck.ext4 and mkfs.ext4 on images, with e2fsprogs as the judge: skipped, and it says so, where that is not installed
 (rule FSCK_EXT4_TEST
   (in test)

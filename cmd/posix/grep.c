@@ -5,6 +5,7 @@
 #include "util.h"
 
 #include <fcntl.h>
+#include <fnmatch.h>
 #include <regex.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,12 +45,18 @@ static int xflag;
 static int many;
 static int mode;
 #if FEATURE_GREP_CONTEXT
-static long Aflag = 0;
-static long Bflag = 0;
+static long        Aflag = 0;
+static long        Bflag = 0;
+/* context was asked for, even as 0 lines: then groups of matches are set apart by group_sep */
+static int         cflag;
+static const char *group_sep = "--";
 #endif
 #if FEATURE_GREP_MAX_COUNT
 static long mval = -1;
 #endif
+/* the --include globs: a file is searched when its base name matches one of them, or when there are none */
+static char **include;
+static int    ninclude, includecap;
 
 struct pattern {
   regex_t preg;
@@ -238,9 +245,9 @@ grep(FILE *fp, const char *str)
           exit(Match);
         default:
 #if FEATURE_GREP_CONTEXT
-          if (Aflag > 0 || Bflag > 0) {
+          if (cflag) {
             if (last_printed_line > 0 && n > last_printed_line + 1)
-              puts("--");
+              puts(group_sep);
             for (i = 0; i < before_count; i++) {
               idx = (before_head - before_count + i + Bflag) % Bflag;
               print_line(str, before_buf[idx].str, before_buf[idx].line_no, '-');
@@ -274,7 +281,7 @@ grep(FILE *fp, const char *str)
 #endif
     }
 #if FEATURE_GREP_CONTEXT
-    else if (Aflag > 0 || Bflag > 0) {
+    else if (cflag) {
       if (mode != 'c' && mode != 'l' && mode != 'q') {
         if (after_left > 0) {
           print_line(str, buf, n, '-');
@@ -321,10 +328,10 @@ usage(void)
       Error,
       "usage: %s [-EFHchilnoqsvwx]"
 #if FEATURE_GREP_RECURSIVE
-      " [-r]"
+      " [-r] [--include=GLOB]"
 #endif
 #if FEATURE_GREP_CONTEXT
-      " [-A num] [-B num] [-C num]"
+      " [-A num] [-B num] [-C num] [--group-separator=SEP]"
 #endif
 #if FEATURE_GREP_MAX_COUNT
       " [-m num]"
@@ -346,6 +353,22 @@ search(FILE *fp, const char *name, int *match)
     *match = Error;
 }
 
+// a file is searched when its base name matches one --include glob, or when there is none
+static int
+included(const char *path)
+{
+  const char *base = strrchr(path, '/');
+  int         i;
+
+  base = base ? base + 1 : path;
+  if (!ninclude)
+    return 1;
+  for (i = 0; i < ninclude; i++)
+    if (fnmatch(include[i], base, 0) == 0)
+      return 1;
+  return 0;
+}
+
 #if FEATURE_GREP_RECURSIVE
 // a link and what is not a file, found below a directory, is not read: a fifo or a device would not end
 static void
@@ -356,7 +379,7 @@ searchtree(int dirfd, const char *name, struct stat *st, void *data, struct recu
 
   if (S_ISDIR(st->st_mode)) {
     recurse(dirfd, name, data, r);
-  } else if (S_ISREG(st->st_mode)) {
+  } else if (S_ISREG(st->st_mode) && included(name)) {
     if ((fd = openat(dirfd, name, O_RDONLY | O_CLOEXEC)) < 0 || !(fp = fdopen(fd, "r"))) {
       if (!sflag)
         weprintf("open %s:", r->path);
@@ -369,6 +392,53 @@ searchtree(int dirfd, const char *name, struct stat *st, void *data, struct recu
   }
 }
 #endif
+
+// a cluster of options takes a value after it when its first value letter is its last character: the value
+// is then the next word, as ARGBEGIN reads it
+static int
+takes_value(const char *a)
+{
+  const char *p;
+
+  for (p = a + 1; *p; p++)
+    if (strchr("ABCmef", *p))
+      return p[1] == '\0';
+  return 0;
+}
+
+// the options come before the operands, as the kernel's checks write them after the pattern: the options are
+// moved in front of the operands with the values they take, and a "--" is kept so that a file named -x is an
+// operand. POSIX asks for the options first, and grep keeps the order the operands had
+static char **
+options_first(int *argc, char **argv)
+{
+  char **out = ereallocarray(NULL, (size_t)*argc + 2, sizeof *out);
+  char **ops = ereallocarray(NULL, (size_t)*argc + 1, sizeof *ops);
+  int    n = 0, nops = 0, end = 0, i;
+
+  out[n++] = argv[0];
+  for (i = 1; i < *argc; i++) {
+    char *a = argv[i];
+
+    if (!end && strcmp(a, "--") == 0)
+      end = 1;
+    else if (end || a[0] != '-' || a[1] == '\0')
+      ops[nops++] = a;
+    else {
+      out[n++] = a;
+      if (takes_value(a) && i + 1 < *argc)
+        out[n++] = argv[++i];
+    }
+  }
+  if (end)
+    out[n++] = "--";
+  for (i = 0; i < nops; i++)
+    out[n++] = ops[i];
+  out[n] = NULL;
+  free(ops);
+  *argc = n;
+  return out;
+}
 
 // ?man grep: search files for a pattern
 // ?man arguments: pattern [file ...]
@@ -395,26 +465,52 @@ main(int argc, char *argv[])
     Fflag = 1;
   }
 
+  argv = options_first(&argc, argv);
   ARGBEGIN
   {
 #if FEATURE_GREP_CONTEXT
     // ?man -A:num: print num lines of trailing context after each match
     case 'A':
       Aflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
+      cflag = 1;
       break;
     // ?man -B:num: print num lines of leading context before each match
     case 'B':
       Bflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
+      cflag = 1;
       break;
     // ?man -C:num: print num lines of context before and after each match
     case 'C':
       Aflag = Bflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
+      cflag         = 1;
       break;
     // ?man ARGNUM: specify RGNUM option
     ARGNUM:
       Aflag = Bflag = ARGNUMF();
+      cflag         = 1;
       break;
 #endif
+    // ?man --include=GLOB: search only the files whose base name matches GLOB, in each tree and named on the
+    // ?man command line; the option may be given more than once, and a file matching any of them is searched
+    // ?man --group-separator=SEP: write SEP instead of -- between groups of lines given by context
+    case '-':
+      if (!strncmp(argv[0] + 1, "include=", 8) && argv[0][9] != '\0') {
+        if (ninclude == includecap) {
+          includecap = includecap ? includecap * 2 : 4;
+          include    = ereallocarray(include, includecap, sizeof *include);
+        }
+        include[ninclude++] = argv[0] + 9;
+      } else if (!strncmp(argv[0] + 1, "group-separator=", 16)) {
+#if FEATURE_GREP_CONTEXT
+        group_sep = argv[0] + 17;
+#else
+        usage();
+#endif
+      } else {
+        usage();
+      }
+      brk_ = 1;
+      break;
 #if FEATURE_GREP_MAX_COUNT
     // ?man -m:num: stop reading a file after num matching lines
     case 'm':
@@ -548,6 +644,8 @@ main(int argc, char *argv[])
         recurse(AT_FDCWD, *argv, &match, &walker);
       } else if (!strcmp(*argv, "-")) {
         search(stdin, "<stdin>", &match);
+      } else if (!included(*argv)) {
+        continue;
       } else if ((fp = fopen(*argv, "r"))) {
         search(fp, *argv, &match);
       } else {
@@ -567,6 +665,8 @@ main(int argc, char *argv[])
       if (!strcmp(*argv, "-")) {
         *argv = "<stdin>";
         fp    = stdin;
+      } else if (!included(*argv)) {
+        continue;
       } else if (!(fp = fopen(*argv, "r"))) {
         if (!sflag)
           weprintf("fopen %s:", *argv);
