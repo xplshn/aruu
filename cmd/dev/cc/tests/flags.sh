@@ -1,6 +1,14 @@
 #!/bin/sh
 # flags.sh CC [flags]: what the command line says to the preprocessor
 set -u
+# the script changes directory to its work dir, so a compiler given by a relative path is made absolute first
+cc=$1
+shift
+case $cc in
+/*) ;;
+*) cc=$(pwd)/$cc ;;
+esac
+set -- "$cc" "$@"
 dir=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d) || exit 2
 trap 'rm -rf "${work:?}"' EXIT
