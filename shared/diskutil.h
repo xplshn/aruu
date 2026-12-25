@@ -83,15 +83,30 @@ void blockdev_confine(void);
 int  blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom);
 
 /* mounting, by backend too. the flags are these whatever a kernel calls
- * them, and data is the filesystem's own options, NULL for none. each is
- * -1 with errno set where it fails, ENOSYS where the kernel has no backend */
-#define BLOCKDEV_RDONLY 0x1
-#define BLOCKDEV_NOSUID 0x2
-#define BLOCKDEV_NODEV  0x4
-#define BLOCKDEV_NOEXEC 0x8
+ * them, and data is the filesystem's own options, NULL for none. a flag the
+ * system has no way to give is EINVAL, and nothing is done. each is -1 with
+ * errno set where it fails, ENOSYS where the kernel has no backend */
+#define BLOCKDEV_RDONLY     0x0001
+#define BLOCKDEV_NOSUID     0x0002
+#define BLOCKDEV_NODEV      0x0004
+#define BLOCKDEV_NOEXEC     0x0008
+#define BLOCKDEV_NOATIME    0x0010
+#define BLOCKDEV_SYNC       0x0020
+#define BLOCKDEV_DIRSYNC    0x0040
+#define BLOCKDEV_NODIRATIME 0x0080
+#define BLOCKDEV_MANDLOCK   0x0100
+#define BLOCKDEV_RELATIME   0x0200
+#define BLOCKDEV_REMOUNT    0x0400
+#define BLOCKDEV_BIND       0x0800
+#define BLOCKDEV_MOVE       0x1000
+#define BLOCKDEV_REC        0x2000
+/* what unmount takes, in the same bits: force the unmount, or detach it so
+ * it happens when the filesystem is no longer busy */
+#define BLOCKDEV_FORCE  0x4000
+#define BLOCKDEV_DETACH 0x8000
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data);
-int blockdev_unmount(const char *dir);
+int blockdev_unmount(const char *dir, int flags);
 /* the unit holding disk, a name as blockdev_get_list gives it, let go and
  * powered off so it can be pulled. its filesystems must be unmounted first */
 int blockdev_poweroff(const char *disk);

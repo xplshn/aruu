@@ -218,26 +218,61 @@ blockdev_get_list(void)
 
   return head;
 }
+/* the flags of a mount as mount(2) takes them, one for one. a bit the kernel
+ * has no name for is EINVAL, so that a flag is never left out */
+static const struct {
+  int           bit;
+  unsigned long ms;
+} mountflags[] = {
+    {BLOCKDEV_RDONLY,     MS_RDONLY     },
+    {BLOCKDEV_NOSUID,     MS_NOSUID     },
+    {BLOCKDEV_NODEV,      MS_NODEV      },
+    {BLOCKDEV_NOEXEC,     MS_NOEXEC     },
+    {BLOCKDEV_NOATIME,    MS_NOATIME    },
+    {BLOCKDEV_SYNC,       MS_SYNCHRONOUS},
+    {BLOCKDEV_DIRSYNC,    MS_DIRSYNC    },
+    {BLOCKDEV_NODIRATIME, MS_NODIRATIME },
+    {BLOCKDEV_MANDLOCK,   MS_MANDLOCK   },
+    {BLOCKDEV_RELATIME,   MS_RELATIME   },
+    {BLOCKDEV_REMOUNT,    MS_REMOUNT    },
+    {BLOCKDEV_BIND,       MS_BIND       },
+    {BLOCKDEV_MOVE,       MS_MOVE       },
+    {BLOCKDEV_REC,        MS_REC        },
+};
+
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data)
 {
-  unsigned long mf = 0;
+  unsigned long mf    = 0;
+  int           known = 0;
+  size_t        i;
 
-  if (flags & BLOCKDEV_RDONLY)
-    mf |= MS_RDONLY;
-  if (flags & BLOCKDEV_NOSUID)
-    mf |= MS_NOSUID;
-  if (flags & BLOCKDEV_NODEV)
-    mf |= MS_NODEV;
-  if (flags & BLOCKDEV_NOEXEC)
-    mf |= MS_NOEXEC;
+  for (i = 0; i < sizeof(mountflags) / sizeof(mountflags[0]); i++) {
+    known |= mountflags[i].bit;
+    if (flags & mountflags[i].bit)
+      mf |= mountflags[i].ms;
+  }
+  if (flags & ~known) {
+    errno = EINVAL;
+    return -1;
+  }
   return mount(dev, dir, fstype, mf, data);
 }
 
 int
-blockdev_unmount(const char *dir)
+blockdev_unmount(const char *dir, int flags)
 {
-  return umount(dir);
+  int mf = 0;
+
+  if (flags & ~(BLOCKDEV_FORCE | BLOCKDEV_DETACH)) {
+    errno = EINVAL;
+    return -1;
+  }
+  if (flags & BLOCKDEV_FORCE)
+    mf |= MNT_FORCE;
+  if (flags & BLOCKDEV_DETACH)
+    mf |= MNT_DETACH;
+  return umount2(dir, mf);
 }
 
 static int

@@ -148,8 +148,9 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
 }
 
 int
-blockdev_unmount(const char *dir)
+blockdev_unmount(const char *dir, int flags)
 {
+  (void)flags;
   (void)dir;
   errno = ENOSYS;
   return -1;

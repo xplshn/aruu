@@ -164,29 +164,43 @@ iov_pair(struct iovec *iov, size_t *n, const char *name, const char *value)
   (*n)++;
 }
 
-/* data is the filesystem's options as name or name=value, comma separated */
+/* the flags nmount gives here, and the pairs it takes beside the options: the
+ * fstype, fspath, from and update names, and one for each flag of the set */
+#define FBSD_MOUNT_FLAGS                                                                                         \
+  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NODEV | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME | BLOCKDEV_SYNC | \
+   BLOCKDEV_REMOUNT | BLOCKDEV_BIND)
+#define FBSD_FIXED_PAIRS 10
+
+/* data is the filesystem's options as name or name=value, comma separated.
+ * a bind is a nullfs mount, and a remount is an update of the mount */
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data)
 {
   struct iovec *iov;
   char         *opts, *tok, *eq;
   size_t        n = 0, nopts = 1;
-  int           rc, e;
+  int           rc, e, mflags = 0;
 
-  if (!fstype) {
+  if (!fstype || (flags & ~FBSD_MOUNT_FLAGS)) {
     errno = EINVAL;
     return -1;
   }
+  if (flags & BLOCKDEV_BIND)
+    fstype = "nullfs";
   if (data)
     for (const char *c = data; *c; c++)
       if (*c == ',')
         nopts++;
-  iov  = ecalloc(2 * (nopts + 8), sizeof(*iov));
+  iov  = ecalloc(2 * (nopts + FBSD_FIXED_PAIRS), sizeof(*iov));
   opts = estrdup(data ? data : "");
 
   iov_pair(iov, &n, "fstype", fstype);
   iov_pair(iov, &n, "fspath", dir);
   iov_pair(iov, &n, "from", dev);
+  if (flags & BLOCKDEV_REMOUNT) {
+    iov_pair(iov, &n, "update", NULL);
+    mflags |= MNT_UPDATE;
+  }
   if (flags & BLOCKDEV_RDONLY)
     iov_pair(iov, &n, "ro", NULL);
   if (flags & BLOCKDEV_NOSUID)
@@ -195,6 +209,10 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
     iov_pair(iov, &n, "nodev", NULL);
   if (flags & BLOCKDEV_NOEXEC)
     iov_pair(iov, &n, "noexec", NULL);
+  if (flags & BLOCKDEV_NOATIME)
+    iov_pair(iov, &n, "noatime", NULL);
+  if (flags & BLOCKDEV_SYNC)
+    iov_pair(iov, &n, "sync", NULL);
   for (char *p = opts; (tok = strsep(&p, ",")) != NULL;) {
     if (!*tok)
       continue;
@@ -205,7 +223,7 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
       iov_pair(iov, &n, tok, NULL);
     }
   }
-  rc = nmount(iov, (unsigned int)n, 0);
+  rc = nmount(iov, (unsigned int)n, mflags);
   e  = errno;
   free(opts);
   free(iov);
@@ -214,9 +232,13 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
 }
 
 int
-blockdev_unmount(const char *dir)
+blockdev_unmount(const char *dir, int flags)
 {
-  return unmount(dir, 0);
+  if (flags & ~BLOCKDEV_FORCE) {
+    errno = EINVAL;
+    return -1;
+  }
+  return unmount(dir, flags & BLOCKDEV_FORCE ? MNT_FORCE : 0);
 }
 
 /* the SIM of a USB disk is named for its bus driver, and the driver's unit is the SIM's unit */
