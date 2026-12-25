@@ -7,7 +7,8 @@
 #include <sys/sysctl.h>
 #include <sys/stat.h>
 
-#include <sys/user.h>
+/* musl has a sys/user.h of its own, so the kernel's is named by its freebsd/ path */
+#include <freebsd/sys/user.h>
 
 #include <errno.h>
 #include <stdlib.h>
