@@ -385,6 +385,7 @@
   (cmd/extra 1)
   (cmd/extra/fsck.fat 1)
   (cmd/extra/fsck.ext4 1)
+  (cmd/extra/yap 1)
   (cmd/dev 1)
   (cmd/dev/nm 1)
   (cmd/dev/xelf 1)

@@ -23,6 +23,14 @@ static void sigquit(int signo);
 static void suspsig(int signo);
 #endif
 
+// ?man yap: display a file one screen at a time
+// ?man synopsis: [-c] [-u] [-n] [-q] [+command] [file ...]
+// ?man On a terminal yap shows each file one screen at a time. The status line names the file, the lines shown and the place in the file.
+// ?man When the output is not a terminal, yap runs cat and the files are copied unchanged.
+// ?man Space moves forward a page. q quits. w shows the name of the file and the place in it.
+// ?man A number after the dash, as in -10, sets the lines per page. The page is at least 5 lines, and a short terminal shows fewer.
+// ?man The environment variable YAPKEYS holds a key map that replaces the default one. YAPKEYS=qui=x makes x quit, and q no longer does.
+// ?man An unknown option is reported on stderr with the usage line, and yap exits with status 1.
 int
 main(int argc, char **argv)
 {
