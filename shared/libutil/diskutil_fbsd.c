@@ -197,6 +197,25 @@ mountedflags(const char *dir, unsigned long long *flags)
   return -1;
 }
 
+/* a filesystem is named as the probe of a device and the fstab name it: the ones this kernel names otherwise */
+static const struct {
+  const char *name, *kernel;
+} fbsd_types[] = {
+    {"ext2", "ext2fs"}, {"ext3", "ext2fs"}, {"ext4", "ext2fs"}, {"vfat", "msdosfs"},
+    {"iso9660", "cd9660"}, {"ufs1", "ufs"}, {"ufs2", "ufs"},
+};
+
+static const char *
+kernel_type(const char *name)
+{
+  size_t i;
+
+  for (i = 0; i < LEN(fbsd_types); i++)
+    if (strcmp(name, fbsd_types[i].name) == 0)
+      return fbsd_types[i].kernel;
+  return name;
+}
+
 /* data is the filesystem's options as name or name=value, comma separated.
  * a bind is a nullfs mount, and a remount is an update of the mount */
 int
@@ -223,7 +242,7 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
   iov  = ecalloc(2 * (nopts + FBSD_FIXED_PAIRS), sizeof(*iov));
   opts = estrdup(data ? data : "");
 
-  iov_pair(iov, &n, "fstype", fstype);
+  iov_pair(iov, &n, "fstype", kernel_type(fstype));
   iov_pair(iov, &n, "fspath", dir);
   iov_pair(iov, &n, "from", dev);
   if (flags & BLOCKDEV_REMOUNT) {

@@ -455,10 +455,16 @@ mount_entry(const char *fsname, const char *dir, const char *type)
   }
 
   r = mounthelper(realsrc, dir, type);
-  if (r == -1)
+  if (r == -1) {
+    if (realsrc == dev)
+      loopdev_release(dev);
     return 1;
-  if (r > 0 && mountflags(realsrc, dir, type) && !nofail_opt)
-    return 1;
+  }
+  if (r > 0 && mountflags(realsrc, dir, type)) {
+    if (realsrc == dev)
+      loopdev_release(dev);
+    return nofail_opt ? 0 : 1;
+  }
   return 0;
 }
 

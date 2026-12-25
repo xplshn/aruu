@@ -18,3 +18,10 @@ loopdev_attach(const char *file, const char *want, int *readonly, char *dev, siz
   weprintf("%s: no loop devices on this kernel:", file);
   return -1;
 }
+
+int
+loopdev_release(const char *dev)
+{
+  (void)dev;
+  return 0;
+}
