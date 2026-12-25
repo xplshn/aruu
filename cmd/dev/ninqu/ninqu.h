@@ -274,6 +274,7 @@ void  run_inst_sync(int idx);
 void  drop_output(const struct Inst *inst);
 int   cmd_changed(const struct Inst *inst);
 void  cmd_begin(const struct Inst *inst);
+void  cmd_sync(void);
 void  cmd_record(const struct Inst *inst);
 void    restat_finish(const struct Inst *inst, int64_t before, int64_t inmax);
 int64_t newest_input(const struct Inst *inst);

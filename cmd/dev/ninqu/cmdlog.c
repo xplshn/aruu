@@ -143,8 +143,11 @@ cmd_changed(const struct Inst *inst)
   return strcmp(then, now) != 0;
 }
 
-/* a step about to run is marked as running, and the mark is synced before the step is started. a mark that
- * cannot be written stops the build: a step run without its mark could be taken as built after an interrupt */
+/* a step about to run is marked as running. the mark reaches the file here and is made durable by cmd_sync
+ * before the step starts. a mark that cannot be written stops the build: a step run without its mark could
+ * be taken as built after an interrupt */
+static int marks_unsynced;
+
 void
 cmd_begin(const struct Inst *inst)
 {
@@ -156,8 +159,20 @@ cmd_begin(const struct Inst *inst)
   if (log_open())
     exit(1);
   fprintf(added, "%s\t%s\n", CMD_RUNNING, inst->out);
-  if (fflush(added) || fsync(fileno(added)) != 0)
+  if (fflush(added))
     eprintf("write %s:", NINQU_CMDS_FILE);
+  marks_unsynced = 1;
+}
+
+/* one fsync makes every mark written so far durable, so a window of marks costs one sync */
+void
+cmd_sync(void)
+{
+  if (!marks_unsynced)
+    return;
+  if (fsync(fileno(added)) != 0)
+    eprintf("sync %s:", NINQU_CMDS_FILE);
+  marks_unsynced = 0;
 }
 
 void

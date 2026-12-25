@@ -188,6 +188,7 @@ run_inst_sync(int idx)
     return;
   announce_inst(inst);
   cmd_begin(inst);
+  cmd_sync();
   before = mtime_of(inst->out);
   inmax  = newest_input(inst);
   pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);

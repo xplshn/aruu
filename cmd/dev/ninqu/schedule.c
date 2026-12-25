@@ -175,6 +175,43 @@ struct Run {
   int64_t         before, inmax;
 };
 
+/* the steps are started in windows: a window is the next few ready steps by critical chain, each marked as
+ * running, then one fsync makes every mark durable before the first of them starts. a marked step that does
+ * not start before the build stops is stale anyway, so its mark only makes the next run judge it stale */
+#define PREP_PER_JOB 2
+
+/* the index in s->ready of the step on the longest chain, or -1 when none is ready */
+static int
+best_ready(const struct Sched *s, const long *cp)
+{
+  int best = -1;
+  int i;
+
+  for (i = 0; i < s->nready; i++)
+    if (best < 0 || cp[s->ready[i]] > cp[s->ready[best]]
+        || (cp[s->ready[i]] == cp[s->ready[best]] && s->ready[i] < s->ready[best]))
+      best = i;
+  return best;
+}
+
+/* the index in prep of the step on the longest chain whose pool has room, or -1 */
+static int
+best_prepared(const int *prep, int nprep, const long *cp, const int *used)
+{
+  int best = -1;
+  int i;
+
+  for (i = 0; i < nprep; i++) {
+    const struct Inst *inst = &insts[prep[i]];
+
+    if (inst->pool && used[inst->pool] >= pools[inst->pool - 1].depth)
+      continue;
+    if (best < 0 || cp[prep[i]] > cp[prep[best]] || (cp[prep[i]] == cp[prep[best]] && prep[i] < prep[best]))
+      best = i;
+  }
+  return best;
+}
+
 /* of the steps that are ready, the one with the longest chain after it starts first, as long as its
  * pool has room, so the chain that decides the wall time is never left for last. a step that is not
  * on the critical path starts nicer, so when steps outnumber cores the chain gets them. a failure is
@@ -186,44 +223,51 @@ run_ready(struct Sched *s)
   char          *critical = ecalloc((size_t)ninsts, 1);
   int           *used     = ecalloc((size_t)npools + 1, sizeof *used);
   int            cap      = jobs_n < ninsts ? jobs_n : ninsts;
+  int            window   = (cap > 0 ? cap : 1) * PREP_PER_JOB;
   struct Run    *run      = emalloc((size_t)(cap > 0 ? cap : 1) * sizeof *run);
+  int           *prep     = emalloc((size_t)window * sizeof *prep);
   struct KvStore times    = {0};
-  int            nrun = 0, ran = 0;
+  int            nrun = 0, nprep = 0, ran = 0;
   int            i;
 
   times_load(&times);
   chains(s, &times, cp, critical);
 
   while (s->nfin < ninsts) {
-    int best = -1;
+    int pi;
 
-    for (i = 0; nrun < cap && i < s->nready; i++) {
-      struct Inst *inst = &insts[s->ready[i]];
-      if (inst->pool && used[inst->pool] >= pools[inst->pool - 1].depth)
-        continue;
-      if (best < 0 || cp[s->ready[i]] > cp[s->ready[best]]
-          || (cp[s->ready[i]] == cp[s->ready[best]] && s->ready[i] < s->ready[best]))
-        best = i;
+    if (nprep == 0) {
+      while (nprep < window && s->nready > 0) {
+        int          k = best_ready(s, cp);
+        int          u = s->ready[k];
+        struct Inst *inst;
+
+        s->ready[k] = s->ready[--s->nready];
+        if (s->blocked[u]) {
+          weprintf("%s not built: a step it needs failed\n",
+                   insts[u].out[0] ? insts[u].out : rules[insts[u].rule_idx].name);
+          block_dependents(s, u);
+          finish(s, u);
+          continue;
+        }
+        inst = &insts[u];
+        if (!inst_stale(inst)) {
+          finish(s, u);
+          continue;
+        }
+        cmd_begin(inst);
+        prep[nprep++] = u;
+      }
     }
 
-    if (best >= 0) {
-      int          u    = s->ready[best];
+    pi = nrun < cap ? best_prepared(prep, nprep, cp, used) : -1;
+    if (pi >= 0) {
+      int          u    = prep[pi];
       struct Inst *inst = &insts[u];
 
-      s->ready[best] = s->ready[--s->nready];
-      if (s->blocked[u]) {
-        weprintf("%s not built: a step it needs failed\n",
-                 inst->out[0] ? inst->out : rules[inst->rule_idx].name);
-        block_dependents(s, u);
-        finish(s, u);
-        continue;
-      }
-      if (!inst_stale(inst)) {
-        finish(s, u);
-        continue;
-      }
+      prep[pi] = prep[--nprep];
+      cmd_sync();
       announce_inst(inst);
-      cmd_begin(inst);
       inst->nice_inc = jobs_n > 1 && !critical[u] ? NICE_OFF_CRITICAL : 0;
       clock_gettime(CLOCK_MONOTONIC, &run[nrun].t0);
       run[nrun].before = mtime_of(inst->out);
@@ -282,6 +326,7 @@ run_ready(struct Sched *s)
   free(cp);
   free(critical);
   free(used);
+  free(prep);
   free(run);
 }
 
