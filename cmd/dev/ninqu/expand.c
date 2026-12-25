@@ -194,6 +194,25 @@ build_cmd(struct Inst *inst, struct Rule *r)
   }
 }
 
+/* a file a rule makes is a dependency on that rule, as (rule NAME) is: the producer is run when the file is out
+ * of date, not only when the file is missing. a file that exists and that nothing makes is not a dependency */
+static void
+depend_on_producer(int inst_idx, const char *path)
+{
+  struct Rule    *prod = rule_find_output(path);
+  struct KvStore *saved = local_overlay;
+
+  if (!prod)
+    prod = rule_find_produces(base_of(path));
+  if (!prod || prod == &rules[insts[inst_idx].rule_idx])
+    return;
+  local_overlay = NULL;
+  expand_rule(prod->name);
+  local_overlay = saved;
+  if (!sl_has(&insts[inst_idx].dep_rule_names, prod->name))
+    sl_push(&insts[inst_idx].dep_rule_names, prod->name);
+}
+
 /* if path does not exist, try to find a producer and run it first */
 static void
 resolve_input_token(int inst_idx, const char *raw, int only_dep)
@@ -247,6 +266,7 @@ resolve_input_token(int inst_idx, const char *raw, int only_dep)
         eprintf(
             "manifest: '%s' after '%s': names no rule, group or file\n", rules[insts[inst_idx].rule_idx].name, path
         );
+      depend_on_producer(inst_idx, path);
       if (only_dep)
         sl_push(&insts[inst_idx].stale_extra, path);
       else
