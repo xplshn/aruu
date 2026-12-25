@@ -44,18 +44,27 @@ cmd_hash(const struct Inst *inst, char *out, size_t outsz)
 static void
 load(void)
 {
-  char  line[1100], hash[17], out[1024];
-  int   lines = 0, i;
-  FILE *f;
+  char   *line = NULL, *out;
+  size_t  cap  = 0;
+  int     lines = 0, i;
+  FILE   *f;
 
   loaded = 1;
   if (!(f = fopen(NINQU_CMDS_FILE, "r")))
     return;
-  while (fgets(line, sizeof line, f))
-    if (sscanf(line, "%16[0-9a-f]\t%1023[^\n]", hash, out) == 2) {
-      kv_set_raw(&hashes, out, hash);
-      lines++;
-    }
+  /* a line is "hash\toutput": 16 hex digits, then the output as the rest of the line, however long it is */
+  while (getline(&line, &cap, f) > 0) {
+    if (strspn(line, "0123456789abcdef") != 16 || line[16] != '\t')
+      continue;
+    line[16] = '\0';
+    out      = line + 17;
+    out[strcspn(out, "\n")] = '\0';
+    if (!out[0])
+      continue;
+    kv_set_raw(&hashes, out, line);
+    lines++;
+  }
+  free(line);
   fclose(f);
   /* lines a later one replaced are dropped once they outnumber the rest */
   if (lines <= 2 * hashes.n || !(f = fopen(NINQU_CMDS_FILE, "w")))
