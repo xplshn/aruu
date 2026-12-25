@@ -75,6 +75,7 @@ type ifFrame struct {
 	active   bool
 	seen     bool
 	elseSeen bool
+	err      error /* the condition could not be read, so the region it opens is not known */
 }
 
 type ifStack struct {
@@ -85,19 +86,14 @@ func (s *ifStack) push(active, seen bool) {
 	s.frames = append(s.frames, ifFrame{active: active, seen: seen})
 }
 
+func (s *ifStack) pushUnknown(err error) {
+	s.frames = append(s.frames, ifFrame{seen: true, err: err})
+}
+
 func (s *ifStack) pop() {
 	if len(s.frames) > 0 {
 		s.frames = s.frames[:len(s.frames)-1]
 	}
-}
-
-func (s *ifStack) parentActive() bool {
-	for i := 0; i < len(s.frames)-1; i++ {
-		if !s.frames[i].active {
-			return false
-		}
-	}
-	return true
 }
 
 func (s *ifStack) globallyActive() bool {
@@ -109,6 +105,26 @@ func (s *ifStack) globallyActive() bool {
 	return true
 }
 
+// the frames around the top one are all active: what an else branch of the top one needs
+func (s *ifStack) enclosingActive() bool {
+	for i := 0; i < len(s.frames)-1; i++ {
+		if !s.frames[i].active {
+			return false
+		}
+	}
+	return true
+}
+
+// the first condition in force that could not be read, nil when all of them can be
+func (s *ifStack) unknownErr() error {
+	for _, f := range s.frames {
+		if f.err != nil {
+			return f.err
+		}
+	}
+	return nil
+}
+
 func (s *ifStack) top() *ifFrame {
 	if len(s.frames) == 0 {
 		return nil
@@ -116,7 +132,7 @@ func (s *ifStack) top() *ifFrame {
 	return &s.frames[len(s.frames)-1]
 }
 
-var conditionPattern = regexp.MustCompile(`^(?:(!?)defined\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)|(!?)([A-Za-z_][A-Za-z0-9_]*)(?:\s*(==|!=)\s*([01]))?)$`)
+var conditionPattern = regexp.MustCompile(`^(?:(!\s*)?defined(?:\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)|\s+([A-Za-z_][A-Za-z0-9_]*))|(!\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\s*(==|!=)\s*([01]))?)$`)
 
 func validateConditionalName(name string) error {
 	if strings.HasPrefix(name, "FEATURE") && !featureNamePattern.MatchString(name) {
@@ -129,17 +145,24 @@ func evalCondition(expr string, cfg Config) (bool, error) {
 	expr = strings.TrimSpace(expr)
 	alternatives := strings.Split(expr, "||")
 	result := false
+	// as in C, the operands after a decided result are not evaluated, so their syntax is not read
 	for _, alternative := range alternatives {
 		terms := strings.Split(alternative, "&&")
 		termResult := true
 		for _, term := range terms {
+			if !termResult {
+				break
+			}
 			value, err := evalConditionAtom(term, cfg)
 			if err != nil {
 				return false, err
 			}
-			termResult = termResult && value
+			termResult = value
 		}
 		result = result || termResult
+		if result {
+			break
+		}
 	}
 	return result, nil
 }
@@ -152,10 +175,13 @@ func evalConditionAtom(expr string, cfg Config) (bool, error) {
 
 	not := match[1] != ""
 	definedName := match[2]
-	plainNot := match[3] != ""
-	plainName := match[4]
-	operator := match[5]
-	value := match[6]
+	if definedName == "" {
+		definedName = match[3]
+	}
+	plainNot := match[4] != ""
+	plainName := match[5]
+	operator := match[6]
+	value := match[7]
 
 	if definedName != "" {
 		if err := validateConditionalName(definedName); err != nil {
@@ -196,8 +222,9 @@ func validateSourcePath(path string) error {
 		return fmt.Errorf("source path must be a clean relative path")
 	}
 	base := filepath.Base(path)
-	if filepath.Ext(base) != ".c" || !manNamePattern.MatchString(strings.TrimSuffix(base, ".c")) {
-		return fmt.Errorf("invalid generated path %q", path)
+	ext := filepath.Ext(base)
+	if (ext != ".c" && ext != ".y") || !manNamePattern.MatchString(strings.TrimSuffix(base, ext)) {
+		return fmt.Errorf("invalid source path %q (want a .c or .y file)", path)
 	}
 	return nil
 }
@@ -235,7 +262,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if flags.NArg() != 1 {
-		fmt.Fprintln(stderr, "usage: mkman [-config scripts/mk/config.kv] [-section N] [-fmt mdoc|txt] [-out file] file.c")
+		fmt.Fprintln(stderr, "usage: mkman [-config scripts/mk/config.kv] [-section N] [-fmt mdoc|txt] [-out file] file.c|file.y")
 		return 1
 	}
 	cfile := flags.Arg(0)

@@ -44,12 +44,18 @@ func parseConditional(directive string, cfg Config, stack *ifStack, lineNo int) 
 		if !strings.HasPrefix(directive, "if ") {
 			return fmt.Errorf("line %d: malformed #if directive", lineNo)
 		}
+		// as in C, a region that is not taken reads no condition
+		if !stack.globallyActive() {
+			stack.push(false, true)
+			return nil
+		}
 		result, err := evalCondition(strings.TrimSpace(directive[3:]), cfg)
 		if err != nil {
-			return fmt.Errorf("line %d: %w", lineNo, err)
+			// a condition mkman cannot read only matters if a man comment is in its region, see extractManLines
+			stack.pushUnknown(err)
+			return nil
 		}
-		pa := stack.parentActive()
-		stack.push(pa && result, result)
+		stack.push(result, result)
 	case "ifdef", "ifndef":
 		prefix := name + " "
 		if !strings.HasPrefix(directive, prefix) {
@@ -67,7 +73,7 @@ func parseConditional(directive string, cfg Config, stack *ifStack, lineNo int) 
 		if name == "ifndef" {
 			result = !result
 		}
-		pa := stack.parentActive()
+		pa := stack.globallyActive()
 		stack.push(pa && result, result)
 	case "else":
 		if directive != "else" {
@@ -80,7 +86,7 @@ func parseConditional(directive string, cfg Config, stack *ifStack, lineNo int) 
 		if top.elseSeen {
 			return fmt.Errorf("line %d: duplicate #else", lineNo)
 		}
-		pa := stack.parentActive()
+		pa := stack.enclosingActive()
 		top.active = pa && !top.seen
 		top.seen = true
 		top.elseSeen = true
@@ -95,14 +101,17 @@ func parseConditional(directive string, cfg Config, stack *ifStack, lineNo int) 
 		if top.elseSeen {
 			return fmt.Errorf("line %d: #elif after #else", lineNo)
 		}
-		result, err := evalCondition(strings.TrimSpace(directive[5:]), cfg)
-		if err != nil {
-			return fmt.Errorf("line %d: %w", lineNo, err)
-		}
-		pa := stack.parentActive()
-		top.active = pa && !top.seen && result
-		if result {
-			top.seen = true
+		// as in C, a branch is read only where it can be taken
+		top.active = false
+		if top.err == nil && !top.seen && stack.enclosingActive() {
+			result, err := evalCondition(strings.TrimSpace(directive[5:]), cfg)
+			if err != nil {
+				top.err = err
+				top.seen = true
+			} else {
+				top.active = result
+				top.seen = result
+			}
 		}
 	case "endif":
 		if directive != "endif" {
@@ -213,6 +222,9 @@ func extractManLines(path string, cfg Config) ([]string, error) {
 			continue
 		}
 
+		if err := stack.unknownErr(); err != nil && strings.Contains(trimmed, "?man") {
+			return nil, fmt.Errorf("line %d: a man comment in a condition that cannot be read: %w", lineNo, err)
+		}
 		if !stack.globallyActive() {
 			continue
 		}
