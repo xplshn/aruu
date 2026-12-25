@@ -1,9 +1,9 @@
 /* see LICENSE file for copyright and license details */
 #include "diskutil.h"
+#include "fstab.h"
 #include "util.h"
 #include "wexec.h"
 
-#include <mntent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,7 +87,7 @@ main(int argc, char *argv[])
   const char *mode = NULL, *type = NULL;
   int         all = 0, noroot = 0, pass, rc = 0, r;
   FILE       *fp;
-  struct mntent *me;
+  struct FsTabEntry me;
 
   ARGBEGIN
   {
@@ -129,19 +129,27 @@ main(int argc, char *argv[])
   }
   /* the numbers are passes: all of the 1s, then the 2s, and so on, and a 0 is not checked */
   for (pass = 1; pass <= MAXPASSES; pass++) {
-    if (!(fp = setmntent(FSTAB, "r"))) {
-      weprintf("setmntent %s:", FSTAB);
+    if (!(fp = fopen(FSTAB, "r"))) {
+      weprintf("open %s:", FSTAB);
       return rc | FAILED;
     }
-    while ((me = getmntent(fp))) {
-      if (me->mnt_passno != pass || hasmntopt(me, "noauto") || (noroot && !strcmp(me->mnt_dir, "/")))
+    memset(&me, 0, sizeof(me));
+    while ((r = fstab_next(fp, &me)) == 1) {
+      if (me.passno != pass || fstab_has(me.opts, "noauto") || (noroot && !strcmp(me.dir, "/"))) {
+        fstab_free(&me);
         continue;
-      r = check(me->mnt_fsname, me->mnt_type, mode);
-      if ((r & ~CORRECTED) && hasmntopt(me, "nofail"))
+      }
+      r = check(me.fsname, me.type, mode);
+      if ((r & ~CORRECTED) && fstab_has(me.opts, "nofail"))
         r &= CORRECTED;
       rc |= r;
+      fstab_free(&me);
     }
-    endmntent(fp);
+    if (r < 0) {
+      weprintf("%s:", FSTAB);
+      rc |= FAILED;
+    }
+    fclose(fp);
   }
   return rc;
 }
