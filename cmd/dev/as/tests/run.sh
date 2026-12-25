@@ -3,6 +3,11 @@
 # assembles the .s files here and compares code and relocations with the .want
 # file of each, those named *32.s for i386. -w writes the .want files, with a reference assembler as AS
 as=${1:?usage: sh run.sh AS [-w]}
+# the runner changes to its own directory, so a relative AS is made absolute first
+case $as in
+/*) ;;
+*) as=$PWD/$as ;;
+esac
 cd "$(dirname "$0")" || exit 1
 command -v objcopy >/dev/null && command -v objdump >/dev/null || {
 	echo "as tests: skipped, no objcopy and objdump"
@@ -34,4 +39,14 @@ for s in *.s; do
 		echo "$name: ok"
 	fi
 done
+# clang passes the debug prefix map of a build to the assembler as two arguments; a map without = is refused
+if ! "$as" --debug-prefix-map /a=/b -o "$tmp/map.o" symbols.s; then
+	echo "debug-prefix-map: refused a map of old=new"
+	status=1
+elif "$as" --debug-prefix-map /a -o "$tmp/map.o" symbols.s 2>/dev/null; then
+	echo "debug-prefix-map: accepted a map without ="
+	status=1
+else
+	echo "debug-prefix-map: ok"
+fi
 exit $status

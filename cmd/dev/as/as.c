@@ -114,6 +114,7 @@ harmless(const char *a)
 // ?man --defsym:define the symbol name with the value given
 // ?man --32:write a 32-bit elf object
 // ?man --64:accepted; the object is 64-bit unless --32 is given
+// ?man --debug-prefix-map:accepted with old=new, as clang gives it; no debug sections are written, so nothing is mapped
 // ?man -v:print the version, the same as --version
 // ?man --help:print the usage line
 // ?man the flags that other assemblers take and this one does not need, such as -march=, -mtune=, -W, --warn, --noexecstack, -K, --fatal-warnings, -Q, --divide and -mrelax-relocations=, are accepted and change nothing.
@@ -157,6 +158,12 @@ main(int argc, char *argv[])
     } else if (!strcmp(a, "--32")) {
       elf32     = 1;
       code_bits = 32;
+    } else if (strcmp(a, "--debug-prefix-map") == 0) {
+      /* clang gives this with the -ffile-prefix-map of the build. this assembler writes no debug
+       * sections, so there is no path in the object to map; the map is still checked, not dropped */
+      if (!argv[i + 1] || !strchr(argv[i + 1], '='))
+        error("--debug-prefix-map takes old=new");
+      ++i;
     } else if (!harmless(a)) {
       error("unknown option %s", a);
     }
