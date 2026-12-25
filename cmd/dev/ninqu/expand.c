@@ -259,9 +259,9 @@ resolve_input_token(int inst_idx, const char *raw, int only_dep)
     sl_split(&pieces, exp);
     for (i = 0; i < pieces.n; i++) {
       const char *path = pieces.v[i];
-      if (!file_exists(path))
-        materialize_if_missing(path);
-      /* an order-only name nothing makes would never be waited for, so a typo of a rule is said here */
+      /* the producer of a file is a step of its own, scheduled before this one (depend_on_producer), so a
+       * cycle of files is found like a cycle of rules and a query runs nothing. an order-only name nothing
+       * makes would never be waited for, so a typo of a rule is said here */
       if (only_dep && !file_exists(path) && !rule_find_output(path) && !rule_find_produces(base_of(path)))
         eprintf(
             "manifest: '%s' after '%s': names no rule, group or file\n", rules[insts[inst_idx].rule_idx].name, path

@@ -21,3 +21,14 @@ R
 	cd .. || exit 1
 done
 exit 0
+# two rules that make each other's inputs are a cycle, found as one is found for rule names
+mkdir cycle
+cd cycle || exit 1
+cat > ninqu.rules <<'R'
+(rule A (out a.out) (dep b.out) (exec true))
+(rule B (out b.out) (dep a.out) (exec true))
+R
+"$NINQU" -f ninqu.rules A > /dev/null 2> err && { echo "a cycle of files built" >&2; exit 1; }
+grep -q 'dependency cycle' err || { echo "a cycle of files was not said to be a cycle: $(cat err)" >&2; exit 1; }
+cd .. || exit 1
+exit 0
