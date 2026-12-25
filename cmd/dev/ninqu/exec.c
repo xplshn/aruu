@@ -110,16 +110,15 @@ spawn_pipe(struct Inst *inst)
 void
 mk_out_dir(const char *out)
 {
-  char  tmp[PATH_MAX];
-  char *dir;
+  char *tmp, *dir;
 
   if (!out || !out[0])
     return;
-  estrlcpy(tmp, out, sizeof tmp);
+  tmp = estrdup(out);
   dir = (dirname)(tmp);
-  if (strcmp(dir, ".") == 0 || strcmp(dir, "/") == 0)
-    return;
-  mkdirp(dir, 0777, 0777);
+  if (strcmp(dir, ".") != 0 && strcmp(dir, "/") != 0)
+    mkdirp(dir, 0777, 0777);
+  free(tmp);
 }
 
 /* flush before child runs so announcement appears before its output */

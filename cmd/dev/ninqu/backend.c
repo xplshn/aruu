@@ -2,7 +2,7 @@
 #include "wexec.h"
 
 #include <ctype.h>
-#include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* one entry per generator format. adding a backend means writing its
@@ -35,7 +35,7 @@ backend_resolve(char **bin)
     const char *p = kv_get_or(backends[i].try_key, "");
 
     while (*p) {
-      char        name[PATH_MAX];
+      char       *name;
       const char *start;
       char       *found;
       size_t      len;
@@ -48,10 +48,10 @@ backend_resolve(char **bin)
       len = (size_t)(p - start);
       while (len && isspace((unsigned char)start[len - 1]))
         len--;
-      if (len && len < sizeof name) {
-        memcpy(name, start, len);
-        name[len] = '\0';
-        found     = wwhich(name);
+      if (len) {
+        name  = estrndup(start, len);
+        found = wwhich(name);
+        free(name);
         if (found) {
           *bin = found;
           return &backends[i];

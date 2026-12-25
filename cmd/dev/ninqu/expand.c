@@ -44,14 +44,13 @@ resolve_deps(void)
 static int
 headers_stale(struct Inst *inst)
 {
-  char   path[PATH_MAX], name[PATH_MAX];
-  size_t n     = 0;
-  int    c, after = 0, stale = 0;
-  FILE  *f;
+  struct SBuf name = {0};
+  int         c, after = 0, stale = 0;
+  FILE       *f;
 
-  estrlcpy(path, inst->depfile, sizeof path);
-  if (!(f = fopen(path, "r")))
+  if (!(f = fopen(inst->depfile, "r")))
     return 0;
+  /* a word is as long as the file names it, so none is cut short */
   while (!stale) {
     c = getc(f);
     if (c == '\\') {
@@ -61,29 +60,27 @@ headers_stale(struct Inst *inst)
         c = ' ';
       else {
         c = d;
-        if (n + 1 < sizeof name)
-          name[n++] = (char)c;
+        sbuf_put(&name, c);
         continue;
       }
     }
     if (c != EOF && !isspace(c)) {
-      if (n + 1 < sizeof name)
-        name[n++] = (char)c;
+      sbuf_put(&name, c);
       continue;
     }
-    if (n) {
-      name[n] = '\0';
+    if (name.len) {
       /* the words up to the one ending in ':' are the targets */
       if (!after)
-        after = name[n - 1] == ':';
+        after = name.s[name.len - 1] == ':';
       else
-        stale = !file_exists(name) || mtime_of(name) > mtime_of(inst->out);
-      n = 0;
+        stale = !file_exists(name.s) || mtime_of(name.s) > mtime_of(inst->out);
+      sbuf_reset(&name);
     }
     if (c == EOF || (c == '\n' && after))
       break;
   }
   fclose(f);
+  free(name.s);
   return stale;
 }
 
