@@ -419,6 +419,19 @@
 (use MAN PASSWD_MDOC "cmd/xsi/passwd.c" passwd mdoc "")
 (use MAN PASSWD_TXT "cmd/xsi/passwd.c" passwd txt .txt)
 
+; qbe, the code generator cc runs, beside cc: the driver finds it in its own directory (scripts/qbe.sh)
+(rule CC_QBE
+  (dep "scripts/qbe.sh" "glob:$(QBE_SRC)/*.c" "glob:$(QBE_SRC)/*/*.c" "glob:$(QBE_SRC)/*.h" "glob:$(QBE_SRC)/tools/*.awk")
+  (out "cmd/dev/cc/qbe")
+  (exec sh scripts/qbe.sh $(QBE_SRC) cmd/dev/cc/qbe $(CC) $(CFLAGS)))
+
+; cc against its own tests: each construct of the language, compiled by the cc just built and run (cmd/dev/cc/tests)
+(rule CC_TEST
+  (in test)
+  (phony)
+  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe")
+  (exec sh cmd/dev/cc/tests/run.sh cmd/dev/cc/cc))
+
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST
   (in test)
@@ -526,7 +539,7 @@
   rm -f scripts/mkman/mkman
 
   printf ' CLEAN dev artifacts\n'
-  rm -f cmd/dev/cc/cc1 cmd/dev/cc/cpp cmd/dev/as/as cmd/dev/ld/ld cmd/dev/ar/ar
+  rm -f cmd/dev/cc/cc1 cmd/dev/cc/cpp cmd/dev/cc/qbe cmd/dev/as/as cmd/dev/ld/ld cmd/dev/ar/ar
   rm -f shared/libaruuelf.so
   rm -f cmd/dev/config.h cmd/dev/cc/config.h cmd/dev/version.h
 
