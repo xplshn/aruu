@@ -34,6 +34,9 @@ makes_files(const char *group)
   return 0;
 }
 
+/* a query reads the manifest and makes only what is missing, so asking about a build changes nothing of it */
+int pure_query;
+
 /* a generated file describes every group that makes files, and the default one, as well as what was asked for.
  * the backend keeps one log for every set of targets and drops the entries of outputs its file does not describe:
  * with all of them there, building one set leaves the log of the others whole, and outputs two sets share are not
@@ -104,6 +107,7 @@ main(int argc, char *argv[])
     if (argc < 2)
       usage();
     query_mode = 1;
+    pure_query = 1;
     query_sub  = argv[1];
     query_arg  = argc >= 3 ? argv[2] : NULL;
   } else

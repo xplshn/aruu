@@ -208,13 +208,15 @@ run_inst_with_deps(int idx)
   run_inst_sync(idx);
 }
 
-/* run producer for path only if path does not exist */
+/* the manifest reads a file at load (set-file, import) as its producer last made it, so a build brings the
+ * producer up to date first and reads what it is about to make. a query makes a file that is missing and
+ * nothing else, as it always has. run_inst_sync skips every instance that is not stale */
 void
-materialize_if_missing(const char *path)
+materialize_for_read(const char *path)
 {
   struct Rule *r;
 
-  if (file_exists(path))
+  if (pure_query && file_exists(path))
     return;
   r = rule_find_output(path);
   if (!r)

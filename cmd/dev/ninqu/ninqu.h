@@ -75,6 +75,7 @@ extern struct KvStore *local_overlay;
 extern struct StrList  kv_locked;
 extern struct Map     *maps;
 extern int             nmaps, mapscap;
+extern int             pure_query;
 
 enum SKind { S_ATOM, S_LIST };
 
@@ -279,7 +280,7 @@ void    restat_put(const char *out, int64_t inmax, int64_t outmtime);
 void    restat_drop(const char *out);
 void  field_set(char *dst, size_t size, const char *s, const char *what);
 void  run_inst_with_deps(int idx);
-void  materialize_if_missing(const char *path);
+void  materialize_for_read(const char *path);
 char *capture_argv(struct StrList *argv);
 
 /* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too */

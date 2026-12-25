@@ -532,7 +532,7 @@ parse_import(struct SNode *form)
   if (realpath(path, rp) && sl_has(&files_read, rp))
     return;
 
-  materialize_if_missing(path);
+  materialize_for_read(path);
   if (!file_exists(path))
     eprintf("manifest: (import %s): missing and no rule produces it\n", path);
   load_file(path);
@@ -549,7 +549,7 @@ parse_set_file(struct SNode *form)
 
   path = sole_atom(form, "(set-file PATH) takes one path");
 
-  materialize_if_missing(path);
+  materialize_for_read(path);
   if (!file_exists(path))
     eprintf("manifest: (set-file %s): missing and no rule produces it\n", path);
 
