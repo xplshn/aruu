@@ -410,6 +410,8 @@
 (use MAN TXT "cmd/**/*.c" "$(PAGE)" txt .txt)
 (use MAN CC_MDOC "cmd/dev/cc/driver.c" cc mdoc "")
 (use MAN CC_TXT "cmd/dev/cc/driver.c" cc txt .txt)
+(use MAN BC_MDOC "cmd/posix/bc.y" bc mdoc "")
+(use MAN BC_TXT "cmd/posix/bc.y" bc txt .txt)
 
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST

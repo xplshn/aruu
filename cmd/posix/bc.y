@@ -1036,6 +1036,11 @@ usage(void)
 
 int
 main(int argc, char *argv[])
+// ?man bc: arbitrary-precision arithmetic language
+// ?man arguments: [-c] [-p dc] [file ...]
+// ?man bc runs the files in order, or stdin when none is given, and dc does the arithmetic
+// ?man -c: print the dc code of the program instead of running dc
+// ?man -p:str: run this program in place of dc
 {
 	ARGBEGIN {
 	case 'p':
