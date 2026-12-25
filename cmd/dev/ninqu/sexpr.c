@@ -133,16 +133,10 @@ subst_tmpl(const char *s, struct StrList *params, struct SNode **bind)
       const char *close = find_dollar_close(inner);
 
       if (close) {
-        char   name[256];
-        size_t nl = (size_t)(close - inner);
+        char  *name = estrndup(inner, (size_t)(close - inner));
         char  *text = NULL;
         size_t tokl;
         int    pi;
-
-        if (nl >= sizeof name)
-          nl = sizeof name - 1;
-        memcpy(name, inner, nl);
-        name[nl] = '\0';
 
         for (pi = 0; pi < params->n; pi++)
           if (strcmp(params->v[pi], name) == 0)
@@ -150,6 +144,7 @@ subst_tmpl(const char *s, struct StrList *params, struct SNode **bind)
 
         if (pi < params->n)
           text = bind_text(bind[pi], name);
+        free(name);
         tokl = text ? strlen(text) : (size_t)(close - p) + 1;
         while (len + tokl + 1 >= cap) {
           cap *= 2;

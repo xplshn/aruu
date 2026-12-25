@@ -406,11 +406,11 @@ expand_rule(const char *name)
     for (i = 0; i < matches.n; i++) {
       const char    *match = matches.v[i];
       const char    *base  = base_of(match);
-      char           dir[1024], stem[512], basestem[512], ext[64], unused[64];
-      char           ident[512];
-      struct KvStore ov;
-      int            idx;
-      struct Inst   *inst;
+      char           *dir, *stem, *basestem, *ext, *unused, *ident, *pieces;
+      struct KvStore  ov;
+      int             idx;
+      struct Inst    *inst;
+      size_t          mlen = strlen(match) + 1;
 
       if (sl_has(&r->skip, base))
         continue;
@@ -419,18 +419,24 @@ expand_rule(const char *name)
       if (r->require_marker && r->require_marker[0] && !file_contains(match, r->require_marker))
         continue;
 
+      /* every piece is a part of match or of base, so a buffer of the length of match holds each one whole */
+      pieces   = emalloc(6 * mlen);
+      dir      = pieces;
+      stem     = pieces + mlen;
+      basestem = pieces + 2 * mlen;
+      ext      = pieces + 3 * mlen;
+      unused   = pieces + 4 * mlen;
+      ident    = pieces + 5 * mlen;
       if (strrchr(match, '/')) {
         size_t dl = (size_t)(strrchr(match, '/') - match);
-        if (dl >= sizeof dir)
-          dl = sizeof dir - 1;
         memcpy(dir, match, dl);
         dir[dl] = '\0';
       } else {
-        strlcpy(dir, ".", sizeof dir);
+        strlcpy(dir, ".", mlen);
       }
-      splitext(base, basestem, sizeof basestem, ext, sizeof ext);
-      splitext(match, stem, sizeof stem, unused, sizeof unused);
-      to_ident(basestem, ident, sizeof ident);
+      splitext(base, basestem, mlen, ext, mlen);
+      splitext(match, stem, mlen, unused, mlen);
+      to_ident(basestem, ident, mlen);
 
       memset(&ov, 0, sizeof ov);
       kv_set_raw(&ov, "MATCH", match);
@@ -442,6 +448,7 @@ expand_rule(const char *name)
       kv_set_raw(&ov, "IDENT", ident);
       /* a main.c is the program of its directory, so its man page takes the name of the directory */
       kv_set_raw(&ov, "PAGE", strcmp(basestem, "main") == 0 ? base_of(dir) : basestem);
+      free(pieces);
       local_overlay = &ov;
 
       if (r->gate && gate_has_dyn(r->gate)) {

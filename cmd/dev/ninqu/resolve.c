@@ -72,7 +72,7 @@ resolve_member_path(const char *w)
   const char  *alias;
   const char  *group_start;
   const char  *p;
-  char         group[128];
+  char        *group;
   size_t       glen;
   struct Rule *r;
 
@@ -88,16 +88,16 @@ resolve_member_path(const char *w)
     if (*p == '/')
       group_start = p + 1;
   glen = (size_t)(last_slash - group_start);
-  if (glen == 0 || glen >= sizeof group)
+  if (glen == 0)
     eprintf("manifest: '%s': bad GROUP/ALIAS path\n", w);
-  memcpy(group, group_start, glen);
-  group[glen] = '\0';
+  group = estrndup(group_start, glen);
 
   if (!group_find(group))
     eprintf("manifest: '%s': no such group '%s'\n", w, group);
   r = rule_find_member(group, alias);
   if (!r)
     eprintf("manifest: '%s' names no member of group '%s'\n", alias, group);
+  free(group);
   return r;
 }
 
@@ -109,7 +109,7 @@ resolve_wanted(const char *w)
 {
   const char  *dot = strchr(w, '.');
   struct Meta *m;
-  char         meta_name[128];
+  char        *meta_name;
   struct Rule *member;
 
   if (strchr(w, '/')) {
@@ -119,15 +119,12 @@ resolve_wanted(const char *w)
   }
 
   if (dot) {
-    size_t len = (size_t)(dot - w);
-    if (len >= sizeof meta_name)
-      eprintf("manifest: meta name too long in '%s'\n", w);
-    memcpy(meta_name, w, len);
-    meta_name[len] = '\0';
-    m              = meta_find(meta_name);
+    meta_name = estrndup(w, (size_t)(dot - w));
+    m         = meta_find(meta_name);
     if (!m)
       eprintf("manifest: '%s' names no known meta-target\n", meta_name);
     meta_apply(m);
+    free(meta_name);
     include_ref(dot + 1);
     return;
   }

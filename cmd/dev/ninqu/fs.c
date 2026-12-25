@@ -136,16 +136,14 @@ glob_word(const char *pattern, struct StrList *out)
 {
   const char *rec = strstr(pattern, "**/");
   if (rec) {
-    char   prefix[1024], suffix[1024];
-    size_t plen = (size_t)(rec - pattern);
-    if (plen >= sizeof prefix)
-      plen = sizeof prefix - 1;
-    memcpy(prefix, pattern, plen);
-    prefix[plen] = '\0';
+    char  *prefix = estrndup(pattern, (size_t)(rec - pattern));
+    char  *suffix = estrdup(rec + 3);
+    size_t plen   = strlen(prefix);
     if (plen > 0 && prefix[plen - 1] == '/')
       prefix[plen - 1] = '\0';
-    strlcpy(suffix, rec + 3, sizeof suffix);
     recurse_glob(prefix[0] ? prefix : ".", suffix, out);
+    free(prefix);
+    free(suffix);
   } else {
     glob_t g;
     size_t i;
