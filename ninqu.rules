@@ -453,6 +453,13 @@
   (dep "cmd/extra/fsck.fat/tests/run.sh" "cmd/extra/fsck.fat/fsck.fat" "cmd/extra/mkfs.fat")
   (exec sh cmd/extra/fsck.fat/tests/run.sh cmd/extra/fsck.fat/fsck.fat cmd/extra/mkfs.fat))
 
+; mount on tmpfs in a user namespace: the flags a bind and a remount leave, skipped with the reason where there are no user namespaces
+(rule MOUNT_TEST
+  (in test)
+  (phony)
+  (dep "cmd/extra/tests/mount.sh" "cmd/extra/mount")
+  (exec sh cmd/extra/tests/mount.sh cmd/extra/mount))
+
 (rule CLEAN
   (in clean)
   (phony)
