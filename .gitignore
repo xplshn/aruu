@@ -61,6 +61,7 @@ build.ninja
 /cmd/dev/cc/cc
 /cmd/dev/cc/cc1
 /cmd/dev/cc/cpp
+/cmd/dev/cc/qbe
 /cmd/dev/ld/ld
 /cmd/dev/nm/nm
 /cmd/dev/readelf/readelf
