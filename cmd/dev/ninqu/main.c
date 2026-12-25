@@ -63,6 +63,7 @@ main(int argc, char *argv[])
   const char    *query_sub     = NULL;
   const char    *query_arg     = NULL;
   const char    *generator     = NULL;
+  const char    *backend;
   int            i;
   struct StrList wanted = {0};
 
@@ -158,8 +159,12 @@ main(int argc, char *argv[])
     return failed_any ? 1 : 0;
   }
 
-  /* backend=internal forces executor. otherwise generate file and exec backend binary */
-  if (strcmp(kv_get_or("BACKEND", "auto"), "internal") != 0) {
+  /* backend=internal forces executor. otherwise generate file and exec backend binary. auto is what the
+   * build chose (NINQU_AUTO) */
+  backend = kv_get_or("BACKEND", NINQU_AUTO);
+  if (strcmp(backend, "auto") == 0)
+    backend = NINQU_AUTO;
+  if (strcmp(backend, "internal") != 0) {
     char                 *bin;
     const struct Backend *be = backend_resolve(&bin);
     if (be) {

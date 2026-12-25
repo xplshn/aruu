@@ -265,13 +265,13 @@ unless the rule asks for it with shell.
 
 How it runs. ninqu reads the rules, resolves the target (a rule, a group or
 the default group) to the instances needed, and either hands the work to
-another tool or runs it itself. With a generator backend found on PATH
+another tool or runs it itself. With BACKEND=auto and a generator backend found on PATH
 (NINJA_TRY, a list of names tried in order, the first found wins) it writes
 build.ninja (ninja.c) and execs it, which is what makes a rebuild fast and
-parallel; with BACKEND=internal, or none found, it runs its own scheduler
-(schedule.c: of the steps whose inputs are done, the one with the longest
-chain of steps after it starts first, a failure reported without stopping
-the others). -j sets
+parallel. BACKEND=auto means what the build chose (NINQU_AUTO: auto, the default here, or
+internal, as MICE builds it). With BACKEND=internal, with NINQU_AUTO=internal, or with none
+found, it runs its own scheduler (schedule.c: of the steps whose inputs are done, the one with the
+longest chain of steps after it starts first, a failure reported without stopping the others). -j sets
 the jobs, -D sets a variable from the command line, -F lists the features,
 -S prints a summary, -G ninja writes the file and stops. A second build must
 do nothing: a step is stale when its output is missing or older than an

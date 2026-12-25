@@ -5,7 +5,9 @@ CFLAGS   ?= -std=c99 -Wall -Wextra -pedantic
 # with BOOTSTRAP_CC, which a cross build points at the host's compiler
 BOOTSTRAP_CC ?= $(CC)
 
-BACKEND  ?= auto
+# what BACKEND=auto means in the ninqu built here: auto tries the runner NINJA_TRY names first,
+# internal runs ninqu's own executor. a package that ships ninqu sets internal for its default
+NINQU_AUTO ?= auto
 
 CPPFLAGS ?= -Ishared -D_POSIX_C_SOURCE=200809L \
             -DFEATURE_NOFORK=0 -DFEATURE_NOEXEC=0
@@ -50,7 +52,7 @@ JOBS  ?= $(filter -j%,$(MAKEFLAGS))
 # rebuild the config first so a build.cfg edit lands before ninqu
 # compiles. ninqu does this lazily too, this saves a shell startup
 $(NINQU): $(NINQU_SRC) cmd/dev/ninqu/ninqu.h scripts/mk/config.set scripts/mk/features.h shared/libutil/nofork_list.h $(NINQU_LIB_SRC)
-	$(BOOTSTRAP_CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
+	$(BOOTSTRAP_CC) $(CFLAGS) $(CPPFLAGS) '-DNINQU_AUTO="$(NINQU_AUTO)"' -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
 
 # FORCE has no rule, thus making any pattern
 # that depends on it be always outdated

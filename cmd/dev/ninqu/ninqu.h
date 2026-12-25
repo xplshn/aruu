@@ -287,6 +287,12 @@ void  run_inst_with_deps(int idx);
 void  materialize_for_read(const char *path);
 char *capture_argv(struct StrList *argv);
 
+/* what BACKEND=auto means in this build, set by the makefile: auto tries the runner NINJA_TRY names,
+ * internal runs ninqu's own executor. a build without the setting keeps the first */
+#ifndef NINQU_AUTO
+#define NINQU_AUTO "auto"
+#endif
+
 /* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too */
 #define NINQU_STATE_DIR  ".ninqu"
 #define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"

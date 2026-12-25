@@ -7,7 +7,9 @@ CFLAGS   = -std=c99 -Wall -Wextra -pedantic
 # defaults to $(CC), override it alone to pick a bootstrap compiler
 BOOTSTRAP_CC ?= $(CC)
 
-BACKEND  ?= auto
+# what BACKEND=auto means in the ninqu built here: auto tries the runner NINJA_TRY names first,
+# internal runs ninqu's own executor. a package that ships ninqu sets internal for its default
+NINQU_AUTO ?= auto
 
 # = and not ?=: a BSD make has CPPFLAGS defined and empty, which ?= would keep
 CPPFLAGS = -Ishared -D_POSIX_C_SOURCE=200809L \
@@ -55,7 +57,7 @@ JOBS ?=
         remove fmt fmt-all lib posix linux net xsi pseudo extra codegen test
 
 $(NINQU): $(NINQU_SRC) cmd/dev/ninqu/ninqu.h scripts/mk/config.set scripts/mk/features.h shared/libutil/nofork_list.h $(NINQU_LIB_SRC)
-	$(BOOTSTRAP_CC) $(CFLAGS) $(CPPFLAGS) -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
+	$(BOOTSTRAP_CC) $(CFLAGS) $(CPPFLAGS) '-DNINQU_AUTO="$(NINQU_AUTO)"' -o $@ $(NINQU_SRC) $(NINQU_LIB_SRC)
 
 scripts/mk/config.set: build.cfg scripts/genconfig.sh
 	sh scripts/genconfig.sh config-set
