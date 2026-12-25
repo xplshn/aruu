@@ -87,20 +87,33 @@ headers_stale(struct Inst *inst)
   return stale;
 }
 
+/* the time a step's inputs are compared with. a restat step whose output is still as it left it is judged by
+ * the input time it ran with (see restat_finish), every other output by its own time */
+static int64_t
+judge_time(const struct Inst *inst)
+{
+  int64_t real = mtime_of(inst->out), inmax, outm;
+
+  if (inst->restat && restat_get(inst->out, &inmax, &outm) && outm == real)
+    return inmax;
+  return real;
+}
+
 int
 inst_stale(struct Inst *inst)
 {
-  int i;
+  int64_t judged;
+  int     i;
   if (inst->phony)
     return 1;
   if (!file_exists(inst->out))
     return 1;
+  judged = judge_time(inst);
   for (i = 0; i < inst->in.n; i++)
-    if (mtime_of(inst->in.v[i]) > mtime_of(inst->out))
+    if (mtime_of(inst->in.v[i]) > judged)
       return 1;
   for (i = 0; i < inst->stale_extra.n; i++)
-    if (file_exists(inst->stale_extra.v[i])
-        && mtime_of(inst->stale_extra.v[i]) > mtime_of(inst->out))
+    if (file_exists(inst->stale_extra.v[i]) && mtime_of(inst->stale_extra.v[i]) > judged)
       return 1;
   if (inst->depfile[0] && headers_stale(inst))
     return 1;

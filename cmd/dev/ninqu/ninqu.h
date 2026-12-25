@@ -272,7 +272,11 @@ void  announce_inst(struct Inst *inst);
 void  run_inst_sync(int idx);
 int   cmd_changed(const struct Inst *inst);
 void  cmd_record(const struct Inst *inst);
-void  restat_finish(const struct Inst *inst, int64_t before);
+void    restat_finish(const struct Inst *inst, int64_t before, int64_t inmax);
+int64_t newest_input(const struct Inst *inst);
+int     restat_get(const char *out, int64_t *inmax, int64_t *outmtime);
+void    restat_put(const char *out, int64_t inmax, int64_t outmtime);
+void    restat_drop(const char *out);
 void  field_set(char *dst, size_t size, const char *s, const char *what);
 void  run_inst_with_deps(int idx);
 void  materialize_if_missing(const char *path);
@@ -283,6 +287,7 @@ char *capture_argv(struct StrList *argv);
 #define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"
 #define NINQU_CMDS_FILE  NINQU_STATE_DIR "/commands"
 #define NINJA_LOG_FILE   NINQU_STATE_DIR "/.ninja_log"
+#define NINQU_RESTATS_FILE NINQU_STATE_DIR "/restats"
 /* what a step that is not on the critical path adds to its niceness, so the chain that decides the wall
  * time gets the cpu first when jobs outnumber cores */
 #define NICE_OFF_CRITICAL 5

@@ -2,13 +2,11 @@
 #include "wexec.h"
 
 #include <errno.h>
-#include <fcntl.h>
 #include <libgen.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -133,30 +131,38 @@ announce_inst(struct Inst *inst)
   fflush(stdout);
 }
 
-/* a restat step that left its output as it was (the output's time is what it was before the step ran) gives
- * the output the newest time of its inputs, as ninja records it. without this the output stays older than
- * its inputs and the step is stale on every build */
-void
-restat_finish(const struct Inst *inst, int64_t before)
+/* the input time a step is judged by: the newest of its inputs. it is sampled before the step runs, so an
+ * input that changes while the step runs makes the next build run the step again */
+int64_t
+newest_input(const struct Inst *inst)
 {
-  struct timespec ts[2];
-  int64_t         newest = -1, ns;
-  int             i;
+  int64_t newest = -1, ns;
+  int     i;
 
-  if (!inst->restat || !inst->out[0] || before < 0 || mtime_of(inst->out) != before)
-    return;
   for (i = 0; i < inst->in.n; i++)
     if ((ns = mtime_of(inst->in.v[i])) > newest)
       newest = ns;
   for (i = 0; i < inst->stale_extra.n; i++)
     if ((ns = mtime_of(inst->stale_extra.v[i])) > newest)
       newest = ns;
-  if (newest < 0)
+  return newest;
+}
+
+/* a restat step that left its output as it was keeps the input time it ran with, so it is not run again
+ * until an input is newer than that. the output's own time is not touched: what builds from it judges the
+ * real time, which did not change. any other run drops that record */
+void
+restat_finish(const struct Inst *inst, int64_t before, int64_t inmax)
+{
+  int64_t after;
+
+  if (!inst->restat || !inst->out[0])
     return;
-  ts[0].tv_sec = ts[1].tv_sec = (time_t)(newest / 1000000000);
-  ts[0].tv_nsec = ts[1].tv_nsec = (long)(newest % 1000000000);
-  if (utimensat(AT_FDCWD, inst->out, ts, 0) != 0)
-    eprintf("restat: set the time of %s:", inst->out);
+  after = mtime_of(inst->out);
+  if (before >= 0 && after == before)
+    restat_put(inst->out, inmax, after);
+  else
+    restat_drop(inst->out);
 }
 
 /* exits on failure since a missing producer is unrecoverable */
@@ -166,18 +172,19 @@ run_inst_sync(int idx)
   struct Inst *inst = &insts[idx];
   pid_t        pid;
   int          status;
-  int64_t      before;
+  int64_t      before, inmax;
 
   if (!inst_stale(inst))
     return;
   announce_inst(inst);
   before = mtime_of(inst->out);
+  inmax  = newest_input(inst);
   pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
   if (waitpid(pid, &status, 0) < 0)
     eprintf("waitpid:");
   if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
     eprintf("manifest: producer failed (rule %s)\n", rules[inst->rule_idx].name);
-  restat_finish(inst, before);
+  restat_finish(inst, before, inmax);
   cmd_record(inst);
 }
 
