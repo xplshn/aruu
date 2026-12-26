@@ -1,5 +1,7 @@
 /* see LICENSE file for copyright and license details */
-#include "../source.h" /* vhangup */
+/* vhangup is a linux interface: pmusl declares it only under this gate, which the file asks for before its includes */
+#define _KERNEL_INTERFACES 1
+#include "../source.h"
 #include "../util.h"
 
 /* the numbers are the ones linux gives ttys, and the dev the encoding
