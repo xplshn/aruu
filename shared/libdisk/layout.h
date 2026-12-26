@@ -11,6 +11,10 @@ extern const int            layout_nfilesystems;
 
 /* gpt_types codes: of the partition the BIOS boots from, of swap, and of one that holds fs */
 extern const char *const layout_bios_type;
+/* the KiB a guided layout gives the BIOS boot partition, and the most one may be for its boot code to start it, 0 where
+ * there is no such limit */
+extern const unsigned layout_bios_kib;
+extern const unsigned layout_bios_max_kib;
 extern const char *const layout_swap_type;
 const char              *layout_type_of(const char *fs);
 

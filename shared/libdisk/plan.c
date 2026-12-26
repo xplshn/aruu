@@ -195,8 +195,12 @@ plan_check(const struct plan *p, unsigned need, char *why, size_t n)
     if (strcmp(a->mount, ARUU_PATH_ESP) == 0 && strcmp(l->type, "ef00") == 0
         && strcmp(a->fs, "vfat") == 0)
       esp = 1;
-    if (strcmp(l->type, layout_bios_type) == 0)
+    if (strcmp(l->type, layout_bios_type) == 0) {
+      if (layout_bios_max_kib
+          && (l->end - l->start + 1) * p->label.sec_size > (uint64_t)layout_bios_max_kib * 1024)
+        return fail(why, n, "%s", "the BIOS boot partition is larger than its boot code can start");
       bios = 1;
+    }
   }
   if ((need & PLAN_NEED_ROOT) && !root)
     return fail(why, n, "%s", "no partition is mounted at /");
@@ -518,7 +522,7 @@ plan_guided(struct plan *p, const char *disk, uint64_t swap_mib, const char *roo
   mib = 1048576 / dev.sec_size;
   blockdev_close(&dev);
   /* the BIOS boot partition first, then the system partition, which the firmware reads */
-  rc |= plan_add(p, 0, PLAN_BIOS_MIB * mib, layout_bios_type, "BIOS", "", "", "") < 0;
+  rc |= plan_add(p, 0, layout_bios_kib * mib / 1024, layout_bios_type, "BIOS", "", "", "") < 0;
   rc |= plan_add(p, 0, PLAN_ESP_MIB * mib, "ef00", "ESP", "vfat", ARUU_PATH_ESP, "ESP") < 0;
   if (swap_mib)
     rc |= plan_add(p, 0, swap_mib * mib, layout_swap_type, "SWAP", "swap", "", "") < 0;

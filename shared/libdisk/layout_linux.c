@@ -11,6 +11,8 @@ const int layout_nfilesystems = (int)(sizeof layout_filesystems / sizeof layout_
 
 /* limine keeps its BIOS stage in a partition of this type */
 const char *const layout_bios_type = "ef02";
+const unsigned    layout_bios_kib  = 1024;
+const unsigned    layout_bios_max_kib;
 const char *const layout_swap_type = "8200";
 
 const char *

@@ -700,7 +700,7 @@ main(int argc, char *argv[])
     return do_set(argc - 1, argv + 1);
   /* what the guided layout puts ahead of the root, for a question to show */
   if (strcmp(argv[1], "layout") == 0) {
-    printf("BIOS boot|%d MiB\nEFI system|%d MiB\n", PLAN_BIOS_MIB, PLAN_ESP_MIB);
+    printf("BIOS boot|%u KiB\nEFI system|%d MiB\n", layout_bios_kib, PLAN_ESP_MIB);
     return 0;
   }
   if (argc < 3)

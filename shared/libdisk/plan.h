@@ -98,7 +98,6 @@ int plan_changes(
 /* the layout an installer makes of a whole disk when it is not asked for another: a 1 MiB BIOS boot
  * partition, a 512 MiB EFI system one at /boot/efi, swap when swap_mib is not 0, and the rest the
  * root filesystem root_fs. 0, or -1 for a disk that cannot hold it */
-#define PLAN_BIOS_MIB 1
 #define PLAN_ESP_MIB  512
 int plan_guided(struct plan *p, const char *disk, uint64_t swap_mib, const char *root_fs);
 

@@ -15,6 +15,9 @@ const int layout_nfilesystems = (int)(sizeof layout_filesystems / sizeof layout_
  * kernel runs is on the esp. a ufs root is read by the loader and the bios boot code too, which knows it by its
  * partition type. the other types are the ones the kernel and its boot code know */
 const char *const layout_bios_type = "a501";
+/* the pmbr reads the partition to 0x90000 from 0x7c00, and past that it loses the sector it is at and never ends */
+const unsigned layout_bios_kib     = 512;
+const unsigned layout_bios_max_kib = 545;
 const char *const layout_swap_type = "a502";
 
 const char *
