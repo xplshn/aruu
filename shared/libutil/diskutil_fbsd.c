@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
 #include "../source.h"
 #include "../diskutil.h"
+#include "../filesystem.h"
 #include "../util.h"
 
 #include <dirent.h>
@@ -41,23 +42,22 @@ blockdev_sys_reread(struct BlockDev *dev)
 struct BlockDevInfo *
 blockdev_get_list(void)
 {
-  char                 disks[1024];
-  char                 devpath[128];
-  char                *tok;
-  char                *ptr;
-  struct BlockDevInfo *head = NULL;
-  struct BlockDevInfo *tail = NULL;
-  struct BlockDevInfo *info;
-  struct BlockDevInfo *part;
-  struct BlockDevInfo *p;
-  struct BlockDev      dev;
-  DIR                 *dir;
-  struct dirent       *de;
-  size_t               disk_len;
-  size_t               len;
-  struct statfs       *mntbuf;
-  int                  mntsize;
-  int                  i;
+  char                    disks[1024];
+  char                    devpath[128];
+  char                   *tok;
+  char                   *ptr;
+  struct BlockDevInfo    *head = NULL;
+  struct BlockDevInfo    *tail = NULL;
+  struct BlockDevInfo    *info;
+  struct BlockDevInfo    *part;
+  struct BlockDevInfo    *p;
+  struct BlockDev         dev;
+  DIR                    *dir;
+  struct dirent          *de;
+  size_t                  disk_len;
+  size_t                  len;
+  struct FilesystemMount *mounts;
+  size_t                  nmounts, k;
 
   len = sizeof(disks);
   if (sysctlbyname("kern.disks", disks, &len, NULL, 0) < 0)
@@ -118,28 +118,31 @@ blockdev_get_list(void)
     tail = info;
   }
 
-  mntsize = getmntinfo(&mntbuf, MNT_NOWAIT);
-  for (i = 0; i < mntsize; i++) {
-    char  *frompath = mntbuf[i].f_mntfromname;
-    char  *devname  = frompath;
-    size_t dev_len  = strlen(ARUU_PATH_DEV);
-    if (strncmp(frompath, ARUU_PATH_DEV, dev_len) == 0 && frompath[dev_len] == '/')
-      devname = frompath + dev_len + 1;
+  if (fs_get_mounts(&mounts, &nmounts) < 0) {
+    weprintf("the mounts:");
+    return head;
+  }
+  for (k = 0; k < nmounts; k++) {
+    char  *devname = mounts[k].source;
+    size_t dev_len = strlen(ARUU_PATH_DEV);
+    if (strncmp(devname, ARUU_PATH_DEV, dev_len) == 0 && devname[dev_len] == '/')
+      devname += dev_len + 1;
     struct BlockDevInfo *curr;
     for (curr = head; curr; curr = curr->next) {
       if (strcmp(curr->name, devname) == 0) {
-        strlcpy(curr->mountpoint, mntbuf[i].f_mntonname, sizeof(curr->mountpoint));
-        strlcpy(curr->fstype, mntbuf[i].f_fstypename, sizeof(curr->fstype));
+        strlcpy(curr->mountpoint, mounts[k].path, sizeof(curr->mountpoint));
+        strlcpy(curr->fstype, mounts[k].type, sizeof(curr->fstype));
       }
       struct BlockDevInfo *part;
       for (part = curr->parts; part; part = part->next) {
         if (strcmp(part->name, devname) == 0) {
-          strlcpy(part->mountpoint, mntbuf[i].f_mntonname, sizeof(part->mountpoint));
-          strlcpy(part->fstype, mntbuf[i].f_fstypename, sizeof(part->fstype));
+          strlcpy(part->mountpoint, mounts[k].path, sizeof(part->mountpoint));
+          strlcpy(part->fstype, mounts[k].type, sizeof(part->fstype));
         }
       }
     }
   }
+  fs_free_mounts(mounts, nmounts);
 
   return head;
 }
@@ -159,50 +162,50 @@ iov_pair(struct iovec *iov, size_t *n, const char *name, const char *value)
 /* the flags nmount gives here, and the pairs it takes beside the options: the
  * fstype, fspath, from and update names, and the names of the switches below.
  * nodev is not one of them: FreeBSD has no flag for it, so it is EINVAL */
-#define FBSD_MOUNT_FLAGS \
-  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME | BLOCKDEV_SYNC | BLOCKDEV_REMOUNT | BLOCKDEV_BIND)
+#define FBSD_MOUNT_FLAGS                                                                           \
+  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME | BLOCKDEV_SYNC          \
+   | BLOCKDEV_REMOUNT | BLOCKDEV_BIND)
 #define FBSD_FIXED_PAIRS 10
 
-/* a set flag is named by on. a remount names off for a flag the mount has now, which the kernel takes as the
- * negative of the option: a remount names nothing the mount lacks, since a filesystem may refuse an option it
- * cannot have, such as atime on tmpfs */
+/* a set flag is named by on. a remount names off for a flag the mount has now, which the kernel
+ * takes as the negative of the option: a remount names nothing the mount lacks, since a filesystem
+ * may refuse an option it cannot have, such as atime on tmpfs */
 static const struct {
   int         bit;
   unsigned    mnt;
   const char *on, *off;
 } fbsd_switch[] = {
-    {BLOCKDEV_RDONLY,  MNT_RDONLY,      "ro",      "rw"   },
-    {BLOCKDEV_NOSUID,  MNT_NOSUID,      "nosuid",  "suid" },
-    {BLOCKDEV_NOEXEC,  MNT_NOEXEC,      "noexec",  "exec" },
-    {BLOCKDEV_NOATIME, MNT_NOATIME,     "noatime", "atime"},
-    {BLOCKDEV_SYNC,    MNT_SYNCHRONOUS, "sync",    "async"},
+    {BLOCKDEV_RDONLY, MNT_RDONLY, "ro", "rw"},
+    {BLOCKDEV_NOSUID, MNT_NOSUID, "nosuid", "suid"},
+    {BLOCKDEV_NOEXEC, MNT_NOEXEC, "noexec", "exec"},
+    {BLOCKDEV_NOATIME, MNT_NOATIME, "noatime", "atime"},
+    {BLOCKDEV_SYNC, MNT_SYNCHRONOUS, "sync", "async"},
 };
 
-/* the flags of the mount at dir now, from the mount table; -1 with errno when it is not mounted or the table cannot be read */
+/* the flags of the mount at dir now, which are those of the filesystem dir is in */
 static int
 mountedflags(const char *dir, unsigned long long *flags)
 {
-  struct statfs *mp;
-  int            n, i;
+  struct statfs st;
 
-  if ((n = getmntinfo(&mp, MNT_NOWAIT)) <= 0)
+  if (statfs(dir, &st) < 0)
     return -1;
-  for (i = 0; i < n; i++) {
-    if (strcmp(mp[i].f_mntonname, dir) == 0) {
-      *flags = mp[i].f_flags;
-      return 0;
-    }
-  }
-  errno = EINVAL;
-  return -1;
+  *flags = st.f_flags;
+  return 0;
 }
 
-/* a filesystem is named as the probe of a device and the fstab name it: the ones this kernel names otherwise */
+/* a filesystem is named as the probe of a device and the fstab name it: the ones this kernel names
+ * otherwise */
 static const struct {
   const char *name, *kernel;
 } fbsd_types[] = {
-    {"ext2", "ext2fs"}, {"ext3", "ext2fs"}, {"ext4", "ext2fs"}, {"vfat", "msdosfs"},
-    {"iso9660", "cd9660"}, {"ufs1", "ufs"}, {"ufs2", "ufs"},
+    {"ext2", "ext2fs"},
+    {"ext3", "ext2fs"},
+    {"ext4", "ext2fs"},
+    {"vfat", "msdosfs"},
+    {"iso9660", "cd9660"},
+    {"ufs1", "ufs"},
+    {"ufs2", "ufs"},
 };
 
 static const char *
@@ -249,7 +252,8 @@ blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, 
     iov_pair(iov, &n, "update", NULL);
     mflags |= MNT_UPDATE;
   }
-  /* an update changes only the options it names, so the switches it clears are named by their negatives */
+  /* an update changes only the options it names, so the switches it clears are named by their
+   * negatives */
   for (i = 0; i < sizeof(fbsd_switch) / sizeof(fbsd_switch[0]); i++) {
     if (flags & fbsd_switch[i].bit)
       iov_pair(iov, &n, fbsd_switch[i].on, NULL);
