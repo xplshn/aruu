@@ -1698,7 +1698,7 @@ decl(struct scope *s, struct func *f)
           attrallow(
               &a,
               ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRSECTION | ATTRWEAK
-                  | ATTRHIDDEN | ATTRALIAS | ATTRUSED,
+                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED,
               "on a static object"
           );
           symbolattrs(d, &a);
@@ -1775,8 +1775,8 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRALIAS | ATTRUSED | ATTRGNUINLINE | ATTRALWAYSINLINE | ATTRNOINLINE
-                | ATTRNOGUARD,
+                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRGNUINLINE
+                | ATTRALWAYSINLINE | ATTRNOINLINE | ATTRNOGUARD,
             "on a function"
         );
         d        = declcommon(s, kind, name, asmname, t, tq, sc, prior);
@@ -1842,7 +1842,8 @@ symbolattrs(struct decl *d, const struct attr *a)
   if (a->kind & (ATTRWEAK | ATTRHIDDEN | ATTRALIAS) && !(d->attrs & ATTRSYMBOL))
     addsymbol(d);
   d->attrs |= a->kind;
-  if (pragmahidden && d->linkage == LINKEXTERN)
+  /* a declaration that says default keeps it, whatever the pragma or the flag says */
+  if ((pragmahidden || defaulthidden) && d->linkage == LINKEXTERN && !(d->attrs & ATTRVISDEFAULT))
     d->attrs |= ATTRHIDDEN;
   if (a->section)
     d->section = a->section;

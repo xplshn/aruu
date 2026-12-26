@@ -391,6 +391,8 @@ extern struct token tok;
 extern unsigned packlimit;
 /* whether "#pragma GCC visibility" hides what is declared now */
 extern bool pragmahidden;
+/* whether -fvisibility=hidden hides every external declaration that does not say default */
+extern bool defaulthidden;
 
 void          tokeninit(void);
 int           tokenget(const void *, size_t);
@@ -546,6 +548,8 @@ enum attrkind {
   ATTRNOINLINE     = 1 << 15,
   ATTRMSABI        = 1 << 16,
   ATTRNOGUARD      = 1 << 17,
+  /* visibility("default") was said, which the pragma and -fvisibility=hidden do not override */
+  ATTRVISDEFAULT   = 1 << 18,
 };
 
 /* requests about a function, which mean nothing on anything else */

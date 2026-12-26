@@ -771,6 +771,9 @@ main(int argc, char *argv[])
       direct = NULL;
     } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-fvisibility=hidden") == 0 || strcmp(arg, "-fvisibility=default") == 0) {
+      /* the compiler decides what is hidden, so the flag goes to it and to nothing else */
+      arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fstack-protector") == 0
                || strcmp(arg, "-fstack-protector-strong") == 0) {
       guard = true;

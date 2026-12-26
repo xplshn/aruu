@@ -27,6 +27,10 @@ main(int argc, char *argv[])
     n = 1;
     if (strcmp(argv[i], "-fms-extensions") == 0) {
       msextensions = true;
+    } else if (strcmp(argv[i], "-fvisibility=hidden") == 0) {
+      defaulthidden = true;
+    } else if (strcmp(argv[i], "-fvisibility=default") == 0) {
+      defaulthidden = false;
     } else if (strcmp(argv[i], "-E") == 0) {
       pponly = true;
     } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {

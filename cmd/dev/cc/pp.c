@@ -1499,6 +1499,7 @@ keyword(int kind)
 
 unsigned packlimit;
 bool     pragmahidden;
+bool     defaulthidden;
 
 void
 next(void)
