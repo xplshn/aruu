@@ -22,6 +22,12 @@ libmsg_date_short
 libmsg_date_month_year
     en-us        MMMM y
     es-ar-sgo    MMMM 'de' y
+libmsg_date_day
+    en-us        EEEE, MMMM d
+    es-ar-sgo    EEEE, d 'de' MMMM
+libmsg_date_weekday
+    en-us        d EEE
+    es-ar-sgo    EEE d
 libmsg_time
     en-us        h:mm a
     es-ar-sgo    HH:mm
@@ -88,3 +94,45 @@ libmsg_friday
 libmsg_saturday
     en-us        saturday
     es-ar-sgo    sábado
+libmsg_sun
+    en-us        sun
+    es-ar-sgo    dom
+libmsg_mon
+    en-us        mon
+    es-ar-sgo    lun
+libmsg_tue
+    en-us        tue
+    es-ar-sgo    mar
+libmsg_wed
+    en-us        wed
+    es-ar-sgo    mié
+libmsg_thu
+    en-us        thu
+    es-ar-sgo    jue
+libmsg_fri
+    en-us        fri
+    es-ar-sgo    vie
+libmsg_sat
+    en-us        sat
+    es-ar-sgo    sáb
+libmsg_su
+    en-us        su
+    es-ar-sgo    do
+libmsg_mo
+    en-us        mo
+    es-ar-sgo    lu
+libmsg_tu
+    en-us        tu
+    es-ar-sgo    ma
+libmsg_we
+    en-us        we
+    es-ar-sgo    mi
+libmsg_th
+    en-us        th
+    es-ar-sgo    ju
+libmsg_fr
+    en-us        fr
+    es-ar-sgo    vi
+libmsg_sa
+    en-us        sa
+    es-ar-sgo    sa

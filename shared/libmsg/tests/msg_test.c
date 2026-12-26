@@ -122,6 +122,9 @@ main(int argc, char **argv)
   SAME(date(MSG_DATE_LONG, &day), "december 26, 2026");
   SAME(date(MSG_DATE_SHORT, &day), "12/26/26");
   SAME(date(MSG_DATE_MONTH_YEAR, &day), "december 2026");
+  SAME(date(MSG_DATE_DAY, &day), "saturday, december 26");
+  SAME(date(MSG_DATE_WEEKDAY, &day), "26 sat");
+  SAME(msg_day_head(0), "su");
   SAME(clock_of(14, 5), "2:05 pm");
   SAME(clock_of(0, 0), "12:00 am");
   TRUE(msg_week_start() == 0);
@@ -161,6 +164,9 @@ main(int argc, char **argv)
   SAME(date(MSG_DATE_LONG, &day), "26 de diciembre de 2026");
   SAME(date(MSG_DATE_SHORT, &day), "26/12/26");
   SAME(date(MSG_DATE_MONTH_YEAR, &day), "diciembre de 2026");
+  SAME(date(MSG_DATE_DAY, &day), "sábado, 26 de diciembre");
+  SAME(date(MSG_DATE_WEEKDAY, &day), "sáb 26");
+  SAME(msg_day_head(6), "sa");
   SAME(clock_of(14, 5), "14:05");
   SAME(clock_of(0, 7), "00:07");
   TRUE(msg_week_start() == 1);

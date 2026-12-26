@@ -59,6 +59,32 @@ static const struct msg_id days[] = {
     MSG(M_LIBMSG_SATURDAY),
 };
 
+static const struct msg_id days_short[] = {
+    MSG(M_LIBMSG_SUN),
+    MSG(M_LIBMSG_MON),
+    MSG(M_LIBMSG_TUE),
+    MSG(M_LIBMSG_WED),
+    MSG(M_LIBMSG_THU),
+    MSG(M_LIBMSG_FRI),
+    MSG(M_LIBMSG_SAT),
+};
+
+static const struct msg_id day_heads[] = {
+    MSG(M_LIBMSG_SU),
+    MSG(M_LIBMSG_MO),
+    MSG(M_LIBMSG_TU),
+    MSG(M_LIBMSG_WE),
+    MSG(M_LIBMSG_TH),
+    MSG(M_LIBMSG_FR),
+    MSG(M_LIBMSG_SA),
+};
+
+const char *
+msg_day_head(int wday)
+{
+  return msg_of(day_heads[(unsigned)wday % 7]);
+}
+
 /* one run of a letter of a pattern */
 static const char *
 field(char letter, size_t run, const struct tm *tm, char *num, size_t size)
@@ -78,7 +104,7 @@ field(char letter, size_t run, const struct tm *tm, char *num, size_t size)
       value = tm->tm_mday;
       break;
     case 'E':
-      return msg_of(days[(unsigned)tm->tm_wday % 7]);
+      return msg_of((run >= 4 ? days : days_short)[(unsigned)tm->tm_wday % 7]);
     case 'h':
       value = tm->tm_hour % 12 ? tm->tm_hour % 12 : 12;
       break;
@@ -134,6 +160,8 @@ msg_date(char *buf, size_t size, enum msg_date_form form, const struct tm *tm)
       [MSG_DATE_LONG]       = MSG(M_LIBMSG_DATE_LONG),
       [MSG_DATE_SHORT]      = MSG(M_LIBMSG_DATE_SHORT),
       [MSG_DATE_MONTH_YEAR] = MSG(M_LIBMSG_DATE_MONTH_YEAR),
+      [MSG_DATE_DAY]        = MSG(M_LIBMSG_DATE_DAY),
+      [MSG_DATE_WEEKDAY]    = MSG(M_LIBMSG_DATE_WEEKDAY),
   };
 
   return pattern(buf, size, msg_of(forms[form]), tm);

@@ -92,11 +92,15 @@ enum msg_date_form {
   MSG_DATE_LONG,
   MSG_DATE_SHORT,
   MSG_DATE_MONTH_YEAR,
+  MSG_DATE_DAY,     /* the day of the week and of the month, with no year */
+  MSG_DATE_WEEKDAY, /* the same, short */
   MSG_DATE_FORMS
 };
 size_t msg_date(char *buf, size_t size, enum msg_date_form form, const struct tm *tm);
 size_t msg_time(char *buf, size_t size, const struct tm *tm);
 /* the first day of a week: 0 sunday, 1 monday */
 int msg_week_start(void);
+/* what a day of the week heads a column of a calendar with, two letters; 0 sunday */
+const char *msg_day_head(int wday);
 
 #endif
