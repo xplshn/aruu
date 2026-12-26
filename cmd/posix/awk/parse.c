@@ -198,6 +198,44 @@ rectonode(void) /* make $0 into a node */
   return op1(INDIRECT, celltonode(literal0, CUNK));
 }
 
+/*
+ * a bare /re/ is a match of $0. the node is remembered so that the right side of
+ * ~ can tell a regex literal from a parenthesised or computed pattern: only the
+ * literal has its dfa built at parse time, a pattern in parentheses is matched at
+ * run time. unregex clears the mark when a pattern is put in parentheses.
+ */
+static Node *lastre;
+
+Node *
+regexnode(const char *s)
+{
+  Node *x;
+
+  x      = op3(MATCH, NIL, rectonode(), (Node *)makedfa(s, 0));
+  lastre = x;
+  return x;
+}
+
+Node *
+unregex(Node *p)
+{
+  if (p == lastre)
+    lastre = NIL;
+  return p;
+}
+
+int
+isregex(Node *p)
+{
+  return p != NIL && p == lastre;
+}
+
+Node *
+regexdfa(Node *p)
+{
+  return p->narg[2];
+}
+
 Node *
 makearr(Node *p)
 {
