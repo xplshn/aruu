@@ -20,6 +20,9 @@ cmd/posix/sh/token.h
 cmd/posix/sh/mknodes
 cmd/posix/sh/mksyntax
 
+# messages made from .msg files
+shared/libmsg/gen/
+
 # other generated sources
 cmd/posix/getconf.h
 cmd/posix/bc.c
