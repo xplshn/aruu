@@ -39,6 +39,8 @@ struct lvalue {
   struct bitfield bits;
   /* every access happens as written */
   bool vol;
+  /* every access is atomic, seq_cst */
+  bool atomic;
 };
 
 struct qbetype {
@@ -731,6 +733,10 @@ isx87(const struct type *t)
 }
 
 static struct value *funcload(struct func *, struct type *, struct lvalue);
+static struct value *funcatomicop(
+    struct func *, enum builtinkind, struct type *, struct value *, struct value *, struct value *,
+    int
+);
 static struct value *funcstore(
     struct func *, struct type *, enum typequal, struct lvalue, struct value *
 );
@@ -1132,6 +1138,10 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
 
   if (tq & QUALCONST)
     error(&tok.loc, "cannot store to 'const' object");
+  if (lval.atomic) {
+    funcatomicop(f, BUILTINATOMICSTORE, t, lval.addr, v, NULL, 0);
+    return v;
+  }
   tp = t->prop;
   assert((!lval.bits.before && !lval.bits.after) || (tp & PROPINT));
   r = v;
@@ -1197,6 +1207,8 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
     default:
       break;
   }
+  if (lval.atomic)
+    return funcatomicop(f, BUILTINATOMICLOAD, t, lval.addr, NULL, NULL, qbetype(t).base);
   qt = qbetype(t);
   v  = funcinst(f, qt.load, qt.base, lval.addr, NULL);
   marked(f, lval.vol);
@@ -1547,7 +1559,8 @@ funclval(struct func *f, struct expr *e)
   struct lvalue lval = {0};
   struct decl  *d;
 
-  lval.vol = e->qual & QUALVOLATILE;
+  lval.vol    = e->qual & QUALVOLATILE;
+  lval.atomic = (e->qual & QUALATOMIC) != 0;
   if (e->kind == EXPRBITFIELD) {
     lval.bits = e->u.bitfield.bits;
     e         = e->base;
@@ -1918,9 +1931,13 @@ callee(const struct expr *e)
 }
 
 /* qbe has no atomic operation: a machine with assembly of its own for them
- * takes it (atomic.c), the others call the runtime */
+ * takes it (atomic.c), the others call the runtime. rbase is the class of
+ * the result; obj is the address of an object of type t */
 static struct value *
-funcatomic(struct func *f, struct expr *e)
+funcatomicop(
+    struct func *f, enum builtinkind kind, struct type *t, struct value *obj,
+    struct value *val, struct value *expected, int rbase
+)
 {
   static const char *const name[] = {
       [BUILTINATOMICLOAD]            = "__atomic_load",
@@ -1933,30 +1950,35 @@ funcatomic(struct func *f, struct expr *e)
       [BUILTINATOMICFETCHOR]         = "__atomic_fetch_or",
       [BUILTINATOMICFETCHXOR]        = "__atomic_fetch_xor",
   };
-  enum builtinkind kind = e->u.builtin.kind;
-  struct type     *t    = e->base->type->base;
-  struct value    *obj, *val = NULL, *expected = NULL, *v;
+  struct value *v;
 
-  obj = funcexpr(f, e->base);
-  if (kind == BUILTINATOMICCOMPAREEXCHANGE)
-    expected = funcexpr(f, e->u.builtin.val2);
-  if (kind != BUILTINATOMICLOAD)
-    val = funcexpr(f, e->u.builtin.val);
   if (targ->inlineatomics)
     return atomicop(f, kind, t, obj, val, expected);
-  v = funcinst(
-      f, ICALL,
-      kind == BUILTINATOMICSTORE ? 0
-      : expected                 ? qbetype(e->type).base
-                                 : qbetype(t).base,
-      mkatomicfn(t, name[kind]), NULL
-  );
+  v = funcinst(f, ICALL, kind == BUILTINATOMICSTORE ? 0 : rbase, mkatomicfn(t, name[kind]), NULL);
   funcinst(f, IARG, ptrclass, obj, NULL);
   if (expected)
     funcinst(f, IARG, ptrclass, expected, NULL);
   if (val)
     funcinst(f, IARG, qbetype(t).base, val, NULL);
   return kind == BUILTINATOMICSTORE ? NULL : v;
+}
+
+static struct value *
+funcatomic(struct func *f, struct expr *e)
+{
+  enum builtinkind kind = e->u.builtin.kind;
+  struct type     *t    = e->base->type->base;
+  struct value    *obj, *val = NULL, *expected = NULL;
+
+  obj = funcexpr(f, e->base);
+  if (kind == BUILTINATOMICCOMPAREEXCHANGE)
+    expected = funcexpr(f, e->u.builtin.val2);
+  if (kind != BUILTINATOMICLOAD)
+    val = funcexpr(f, e->u.builtin.val);
+  return funcatomicop(
+      f, kind, t, obj, val, expected,
+      expected ? qbetype(e->type).base : qbetype(t).base
+  );
 }
 
 struct value *
@@ -1988,7 +2010,12 @@ funcexpr(struct func *f, struct expr *e)
       switch (d->kind) {
         case DECLOBJECT:
           return funcload(
-              f, e->type, (struct lvalue){.addr = d->value, .vol = e->qual & QUALVOLATILE}
+              f, e->type,
+              (struct lvalue){
+                  .addr   = d->value,
+                  .vol    = e->qual & QUALVOLATILE,
+                  .atomic = (e->qual & QUALATOMIC) != 0,
+              }
           );
         case DECLCONST:
           return d->value;
@@ -2021,8 +2048,10 @@ funcexpr(struct func *f, struct expr *e)
       return funcload(f, e->type, lval);
     case EXPRINCDEC:
       lval = funclval(f, e->base);
-      l    = funcload(f, e->base->type, lval);
-      t    = e->type;
+      /* an atomic object is read by the fetch below, once */
+      if (!lval.atomic)
+        l = funcload(f, e->base->type, lval);
+      t = e->type;
       if (t->kind == TYPEPOINTER) {
         if (isvla(t->base)) {
           r = t->base->u.array.size;
@@ -2037,6 +2066,16 @@ funcexpr(struct func *f, struct expr *e)
                      : mkfltconst(t->size == 4 ? VALUE_FLTCONST : VALUE_DBLCONST, 1);
       } else {
         fatal("not a scalar");
+      }
+      /* one fetch, so no other thread's step is lost: post is the old value, pre the new */
+      if (lval.atomic) {
+        l = funcatomicop(
+            f, e->op == TINC ? BUILTINATOMICFETCHADD : BUILTINATOMICFETCHSUB, t, lval.addr, r,
+            NULL, qbetype(t).base
+        );
+        if (e->u.incdec.post)
+          return l;
+        return funcarith(f, t, e->op == TINC ? TADD : TSUB, qbetype(t).base, l, r);
       }
       v = funcarith(f, t, e->op == TINC ? TADD : TSUB, qbetype(t).base, l, r);
       v = funcstore(f, e->type, e->qual, lval, v);
@@ -2078,7 +2117,12 @@ funcexpr(struct func *f, struct expr *e)
         case TMUL:
           r = funcexpr(f, e->base);
           return funcload(
-              f, e->type, (struct lvalue){.addr = r, .vol = e->qual & QUALVOLATILE}
+              f, e->type,
+              (struct lvalue){
+                  .addr   = r,
+                  .vol    = e->qual & QUALVOLATILE,
+                  .atomic = (e->qual & QUALATOMIC) != 0,
+              }
           );
         case TSUB:
           r = funcexpr(f, e->base);

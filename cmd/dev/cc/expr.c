@@ -2272,6 +2272,66 @@ mkassignexpr(struct expr *l, struct expr *r)
   return e;
 }
 
+/* E1 OP= E2 on an _Atomic object is one fetch builtin, so no other thread sees the object between
+ * the read and the write: t = E2, o = fetch(&E1, t), and the value is o OP t. a pointer steps by
+ * the size of its pointee, so t is E2 times that size and the value is o OP E2. the other
+ * operators need a compare-exchange loop, which is not written yet, so they are refused */
+static struct expr *
+atomicassign(struct expr *l, enum tokenkind op, struct expr *r)
+{
+  struct expr      *ti, *tv, *to, *fetch, *first, *last;
+  enum builtinkind  kind;
+  bool              ptr = l->type->kind == TYPEPOINTER;
+
+  switch (op) {
+    case TADD:
+      kind = BUILTINATOMICFETCHADD;
+      break;
+    case TSUB:
+      kind = BUILTINATOMICFETCHSUB;
+      break;
+    case TBAND:
+      kind = BUILTINATOMICFETCHAND;
+      break;
+    case TBOR:
+      kind = BUILTINATOMICFETCHOR;
+      break;
+    case TXOR:
+      kind = BUILTINATOMICFETCHXOR;
+      break;
+    default:
+      error(&tok.loc, "this compound assignment is not supported on an _Atomic object");
+  }
+  if (ptr) {
+    if (op != TADD && op != TSUB)
+      error(&tok.loc, "a pointer on an _Atomic object takes only += and -=");
+    if (isvla(l->type->base) || !l->type->base->size)
+      error(&tok.loc, "arithmetic on a pointer to an incomplete or variable size type");
+  } else if (!(l->type->prop & PROPINT)) {
+    error(&tok.loc, "compound assignment on an _Atomic object takes integers");
+  }
+  if (!(r->type->prop & PROPINT))
+    error(&tok.loc, "compound assignment on an _Atomic object takes an integer operand");
+  ti    = tempexpr(ptr ? &typelong : l->type);
+  tv    = ptr ? tempexpr(&typelong) : ti;
+  first = mkassignexpr(ti, r);
+  last  = first;
+  if (ptr) {
+    last->next = mkassignexpr(
+        tv, mkbinaryexpr(&tok.loc, TMUL, ti, mkconstexpr(&typelong, l->type->base->size))
+    );
+    last = last->next;
+  }
+  to                    = tempexpr(l->type);
+  fetch                 = mkexpr(EXPRBUILTIN, l->type, mkunaryexpr(TBAND, l));
+  fetch->u.builtin.kind = kind;
+  fetch->u.builtin.val  = tv;
+  last->next            = mkassignexpr(to, fetch);
+  last                  = last->next;
+  last->next            = exprassign(mkbinaryexpr(&tok.loc, op, to, ti), l->type);
+  return mkexpr(EXPRCOMMA, l->type, first);
+}
+
 struct expr *
 assignexpr(struct scope *s)
 {
@@ -2324,6 +2384,8 @@ assignexpr(struct scope *s)
   r = assignexpr(s);
   if (!op)
     return mkassignexpr(l, r);
+  if (l->qual & QUALATOMIC)
+    return atomicassign(l, op, r);
   /* rewrite `E1 OP= E2` as `t = &E1, *t = *t OP E2`, where t is a
    * temporary slot */
   if (l->kind == EXPRBITFIELD) {

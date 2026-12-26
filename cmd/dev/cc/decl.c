@@ -181,12 +181,9 @@ typequal(enum typequal *tq)
       *tq |= QUALRESTRICT;
       break;
     case T_ATOMIC:
-      /* only the qualifier form (_Atomic int x;), not the specifier
-       * form (_Atomic(int) x;): atomicity is achieved entirely
-       * through the __atomic_* builtins operating on an ordinary
-       * pointer to the object (see qbe.c's mkatomicfn), so the
-       * qualifier itself carries no codegen weight beyond being
-       * recorded, the same as const/volatile */
+      /* the qualifier form, _Atomic int x; the specifier form,
+       * _Atomic(int), is in declspecs. a plain access to the object is
+       * atomic, see qbe.c's funcload and funcstore */
       *tq |= QUALATOMIC;
       break;
     default:
@@ -546,6 +543,20 @@ declspecs(
   if (!a)
     a = &none;
   for (;;) {
+    /* _Atomic(type-name) is a specifier; a bare _Atomic is a qualifier (typequal). peek
+     * consumes the '(' only when it is there */
+    if (tok.kind == T_ATOMIC && peek(TLPAREN)) {
+      enum typequal aq = QUALNONE;
+      struct expr  *vm = NULL;
+
+      t = typename(s, &aq, &vm);
+      if (!t || aq || vm)
+        error(&tok.loc, "_Atomic takes an unqualified type that is not variably modified");
+      tq |= QUALATOMIC;
+      ++ntypes;
+      expect(TRPAREN, "to close '_Atomic'");
+      continue;
+    }
     if (typequal(&tq) || storageclass(sc) || funcspec(fs))
       continue;
     if (attributes(s, a))
@@ -632,9 +643,6 @@ declspecs(
           error(&tok.loc, "duplicate '_Complex'");
         ts |= SPECCOMPLEX;
         next();
-        break;
-      case T_ATOMIC:
-        error(&tok.loc, "_Atomic is not yet supported");
         break;
       case TSTRUCT:
       case TUNION:
@@ -793,6 +801,9 @@ done:
     if (other->base->kind == TYPEFUNC)
       error(&tok.loc, "'restrict' applied to function pointer");
   }
+  /* 6.7.2.4p3: an atomic type is an integer or a pointer, not a floating type or an aggregate */
+  if ((tq & QUALATOMIC) && t && (!(t->prop & PROPSCALAR) || (t->prop & PROPFLOAT)))
+    error(&tok.loc, "_Atomic takes an integer or a pointer");
   if (!t && (tq || (sc && *sc) || (fs && *fs)))
     error(&tok.loc, "declaration has no type specifier");
   attrallow(&none, 0, "here");
@@ -1238,6 +1249,9 @@ addmember(struct structbuilder *b, const struct field *f)
   } else { /* bit-field */
     if (!(mt.type->prop & PROPINT))
       error(&f->loc, "bit-field '%s' has invalid type", name);
+    /* 6.7.2.1p5: a bit-field is not an atomic object, and its bits cannot be read atomically */
+    if (mt.qual & QUALATOMIC)
+      error(&f->loc, "bit-field '%s' is _Atomic", name);
     if (align || f->aligned)
       error(&f->loc, "alignment specified for bit-field '%s'", name);
     if (!width && name)
