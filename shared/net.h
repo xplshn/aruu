@@ -66,6 +66,9 @@ int net_link_set_owner(const char *, uid_t);
 int net_get_hwaddr(int, const char *, unsigned char *, size_t);
 int
 net_set_lease(const char *, const unsigned char[4], const unsigned char[4], const unsigned char[4]);
+/* takes off what net_set_lease put on: the route through the router, then the address */
+int net_drop_lease(const char *, const unsigned char[4], const unsigned char[4], const unsigned char[4]);
+int net_mask_prefix(const unsigned char[4]);
 
 /* what ip(8) does and the ioctls above cannot: both address families, many addresses on a link,
  * links made and removed, routes, rules. every call returns 0, or -1 with errno; ENOTSUP

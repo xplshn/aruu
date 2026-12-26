@@ -98,17 +98,6 @@ name_of(int index, char *buf)
   return buf;
 }
 
-static int
-prefix_of(const unsigned char mask[4])
-{
-  int i, b, n = 0;
-
-  for (i = 0; i < 4; i++)
-    for (b = 0x80; mask[i] & b; b >>= 1)
-      n++;
-  return n;
-}
-
 static void
 broadcast_of(unsigned char *to, const unsigned char *addr, const unsigned char mask[4])
 {
@@ -605,7 +594,7 @@ net_set_mask(const char *name, const char *mask)
   if (first_address(name, &was) < 0)
     return -1;
   is        = was;
-  is.prefix = prefix_of(m.b);
+  is.prefix = net_mask_prefix(m.b);
   mask_of(check, is.prefix, 4);
   if (memcmp(check, m.b, 4)) {
     errno = EINVAL;
@@ -682,7 +671,7 @@ net_set_lease(const char *name, const unsigned char ip[4], const unsigned char m
   if (!(a.index = r.index = index_of(name)))
     return -1;
   broadcast_of(a.broadcast, ip, mask);
-  a.prefix = prefix_of(mask);
+  a.prefix = net_mask_prefix(mask);
   memcpy(a.addr, ip, 4);
   memcpy(r.gateway, gw, 4);
   /* a lease taken again finds what it put there */

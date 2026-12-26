@@ -1107,15 +1107,10 @@ net_set_lease(const char *name, const unsigned char client[4], const unsigned ch
 {
   struct NetAddrEntry e;
   struct NetRouteSpec r;
-  int                 i, prefix = 0;
-
-  for (i = 0; i < 32; i++)
-    if (mask[i / 8] & (0x80 >> (i % 8)))
-      prefix++;
   memset(&e, 0, sizeof e);
   e.family = e.local.family = AF_INET;
   e.index  = if_nametoindex(name);
-  e.prefix = prefix;
+  e.prefix = net_mask_prefix(mask);
   e.brd_auto = 1;
   e.scope  = -1;
   memcpy(e.local.b, client, 4);
