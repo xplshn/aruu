@@ -1,0 +1,85 @@
+#!/bin/sh
+# emulated.sh CC: programs of aarch64 and riscv64 that run under the emulator of each. the atomic
+# accesses (emulated/ops.c, checked by emulated/check.c, which clang compiles for the target) and
+# vector.c are compiled by cc and qbe for the target and assembled by llvm-mc, and lld links them
+# into static programs that the emulator runs. a target whose emulator is not installed is not
+# run, and it says so
+set -u
+[ $# -gt 0 ] || { echo "emulated: a compiler is wanted" >&2; exit 2; }
+cc=$1
+shift
+case $cc in
+/*) ;;
+*) cc=$(pwd)/$cc ;;
+esac
+dir=$(dirname "$cc")
+tests=$(cd "$(dirname "$0")" && pwd) || exit 2
+src=$tests/emulated
+work=$(mktemp -d) || exit 2
+trap 'rm -rf "${work:?}"' EXIT
+fail() { echo "emulated: $*"; exit 1; }
+
+# compile FILE into DIR/NAME.o for the target of the loop: cc1 and qbe make the assembly, llvm-mc
+# assembles it, since the host's own assembler is not the target's
+compile() {
+	"$dir/cpp" -o "$3/$4.i" "$1" || fail "$2: the preprocessor fails on $1"
+	"$dir/cc1" -t "$2" -o "$3/$4.ssa" "$3/$4.i" || fail "$2: cc1 fails on $1"
+	"$dir/qbe" -t "$qbet" -o "$3/$4.s" "$3/$4.ssa" || fail "$2: qbe fails on $1"
+	llvm-mc -triple="$triple" $asmattr -filetype=obj -o "$3/$4.o" "$3/$4.s" ||
+		fail "$2: llvm-mc fails on $4.s"
+}
+
+ran=0
+for arch in aarch64 riscv64; do
+	case $arch in
+	aarch64)
+		emu=qemu-aarch64
+		qbet=arm64
+		triple=aarch64-linux-musl
+		ldflags="-m aarch64linux"
+		isa=""
+		asmattr=""
+		;;
+	riscv64)
+		emu=qemu-riscv64
+		qbet=rv64
+		triple=riscv64-linux-musl
+		ldflags="-m elf64lriscv"
+		isa="-march=rv64gc -mabi=lp64d"
+		asmattr="-mattr=+a,+c,+d,+f,+m"
+		;;
+	esac
+	if ! command -v "$emu" > /dev/null 2>&1; then
+		echo "emulated: $emu is not installed, $arch is not run"
+		continue
+	fi
+	d=$work/$arch
+	mkdir "$d" || exit 2
+	clang --target="$triple" $isa -c -o "$d/start.o" "$src/start-$arch.S" ||
+		fail "$arch: clang fails on the start stub"
+
+	# the atomic accesses, against the checks, which report ok when every one holds
+	compile "$src/ops.c" "$arch" "$d" ops
+	clang --target="$triple" $isa -c -O1 -ffreestanding -fno-builtin -fno-stack-protector \
+		-o "$d/check.o" "$src/check.c" || fail "$arch: clang fails on check.c"
+	ld.lld $ldflags -static -e _start -o "$d/atomic" "$d/start.o" "$d/check.o" "$d/ops.o" ||
+		fail "$arch: ld.lld fails on the atomic program"
+	out=$("$emu" "$d/atomic")
+	st=$?
+	printf '%s\n' "$out"
+	[ $st = 0 ] || fail "$arch: the atomic program exits with $st"
+	case $out in
+	*"atomic-run: ok"*) ;;
+	*) fail "$arch: the atomic program did not report ok" ;;
+	esac
+
+	# the vector lanes, which exit with the line of their first failure
+	compile "$tests/vector.c" "$arch" "$d" vector
+	ld.lld $ldflags -static -e _start -o "$d/vector" "$d/start.o" "$d/vector.o" ||
+		fail "$arch: ld.lld fails on the vector program"
+	"$emu" "$d/vector" || fail "$arch: the vector program exits with $?"
+	ran=$((ran + 1))
+done
+
+[ $ran = 0 ] && echo "emulated: no emulator is installed, not run"
+exit 0
