@@ -1,4 +1,6 @@
 /* see LICENSE file for copyright and license details */
+/* mount with MS_MOVE is a linux interface: pmusl declares it only under this gate, which the file asks for before its includes */
+#define _KERNEL_INTERFACES 1
 
 #if FEATURE_SWITCH_ROOT_EXT
 #include "source.h"
