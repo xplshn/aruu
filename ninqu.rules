@@ -465,6 +465,14 @@
   (dep "cmd/posix/tests/make.sh" "cmd/posix/make/make")
   (exec sh cmd/posix/tests/make.sh cmd/posix/make/make))
 
+; awk: the forms the grammar keeps and the ones it refuses; a regex literal binds like a string
+(rule AWK_TEST
+  (in test)
+  (phony)
+  (gate build_posix_awk)
+  (dep "cmd/posix/tests/awk.sh" "cmd/posix/awk/awk")
+  (exec sh cmd/posix/tests/awk.sh cmd/posix/awk/awk))
+
 ; grep as the kernel's checks use it: options after the pattern, group separators, --include
 (rule GREP_TEST
   (in test)
