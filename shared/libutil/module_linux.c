@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "../source.h"
+#include "../text.h"
 #include "../aruu_paths.h"
 #include "../module.h"
 #include "../util.h"
