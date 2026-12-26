@@ -241,6 +241,6 @@ END {
         printf "};\nstatic const unsigned char values[] = {\n"
         for (i = 1; i <= nkeys; i++) printf "    %d,\n", takes[names[i]]
         printf "};\nstatic const char *text[%d];\n\n", nkeys
-        printf "struct msg_domain %s = { keys, en, values, text, %d, 0 };\n", domain, nkeys
+        printf "struct msg_domain %s = { keys, en, values, text, %d, 0, \"%s\" };\n", domain, nkeys, stem
     } else die("no mode " mode)
 }

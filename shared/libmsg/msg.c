@@ -41,12 +41,50 @@ elevated(void)
   return getuid() != geteuid() || getgid() != getegid();
 }
 
+/* the folders catalogs are in, a colon between them */
 static const char *
-catalog_dir(void)
+catalog_dirs(void)
 {
-  const char *dir = elevated() ? NULL : getenv("LOCALE_DIR");
+  const char *dirs = elevated() ? NULL : getenv("LOCALE_DIR");
 
-  return dir && *dir ? dir : ARUU_PATH_LOCALE;
+  return dirs && *dirs ? dirs : ARUU_PATH_LOCALE;
+}
+
+/* the folder at *at into dir, and *at past it; false past the last */
+static bool
+next_dir(const char **at, char *dir, size_t size)
+{
+  size_t n;
+
+  while (**at == ':')
+    ++*at;
+  if (!**at)
+    return false;
+  n = strcspn(*at, ":");
+  snprintf(dir, size, "%.*s", (int)n, *at);
+  *at += n;
+  return true;
+}
+
+/* the path of the catalog called name in the first folder that has it. without one, false, and
+ * the path it would have in the first folder, to be said */
+static bool
+catalog_find(const char *name, char *path, size_t size)
+{
+  const char *at = catalog_dirs();
+  char        dir[PATH_MAX], first[PATH_MAX] = "";
+  struct stat st;
+
+  while (next_dir(&at, dir, sizeof dir)) {
+    if ((size_t)snprintf(path, size, "%s/%s", dir, name) >= size)
+      continue;
+    if (!stat(path, &st))
+      return true;
+    if (!*first)
+      snprintf(first, sizeof first, "%s", path);
+  }
+  snprintf(path, size, "%s", first);
+  return false;
 }
 
 /* letters, digits and dashes, so a name is never a path */
@@ -146,7 +184,9 @@ msg_set(const char *name)
     return false;
   }
   if (strcmp(name, MSG_ENGLISH)) {
-    if ((size_t)snprintf(path, sizeof path, "%s/%s", catalog_dir(), name) >= sizeof path) {
+    /* one that is nowhere is said by the map of the path it would have */
+    catalog_find(name, path, sizeof path);
+    if (!*path) {
       fprintf(stderr, "msg: %s: the path of its catalog is too long\n", name);
       return false;
     }
@@ -176,9 +216,22 @@ by_name(const void *a, const void *b)
   return strcmp(a, b);
 }
 
+static bool
+listed(char (*names)[MSG_NAME], int n, const char *name)
+{
+  int i;
+
+  for (i = 0; i < n; i++)
+    if (!strcmp(names[i], name))
+      return true;
+  return false;
+}
+
 int
 msg_locales(char (*names)[MSG_NAME], int max)
 {
+  const char    *at = catalog_dirs();
+  char           path[PATH_MAX];
   struct dirent *e;
   DIR           *dir;
   int            n = 0;
@@ -186,16 +239,19 @@ msg_locales(char (*names)[MSG_NAME], int max)
   if (max < 1)
     return 0;
   snprintf(names[n++], MSG_NAME, "%s", MSG_ENGLISH);
-  /* with no catalog installed there is no directory, and english is all there is */
-  if (!(dir = opendir(catalog_dir()))) {
-    if (errno != ENOENT)
-      fprintf(stderr, "msg: %s: %s\n", catalog_dir(), strerror(errno));
-    return n;
+  while (next_dir(&at, path, sizeof path)) {
+    /* with no catalog installed there is no directory, and english is all there is */
+    if (!(dir = opendir(path))) {
+      if (errno != ENOENT)
+        fprintf(stderr, "msg: %s: %s\n", path, strerror(errno));
+      continue;
+    }
+    /* a name with a dot is the catalog of one program, not a locale */
+    while (n < max && (e = readdir(dir)))
+      if (name_is(e->d_name) && !listed(names, n, e->d_name))
+        snprintf(names[n++], MSG_NAME, "%.*s", MSG_NAME - 1, e->d_name);
+    closedir(dir);
   }
-  while (n < max && (e = readdir(dir)))
-    if (name_is(e->d_name) && strcmp(e->d_name, MSG_ENGLISH))
-      snprintf(names[n++], MSG_NAME, "%.*s", MSG_NAME - 1, e->d_name);
-  closedir(dir);
   qsort(names + 1, (size_t)n - 1, sizeof *names, by_name);
   return n;
 }
@@ -217,23 +273,33 @@ fits(const char *text, unsigned char values)
 }
 
 static void
-lacks(const char *key)
+lacks(const char *path, const char *key)
 {
-  fprintf(stderr, "msg: %s: no %s, so it is in english\n", used_path, key);
+  fprintf(stderr, "msg: %s: no %s, so it is in english\n", path, key);
 }
 
 /* the names of a domain and of the catalog are in one order: one walk finds them all */
 void
 msg_find(struct msg_domain *d)
 {
-  const char *p = used.map, *end = p ? p + used.size : NULL;
-  int         i;
+  const char    *p = used.map, *end = p ? p + used.size : NULL, *from = used_path;
+  char           name[PATH_MAX], path[PATH_MAX];
+  struct catalog own = {0};
+  int            i;
 
   for (i = 0; i < d->n; i++)
     d->text[i] = d->en[i];
   d->seen = msg_loads;
   if (!p)
     return;
+  /* a catalog of this file alone, where a program built apart has one. it stays mapped, as text
+   * handed out points into it */
+  if ((size_t)snprintf(name, sizeof name, "%s.%s", used_name, d->file) < sizeof name
+      && catalog_find(name, path, sizeof path) && catalog_map(path, &own)) {
+    p    = own.map;
+    end  = own.map + own.size;
+    from = path;
+  }
   for (i = 0; p && i < d->n;) {
     const char *text = p + strlen(p) + 1;
     int         c    = strcmp(d->keys[i], p);
@@ -243,7 +309,7 @@ msg_find(struct msg_domain *d)
       continue;
     }
     if (c < 0) {
-      lacks(d->keys[i]);
+      lacks(from, d->keys[i]);
     } else {
       if (fits(text, d->values[i]))
         d->text[i] = text;
@@ -251,7 +317,7 @@ msg_find(struct msg_domain *d)
         fprintf(
             stderr,
             "msg: %s: %s names a value the program does not pass, so it is in english\n",
-            used_path,
+            from,
             p
         );
       p = next_record(p, end);
@@ -259,7 +325,7 @@ msg_find(struct msg_domain *d)
     i++;
   }
   for (; i < d->n; i++)
-    lacks(d->keys[i]);
+    lacks(from, d->keys[i]);
 }
 
 size_t

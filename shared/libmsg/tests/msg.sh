@@ -68,6 +68,12 @@ grep -q "fr-fr" "$tmp/said" || fail "an unknown locale is not said"
 env_takes hola LANG=es_AR LOCALE_FILE="$tmp/none"
 grep -q "cannot read" "$tmp/said" || fail "an unreadable LOCALE_FILE is not said"
 
+# a program built apart has a catalog of its own, found in a folder ahead of the systems
+mkdir "$tmp/own"
+sed 's/^\(    es-ar-sgo      \)hola$/\1buenas/' "$tests/t.msg" > "$tmp/t.msg"
+gen -o "$tmp/own/es-ar-sgo.t" catalog es-ar-sgo "$tmp/t.msg"
+env_takes buenas LANG=es_AR LOCALE_DIR="$tmp/own:$tmp/locale"
+
 # bad WANTED TEXT: a file msg.awk refuses, saying WANTED
 bad() {
 	want=$1

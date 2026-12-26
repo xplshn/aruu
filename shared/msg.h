@@ -5,6 +5,10 @@
  * locale is its catalog, mapped, and each name is found in it once, when a message of that file is
  * first asked for. after that a lookup is one load.
  *
+ * a program built apart from the catalog installs its own, named <locale>.<file> after its
+ * NAME.msg, and its messages are read from that one. LOCALE_DIR names the folders catalogs are
+ * looked for in, a colon between them, the first that has the file winning.
+ *
  * pronouns for a person are male in every locale, and dates, times and numbers are written as the
  * country of the locale writes them (the patterns and marks are messages of libmsg itself).
  * everything here is for one thread */
@@ -33,6 +37,7 @@ struct msg_domain {
   const char         **text;   /* where each is found now */
   int                  n;
   unsigned             seen; /* the load text was filled in */
+  const char          *file; /* the NAME of NAME.msg */
 };
 
 /* a message of a table at file scope, written MSG(M_NAME) and read with msg_of */
