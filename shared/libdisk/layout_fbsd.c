@@ -8,8 +8,9 @@ const struct plan_fs layout_filesystems[] = {
 };
 const int layout_nfilesystems = (int)(sizeof layout_filesystems / sizeof layout_filesystems[0]);
 
-/* the loader of the kernel reads ext4, and a root of its own ufs waits for a newfs that builds here. the
- * partition types are the ones the kernel and its firmware code know */
+/* the root is ext4, which the kernel mounts with its ext2fs module. its loader reads no ext4, so what it needs before
+ * the kernel runs is on the esp. a ufs root waits for a newfs that builds here. the partition types are the ones the
+ * kernel and its boot code know */
 const char *const layout_bios_type = "a501";
 const char *const layout_swap_type = "a502";
 
