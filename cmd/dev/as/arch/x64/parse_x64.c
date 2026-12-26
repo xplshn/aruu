@@ -577,6 +577,40 @@ pick(struct Inst *in, const char *name)
   return 0;
 }
 
+/* the sse compares take their predicate as an immediate, so cmpeqsd is cmpsd with $0 first. a name that is
+ * not a predicate is left as it is */
+static int
+sse_predicate(struct Inst *in, char *name)
+{
+  static const struct Keyword predicates[] = {
+      {"eq", 0},  {"lt", 1},  {"le", 2},  {"unord", 3},
+      {"neq", 4}, {"nlt", 5}, {"nle", 6}, {"ord", 7},
+  };
+  static const char *const suffixes[] = {"ps", "pd", "ss", "sd"};
+  size_t                   len = strlen(name);
+  char                     pred[8];
+  const struct Keyword    *k;
+
+  if (len < 7 || len - 5 >= sizeof(pred) || strncmp(name, "cmp", 3) != 0)
+    return 1;
+  if (find(suffixes, LENGTH(suffixes), name + len - 2) < 0)
+    return 1;
+  memcpy(pred, name + 3, len - 5);
+  pred[len - 5] = 0;
+  if (!(k = keyword(predicates, LENGTH(predicates), pred)))
+    return 1;
+  if (in->nops == MAX_OPERANDS) {
+    as_error("%s: too many operands", name);
+    return 0;
+  }
+  memmove(&in->opr[1], &in->opr[0], in->nops * sizeof(in->opr[0]));
+  in->opr[0] = (struct Operand){.type = T_IMM, .base = REG_NONE, .index = REG_NONE, .scale = 1,
+                                .expr = expr_number(k->value)};
+  in->nops++;
+  memmove(name + 3, name + len - 2, 3);
+  return 1;
+}
+
 struct Inst *
 x64_parse(const char *text)
 {
@@ -628,7 +662,7 @@ x64_parse(const char *text)
     as_error("%s: text after the operands", name);
     return NULL;
   }
-  if (!pick(&in, name))
+  if (!sse_predicate(&in, name) || !pick(&in, name))
     return NULL;
 done:
   out  = malloc_or_die(sizeof(*out));

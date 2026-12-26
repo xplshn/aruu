@@ -38,6 +38,8 @@
 #define SSE(name, prefix, code) {name, {O_XM, O_X}, (prefix) | F_0F, code, EXT_R}
 #define SSE38(name, code) {name, {O_XM, O_X}, F_P66 | F_0F | F_38, code, EXT_R}
 #define SHA(name, code) {name, {O_XM, O_X}, F_0F | F_38, code, EXT_R}
+/* the compare takes its predicate first, as an immediate; parse_x64.c writes the named predicates that way */
+#define SSECMP(name, prefix) {name, {O_I8, O_XM, O_X}, (prefix) | F_0F, 0xc2, EXT_R}
 #define FLOATS(name, code)                                            \
   SSE(name "ps", 0, code), SSE(name "pd", F_P66, code),               \
   SSE(name "ss", F_PF3, code), SSE(name "sd", F_PF2, code)
@@ -545,6 +547,10 @@ const struct Form x64_forms[] = {
     SSE("comisd", F_P66, 0x2f),
     SSE("ucomiss", 0, 0x2e),
     SSE("ucomisd", F_P66, 0x2e),
+    SSECMP("cmpps", 0),
+    SSECMP("cmppd", F_P66),
+    SSECMP("cmpss", F_PF3),
+    SSECMP("cmpsd", F_PF2),
     {"cvtsi2ss", {O_RM, O_X}, LQ | F_PF3 | F_0F, 0x2a, EXT_R},
     {"cvtsi2sd", {O_RM, O_X}, LQ | F_PF2 | F_0F, 0x2a, EXT_R},
     {"cvttss2si", {O_XM, O_R}, LQ | F_PF3 | F_0F, 0x2c, EXT_R},
