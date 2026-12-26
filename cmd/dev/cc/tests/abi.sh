@@ -18,8 +18,8 @@ fail() { echo "abi: $*"; exit 1; }
 
 command -v clang > /dev/null 2>&1 || { echo "abi: clang is not installed, not run"; exit 0; }
 cd "$work" || exit 2
-clang -c -I "$src" -o clang-callee.o "$src/callee.c" || fail "clang fails on callee.c"
-clang -c -I "$src" -o clang-caller.o "$src/caller.c" || fail "clang fails on caller.c"
+clang -c -Wno-psabi -I "$src" -o clang-callee.o "$src/callee.c" || fail "clang fails on callee.c"
+clang -c -Wno-psabi -I "$src" -o clang-caller.o "$src/caller.c" || fail "clang fails on caller.c"
 "$cc" -c -I "$src" -o cc-callee.o "$src/callee.c" || fail "cc fails on callee.c"
 "$cc" -c -I "$src" -o cc-caller.o "$src/caller.c" || fail "cc fails on caller.c"
 

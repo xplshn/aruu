@@ -23,5 +23,12 @@ int main(void)
 	r = pair(a, 3, a);
 	for (i = 0; i < 4; i++)
 		CHECK(r[i] == a[i] * 3 + a[i]);
+	{
+		v8i p = {1, 2, 3, 4, 5, 6, 7, 8}, q;
+		q = rv8i(p);
+		for (i = 0; i < 8; i++)
+			CHECK(q[i] == p[i] * 2);
+		CHECK(stack8(7, p, p, 9.0, p, p) == 7 + 1 + 8 + 9 + 4 + 6);
+	}
 	return bad;
 }

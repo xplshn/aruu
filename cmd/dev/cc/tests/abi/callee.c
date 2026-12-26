@@ -15,3 +15,9 @@ v4i pair(v4i a, int k, v4i b)
 {
 	return a * k + b;
 }
+
+v8i rv8i(v8i a) { return a * 2; }
+int stack8(int k, v8i a, v8i b, double d, v8i c, v8i e)
+{
+	return k + a[0] + b[7] + (int)d + c[3] + e[5];
+}
