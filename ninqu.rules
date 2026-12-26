@@ -177,13 +177,15 @@
 
 ; a tool of several objects in the box: a partial link (ld -r) resolves its own references, then main is renamed and
 ; every other global hidden, so helpers of two tools never collide. each joins boxparts, the box list
+; a compile with link time optimisation also leaves bitcode in .llvm.lto, which objcopy does not rewrite and the
+; linker would take over the machine code, so it is dropped before the rename
 (template BOXPART (RULE OBJ GATE AT SYM)
   (rule $(RULE)_BOX
     (gate $(GATE))
     (dep $(OBJ))
     (out ".box/$(AT).o")
     (description "$(SYM): its objects combined into one relocatable object, main renamed for the box dispatch table")
-    (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=$(SYM)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(SYM)_main $(OUT)"))
+    (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --remove-section .llvm.lto --redefine-sym main=$(SYM)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(SYM)_main $(OUT)"))
   (join boxparts $(RULE)_BOX))
 
 (template FSCK (RULE TOOL KEY FLAGS HEADERS)
@@ -727,7 +729,7 @@
   (after LIBUTIL LIBUTF LIBREDLINE NOFORK_LIST_H GETCONF_H)
   (out ".box/$(DIR)/$(BASESTEM).o")
   (description "one object per enabled tool, main renamed for the box dispatch table")
-  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH) && sym=`echo $(BASESTEM) | tr '.-' '__'`_main && $(OBJCOPY) --redefine-sym main=$sym $(OUT) && $(OBJCOPY) --keep-global-symbol=$sym $(OUT)"))
+  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH) && sym=`echo $(BASESTEM) | tr '.-' '__'`_main && $(OBJCOPY) --remove-section .llvm.lto --redefine-sym main=$sym $(OUT) && $(OBJCOPY) --keep-global-symbol=$sym $(OUT)"))
 
 ; a tool that runs as root for whoever runs it (setuid: su, and passwd, which writes the shadow file) is never part
 ; of the box, which would make every tool in it setuid. each is a binary of its own under setuid/, which install
