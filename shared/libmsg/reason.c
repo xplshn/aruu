@@ -1,7 +1,7 @@
 /* see LICENSE file for copyright and license details */
 /* reasons and words written elsewhere in english, put in the locale where they are shown: a text is
- * found among messages by their english, exact or with the values the english names, and "what: why"
- * is taken side by side */
+ * found among messages by their english, exact or with the values the english names. lines, joined
+ * reasons and "what: why" are taken side by side */
 #include <stdio.h>
 #include <string.h>
 
@@ -90,6 +90,7 @@ static bool
 worded(char *buf, size_t size, struct msg_domain *d, const char *text, size_t len, int depth)
 {
   char        values[MSG_VALUES][REASON_PART], head[REASON_PART], tail[REASON_PART];
+  static const char *const seps[] = {"\n", "; ", ": "};
   const char *put[MSG_VALUES], *cut, *sep;
   struct span at[MSG_VALUES];
   struct msg_domain *in = d;
@@ -110,18 +111,16 @@ worded(char *buf, size_t size, struct msg_domain *d, const char *text, size_t le
     msg_fill(buf, size, msg_text(in, i), put);
     return true;
   }
-  /* a line each, else what and why */
-  sep  = "\n";
-  cut  = memchr(text, '\n', len);
-  if (!cut) {
-    sep = ": ";
-    for (cut = text; cut + 2 <= text + len && memcmp(cut, sep, 2); cut++)
-      ;
-    if (cut + 2 > text + len)
-      cut = NULL;
+  /* a line each, else reasons side by side, as lines joined in one are, else what and why */
+  cut = NULL;
+  for (k = 0; !cut && k < (int)(sizeof seps / sizeof *seps); k++) {
+    sep  = seps[k];
+    skip = strlen(sep);
+    for (i = 0; !cut && (size_t)i + skip <= len; i++)
+      if (!memcmp(text + i, sep, skip))
+        cut = text + i;
   }
   if (cut && depth < REASON_DEPTH) {
-    skip  = strlen(sep);
     one   = worded(head, sizeof head, d, text, (size_t)(cut - text), depth + 1);
     other = worded(tail, sizeof tail, d, cut + skip, len - (size_t)(cut - text) - skip, depth + 1);
     if (one || other) {

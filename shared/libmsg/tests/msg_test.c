@@ -189,6 +189,10 @@ main(int argc, char **argv)
       msg_reason(why, sizeof why, &msg_t, "Broken pipe\nPermission denied"),
       "la tubería se ha roto\npermiso denegado"
   );
+  SAME(
+      msg_reason(why, sizeof why, &msg_t, "draw: no screen 2; Broken pipe"),
+      "draw: no hay ninguna pantalla 2; la tubería se ha roto"
+  );
   reason = "nothing known: here";
   TRUE(msg_reason(why, sizeof why, &msg_t, reason) == reason);
 
