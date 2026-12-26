@@ -62,7 +62,7 @@ checkfilesys(const char *fname)
     printf("** %s", fname);
 
   /* claim the block device before repairing it */
-  flags |= blockdev_claim_flags();
+  flags |= blockdev_check_flags(fname);
   dosfs = open(fname, rdonly ? O_RDONLY : flags);
   if (dosfs < 0 && !rdonly && errno == EBUSY) {
     if (!preen)

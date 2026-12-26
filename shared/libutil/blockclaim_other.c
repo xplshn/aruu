@@ -8,6 +8,13 @@ blockdev_claim_flags(void)
   return 0;
 }
 
+int
+blockdev_check_flags(const char *dev)
+{
+  (void)dev;
+  return 0;
+}
+
 void
 blockdev_check_loop(const struct stat *target, const char *name)
 {

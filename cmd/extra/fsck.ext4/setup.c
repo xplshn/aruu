@@ -93,7 +93,7 @@ setup(const char *dev)
   struct BlockDev target = {0};
   int             flags = O_RDONLY | O_NONBLOCK | O_NOCTTY;
 
-  flags |= blockdev_claim_flags();
+  flags |= blockdev_check_flags(dev);
   /* one descriptor, two uses: the claim of the device is exclusive, so it cannot be opened a second time to write */
   if (!nflag)
     flags = (flags & ~O_RDONLY) | O_RDWR;

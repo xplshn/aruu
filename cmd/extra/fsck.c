@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "diskutil.h"
+#include "filesystem.h"
 #include "fstab.h"
 #include "util.h"
 #include "wexec.h"
@@ -7,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include "aruu_paths.h"
 
 #define FSTAB     ARUU_PATH_FSTAB
@@ -20,7 +22,7 @@
 static void
 usage(void)
 {
-  weprintf("usage: %s [-npy] [-R] -A | [-t type] source ...\n", argv0);
+  weprintf("usage: %s [-npy] [-R] -A | [-t type] source | directory ...\n", argv0);
   exit(USAGE);
 }
 
@@ -35,19 +37,34 @@ static const struct {
     {"msdosfs", "fsck_msdosfs"},
 };
 
+/* the mount seen at dir, the last one of the table, or NULL */
+static const struct FilesystemMount *
+mounted_at(const struct FilesystemMount *mounts, size_t n, const char *dir)
+{
+  while (n--)
+    if (!strcmp(mounts[n].path, dir))
+      return &mounts[n];
+  return NULL;
+}
+
 /* one file system: its source resolved as mount does, its type from the fstab or from what is on the device, and the checker
  * of that type run on it. a type with no checker fails: a check was asked for, and a file system left unchecked would
- * look checked. the passes of -A never reach one with passno 0 */
+ * look checked. the passes of -A never reach one with passno 0. at is the mount of the directory the fstab gives it, or
+ * NULL: the node the kernel mounted is the one to check it by, since another name of the same partition may not be
+ * opened to write while the kernel holds this one, and a repair under a read-only mount is read again by the kernel */
 static int
-check(const char *source, const char *type, const char *mode)
+check_at(const char *source, const char *type, const char *mode, const struct FilesystemMount *at)
 {
   char        devbuf[4096], typebuf[64], helper[80];
   const char *dev, *found;
+  struct stat st;
   char       *args[4];
   size_t      i;
   int         n = 0, r;
 
-  if (!(dev = blockdev_resolve_source(source, devbuf, sizeof devbuf))) {
+  if (at && !stat(at->source, &st) && (S_ISBLK(st.st_mode) || S_ISCHR(st.st_mode))) {
+    dev = at->source;
+  } else if (!(dev = blockdev_resolve_source(source, devbuf, sizeof devbuf))) {
     weprintf("%s: no such device\n", source);
     return FAILED;
   }
@@ -75,14 +92,68 @@ check(const char *source, const char *type, const char *mode)
   /* what a checker says is its own status; a failure to run it or its end by a signal is not one */
   if (r < 0 || r == 126 || r == 127)
     return FAILED;
-  return r > 128 ? SIGNALLED : r;
+  if (r > 128)
+    return SIGNALLED;
+  if ((r & CORRECTED) && at && fstab_has(at->opts, "ro") && blockdev_reload(at) < 0) {
+    weprintf("%s: the kernel did not read the repaired file system again:", at->path);
+    r |= FAILED;
+  }
+  return r;
+}
+
+/* check_at on the mount of dir, NULL for a source the fstab gives no directory */
+static int
+check(const char *source, const char *type, const char *mode, const char *dir)
+{
+  struct FilesystemMount *mounts = NULL;
+  size_t                  n      = 0;
+  int                     r;
+
+  if (dir && fs_get_mounts(&mounts, &n) < 0) {
+    weprintf("the mounts:");
+    return FAILED;
+  }
+  r = check_at(source, type, mode, dir ? mounted_at(mounts, n, dir) : NULL);
+  fs_free_mounts(mounts, n);
+  return r;
+}
+
+/* a directory named as an argument is checked by its line of the fstab */
+static int
+check_dir(const char *dir, const char *type, const char *mode)
+{
+  struct FsTabEntry me;
+  FILE             *fp;
+  int               r, rc = FAILED;
+
+  if (!(fp = fopen(FSTAB, "r"))) {
+    weprintf("open %s:", FSTAB);
+    return FAILED;
+  }
+  memset(&me, 0, sizeof(me));
+  while ((r = fstab_next(fp, &me)) == 1) {
+    if (!strcmp(me.dir, dir)) {
+      rc = check(me.fsname, type ? type : me.type, mode, dir);
+      fstab_free(&me);
+      break;
+    }
+    fstab_free(&me);
+  }
+  if (r < 0)
+    weprintf("%s:", FSTAB);
+  else if (!r)
+    weprintf("%s: not in %s\n", dir, FSTAB);
+  fclose(fp);
+  return rc;
 }
 
 // ?man fsck: check file systems
-// ?man arguments: [source ...]
+// ?man arguments: [source | directory ...]
 // ?man fsck runs the checker of the type of each file system on it: fsck.TYPE, or fsck.ext4 for ext2 and
 // ?man ext3 and fsck.fat for vfat. the type is the one the fstab gives, or what is on the device. a type with no
-// ?man checker is a failure, said once. with -A it checks every file system of the fstab that has a pass number,
+// ?man checker is a failure, said once. a directory stands for the file system its line of the fstab names. one that is
+// ?man mounted is checked by the node it is mounted from, and after a repair under a read-only mount the kernel reads it
+// ?man again. with -A it checks every file system of the fstab that has a pass number,
 // ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said,
 // ?man or them all: 1 when one repaired something, 4 when one left a fault, 8 for any other failure of one
 int
@@ -127,8 +198,11 @@ main(int argc, char *argv[])
     usage();
 
   if (!all) {
+    struct stat st;
+
     for (; *argv; argv++)
-      rc |= check(*argv, type, mode);
+      rc |= !stat(*argv, &st) && S_ISDIR(st.st_mode) ? check_dir(*argv, type, mode)
+                                                     : check(*argv, type, mode, NULL);
     return rc;
   }
   /* the numbers are passes: all of the 1s, then the 2s, and so on, and a 0 is not checked */
@@ -143,7 +217,7 @@ main(int argc, char *argv[])
         fstab_free(&me);
         continue;
       }
-      r = check(me.fsname, me.type, mode);
+      r = check(me.fsname, me.type, mode, me.dir);
       if ((r & ~CORRECTED) && fstab_has(me.opts, FSTAB_OPT_NOFAIL))
         r &= CORRECTED;
       rc |= r;

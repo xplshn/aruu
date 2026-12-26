@@ -71,6 +71,7 @@ struct BlockDevInfo *blockdev_probe_list(void);
 /* what a tool that writes a disk asks of its system, a file each (blockclaim, blockconfine, blockgeom), the
  * answer of a system with none being no flag, no confinement, no device.
  * claim_flags: what open(2) takes to claim a device the kernel may hold mounted, OR-ed in.
+ * check_flags: the same for the checker of dev, which takes no claim on one that is only mounted read-only.
  * confine: the tool limited to what a disk tool needs, where the system can.
  * geometry: st, a device of this system, sized into dev, with where it starts and the geometry it
  * says; 0 when st is no device here. dry says nothing is written, so a mounted one stays allowed */
@@ -79,6 +80,7 @@ struct BlockGeom {
   unsigned spt, hds; /* sectors per track and heads, 0 when unknown */
 };
 int  blockdev_claim_flags(void);
+int  blockdev_check_flags(const char *dev);
 void blockdev_confine(void);
 int  blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom);
 
@@ -107,6 +109,10 @@ int  blockdev_geometry(const struct stat *st, const char *path, int dry, struct 
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data);
 int blockdev_unmount(const char *dir, int flags);
+/* the kernel told to read again a filesystem it has mounted read-only, after a
+ * repair changed it under the mount */
+struct FilesystemMount;
+int blockdev_reload(const struct FilesystemMount *mount);
 /* the unit holding disk, a name as blockdev_get_list gives it, let go and
  * powered off so it can be pulled. its filesystems must be unmounted first */
 int blockdev_poweroff(const char *disk);
