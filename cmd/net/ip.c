@@ -14,6 +14,7 @@
 
 #include "net.h"
 #include "util.h"
+#include "wlan.h"
 
 /* -4, -6, -0 (link) or -f: what to show. AF_UNSPEC is every family a command takes */
 static int  want_family = AF_UNSPEC;
@@ -399,7 +400,7 @@ link_set(char **argv)
 static void
 link_add(char **argv)
 {
-  const char   *name = NULL, *kind = NULL;
+  const char   *name = NULL, *kind = NULL, *device = NULL;
   unsigned char mac[6];
   int           has_mac = 0, under = 0, id = 0, i;
 
@@ -408,6 +409,8 @@ link_add(char **argv)
       under = index_of(arg_next(argv, &i));
     } else if (!strcmp(argv[i], "type")) {
       kind = arg_next(argv, &i);
+    } else if (!strcmp(argv[i], "device")) {
+      device = arg_next(argv, &i);
     } else if (!strcmp(argv[i], "address")) {
       parse_mac(arg_next(argv, &i), mac);
       has_mac = 1;
@@ -423,9 +426,10 @@ link_add(char **argv)
       eprintf("ip link add: unknown argument \"%s\"\n", argv[i]);
     }
   }
-  if (!name || !kind)
+  if (!name || !kind || (device && strcmp(kind, "wlan")))
     usage();
-  if (net_link_add(name, kind, under, id) < 0)
+  /* a wireless link is made on a radio, which is no link to be under */
+  if ((device ? wlan_add(name, device) : net_link_add(name, kind, under, id)) < 0)
     eprintf("ip link add %s:", name);
   if (has_mac && net_set_mac(name, mac) < 0)
     eprintf("ip link set address:");
@@ -1325,6 +1329,7 @@ do_rule(char **argv)
 // ?man ### link set <device> [up | down | arp on|off | multicast on|off | allmulticast on|off | promisc on|off | mtu <n> | name <name> | qlen <n> | address <mac> | master <device> | nomaster]
 // ?man change a link
 // ?man ### link add [link <device>] <name> [address <mac>] type <type> [id <vlan id> | table <vrf table>]
+// ?man ### link add <name> type wlan device <radio>
 // ?man make a link: dummy, bridge, vlan, wireguard, vrf and the like, where the system has them
 // ?man ### link del <name>
 // ?man remove a link
