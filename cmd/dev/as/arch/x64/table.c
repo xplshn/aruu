@@ -771,6 +771,10 @@ const struct Form x64_forms[] = {
     {"vpinsrq", {O_U8, O_RM64, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_3A, 0x22, EXT_R},
     {"vbroadcasti128", {O_M, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x5a, EXT_R},
     {"vpmovzxbd", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x31, EXT_R},
+    {"vpbroadcastb", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x78, EXT_R},
+    {"vpbroadcastw", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x79, EXT_R},
+    {"vpbroadcastd", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x58, EXT_R},
+    {"vpbroadcastq", {O_XM, O_X}, F_P66 | F_VEX | F_0F | F_38, 0x59, EXT_R},
 
     FMA("vfmadd", 0x98),
     FMA("vfmsub", 0x9a),
