@@ -756,6 +756,9 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       if (arg[1] == 'f')
         arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strncmp(arg, "-fdebug-prefix-map=", 19) == 0) {
+      /* the map rewrites the paths of debug info, which -g takes and writes none of, so there is
+       * nothing for it to change */
     } else if (strncmp(arg, "-fno-builtin-", 13) == 0) {
       /* no call is made into another, as with -fno-builtin */
     } else if (strncmp(arg, "-print-file-name=", 17) == 0) {
