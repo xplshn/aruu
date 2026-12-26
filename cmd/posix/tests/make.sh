@@ -1,6 +1,6 @@
 #!/bin/sh
-# make.sh MAKE: ?= sets a macro over the built-in defaults (CC, CFLAGS), and leaves alone what the
-# environment, the command line or a plain assignment has set
+# make.sh MAKE: ?= leaves a macro alone when it has a value, a built-in default included, as the other makes do,
+# and the environment, the command line and a plain assignment win over it
 make=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 [ -x "$make" ] || { echo "make.sh: $1 is not a program" >&2; exit 2; }
 t=$(mktemp -d) || exit 1
@@ -15,8 +15,8 @@ check() {
 	[ "$got" = "$want" ] || { echo "make test: wanted [$want], got [$got]" >&2; failed=1; }
 }
 
-printf 'CC ?= cc -static\nCC_SET ?= never\nall:\n\t@echo $(CC)\n' > "$t/Makefile"
-check "cc -static" ""
+printf 'CC ?= cc -static\nall:\n\t@echo $(CC)\n' > "$t/Makefile"
+check "c99" ""
 check "fromenv" "CC=fromenv"
 check "cmdline" "" CC=cmdline
 printf 'CC = plain\nCC ?= never\nall:\n\t@echo $(CC)\n' > "$t/Makefile"

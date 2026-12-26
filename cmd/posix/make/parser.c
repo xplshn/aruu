@@ -1725,24 +1725,18 @@ assign_immediate(char *macros[], int where, int n)
   free(defs);
 }
 
-/*
- * ?= sets a macro unless the environment, the command line or the makefile
- * has set it. the built-in defaults (INTERNAL) are only a fallback, so they
- * do not count, or CC ?= cc -static would never replace CC = c99
- */
+/* ?= sets a macro only when nothing, the environment and the built-in defaults included, has */
 static void
 assign_default(char *macros[], int where, int n)
 {
-  char *defs, *cur;
-  int   owhere;
+  char *defs;
 
   if (n != 1)
     error("invalid macro definition");
 
   skipspaces();
   defs = readmacrodef();
-  cur = macroinfo(*macros, &owhere, NULL);
-  if (owhere == UNDEF || owhere == INTERNAL || *cur == '\0')
+  if (*getmacro(*macros) == '\0')
     setmacro(*macros, defs, where, NOEXPORT);
   free(defs);
 }
