@@ -21,3 +21,5 @@ vpunpckldq %zmm9, %zmm8, %zmm24
 vpunpckhdq %zmm9, %zmm8, %zmm8
 vpunpcklqdq %zmm9, %zmm24, %zmm23
 vpunpckhqdq %ymm2, %ymm30, %ymm31
+vmovups 32(%rax,%r13), %ymm17
+vmovups %zmm16, 64(%rcx,%r13)

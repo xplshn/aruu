@@ -846,6 +846,7 @@ const struct Form x64_forms[] = {
     {"vshufi64x2", {O_U8, O_XM, O_V, O_X}, F_P66 | F_EVEX | F_W64 | F_0F | F_3A, 0x43, EXT_R},
     /* the evex forms of what the vex table has, for the registers 16 to 31 and the 512 bit ones */
     EVEXMOVES("vmovaps", 0, 0x28, 0x29),
+    EVEXMOVES("vmovups", 0, 0x10, 0x11),
     {"vpaddd", {O_XM, O_V, O_X}, F_P66 | F_EVEX | F_0F, 0xfe, EXT_R},
     {"vpermd", {O_XM, O_V, O_X}, F_P66 | F_EVEX | F_0F | F_38, 0x36, EXT_R},
     {"vpsrld", {O_U8, O_XR, O_V}, F_P66 | F_EVEX | F_0F, 0x72, 2},
