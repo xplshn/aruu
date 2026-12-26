@@ -16,3 +16,8 @@ vshufps $30, %xmm17, %xmm17, %xmm14
 vshufpd $3, %zmm20, %zmm21, %zmm22
 vunpcklps %xmm1, %xmm10, %xmm17
 vunpckhpd %zmm23, %zmm24, %zmm25
+vpbroadcastd %r8d, %zmm8
+vpunpckldq %zmm9, %zmm8, %zmm24
+vpunpckhdq %zmm9, %zmm8, %zmm8
+vpunpcklqdq %zmm9, %zmm24, %zmm23
+vpunpckhqdq %ymm2, %ymm30, %ymm31
