@@ -275,6 +275,9 @@ push(int type, ...)
       line = pos = 0;
       len        = strlen(s);
       break;
+    default:
+      /* line and len have no value for any other kind of input */
+      error("push of an unknown kind of input %d", type);
   }
   va_end(va);
 
@@ -1722,18 +1725,24 @@ assign_immediate(char *macros[], int where, int n)
   free(defs);
 }
 
-/* ?= sets a macro only when nothing, the environment included, has */
+/*
+ * ?= sets a macro unless the environment, the command line or the makefile
+ * has set it. the built-in defaults (INTERNAL) are only a fallback, so they
+ * do not count, or CC ?= cc -static would never replace CC = c99
+ */
 static void
 assign_default(char *macros[], int where, int n)
 {
-  char *defs;
+  char *defs, *cur;
+  int   owhere;
 
   if (n != 1)
     error("invalid macro definition");
 
   skipspaces();
   defs = readmacrodef();
-  if (*getmacro(*macros) == '\0')
+  cur = macroinfo(*macros, &owhere, NULL);
+  if (owhere == UNDEF || owhere == INTERNAL || *cur == '\0')
     setmacro(*macros, defs, where, NOEXPORT);
   free(defs);
 }
