@@ -201,6 +201,16 @@ what failed and why, in the one style of eprintf. libmagic, libblake3,
 libredline, libdisk and the rest of shared/ are libraries of their own for
 the same reason: one job each.
 
+libmsg (shared/msg.h) gives a program its messages in the language of a
+locale. The names and texts are in a NAME.msg file beside the code, every
+locale together, and scripts/msg.sh makes from it the header and English
+that are built in and one catalog file a locale, mapped at run time. A
+number, a date or a time is written as the country of the locale writes it,
+and a pronoun for a person is male in every locale. What a service writes to
+be read elsewhere, as a reason it refused with or an errno string, stays
+English in files and replies, and msg_reason puts it in the locale where it
+is shown.
+
 NINQU
 =====
 

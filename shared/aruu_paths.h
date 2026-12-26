@@ -61,6 +61,11 @@
 #define ARUU_PATH_SHARE "/share"
 #endif
 
+/* the catalogs of the messages: a file a locale, see msg.h */
+#ifndef ARUU_PATH_LOCALE
+#define ARUU_PATH_LOCALE ARUU_PATH_SHARE "/aruu/locale"
+#endif
+
 #ifndef ARUU_PATH_BOOT
 #define ARUU_PATH_BOOT "/boot"
 #endif

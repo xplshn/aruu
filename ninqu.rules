@@ -82,6 +82,48 @@
      (dep "shared/libmagic/magic.h" "shared/libmagic/mgint.h")
      (use OBJ -Ishared/libmagic))
 
+; libmsg: messages in the language of a locale (shared/msg.h). its own, dates and numbers, and the reasons of errno are
+; .msg files made as a programs are, into gen/, so the glob of the sources of the library does not take them
+(set MSG_LOCALES es-ar-sgo)
+(template MSG_GEN (NAME MODE OUT ARGS...)
+  (rule $(NAME)
+    (restat)
+    (dep "shared/libmsg/libmsg.msg" "shared/libmsg/errno.msg" "scripts/msg.sh" "scripts/msg.awk")
+    (out $(OUT))
+    (exec sh scripts/msg.sh -l $(MSG_LOCALES) -o $(OUT) $(MODE) $(ARGS))))
+(use MSG_GEN LIBMSG_HDR header "shared/libmsg/gen/libmsg_msg.h" "shared/libmsg/libmsg.msg")
+(use MSG_GEN LIBMSG_SRC source "shared/libmsg/gen/libmsg_msg.c" "shared/libmsg/libmsg.msg")
+(use MSG_GEN ERRNO_HDR header "shared/libmsg/gen/errno_msg.h" "shared/libmsg/errno.msg")
+(use MSG_GEN ERRNO_SRC source "shared/libmsg/gen/errno_msg.c" "shared/libmsg/errno.msg")
+(use MSG_GEN LIBMSG_CATALOG catalog "shared/libmsg/gen/es-ar-sgo" es-ar-sgo "shared/libmsg/libmsg.msg" "shared/libmsg/errno.msg")
+
+(rule LIBMSG_OBJ
+  (glob "shared/libmsg/*.c")
+  (after LIBMSG_HDR ERRNO_HDR)
+  (use OBJ -Ishared/libmsg -Ishared/libmsg/gen))
+(rule LIBMSG_GENOBJ
+  (dep LIBMSG_SRC FEATURES_H)
+  (out "shared/libmsg/gen/libmsg_msg.o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) shared/libmsg/gen/libmsg_msg.c))
+(rule ERRNO_GENOBJ
+  (dep ERRNO_SRC FEATURES_H)
+  (out "shared/libmsg/gen/errno_msg.o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) shared/libmsg/gen/errno_msg.c))
+(rule LIBMSG
+  (in lib)
+  (dep LIBMSG_OBJ LIBMSG_GENOBJ ERRNO_GENOBJ)
+  (after LIBMSG_CATALOG)
+  (out "shared/libmsg/libmsg.a")
+  (description "messages in the language of a locale, and its dates and numbers")
+  (feature core-lib)
+  (use ARCHIVE))
+(rule LIBMSG_TEST
+  (in test)
+  (dep "shared/libmsg/tests/msg.sh" "shared/libmsg/tests/msg_test.c" "shared/libmsg/tests/t.msg" "shared/libmsg/errno.msg" "scripts/msg.sh" "scripts/msg.awk" LIBMSG)
+  (exec sh shared/libmsg/tests/msg.sh $(CC) $(CFLAGS)))
+
 ; perfile: every *.c directly inside one of these dirs becomes its own binary of the same name, individually gated by
 ; build_<category>_<ident> ($(IDENT) is the name with hyphens and dots turned to underscores, as genconfig.sh
 ; writes them). (skip) excludes files that belong to a multi-file tool below instead
