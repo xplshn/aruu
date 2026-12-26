@@ -26,23 +26,42 @@ static int uflag = 0;
 static int Gflag = 0;
 static int nflag = 0;
 
+/* the name of a group asked for by name, which one with none cannot give */
+static const char *
+group_name(gid_t gid)
+{
+  struct group *gr = getgrgid(gid);
+
+  if (!gr)
+    eprintf("group %u has no name\n", gid);
+  return gr->gr_name;
+}
+
+/* the number of a group, and its name when it has one */
+static void
+put_group(gid_t gid)
+{
+  struct group *gr = getgrgid(gid);
+
+  printf("%u", gid);
+  if (gr)
+    printf("(%s)", gr->gr_name);
+}
+
 static void
 groupid(struct passwd *pw)
 {
-  gid_t         gid, groups[NGROUPS_MAX];
-  struct group *gr;
-  int           ngroups;
-  int           i;
+  gid_t gid, groups[NGROUPS_MAX];
+  int   ngroups;
+  int   i;
 
   ngroups = NGROUPS_MAX;
   getgrouplist(pw->pw_name, pw->pw_gid, groups, &ngroups);
   for (i = 0; i < ngroups; i++) {
     gid = groups[i];
-    if (nflag) {
-      if (!(gr = getgrgid(gid)))
-        eprintf("getgrgid:");
-      printf("%s", gr->gr_name);
-    } else
+    if (nflag)
+      printf("%s", group_name(gid));
+    else
       printf("%u", gid);
 
     if (i < ngroups - 1)
@@ -54,10 +73,9 @@ groupid(struct passwd *pw)
 static void
 user(struct passwd *pw)
 {
-  struct group *gr;
-  gid_t         gid, groups[NGROUPS_MAX];
-  int           ngroups;
-  int           i;
+  gid_t gid, groups[NGROUPS_MAX];
+  int   ngroups;
+  int   i;
 
   if (uflag) {
     if (nflag)
@@ -66,29 +84,23 @@ user(struct passwd *pw)
       printf("%u\n", pw->pw_uid);
     return;
   } else if (gflag) {
-    if (nflag) {
-      if (!(gr = getgrgid(pw->pw_gid)))
-        eprintf("getgrgid:");
-      printf("%s\n", gr->gr_name);
-    } else
+    if (nflag)
+      printf("%s\n", group_name(pw->pw_gid));
+    else
       printf("%u\n", pw->pw_gid);
     return;
   }
 
   printf("uid=%u(%s)", pw->pw_uid, pw->pw_name);
-  printf(" gid=%u", pw->pw_gid);
-  if (!(gr = getgrgid(pw->pw_gid)))
-    eprintf("getgrgid:");
-  printf("(%s)", gr->gr_name);
+  printf(" gid=");
+  put_group(pw->pw_gid);
 
   ngroups = NGROUPS_MAX;
   getgrouplist(pw->pw_name, pw->pw_gid, groups, &ngroups);
   for (i = 0; i < ngroups; i++) {
     gid = groups[i];
-    printf("%s%u", !i ? " groups=" : ",", gid);
-    if (!(gr = getgrgid(gid)))
-      eprintf("getgrgid:");
-    printf("(%s)", gr->gr_name);
+    printf("%s", !i ? " groups=" : ",");
+    put_group(gid);
   }
   putchar('\n');
 }
