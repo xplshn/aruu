@@ -2863,7 +2863,7 @@ emittype(struct type *t)
     t->value->id     = ++emittypeid;
     fputs("type ", stdout);
     emitname(t->value);
-    printf(" = align %d { %c %llu }\n", t->align, qbetype(t->base).data, t->u.vec.lanes);
+    printf(" = align %d vector { %c %llu }\n", t->align, qbetype(t->base).data, t->u.vec.lanes);
     return;
   }
   if (t->kind == TYPEINT128) {
