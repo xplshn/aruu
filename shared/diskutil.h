@@ -109,8 +109,9 @@ int  blockdev_geometry(const struct stat *st, const char *path, int dry, struct 
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data);
 int blockdev_unmount(const char *dir, int flags);
-/* the kernel told to read again a filesystem it has mounted read-only, after a
- * repair changed it under the mount */
+/* the kernel made to see a filesystem it has mounted read-only as a check left
+ * it: 0 when it does, 1 when only a reboot shows it a repair, -1 with errno set
+ * where asking failed */
 struct FilesystemMount;
 int blockdev_reload(const struct FilesystemMount *mount);
 /* the unit holding disk, a name as blockdev_get_list gives it, let go and

@@ -15,6 +15,7 @@
 #define MAXPASSES 8
 /* the bits of the status of fsck(8) */
 #define CORRECTED 1  /* the checker repaired something */
+#define REBOOT    2  /* and the kernel sees it only after a reboot */
 #define FAILED    8  /* the check could not be made */
 #define USAGE     16 /* the command line is wrong */
 #define SIGNALLED 32 /* the checker was ended by a signal */
@@ -37,37 +38,71 @@ static const struct {
     {"msdosfs", "fsck_msdosfs"},
 };
 
-/* the mount seen at dir, the last one of the table, or NULL */
+/* the mount of dir, or with no dir the one of the block device dev, where a kernel gives its files the number of the
+ * device; the last one of the table being the one seen, or NULL */
 static const struct FilesystemMount *
-mounted_at(const struct FilesystemMount *mounts, size_t n, const char *dir)
+mounted_at(const struct FilesystemMount *mounts, size_t n, const char *dir, const char *dev)
 {
+  struct stat node, at;
+
+  if (!dir && (stat(dev, &node) || !S_ISBLK(node.st_mode)))
+    return NULL;
   while (n--)
-    if (!strcmp(mounts[n].path, dir))
+    if (dir ? !strcmp(mounts[n].path, dir) : !stat(mounts[n].path, &at) && at.st_dev == node.st_rdev)
       return &mounts[n];
   return NULL;
 }
 
+/* after a check of what is mounted read-only the kernel is made to see it as the check left it. the status r, with the
+ * bit that asks for a reboot where only one shows the kernel a repair */
+static int
+reread(const struct FilesystemMount *at, int r)
+{
+  if (!at || !fstab_has(at->opts, "ro") || (r & (FAILED | SIGNALLED)))
+    return r;
+  /* a checker that only marks it clean says nothing was repaired: asked either way */
+  switch (blockdev_reload(at)) {
+    case -1:
+      weprintf("%s: the kernel did not read the checked file system again:", at->path);
+      return r | FAILED;
+    case 1:
+      if (r & CORRECTED) {
+        weprintf("%s: repaired while mounted: reboot before it is written to\n", at->path);
+        return r | REBOOT;
+      }
+  }
+  return r;
+}
+
 /* one file system: its source resolved as mount does, its type from the fstab or from what is on the device, and the checker
  * of that type run on it. a type with no checker fails: a check was asked for, and a file system left unchecked would
- * look checked. the passes of -A never reach one with passno 0. at is the mount of the directory the fstab gives it, or
- * NULL: the node the kernel mounted is the one to check it by, since another name of the same partition may not be
- * opened to write while the kernel holds this one, and after a check under a read-only mount the kernel reads it again */
+ * look checked. the passes of -A never reach one with passno 0. dir is the directory the fstab gives it, or NULL: the
+ * node the kernel mounted there is the one to check it by, since another name of the same partition may not be opened to
+ * write while the kernel holds this one */
 static int
-check_at(const char *source, const char *type, const char *mode, const struct FilesystemMount *at)
+check_mounted(
+    const char *source, const char *type, const char *mode, const char *dir,
+    const struct FilesystemMount *mounts, size_t nmounts
+)
 {
-  char        devbuf[4096], typebuf[64], helper[80];
-  const char *dev, *found;
-  struct stat st;
-  char       *args[4];
-  size_t      i;
-  int         n = 0, r;
+  const struct FilesystemMount *at = NULL;
+  char                          devbuf[4096], typebuf[64], helper[80];
+  const char                   *dev, *found;
+  struct stat                   st;
+  char                         *args[4];
+  size_t                        i;
+  int                           n = 0, r;
 
+  if (dir)
+    at = mounted_at(mounts, nmounts, dir, NULL);
   if (at && !stat(at->source, &st) && (S_ISBLK(st.st_mode) || S_ISCHR(st.st_mode))) {
     dev = at->source;
   } else if (!(dev = blockdev_resolve_source(source, devbuf, sizeof devbuf))) {
     weprintf("%s: no such device\n", source);
     return FAILED;
   }
+  if (!dir)
+    at = mounted_at(mounts, nmounts, NULL, dev);
   if (!type || !*type || !strcmp(type, "auto")) {
     if (!(found = blockdev_fs_type(dev, typebuf, sizeof typebuf))) {
       weprintf("%s: the type of the file system is not known\n", dev);
@@ -92,17 +127,10 @@ check_at(const char *source, const char *type, const char *mode, const struct Fi
   /* what a checker says is its own status; a failure to run it or its end by a signal is not one */
   if (r < 0 || r == 126 || r == 127)
     return FAILED;
-  if (r > 128)
-    return SIGNALLED;
-  /* a checker that only marks it clean says nothing was repaired: read again either way */
-  if (!(r & ~CORRECTED) && at && fstab_has(at->opts, "ro") && blockdev_reload(at) < 0) {
-    weprintf("%s: the kernel did not read the checked file system again:", at->path);
-    r |= FAILED;
-  }
-  return r;
+  return reread(at, r > 128 ? SIGNALLED : r);
 }
 
-/* check_at on the mount of dir, NULL for a source the fstab gives no directory */
+/* check_mounted against the table of mounts as it is now */
 static int
 check(const char *source, const char *type, const char *mode, const char *dir)
 {
@@ -110,11 +138,10 @@ check(const char *source, const char *type, const char *mode, const char *dir)
   size_t                  n      = 0;
   int                     r;
 
-  if (dir && fs_get_mounts(&mounts, &n) < 0) {
+  /* with no table the checker claims the device, which refuses a mounted one: the check is safe without it */
+  if (fs_get_mounts(&mounts, &n) < 0)
     weprintf("the mounts:");
-    return FAILED;
-  }
-  r = check_at(source, type, mode, dir ? mounted_at(mounts, n, dir) : NULL);
+  r = check_mounted(source, type, mode, dir, mounts, n);
   fs_free_mounts(mounts, n);
   return r;
 }
@@ -156,7 +183,7 @@ check_dir(const char *dir, const char *type, const char *mode)
 // ?man mounted is checked by the node it is mounted from, and after a check under a read-only mount the kernel reads it
 // ?man again. with -A it checks every file system of the fstab that has a pass number,
 // ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said,
-// ?man or them all: 1 when one repaired something, 4 when one left a fault, 8 for any other failure of one
+// ?man or them all: 1 when one repaired something, 2 when the repair was under a mount that only a reboot reads again, 4 when one left a fault, 8 for any other failure of one
 int
 main(int argc, char *argv[])
 {
@@ -219,8 +246,8 @@ main(int argc, char *argv[])
         continue;
       }
       r = check(me.fsname, me.type, mode, me.dir);
-      if ((r & ~CORRECTED) && fstab_has(me.opts, FSTAB_OPT_NOFAIL))
-        r &= CORRECTED;
+      if ((r & ~(CORRECTED | REBOOT)) && fstab_has(me.opts, FSTAB_OPT_NOFAIL))
+        r &= CORRECTED | REBOOT;
       rc |= r;
       fstab_free(&me);
     }
