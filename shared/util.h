@@ -117,7 +117,8 @@ void        devtotty(int, int *, int *);
 int         ttytostr(int, int, char *, size_t);
 const char *ttyconsole(void);
 const char *ttyconsterm(void);
-void        ttyhangup(void);
+/* every earlier session loses the line named. 0, or -1 with errno */
+int         ttyhangup(const char *);
 /* the terminal on fd becomes the one of the session, from another session when steal is 1 */
 int         takectty(int, int);
 

@@ -31,12 +31,12 @@ usage(void)
   eprintf("usage: %s [tty] [term] [cmd] [args...]\n", argv0);
 }
 
-// /etc/issue, shown before the login prompt: \l the terminal, \d the date, \t the time, \\ a backslash.
-// no file, nothing said
+// /etc/issue, shown before the login prompt: \l the terminal, \d the date, \t the time, \\ a
+// backslash. no file, nothing said
 static void
 issue(const char *line)
 {
-  FILE      *fp = fopen(ARUU_PATH_ISSUE, "r");
+  FILE      *fp  = fopen(ARUU_PATH_ISSUE, "r");
   time_t     now = time(NULL);
   struct tm *tm;
   char       when[64];
@@ -112,26 +112,18 @@ main(int argc, char *argv[])
 
   setsid();
 
+  /* before the line is opened, as a session that still has it keeps it from this one */
+#if FEATURE_GTTY_VHANGUP
+  if (ttyhangup(tty) != 0)
+    weprintf("hanging up %s:", tty);
+#else
+  eprintf("getty: vhangup support not built\n");
+#endif
   fd = open(tty, O_RDWR);
   if (fd < 0)
     eprintf("open %s:", tty);
   if (isatty(fd) == 0)
     eprintf("%s is not a tty\n", tty);
-
-  /* steal the controlling terminal if necessary */
-  if (takectty(fd, 1) != 0)
-    weprintf("takectty: could not set controlling tty\n");
-#if FEATURE_GTTY_VHANGUP
-  ttyhangup();
-#else
-  eprintf("getty: vhangup support not built\n");
-#endif
-  close(fd);
-
-  fd = open(tty, O_RDWR);
-  if (fd < 0)
-    eprintf("open %s:", tty);
-  // the hangup left no controlling terminal, and only linux hands one back on open
   if (takectty(fd, 1) != 0)
     weprintf("takectty %s:", tty);
   dup2(fd, 0);

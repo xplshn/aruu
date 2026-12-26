@@ -1,10 +1,4 @@
 /* see LICENSE file for copyright and license details */
-
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
-#define _PMUSL_NO_WARN
-
-/* vhangup is a linux interface: pmusl declares it only under this gate, which the file asks for before its includes */
-#define _KERNEL_INTERFACES 1
 #include "../source.h"
 #include "../util.h"
 
@@ -118,11 +112,4 @@ const char *
 ttyconsterm(void)
 {
   return "linux";
-}
-
-/* every process with the controlling tty open loses it */
-void
-ttyhangup(void)
-{
-  vhangup();
 }
