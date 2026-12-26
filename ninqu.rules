@@ -457,6 +457,14 @@
   (dep "cmd/posix/tests/tr.sh" "cmd/posix/tr")
   (exec sh cmd/posix/tests/tr.sh cmd/posix/tr))
 
+; make: ?= sets a macro over the built-in defaults, and the environment, the command line and = keep theirs
+(rule MAKE_TEST
+  (in test)
+  (phony)
+  (gate build_posix_make)
+  (dep "cmd/posix/tests/make.sh" "cmd/posix/make/make")
+  (exec sh cmd/posix/tests/make.sh cmd/posix/make/make))
+
 ; grep as the kernel's checks use it: options after the pattern, group separators, --include
 (rule GREP_TEST
   (in test)
