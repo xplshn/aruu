@@ -107,8 +107,10 @@ loopdev_release(const char *dev)
     weprintf("%s:", dev);
     ret = -1;
   } else if (strcmp(label, LOOP_LABEL) == 0) {
-    mdio.md_file  = NULL;
-    mdio.md_label = NULL;
+    /* a detach takes the unit alone, and refuses what the query filled in */
+    memset(&mdio, 0, sizeof(mdio));
+    mdio.md_version = MDIOVERSION;
+    mdio.md_unit    = unit;
     if (ioctl(ctl, MDIOCDETACH, &mdio) < 0) {
       weprintf("detaching %s:", dev);
       ret = -1;
