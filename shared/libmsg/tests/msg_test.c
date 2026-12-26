@@ -131,6 +131,12 @@ main(int argc, char **argv)
   TRUE(msg_fill(small, sizeof small, "abcdef", NULL) == 6);
   SAME(small, "abc");
 
+  /* english is as it came */
+  const char *reason = "cannot open: No such file or directory";
+  char        why[128];
+
+  TRUE(msg_reason(why, sizeof why, &msg_t, reason) == reason);
+
   loads = msg_loads;
   TRUE(!msg_set("fr-fr"));
   TRUE(!msg_set("../es-ar-sgo"));
@@ -170,6 +176,21 @@ main(int argc, char **argv)
   SAME(clock_of(14, 5), "14:05");
   SAME(clock_of(0, 7), "00:07");
   TRUE(msg_week_start() == 1);
+
+  SAME(msg_reason(why, sizeof why, NULL, "No such file or directory"), "no existe el archivo o la carpeta");
+  SAME(msg_reason(why, sizeof why, &msg_t, reason), "cannot open: no existe el archivo o la carpeta");
+  SAME(msg_reason(why, sizeof why, &msg_t, "no screen HDMI-1"), "no hay ninguna pantalla HDMI-1");
+  SAME(
+      msg_reason(why, sizeof why, &msg_t, "no socket at /run/x: Connection refused"),
+      "no hay zócalo en /run/x: conexión rechazada"
+  );
+  SAME(msg_reason(why, sizeof why, &msg_t, "draw: no screen 2"), "draw: no hay ninguna pantalla 2");
+  SAME(
+      msg_reason(why, sizeof why, &msg_t, "Broken pipe\nPermission denied"),
+      "la tubería se ha roto\npermiso denegado"
+  );
+  reason = "nothing known: here";
+  TRUE(msg_reason(why, sizeof why, &msg_t, reason) == reason);
 
   /* a catalog that is as it was is not taken again; a replaced one is, and what was handed out
    * stays */

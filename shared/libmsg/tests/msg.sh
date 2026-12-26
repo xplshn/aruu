@@ -23,8 +23,10 @@ gen -o "$tmp/t_msg.h" header "$tests/t.msg"
 gen -o "$tmp/t_msg.c" source "$tests/t.msg"
 gen -o "$tmp/libmsg_msg.h" header "$lib/libmsg.msg"
 gen -o "$tmp/libmsg_msg.c" source "$lib/libmsg.msg"
+gen -o "$tmp/errno_msg.h" header "$lib/errno.msg"
+gen -o "$tmp/errno_msg.c" source "$lib/errno.msg"
 mkdir "$tmp/locale"
-gen -o "$tmp/locale/es-ar-sgo" catalog es-ar-sgo "$tests/t.msg" "$lib/libmsg.msg"
+gen -o "$tmp/locale/es-ar-sgo" catalog es-ar-sgo "$tests/t.msg" "$lib/libmsg.msg" "$lib/errno.msg"
 # the second es-ar-sgo, and catalogs that are not whole
 sed 's/^\(    es-ar-sgo      \)hola$/\1buenas/' "$tests/t.msg" > "$tmp/t.msg"
 gen -o "$tmp/locale/next" catalog es-ar-sgo "$tmp/t.msg" "$lib/libmsg.msg"
@@ -34,7 +36,8 @@ printf 't_denied\000{0} {1} {2}\000t_quoted\000\302\277uno?\000' > "$tmp/locale/
 
 # the library with the catalog dir of the test
 "$cc" "$@" -D_POSIX_C_SOURCE=200809L -DARUU_PATH_LOCALE="\"$tmp/locale\"" -I"$top/shared" -I"$lib" -I"$tmp" \
-	-o "$tmp/msg_test" "$tests/msg_test.c" "$lib/msg.c" "$lib/fmt.c" "$tmp/t_msg.c" "$tmp/libmsg_msg.c"
+	-o "$tmp/msg_test" "$tests/msg_test.c" "$lib/msg.c" "$lib/fmt.c" "$lib/reason.c" \
+	"$tmp/t_msg.c" "$tmp/libmsg_msg.c" "$tmp/errno_msg.c"
 
 LOCALE_DIR="$tmp/locale" "$tmp/msg_test" 2> "$tmp/said" || { cat "$tmp/said" >&2; fail "msg_test"; }
 # each thing refused or missing is said, the missing one once
@@ -44,7 +47,7 @@ done
 [ "$(grep -c 'no t_hello, so' "$tmp/said")" = 1 ] || fail "a missing message is said more than once"
 
 # msg_test moved the second catalog over the first
-gen -o "$tmp/locale/es-ar-sgo" catalog es-ar-sgo "$tests/t.msg" "$lib/libmsg.msg"
+gen -o "$tmp/locale/es-ar-sgo" catalog es-ar-sgo "$tests/t.msg" "$lib/libmsg.msg" "$lib/errno.msg"
 # env WANTED VAR=value...: what msg_env takes from that environment
 env_takes() {
 	want=$1
