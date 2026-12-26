@@ -185,21 +185,30 @@ do_check(int argc, char *argv[])
   return 0;
 }
 
+/* what was there is read again as a signature of something: a filesystem, an old table */
+static void
+clear_start(struct BlockDev *dev, const char *path)
+{
+  char    *zero = ecalloc(SECTORS_ZEROED, 512);
+  uint64_t n    = (uint64_t)SECTORS_ZEROED * 512;
+
+  if (n > dev->size)
+    n = dev->size;
+  if (blockdev_write(dev, 0, zero, n / dev->sec_size) < 0)
+    weprintf("could not clear the start of %s\n", path);
+  free(zero);
+}
+
 /* the first sectors of the disk zeroed, the table written, and the devices of it waited for */
 static int
 do_write(struct plan *p)
 {
   struct BlockDev dev;
-  char           *zero = ecalloc(SECTORS_ZEROED, 512);
   int             rc;
 
   if (blockdev_open(&dev, p->disk, 1) < 0)
     eprintf("%s:", p->disk);
-  /* what was there is read again as a signature of something: a filesystem, an old table */
-  rc = blockdev_write(&dev, 0, zero, SECTORS_ZEROED * 512 / dev.sec_size);
-  free(zero);
-  if (rc < 0)
-    weprintf("could not clear the start of %s\n", p->disk);
+  clear_start(&dev, p->disk);
   rc = label_write(&dev, &p->label);
   blockdev_close(&dev);
   if (rc < 0)
@@ -228,6 +237,15 @@ do_mkfs(struct plan *p)
     fflush(stdout);
     if (plan_mkfs_argv(p, i, argv, 16, store, sizeof store) < 0)
       eprintf("no way to make a %s filesystem\n", p->attr[i].fs);
+    /* not every maker clears what another left before its own superblock. one that cannot open it says why itself */
+    {
+      struct BlockDev part;
+
+      if (blockdev_open(&part, dev, 1) == 0) {
+        clear_start(&part, dev);
+        blockdev_close(&part);
+      }
+    }
     /* swap is a warning when its maker is missing: the system works without it */
     switch ((pid = fork())) {
       case -1:
