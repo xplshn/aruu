@@ -50,6 +50,9 @@ const struct GptType gpt_types[] = {
     {"8e00", "Linux LVM", "e6d6d379-f507-44c2-a23c-238f2a3df928", 0x8e},
     {"fd00", "Linux RAID", "a19d880f-05fc-4d3b-a006-743f0f84911e", 0xfd},
     {"8302", "Linux home", "933ac7e1-2eb4-4f13-b844-0e14e2aef915", 0x83},
+    {"a501", "FreeBSD boot", "83bd6b9d-7f41-11dc-be0b-001560b84f0f", 0xa5},
+    {"a502", "FreeBSD swap", "516e7cb5-6ecf-11d6-8ff8-00022d09712b", 0xa5},
+    {"a503", "FreeBSD UFS", "516e7cb6-6ecf-11d6-8ff8-00022d09712b", 0xa5},
     {"8300", "Linux filesystem", "0fc63daf-8483-4772-8e79-3d69d8477de4", 0x83},
 };
 const int gpt_ntypes = (int)(sizeof(gpt_types) / sizeof(gpt_types[0]));

@@ -73,6 +73,7 @@
 
 (use LIB LIBDISK libdisk "partition tables: the GPT and MBR as a list of partitions, for fdisk and for a partitioner"
      (skip "label_test.c" "plan_test.c")
+     (gate (not skip_$(IDENT)))
      (use OBJ -Ishared -Ishared/libdisk))
 
 ; file(1) magic: tests read from file's own databases. self contained (c99 and posix, none of aruu's headers) because
