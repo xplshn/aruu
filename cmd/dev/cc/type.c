@@ -128,6 +128,36 @@ mkarraytype(struct type *base, enum typequal qual, unsigned long long len)
   return t;
 }
 
+/* a vector_size of bytes: a power of two whole number of elements of an arithmetic type that is
+ * one of the plain ones. it is memory, the way a struct is (see funcload/funcstore in qbe.c), and
+ * its alignment is its size, so every lane load and store is naturally aligned */
+struct type *
+mkvectortype(struct type *elem, unsigned long long bytes, const struct location *loc)
+{
+  struct type *t;
+
+  switch (elem->kind) {
+    case TYPECHAR:
+    case TYPESHORT:
+    case TYPEINT:
+    case TYPELONG:
+    case TYPELLONG:
+    case TYPEFLOAT:
+    case TYPEDOUBLE:
+      break;
+    default:
+      error(loc, "vector_size of a type that is not a plain arithmetic type");
+  }
+  if (!bytes || (bytes & (bytes - 1)) || bytes % elem->size)
+    error(loc, "vector_size %llu is not a power of two of whole elements", bytes);
+  t              = mktype(TYPEVECTOR, 0);
+  t->base        = elem;
+  t->size        = bytes;
+  t->align       = bytes;
+  t->u.vec.lanes = bytes / elem->size;
+  return t;
+}
+
 struct type *
 ownarray(struct type *t)
 {
@@ -232,6 +262,10 @@ typecompatible(struct type *t1, struct type *t2)
     case TYPEBITINT:
       return t1->u.arith.width == t2->u.arith.width && t1->u.arith.issigned == t2->u.arith.issigned;
     case TYPEPOINTER:
+      goto derived;
+    case TYPEVECTOR:
+      if (t1->u.vec.lanes != t2->u.vec.lanes)
+        return false;
       goto derived;
     case TYPEARRAY:
       if (t1->incomplete || t2->incomplete)

@@ -775,6 +775,9 @@ funcconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
 
   if (src == dst)
     return l;
+  /* a vector cast keeps the bits, so the same memory is the value of the new type */
+  if (dst->kind == TYPEVECTOR && src->kind == TYPEVECTOR)
+    return l;
   if (src->kind == TYPEPOINTER)
     src = &typeulong;
   if (dst->kind == TYPEPOINTER)
@@ -1017,6 +1020,74 @@ funcneg(struct func *f, struct type *t, struct value *v)
   return isx87(t) ? x87negate(f, v) : funcinst(f, INEG, qbetype(t).base, v, NULL);
 }
 
+/* the address of lane i of a vector at addr, whose lanes are of type et */
+static struct value *
+funclane(struct func *f, struct value *addr, struct type *et, unsigned long long i)
+{
+  if (i == 0)
+    return addr;
+  return funcinst(f, IADD, 'l', addr, mkintconst(i * et->size));
+}
+
+/* a vector is an address, like a struct (see funcload/funcstore), so an operator on one takes each
+ * lane out of memory, applies the scalar operator to it, and stores the result in a slot of its
+ * own. a scalar operand is the same value in every lane: the frontend has already converted it to
+ * the element type. a comparison's lane is all ones where it holds: the 0 or 1 of the scalar
+ * comparison, negated to the width of the lane */
+static struct value *
+funcvectorbinary(struct func *f, struct expr *e)
+{
+  struct expr   *le = e->u.binary.l, *re = e->u.binary.r;
+  struct type   *vt = e->type, *et, *rt;
+  struct qbetype qe, qr;
+  struct value  *l, *r, *res, *a, *b, *v;
+  unsigned long long i;
+  bool           cmp;
+
+  cmp = e->op == TEQL || e->op == TNEQ || e->op == TLESS || e->op == TGREATER || e->op == TLEQ
+        || e->op == TGEQ;
+  et  = (le->type->kind == TYPEVECTOR ? le->type : re->type)->base;
+  rt  = vt->base;
+  qe  = qbetype(et);
+  qr  = qbetype(rt);
+  l   = funcexpr(f, le);
+  r   = funcexpr(f, re);
+  res = funcslot(f, vt->align, vt->size);
+  for (i = 0; i < vt->u.vec.lanes; i++) {
+    a = le->type->kind == TYPEVECTOR
+            ? funcinst(f, qe.load, qe.base, funclane(f, l, et, i), NULL)
+            : l;
+    b = re->type->kind == TYPEVECTOR
+            ? funcinst(f, qe.load, qe.base, funclane(f, r, et, i), NULL)
+            : r;
+    if (cmp) {
+      v = funcarith(f, et, e->op, 'w', a, b);
+      if (qr.base == 'l')
+        v = funcinst(f, IEXTSW, 'l', v, NULL);
+      v = funcinst(f, ISUB, qr.base, mkintconst(0), v);
+    } else {
+      v = funcarith(f, et, e->op, qe.base, a, b);
+    }
+    funcinst(f, qr.store, 0, v, funclane(f, res, rt, i));
+  }
+  return res;
+}
+
+static struct value *
+funcvectorneg(struct func *f, struct type *vt, struct value *src)
+{
+  struct type   *et = vt->base;
+  struct qbetype qe = qbetype(et);
+  struct value  *res = funcslot(f, vt->align, vt->size), *a;
+  unsigned long long i;
+
+  for (i = 0; i < vt->u.vec.lanes; i++) {
+    a = funcinst(f, qe.load, qe.base, funclane(f, src, et, i), NULL);
+    funcinst(f, qe.store, 0, funcneg(f, et, a), funclane(f, res, et, i));
+  }
+  return res;
+}
+
 static void
 calcvla(struct func *f, struct type *t)
 {
@@ -1151,6 +1222,7 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
     case TYPEARRAY:
     case TYPEINT128:
     case TYPECOMPLEX:
+    case TYPEVECTOR:
     case TYPELDOUBLE:
       funccopy(f, lval.addr, v, t->size, t->align, lval.vol);
       break;
@@ -1193,6 +1265,7 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
     case TYPEUNION:
     case TYPEINT128:
     case TYPECOMPLEX:
+    case TYPEVECTOR:
       /* the value is an address, so the object is read here, once */
       if (!lval.vol)
         return lval.addr;
@@ -1597,7 +1670,7 @@ funclval(struct func *f, struct expr *e)
       lval.addr = funcexpr(f, e->base);
       break;
     default:
-      if (e->type->kind != TYPESTRUCT && e->type->kind != TYPEUNION)
+      if (e->type->kind != TYPESTRUCT && e->type->kind != TYPEUNION && e->type->kind != TYPEVECTOR)
         error(&tok.loc, "expression is not an object");
       lval.addr = funcexpr(f, e);
   }
@@ -2137,6 +2210,8 @@ funcexpr(struct func *f, struct expr *e)
             hi    = funcinst(f, ISUB, 'l', funcinst(f, ISUB, 'l', mkintconst(0), a.hi), carry);
             return store128(f, lo, hi);
           }
+          if (e->type->kind == TYPEVECTOR)
+            return funcvectorneg(f, e->type, r);
           if (e->type->kind == TYPECOMPLEX) {
             struct complexparts a;
             a  = loadcomplex(f, e->type, r);
@@ -2179,6 +2254,8 @@ funcexpr(struct func *f, struct expr *e)
 
         return &b[2]->phi.res;
       }
+      if (e->u.binary.l->type->kind == TYPEVECTOR || e->u.binary.r->type->kind == TYPEVECTOR)
+        return funcvectorbinary(f, e);
       l = funcexpr(f, e->u.binary.l);
       r = funcexpr(f, e->u.binary.r);
       t = e->u.binary.l->type;
@@ -2782,8 +2859,19 @@ emittype(struct type *t)
 
   if (t->value
       || (t->kind != TYPESTRUCT && t->kind != TYPEUNION && t->kind != TYPEINT128
-          && t->kind != TYPECOMPLEX && !isx87(t)))
+          && t->kind != TYPECOMPLEX && t->kind != TYPEVECTOR && !isx87(t)))
     return;
+  if (t->kind == TYPEVECTOR) {
+    /* lanes of the element class, so that qbe classifies the vector as a struct of them */
+    t->value         = xmalloc(sizeof(*t->value));
+    t->value->kind   = VALUE_TYPE;
+    t->value->u.name = "vector";
+    t->value->id     = ++emittypeid;
+    fputs("type ", stdout);
+    emitname(t->value);
+    printf(" = align %d { %c %llu }\n", t->align, qbetype(t->base).data, t->u.vec.lanes);
+    return;
+  }
   if (t->kind == TYPEINT128) {
     emitfieldtype(t, t->u.arith.issigned ? "i128" : "u128", "l, l");
     return;

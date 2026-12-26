@@ -226,7 +226,7 @@ designator(struct scope *s, struct initparser *p)
     t = p->sub->type;
     switch (tok.kind) {
       case TLBRACK:
-        if (t->kind != TYPEARRAY)
+        if (t->kind != TYPEARRAY && t->kind != TYPEVECTOR)
           error(
               &tok.loc,
               "index designator is only "
@@ -284,6 +284,7 @@ focus(struct initparser *p)
 
   switch (p->sub->type->kind) {
     case TYPEARRAY:
+    case TYPEVECTOR:
       t             = p->sub->type->base;
       p->sub->u.idx = 0;
       if (p->sub->type->incomplete)
@@ -310,6 +311,7 @@ advance(struct initparser *p)
     t = p->sub->type;
     switch (t->kind) {
       case TYPEARRAY:
+      case TYPEVECTOR:
         p->sub->u.idx += t->base->size;
         if (p->sub->u.idx == t->size) {
           if (!t->incomplete)
@@ -382,7 +384,7 @@ parseinit(struct scope *s, struct type *t)
               "nested braces around "
               "scalar initializer"
           );
-        assert(p.cur->type->kind == TYPEARRAY);
+        assert(p.cur->type->kind == TYPEARRAY || p.cur->type->kind == TYPEVECTOR);
         focus(&p);
       }
       p.cur        = p.sub;
@@ -411,6 +413,10 @@ parseinit(struct scope *s, struct type *t)
           goto add;
         case TYPESTRUCT:
         case TYPEUNION:
+          if (typecompatible(expr->type, t))
+            goto add;
+          break;
+        case TYPEVECTOR:
           if (typecompatible(expr->type, t))
             goto add;
           break;

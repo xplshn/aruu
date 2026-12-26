@@ -281,6 +281,10 @@ exprassign(struct expr *e, struct type *t)
       if (!isnumber(et))
         error(&tok.loc, "assignment to complex type must be from a number");
       break;
+    case TYPEVECTOR:
+      if (!typecompatible(t, et))
+        error(&tok.loc, "assignment to vector type must be from a vector of the same type");
+      break;
     default:
       assert(t->prop & PROPARITH);
       if (!(et->prop & PROPARITH) && et->kind != TYPECOMPLEX)
@@ -365,6 +369,94 @@ mksizeofexpr(struct type *t)
   return e;
 }
 
+/* the signed integer of the width of an element, which is the element type of the lanes a
+ * comparison makes: all ones where it holds, as the extensions define it */
+static struct type *
+vectorint(unsigned long long size)
+{
+  switch (size) {
+    case 1:
+      return &typechar;
+    case 2:
+      return &typeshort;
+    case 4:
+      return &typeint;
+    default:
+      return &typelong;
+  }
+}
+
+/* a scalar operand of a vector operator is the same value in every lane, so it is converted to
+ * the element type once, here */
+static struct expr *
+vectorscalar(struct location *loc, enum tokenkind op, struct expr *e, struct type *et)
+{
+  if (!(e->type->prop & PROPARITH))
+    error(loc, "operand of '%s' with a vector must be a vector or arithmetic", tokenstr(op));
+  return exprconvert(e, et);
+}
+
+/* an operator on vectors works lane by lane. the operands are vectors of one type, or one of
+ * them is a scalar that every lane takes. a comparison gives a vector of the signed integers of
+ * the element width */
+static struct expr *
+vectorbinary(struct location *loc, enum tokenkind op, struct expr *l, struct expr *r)
+{
+  struct type *vt, *et, *t;
+  struct expr *e;
+
+  if (l->type->kind == TYPEVECTOR && r->type->kind == TYPEVECTOR) {
+    if (!typecompatible(l->type, r->type))
+      error(loc, "vector operands of '%s' must have the same type", tokenstr(op));
+    vt = l->type;
+  } else if (l->type->kind == TYPEVECTOR) {
+    vt = l->type;
+    r  = vectorscalar(loc, op, r, vt->base);
+  } else {
+    vt = r->type;
+    l  = vectorscalar(loc, op, l, vt->base);
+  }
+  et = vt->base;
+  switch (op) {
+    case TADD:
+    case TSUB:
+    case TMUL:
+    case TDIV:
+      if (!(et->prop & PROPARITH))
+        error(loc, "vector operands of '%s' must be arithmetic", tokenstr(op));
+      t = vt;
+      break;
+    case TMOD:
+    case TSHL:
+    case TSHR:
+    case TBAND:
+    case TBOR:
+    case TXOR:
+      if (!(et->prop & PROPINT))
+        error(loc, "vector operands of '%s' must be integer", tokenstr(op));
+      t = vt;
+      break;
+    case TEQL:
+    case TNEQ:
+    case TLESS:
+    case TGREATER:
+    case TLEQ:
+    case TGEQ:
+      if (!(et->prop & PROPARITH))
+        error(loc, "vector operands of '%s' must be arithmetic", tokenstr(op));
+      t = mkvectortype(vectorint(et->size), vt->size, loc);
+      break;
+    default:
+      error(loc, "operator '%s' is not defined for vectors", tokenstr(op));
+      return NULL;
+  }
+  e             = mkexpr(EXPRBINARY, t, NULL);
+  e->op         = op;
+  e->u.binary.l = l;
+  e->u.binary.r = r;
+  return e;
+}
+
 /* complex has none of PROPARITH/PROPSCALAR/PROPREAL (see type.c), so
  * it never reaches the usual-arithmetic-conversion paths below on its
  * own; every operator that accepts it checks for it explicitly, up
@@ -383,6 +475,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
   struct expr  *e;
   struct type  *t = NULL;
   enum typeprop lp, rp;
+
+  if (l->type->kind == TYPEVECTOR || r->type->kind == TYPEVECTOR)
+    return vectorbinary(loc, op, l, r);
 
   lp = l->type->prop;
   rp = r->type->prop;
@@ -1251,6 +1346,43 @@ mkcomma(struct expr *first, struct expr *value)
 
 static struct expr *mkassignexpr(struct expr *, struct expr *);
 
+/* a vector is subscripted through a pointer to its first lane. an rvalue is first kept in a
+ * temporary, so that it has an address to read the lanes from */
+static struct expr *
+vectorelems(struct expr *v)
+{
+  struct expr *p;
+
+  if (v->lvalue) {
+    p = mkunaryexpr(TBAND, v);
+  } else {
+    struct expr *tmp = tempexpr(v->type);
+    p                = mkcomma(mkassignexpr(tmp, v), mkunaryexpr(TBAND, tmp));
+  }
+  return mkexpr(EXPRCAST, mkpointertype(v->type->base, v->qual), p);
+}
+
+/* the sign bit of each byte lane, lane i at bit i, as an int: the value that the x86
+ * instructions pmovmskb and vpmovmskb give. it is written with lanes and shifts, which every
+ * machine runs, so the builtins name the same value wherever they are used */
+static struct expr *
+pmovmskbexpr(struct location *loc, struct expr *v)
+{
+  struct expr *tmp = tempexpr(v->type), *acc = NULL, *lane, *bit;
+  unsigned long long i;
+
+  for (i = 0; i < v->type->u.vec.lanes; i++) {
+    lane = mkunaryexpr(
+        TMUL, mkbinaryexpr(loc, TADD, vectorelems(tmp), mkconstexpr(&typeulong, i))
+    );
+    bit = mkbinaryexpr(loc, TSHR, exprconvert(lane, &typeuint), mkconstexpr(&typeint, 7));
+    bit = mkbinaryexpr(loc, TBAND, bit, mkconstexpr(&typeuint, 1));
+    bit = mkbinaryexpr(loc, TSHL, bit, mkconstexpr(&typeint, i));
+    acc = acc ? mkbinaryexpr(loc, TBOR, acc, bit) : bit;
+  }
+  return exprconvert(mkcomma(mkassignexpr(tmp, v), acc), &typeint);
+}
+
 /* computes in a type wide enough to be exact, stores what fits and says
  * whether that lost anything */
 static struct expr *
@@ -1535,6 +1667,13 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
       e->u.builtin.kind = kind;
       break;
+    case BUILTINPMOVMSKB:
+      val = assignexpr(s);
+      if (val->type->kind != TYPEVECTOR || val->type->base->size != 1
+          || !(val->type->base->prop & PROPINT) || val->type->u.vec.lanes > 32)
+        error(&tok.loc, "pmovmskb wants a vector of at most 32 bytes");
+      e = pmovmskbexpr(&tok.loc, val);
+      break;
     case BUILTINPAUSE:
       if (!targ->pause)
         error(&tok.loc, "__builtin_ia32_pause is of an x86 machine");
@@ -1781,6 +1920,8 @@ postfixexpr(struct scope *s, struct expr *r)
         next();
         arr = r;
         idx = expr(s);
+        if (arr->type->kind == TYPEVECTOR)
+          arr = vectorelems(arr);
         if (arr->type->kind != TYPEPOINTER) {
           if (idx->type->kind != TYPEPOINTER)
             error(
@@ -1940,7 +2081,10 @@ unaryexpr(struct scope *s)
     case TADD:
       next();
       e = castexpr(s);
-      if (e->type->kind != TYPECOMPLEX) {
+      if (e->type->kind == TYPEVECTOR) {
+        if (!(e->type->base->prop & PROPARITH))
+          error(&tok.loc, "operand of unary '+' operator must be a vector of arithmetic type");
+      } else if (e->type->kind != TYPECOMPLEX) {
         if (!(e->type->prop & PROPARITH))
           error(
               &tok.loc,
@@ -1954,7 +2098,10 @@ unaryexpr(struct scope *s)
     case TSUB:
       next();
       e = castexpr(s);
-      if (e->type->kind != TYPECOMPLEX) {
+      if (e->type->kind == TYPEVECTOR) {
+        if (!(e->type->base->prop & PROPARITH))
+          error(&tok.loc, "operand of unary '-' operator must be a vector of arithmetic type");
+      } else if (e->type->kind != TYPECOMPLEX) {
         if (!(e->type->prop & PROPARITH))
           error(
               &tok.loc,
@@ -1970,6 +2117,12 @@ unaryexpr(struct scope *s)
     case TBNOT:
       next();
       e = castexpr(s);
+      if (e->type->kind == TYPEVECTOR) {
+        if (!(e->type->base->prop & PROPINT))
+          error(&tok.loc, "operand of '~' operator must be a vector of integer type");
+        e = mkbinaryexpr(&tok.loc, TXOR, e, mkconstexpr(e->type->base, -1));
+        break;
+      }
       if (!(e->type->prop & PROPINT))
         error(&tok.loc, "operand of '~' operator must have integer type");
       e = exprpromote(e);
@@ -2087,6 +2240,13 @@ castexpr(struct scope *s)
           error(&tok.loc, "cast type must be scalar");
         e = mkunion(s, e, t);
       }
+      goto done;
+    }
+    if (t->kind == TYPEVECTOR) {
+      e = castexpr(s);
+      if (e->type->kind != TYPEVECTOR || e->type->size != t->size)
+        error(&tok.loc, "a vector is cast only to a vector of the same size");
+      e = mkexpr(EXPRCAST, t, e);
       goto done;
     }
     if (t != &typevoid && t->kind != TYPECOMPLEX && !(t->prop & PROPSCALAR))

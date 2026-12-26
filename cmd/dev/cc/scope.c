@@ -29,6 +29,8 @@ static struct decl builtins[] = {
     {.name = "__builtin_c23_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
     {.name = "__builtin_choose_expr", .kind = DECLBUILTIN, .u.builtin = BUILTINCHOOSEEXPR},
     {.name = "__builtin_ia32_pause", .kind = DECLBUILTIN, .u.builtin = BUILTINPAUSE},
+    {.name = "__builtin_ia32_pmovmskb128", .kind = DECLBUILTIN, .u.builtin = BUILTINPMOVMSKB},
+    {.name = "__builtin_ia32_pmovmskb256", .kind = DECLBUILTIN, .u.builtin = BUILTINPMOVMSKB},
     {.name = "__atomic_signal_fence", .kind = DECLBUILTIN, .u.builtin = BUILTINSIGNALFENCE},
     {.name = "__atomic_thread_fence", .kind = DECLBUILTIN, .u.builtin = BUILTINTHREADFENCE},
     {.name = "__sync_synchronize", .kind = DECLBUILTIN, .u.builtin = BUILTINTHREADFENCE},

@@ -244,9 +244,13 @@ inttype(unsigned long long size, bool sign, const struct location *loc)
   return NULL;
 }
 
+/* the type a declarator is given by its attributes: a vector_size makes it a vector of the type it
+ * had, and a mode makes an integer of that size */
 static void
-applymode(struct qualtype *t, const struct attr *a)
+applytype(struct qualtype *t, const struct attr *a)
 {
+  if (a->kind & ATTRVECTOR)
+    t->type = mkvectortype(t->type, a->vector, &a->loc);
   if (!(a->kind & ATTRMODE))
     return;
   if (t->type->kind == TYPEPOINTER && a->mode == (int)t->type->size)
@@ -1122,8 +1126,10 @@ parameter(struct scope *s)
         "storage-class specifier"
     );
   t = declarator(s, t, &name, &a, NULL, true);
-  attrallow(&a, ATTRMODE | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter");
-  applymode(&t, &a);
+  attrallow(
+      &a, ATTRMODE | ATTRVECTOR | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter"
+  );
+  applytype(&t, &a);
   t.type           = typeadjust(t.type, &t.qual);
   d                = mkdecl(name, DECLOBJECT, t.type, t.qual, LINKNONE);
   d->u.obj.storage = SDAUTO;
@@ -1162,8 +1168,10 @@ krdecls(struct scope *s, struct type *t)
         error(&tok.loc, "'%s' is declared but is not a parameter", name);
       if (d->type)
         error(&tok.loc, "parameter '%s' is declared twice", name);
-      attrallow(&a, ATTRMODE | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter");
-      applymode(&qt, &a);
+      attrallow(
+          &a, ATTRMODE | ATTRVECTOR | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter"
+      );
+      applytype(&qt, &a);
       qt.type      = typeadjust(qt.type, &qt.qual);
       d->type      = typepromote(qt.type, -1u);
       d->qual      = qt.qual;
@@ -1380,8 +1388,11 @@ structdecl(struct scope *s, struct structbuilder *b)
       width = intconstexpr(s, false);
       attributes(s, &a);
     }
-    attrallow(&a, ATTRPACKED | ATTRALIGNED | ATTRMODE | ATTRNORETURN | ATTRUSED, "on a member");
-    applymode(&mt, &a);
+    attrallow(
+        &a,
+        ATTRPACKED | ATTRALIGNED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRUSED, "on a member"
+    );
+    applytype(&mt, &a);
     f.type    = mt;
     f.width   = width;
     f.aligned = a.align;
@@ -1403,8 +1414,8 @@ struct type *typename(struct scope *s, enum typequal *tq, struct expr **toeval)
   t = declspecs(s, NULL, NULL, NULL, &a);
   if (t.type) {
     t = declarator(s, t, NULL, &a, NULL, true);
-    attrallow(&a, ATTRALIGNED | ATTRMODE | ATTRNORETURN | ATTRUSED, "on a type name");
-    applymode(&t, &a);
+    attrallow(&a, ATTRALIGNED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRUSED, "on a type name");
+    applytype(&t, &a);
     if (tq)
       *tq |= t.qual;
     if (toeval)
@@ -1623,7 +1634,7 @@ decl(struct scope *s, struct func *f)
     }
     kind = sc & SCTYPEDEF ? DECLTYPE : qt.type->kind == TYPEFUNC ? DECLFUNC : DECLOBJECT;
     if (kind != DECLFUNC)
-      applymode(&qt, &a);
+      applytype(&qt, &a);
     t     = qt.type;
     tq    = qt.qual;
     prior = scopegetdecl(s, name, false);
@@ -1646,7 +1657,7 @@ decl(struct scope *s, struct func *f)
               name
           );
         attrallow(
-            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRTRANSPARENT,
+            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRTRANSPARENT,
             "on a typedef"
         );
         transparent(t, a.kind);
@@ -1705,13 +1716,16 @@ decl(struct scope *s, struct func *f)
         }
         if (d->linkage == LINKNONE && !(sc & SCSTATIC)) {
           attrallow(
-              &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRCLEANUP | ATTRUSED,
+              &a,
+              ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRCLEANUP
+                  | ATTRUSED,
               "on a local object"
           );
         } else {
           attrallow(
               &a,
-              ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRSECTION | ATTRWEAK
+              ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRSECTION
+                  | ATTRWEAK
                   | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED,
               "on a static object"
           );

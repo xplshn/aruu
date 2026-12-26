@@ -12,6 +12,7 @@ enum attrarg {
   ARGIDENT,
   ARGMODE,
   ARGVISIBILITY,
+  ARGVECTOR,
 };
 
 /* the ones that change what is made */
@@ -36,6 +37,7 @@ static const struct attrinfo {
     {"section", ATTRSECTION, ARGSTRING},
     {"transparent_union", ATTRTRANSPARENT, ARGNONE},
     {"used", ATTRUSED, ARGNONE},
+    {"vector_size", ATTRVECTOR, ARGVECTOR},
     {"visibility", ATTRHIDDEN, ARGVISIBILITY},
     {"weak", ATTRWEAK, ARGNONE},
 };
@@ -63,7 +65,7 @@ static const char *const unsupported[] = {
     "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_struct", "naked",
     "no_caller_saved_registers", "regparm", "scalar_storage_order", "shared", "sseregparm",
     "stdcall", "symver", "target", "target_clones", "thiscall",
-    "vector_size", "weakref",
+    "weakref",
 };
 
 /* __x__ is x, so that a macro named x changes neither */
@@ -228,6 +230,14 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
       next();
       expect(TRPAREN, "after mode");
       break;
+    case ARGVECTOR:
+      expect(TLPAREN, "after 'vector_size'");
+      n = intconstexpr(s, false);
+      if (!n || n > 1 << 30)
+        error(&tok.loc, "invalid vector_size %llu", n);
+      expect(TRPAREN, "after vector_size");
+      a->vector = n;
+      break;
     case ARGVISIBILITY:
       str = stringarg(info->name);
       if (strcmp(str, "default") == 0)
@@ -342,6 +352,8 @@ attrmerge(struct attr *a, const struct attr *b)
     a->align = b->align;
   if (b->mode)
     a->mode = b->mode;
+  if (b->vector)
+    a->vector = b->vector;
   if (b->kind & (ATTRCONSTRUCTOR | ATTRDESTRUCTOR))
     a->priority = b->priority;
   if (b->section)

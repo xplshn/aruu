@@ -67,6 +67,7 @@ enum typekind {
   TYPEBITINT,
   TYPEINT128,
   TYPECOMPLEX,
+  TYPEVECTOR,
 };
 
 enum typeprop {
@@ -133,6 +134,10 @@ struct type {
       /* a parameter of this union takes what any member takes */
       bool transparent;
     } structunion;
+    /* the number of elements of a vector, whose base is the element type */
+    struct {
+      unsigned long long lanes;
+    } vec;
   } u;
 };
 
@@ -182,6 +187,7 @@ enum builtinkind {
   BUILTINMULOVERFLOWP,
   BUILTINCHOOSEEXPR,
   BUILTINPAUSE,
+  BUILTINPMOVMSKB,
   BUILTINPREFETCH,
   BUILTINSIGNALFENCE,
   BUILTINTHREADFENCE,
@@ -446,6 +452,7 @@ struct type *mktype(enum typekind, enum typeprop);
 struct type *mkpointertype(struct type *, enum typequal);
 bool         isvla(const struct type *);
 struct type *mkarraytype(struct type *, enum typequal, unsigned long long);
+struct type *mkvectortype(struct type *, unsigned long long bytes, const struct location *);
 /* an array of unknown length as one object declares it, whose initializer
  * gives the length to it and not to the type it was named by */
 struct type *ownarray(struct type *);
@@ -550,6 +557,7 @@ enum attrkind {
   ATTRNOGUARD      = 1 << 17,
   /* visibility("default") was said, which the pragma and -fvisibility=hidden do not override */
   ATTRVISDEFAULT   = 1 << 18,
+  ATTRVECTOR       = 1 << 19,
 };
 
 /* requests about a function, which mean nothing on anything else */
@@ -560,6 +568,8 @@ struct attr {
   int      align;
   /* bytes */
   int mode;
+  /* bytes of a vector_size */
+  int vector;
   /* of a constructor or destructor, -1 for none */
   int             priority;
   char           *section, *alias, *cleanup;
