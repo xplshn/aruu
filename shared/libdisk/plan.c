@@ -337,6 +337,14 @@ plan_mkfs_argv(const struct plan *p, int slot, char **argv, int max, char *store
       rc |= put(argv, &n, max, store, store_n, &used, "-L");
       rc |= put(argv, &n, max, store, store_n, &used, a->label);
     }
+  } else if (strcmp(a->fs, "ufs") == 0) {
+    /* soft updates, as the kernels own installer makes it */
+    rc |= put(argv, &n, max, store, store_n, &used, "newfs");
+    rc |= put(argv, &n, max, store, store_n, &used, "-U");
+    if (a->label[0]) {
+      rc |= put(argv, &n, max, store, store_n, &used, "-L");
+      rc |= put(argv, &n, max, store, store_n, &used, a->label);
+    }
   } else if (strcmp(a->fs, "f2fs") == 0) {
     rc |= put(argv, &n, max, store, store_n, &used, "mkfs.f2fs");
     rc |= put(argv, &n, max, store, store_n, &used, "-f");
