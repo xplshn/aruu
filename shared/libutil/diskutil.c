@@ -167,12 +167,18 @@ static const struct FsType fstypes[] = {
     /* f2fs */
     {"f2fs", 1024, 4, 0xF2F52010, 0x1020F5F2, 1132, 16, 1148, 512},
     /* ufs1 */
-    {"ufs1", 9564, 4, 0x011954, 0x54190100, 8428, 8, 0, 0},
+    {"ufs1", 9564, 4, 0x011954, 0x54190100, 8336, 8, 0, 0},
     /* ufs2 */
-    {"ufs2", 66908, 4, 0x19540119, 0x19015419, 65772, 8, 66216, 32},
+    {"ufs2", 66908, 4, 0x19540119, 0x19015419, 65680, 8, 66216, 32},
     /* fossil */
     {"fossil", 131200, 4, 0x2340A3B1, 0xB1A34023, 0, 0, 131072, 127},
 };
+
+static uint32_t
+le32(const unsigned char *p)
+{
+  return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
 
 static void
 format_uuid(const unsigned char *buf, size_t len, const char *type, char *out, size_t out_len)
@@ -183,6 +189,12 @@ format_uuid(const unsigned char *buf, size_t len, const char *type, char *out, s
   p = out;
   if (strcmp(type, "vfat") == 0 || strcmp(type, "exfat") == 0) {
     snprintf(out, out_len, "%02X%02X-%02X%02X", buf[3], buf[2], buf[1], buf[0]);
+    return;
+  }
+
+  /* two words of the superblock, as the kernel names ufsid and as blkid prints it */
+  if (strcmp(type, "ufs1") == 0 || strcmp(type, "ufs2") == 0) {
+    snprintf(out, out_len, "%08x%08x", le32(buf), le32(buf + 4));
     return;
   }
 
@@ -349,12 +361,6 @@ utf16_to_utf8(const unsigned char *p, size_t n, char *out, size_t sz)
  * first cluster is read and its label entry, utf-16, written as utf-8 */
 #define EXFAT_ENTRY_LABEL 0x83
 #define EXFAT_LABEL_MAX   11
-
-static uint32_t
-le32(const unsigned char *p)
-{
-  return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
 
 static void
 exfat_label(struct BlockDev *dev, const unsigned char *boot, char *label, size_t label_sz)
