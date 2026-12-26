@@ -457,7 +457,7 @@
   (dep "cmd/posix/tests/tr.sh" "cmd/posix/tr")
   (exec sh cmd/posix/tests/tr.sh cmd/posix/tr))
 
-; make: ?= sets a macro over the built-in defaults, and the environment, the command line and = keep theirs
+; make: ?= leaves a macro alone when it has a value, a built-in default included, as the other makes do
 (rule MAKE_TEST
   (in test)
   (phony)
