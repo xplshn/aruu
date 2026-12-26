@@ -51,7 +51,7 @@ mounted_at(const struct FilesystemMount *mounts, size_t n, const char *dir)
  * of that type run on it. a type with no checker fails: a check was asked for, and a file system left unchecked would
  * look checked. the passes of -A never reach one with passno 0. at is the mount of the directory the fstab gives it, or
  * NULL: the node the kernel mounted is the one to check it by, since another name of the same partition may not be
- * opened to write while the kernel holds this one, and a repair under a read-only mount is read again by the kernel */
+ * opened to write while the kernel holds this one, and after a check under a read-only mount the kernel reads it again */
 static int
 check_at(const char *source, const char *type, const char *mode, const struct FilesystemMount *at)
 {
@@ -94,8 +94,9 @@ check_at(const char *source, const char *type, const char *mode, const struct Fi
     return FAILED;
   if (r > 128)
     return SIGNALLED;
-  if ((r & CORRECTED) && at && fstab_has(at->opts, "ro") && blockdev_reload(at) < 0) {
-    weprintf("%s: the kernel did not read the repaired file system again:", at->path);
+  /* a checker that only marks it clean says nothing was repaired: read again either way */
+  if (!(r & ~CORRECTED) && at && fstab_has(at->opts, "ro") && blockdev_reload(at) < 0) {
+    weprintf("%s: the kernel did not read the checked file system again:", at->path);
     r |= FAILED;
   }
   return r;
@@ -152,7 +153,7 @@ check_dir(const char *dir, const char *type, const char *mode)
 // ?man fsck runs the checker of the type of each file system on it: fsck.TYPE, or fsck.ext4 for ext2 and
 // ?man ext3 and fsck.fat for vfat. the type is the one the fstab gives, or what is on the device. a type with no
 // ?man checker is a failure, said once. a directory stands for the file system its line of the fstab names. one that is
-// ?man mounted is checked by the node it is mounted from, and after a repair under a read-only mount the kernel reads it
+// ?man mounted is checked by the node it is mounted from, and after a check under a read-only mount the kernel reads it
 // ?man again. with -A it checks every file system of the fstab that has a pass number,
 // ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said,
 // ?man or them all: 1 when one repaired something, 4 when one left a fault, 8 for any other failure of one
