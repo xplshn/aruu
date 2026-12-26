@@ -296,6 +296,8 @@ ckfini(int markclean)
       markclean = 0;
     if (markclean) {
       sblock.e2fs.e2fs_state = E2FS_ISCLEAN;
+      /* a change like any other: a kernel that has it mounted still sees it unclean */
+      fsmodified = 1;
       sbdirty();
       flush(fswritefd, &sblk);
     }

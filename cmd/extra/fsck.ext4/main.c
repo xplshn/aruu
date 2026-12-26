@@ -306,8 +306,8 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     sbdirty();
   }
   left     = unresolved || fatalpending;
-  modified = fsmodified;
   ckfini(!left);
+  modified = fsmodified;
   free(blockmap);
   free(statemap);
   free((char *)lncntp);
