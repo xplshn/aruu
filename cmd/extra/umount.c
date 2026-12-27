@@ -2,10 +2,12 @@
 
 #include "source.h"
 
+#include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "diskutil.h"
 #include "filesystem.h"
@@ -77,15 +79,55 @@ fsopts_matches(const char *opts_list, const char *reqopts_list)
 }
 #endif
 
+static int
+is_device(const struct stat *st)
+{
+  return S_ISBLK(st->st_mode) || S_ISCHR(st->st_mode);
+}
+
+/* for a target that names a device, the folder it was last mounted on. 1 with it in dir, 0 where target is no device
+ * or nothing is mounted from it, -1, said, when the mounts cannot be read */
+static int
+mounted_from(const char *target, char *dir, size_t size)
+{
+  struct FilesystemMount *mounts;
+  struct stat             want, got;
+  size_t                  count, i;
+  int                     found = 0;
+
+  if (stat(target, &want) < 0 || !is_device(&want))
+    return 0;
+  if (fs_get_mounts(&mounts, &count) < 0) {
+    weprintf("the mounts:");
+    return -1;
+  }
+  for (i = 0; i < count; i++) {
+    if (mounts[i].source[0] == '/' && stat(mounts[i].source, &got) == 0 && is_device(&got) &&
+        got.st_rdev == want.st_rdev) {
+      estrlcpy(dir, mounts[i].path, size);
+      found = 1;
+    }
+  }
+  fs_free_mounts(mounts, count);
+  return found;
+}
+
 /* one unmount, and what it leaves unused. 0, or 1 with what failed said */
 static int
 umount_one(const char *target, int flags)
 {
-  char dev[PATH_MAX];
+  char dev[PATH_MAX], dir[PATH_MAX];
   int  behind = loopdev_behind(target, dev, sizeof(dev));
   int  ret    = behind < 0;
+  int  failed;
 
   if (blockdev_unmount(target, flags) < 0) {
+    /* the kernel takes a folder, so a device is turned into one only once it is refused: an unmount of a folder
+     * reads nothing, which matters at shutdown, where the mount table goes away */
+    failed = errno;
+    if (failed == EINVAL && mounted_from(target, dir, sizeof(dir)) > 0)
+      return ret | umount_one(dir, flags);
+    errno = failed;
     weprintf("umount %s:", target);
     ret = 1;
   } else if (behind > 0 && !(flags & BLOCKDEV_DETACH) && loopdev_release(dev) < 0) {
@@ -145,7 +187,7 @@ usage(void)
 
 // ?man umount: unmount filesystems
 // ?man arguments: target...
-// ?man unmount a filesystem from the directory tree
+// ?man unmount a filesystem from the directory tree, named by its folder or by its device
 int
 main(int argc, char *argv[])
 {
