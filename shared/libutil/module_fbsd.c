@@ -52,11 +52,16 @@ module_each(void (*fn)(const struct Module *, void *), void *arg)
   struct kld_file_stat st;
   struct Module        m;
   int                  id;
+  size_t               len;
 
   for (id = kldnext(0); id > 0; id = kldnext(id)) {
     st.version = sizeof(st);
     if (kldstat(id, &st) < 0)
       return -1;
+    /* by the name rmmod takes, which is that of its file without the suffix */
+    len = strlen(st.name);
+    if (len >= sizeof(KLD_SUFFIX) && strcmp(st.name + len - strlen(KLD_SUFFIX), KLD_SUFFIX) == 0)
+      st.name[len - strlen(KLD_SUFFIX)] = '\0';
     m.name  = st.name;
     m.size  = st.size;
     m.refs  = st.refs;
