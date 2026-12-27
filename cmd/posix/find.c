@@ -1583,17 +1583,18 @@ find(char *path, struct findhist *hist)
 static void
 usage(void)
 {
-  eprintf("usage: %s [-H | -L] path ... [expression ...]\n", argv0);
+  eprintf("usage: %s [-H | -L] [path ...] [expression ...]\n", argv0);
 }
 
 // ?man find: search for files
-// ?man arguments: path ... [expression ...]
+// ?man arguments: [path ...] [expression ...]
 // ?man search for files in a directory hierarchy
 int
 main(int argc, char **argv)
 {
-  char      **paths;
-  int         npaths;
+  static char *here[] = { "." };
+  char       **paths;
+  int          npaths;
   struct tok *t;
 
   gflags.maxdepth = -1;
@@ -1621,10 +1622,13 @@ main(int argc, char **argv)
   for (; *argv && **argv != '-' && strcmp(*argv, "!") && strcmp(*argv, "("); argv++)
     ;
 
-  if (!(npaths = argv - paths))
-    eprintf("must specify a path\n");
-
+  npaths = argv - paths;
   parse(argc - npaths, argv);
+  // no path is the current directory, as find is run everywhere
+  if (!npaths) {
+    paths  = here;
+    npaths = 1;
+  }
 
   /* calculate number of bytes in environ for -exec {} + ARG_MAX avoidance
    * libc implementation defined whether null bytes, pointers, and
