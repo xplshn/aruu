@@ -63,6 +63,9 @@ static struct {
   bool verbose;
 } flags;
 
+/* the archive of what the compiler calls, beside it (shared/libccrt) */
+static char *runtime;
+
 /* what was asked about dependencies */
 static struct {
   char       *also;
@@ -83,9 +86,8 @@ static struct stageinfo stages[] = {
 static const char *const ignoreflags[] = {
     "fno-builtin",
     "ffreestanding",
-    "pedantic",
-    "pedantic-errors",
     "pipe",
+    "w",
     "fno-strict-aliasing",
     "fno-strict-overflow",
     "fwrapv",
@@ -123,9 +125,6 @@ static const char *const ignoreflags[] = {
     "falign-functions=16",
     "falign-loops=1",
     "fomit-frame-pointer",
-    /* every object has one section of code and one of each kind of data */
-    "fno-function-sections",
-    "fno-data-sections",
     /* hints about code, which nothing here has to follow */
     "foptimize-sibling-calls",
     "fno-gcse",
@@ -479,8 +478,11 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
     arrayaddptr(&s->cmd, "-l");
     arrayaddptr(&s->cmd, "pthread");
   }
-  if (!flags.nodefaultlibs)
+  if (!flags.nodefaultlibs) {
     arrayaddbuf(&s->cmd, deflibs, sizeof(deflibs));
+    /* what this compiler calls, and what a library of another one does */
+    arrayaddptr(&s->cmd, runtime);
+  }
   if (!flags.nostartfiles)
     arrayaddbuf(&s->cmd, endfiles, sizeof(endfiles));
   arrayaddptr(&s->cmd, NULL);
@@ -550,10 +552,11 @@ hasprefix(const char *str, const char *pfx)
 }
 
 // ?man cc: compile, assemble and link c files
-// ?man synopsis: [-c] [-S] [-E] [-s] [-o file] [-I dir] [-D macro] [-U macro] [-L dir] [-l lib] [-P] [-x lang] [-M] file ...
+// ?man synopsis: [-c] [-S] [-E] [-s] [-o file] [-I dir] [-D macro] [-U macro] [-L dir] [-l lib] [-P] [-x lang] [-M] [-std=standard] [-ansi] [-pedantic] file ...
 // ?man each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
 // ?man with no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
 // ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
+// ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. -nodefaultlibs and -nostdlib leave it out.
 // ?man -c:stop after the object file of each source, and do not link
 // ?man -S:stop after the assembly source of each file
 // ?man -E:preprocess the files and write the result to standard output
@@ -567,6 +570,10 @@ hasprefix(const char *str, const char *pfx)
 // ?man -x:read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp
 // ?man -M:write the make dependencies of each source to standard output, and do not compile
 // ?man -s:strip the output
+// ?man -std=standard:the c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on
+// ?man -ansi:the same as -std=c89
+// ?man -pedantic:say what the standard in use does not allow. -pedantic-errors makes each an error
+// ?man -ffunction-sections:give each function a section of its own, which the linker may then leave out. -fdata-sections does the same for objects
 // ?man --version:print the version and exit
 int
 main(int argc, char *argv[])
@@ -594,6 +601,7 @@ main(int argc, char *argv[])
   char *qbe_path = resolvepath(argv[0], "qbe", "../../../externalRepos/qbe/qbe");
   char *as_path  = resolvepath(argv[0], "as", "../../../cmd/dev/as/as");
   char *ld_path  = resolvepath(argv[0], "ld", "../ld/ld");
+  runtime        = resolvepath(argv[0], "libccrt.a", "../lib/libccrt.a");
 
   arrayaddptr(&stages[PREPROCESS].cmd, cpp_path);
 
@@ -794,8 +802,17 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
     } else if (strcmp(arg, "-fms-extensions") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
-    } else if (strncmp(arg, "-std=", 5) == 0) {
+    } else if (strncmp(arg, "-std=", 5) == 0 || strcmp(arg, "-ansi") == 0 || strcmp(arg, "-pedantic") == 0
+               || strcmp(arg, "-Wpedantic") == 0 || strcmp(arg, "-pedantic-errors") == 0) {
+      /* the language asked for is read by both, and a preprocessed file only by the compiler */
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
+      arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-ffunction-sections") == 0 || strcmp(arg, "-fno-function-sections") == 0
+               || strcmp(arg, "-fdata-sections") == 0 || strcmp(arg, "-fno-data-sections") == 0) {
+      arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-ffp-contract=off") == 0 || strcmp(arg, "-ffp-contract=on") == 0
+               || strcmp(arg, "-ffp-contract=fast") == 0 || strcmp(arg, "-ffp-contract=fast-honor-pragmas") == 0) {
+      /* no multiply and add are contracted here, which every one of these allows */
     } else if (strcmp(arg, "-pthread") == 0) {
       flags.pthread = true;
     } else if (strcmp(arg, "--version") == 0) {

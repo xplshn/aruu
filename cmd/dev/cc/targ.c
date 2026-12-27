@@ -64,7 +64,6 @@ static const struct target alltargs[] = {
         .x87       = true,
         .pause     = "pause",
         .fence     = "mfence",
-        .inlineatomics = true,
         .typewchar = &typeint,
         .typevalist =
             &(struct type){
@@ -100,7 +99,6 @@ static const struct target alltargs[] = {
     {
         .name = "aarch64",
         .fence = "dmb ish",
-        .inlineatomics = true,
         .typevalist =
             &(struct type){
                 .kind              = TYPESTRUCT,
@@ -114,7 +112,6 @@ static const struct target alltargs[] = {
     {
         .name = "riscv64",
         .fence = "fence",
-        .inlineatomics = true,
         .typevalist =
             &(struct type){
                 .kind  = TYPEPOINTER,

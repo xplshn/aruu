@@ -1,13 +1,11 @@
-/* x86-64 __int128 multiply/divide/remainder, called from cc1-emitted
+/* int128_amd64.s: x86-64 __int128 multiply/divide/remainder, called from cc1-emitted
  * code (see cmd/dev/cc/qbe.c's funcdiv128). qbe has no widening
  * multiply and no divide wider than 64 bits, and division needs a bit
  * serial long-division loop no ir-level codegen could express, so both
  * live here instead. names and abi match compiler-rt's own
  * __multi3/__udivmodti4, so a real libgcc could stand in unchanged.
  * division always takes the slower, always-correct bit serial path
- * rather than a divisor-fits-in-64-bits shortcut, the same "correct
- * first" choice this project's atomics runtime makes by always
- * compiling to seq_cst instead of a weaker order
+ * rather than a divisor-fits-in-64-bits shortcut: correct first
  */
 
 .text
@@ -29,7 +27,7 @@ __multi3:
 	addq %r9, %rdx
 	ret
 
-/* unsigned quotient in rax:rdx, remainder written to *rem. bit serial
+/* unsigned quotient in rax:rdx, remainder written to *rem if it is not null. bit serial
  * restoring division: 128 iterations, each pulling the next dividend
  * bit into the remainder (a 128 bit left shift built from shl/shr/or,
  * no shld/rcl in this assembler) and setting the matching quotient bit
@@ -97,8 +95,11 @@ __udivmodti4:
 	jnz .Ludivloop
 
 	pop %rdi
+	cmpq $0, %rdi    /* a caller that wants no remainder says null */
+	je .Ludivnorem
 	movq %r10, (%rdi)
 	movq %r11, 8(%rdi)
+.Ludivnorem:
 	movq %r8, %rax
 	movq %r9, %rdx
 	pop %r13

@@ -31,6 +31,10 @@ main(int argc, char *argv[])
       defaulthidden = true;
     } else if (strcmp(argv[i], "-fvisibility=default") == 0) {
       defaulthidden = false;
+    } else if (strcmp(argv[i], "-ffunction-sections") == 0 || strcmp(argv[i], "-fno-function-sections") == 0) {
+      functionsections = argv[i][2] != 'n';
+    } else if (strcmp(argv[i], "-fdata-sections") == 0 || strcmp(argv[i], "-fno-data-sections") == 0) {
+      datasections = argv[i][2] != 'n';
     } else if (strcmp(argv[i], "-E") == 0) {
       pponly = true;
     } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {

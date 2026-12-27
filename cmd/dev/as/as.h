@@ -171,6 +171,8 @@ int expr_absolute(const char **, int64_t *);
 #define SEC_MERGE   0x10u
 #define SEC_STRINGS 0x20u
 #define SEC_TLS     0x400u
+/* a section the linker keeps though nothing names it */
+#define SEC_RETAIN  0x200000u
 
 #define SEC_PROGBITS      1
 #define SEC_NOTE          7

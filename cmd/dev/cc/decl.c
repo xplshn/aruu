@@ -422,6 +422,8 @@ tagspec(struct scope *s, struct attr *declattr)
                 "expected integer "
                 "constant expression"
             );
+          if (!constfits(e))
+            error(&tok.loc, "enumerator value does not fit in 64 bits");
           value = e->u.constant.u;
           if (!t->base)
             et = typehasint(&typeint, value, e->type->u.arith.issigned) ? &typeint : e->type;
@@ -1071,13 +1073,13 @@ declarator(
         if (t->u.array.length) {
           e = eval(t->u.array.length);
           if (e->kind == EXPRCONST && !isvla(base.type)) {
-            if (e->type->u.arith.issigned && e->u.constant.u >> 63)
+            if (constnegative(e))
               error(
                   &tok.loc,
                   "array length must be "
                   "non-negative"
               );
-            if (e->u.constant.u > ULLONG_MAX / base.type->size)
+            if (!constfits(e) || e->u.constant.u > ULLONG_MAX / base.type->size)
               error(
                   &tok.loc,
                   "array length "
@@ -1329,7 +1331,7 @@ staticassert(struct scope *s)
   if (!consume(TSTATIC_ASSERT))
     return false;
   expect(TLPAREN, "after static_assert");
-  c = intconstexpr(s, true);
+  c = truthconstexpr(s);
   if (consume(TCOMMA)) {
     tokencheck(&tok, TSTRINGLIT, "after static assertion expression");
     stringconcat(&msg, true);
@@ -1718,7 +1720,7 @@ decl(struct scope *s, struct func *f)
           attrallow(
               &a,
               ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRCLEANUP
-                  | ATTRUSED,
+                  | ATTRUSED | ATTRRETAIN,
               "on a local object"
           );
         } else {
@@ -1726,7 +1728,7 @@ decl(struct scope *s, struct func *f)
               &a,
               ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRSECTION
                   | ATTRWEAK
-                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED,
+                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN,
               "on a static object"
           );
           symbolattrs(d, &a);
@@ -1803,7 +1805,7 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRGNUINLINE
+                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN | ATTRGNUINLINE
                 | ATTRALWAYSINLINE | ATTRNOINLINE | ATTRNOGUARD,
             "on a function"
         );
@@ -1899,7 +1901,8 @@ stringdecl(struct expr *expr)
   assert(expr->kind == EXPRSTRING);
   mapkey(&key, expr->u.string.data, expr->u.string.size);
   if (mapput(&strings, &key, &i)) {
-    d        = mkdecl("string", DECLOBJECT, expr->type, QUALNONE, LINKNONE);
+    /* a literal is never written to, so it is kept with what is const */
+    d        = mkdecl("string", DECLOBJECT, expr->type, QUALCONST, LINKNONE);
     d->value = mkglobal(d);
     /* the data may be written after the expression it came from is freed */
     copy  = xmalloc(sizeof(*copy));

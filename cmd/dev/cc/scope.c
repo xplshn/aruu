@@ -84,6 +84,11 @@ static struct decl builtins[] = {
     {.name = "__atomic_fetch_and", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHAND},
     {.name = "__atomic_fetch_or", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHOR},
     {.name = "__atomic_fetch_xor", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHXOR},
+    {.name = "__atomic_add_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICADDFETCH},
+    {.name = "__atomic_sub_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICSUBFETCH},
+    {.name = "__atomic_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICANDFETCH},
+    {.name = "__atomic_or_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICORFETCH},
+    {.name = "__atomic_xor_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICXORFETCH},
 };
 
 /* the functions of the library that have a __builtin_ name, with what they

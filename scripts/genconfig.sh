@@ -424,7 +424,7 @@ config_set() {
                 emit_set OS "${OS}"
                 emit_set ARCH "${ARCH}"
                 feature_tags
-                TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
+                TAG_KINDS="c flags s" TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"

@@ -242,11 +242,35 @@ promoted(const struct type *f)
   return true;
 }
 
+/* whether two array types may be of one length */
+static bool
+lengthsagree(const struct type *t1, const struct type *t2)
+{
+  const struct expr *e1, *e2;
+
+  if (t1->incomplete || t2->incomplete)
+    return true;
+  e1 = t1->u.array.length;
+  e2 = t2->u.array.length;
+  return !e1 || !e2 || e1->kind != EXPRCONST || e2->kind != EXPRCONST || e1->u.constant.u == e2->u.constant.u;
+}
+
+bool
+typearraysagree(struct type *t1, struct type *t2, enum typequal *q1, enum typequal *q2)
+{
+  for (; t1->kind == TYPEARRAY && t2->kind == TYPEARRAY; t1 = t1->base, t2 = t2->base) {
+    if (!lengthsagree(t1, t2))
+      return false;
+    *q1 |= t1->qual;
+    *q2 |= t2->qual;
+  }
+  return typecompatible(t1, t2);
+}
+
 bool
 typecompatible(struct type *t1, struct type *t2)
 {
   struct decl *p1, *p2;
-  struct expr *e1, *e2;
 
   if (t1 == t2)
     return true;
@@ -268,12 +292,7 @@ typecompatible(struct type *t1, struct type *t2)
         return false;
       goto derived;
     case TYPEARRAY:
-      if (t1->incomplete || t2->incomplete)
-        goto derived;
-      e1 = t1->u.array.length;
-      e2 = t2->u.array.length;
-      if (e1 && e2 && e1->kind == EXPRCONST && e2->kind == EXPRCONST
-          && e1->u.constant.u != e2->u.constant.u)
+      if (!lengthsagree(t1, t2))
         return false;
       goto derived;
     case TYPEFUNC:

@@ -121,7 +121,7 @@ operand(struct scope *s, struct asmstmt *a, bool output)
   if (output != op->out)
     error(&tok.loc, output ? "an output constraint begins with '=' or '+'"
                            : "an input constraint has no '=' or '+'");
-  if (output && (!op->expr->lvalue || op->expr->decayed))
+  if (output && !op->expr->lvalue && !op->expr->decayed)
     error(&tok.loc, "an output operand is not an object that can be written");
 
   if (*p == '[') {
@@ -184,6 +184,9 @@ operand(struct scope *s, struct asmstmt *a, bool output)
     if (n < a->nop && a->op[n].x87)
       op->mem = op->x87 = true;
   }
+  /* an array is written through memory, as *(int (*)[4])p is, and never as a value */
+  if (output && op->expr->decayed && !op->mem)
+    error(&tok.loc, "an output operand is not an object that can be written");
 
   op->size = op->expr->type->size;
   if (!op->x87 && op->size != 1 && op->size != 2 && op->size != 4 && op->size != 8) {

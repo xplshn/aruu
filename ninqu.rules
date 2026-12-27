@@ -410,7 +410,25 @@
   (exec $(CC) $(DEPFLAGS) -Icmd/dev $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
 (use STATIC CCDRV build_dev_cc cmd/dev/cc/cc (CCDRV_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
-(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV)
+; the runtime of the compiler: what its code calls, and what code of another compiler in a library does. installed
+; beside it, where the driver looks
+(rule CCRT_OBJ
+  (glob "shared/libccrt/*.c")
+  (gate (not skip_$(IDENT)))
+  (use OBJ))
+(rule CCRT_ASM
+  (glob "shared/libccrt/*.s")
+  (gate (not skip_$(IDENT)))
+  (dep $(MATCH))
+  (out "$(STEM).o")
+  (exec $(CC) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+(rule CCRT
+  (gate build_dev_cc)
+  (dep CCRT_OBJ CCRT_ASM)
+  (out "cmd/dev/cc/libccrt.a")
+  (use ARCHIVE))
+
+(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT)
 
 ; man pages: mdoc and text pages from ?man-marked sources
 (rule MKMAN
@@ -474,7 +492,7 @@
 (rule CC_TEST
   (in test)
   (phony)
-  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe")
+  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe" "cmd/dev/nm/nm" "cmd/dev/cc/libccrt.a")
   (exec sh cmd/dev/cc/tests/run.sh cmd/dev/cc/cc))
 
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
@@ -669,6 +687,10 @@
       printf '  INSTALL %s/lib/aruu/include\n' '$(PREFIX)'
       mkdir -p \"$d/lib/aruu/include\"
       cp cmd/dev/cc/include/*.h \"$d/lib/aruu/include/\"
+      printf '  INSTALL %s/lib/aruu/lib/libccrt.a\n' '$(PREFIX)'
+      mkdir -p \"$d/lib/aruu/lib\"
+      cp cmd/dev/cc/libccrt.a \"$d/lib/aruu/lib/libccrt.a\"
+      chmod 644 \"$d/lib/aruu/lib/libccrt.a\"
     fi
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
@@ -682,7 +704,7 @@
     done
   ")))
 
-(use INSTALL INSTALL install "" (ALL_BINS LIBUTIL MAN_MDOC MAN_TXT))
+(use INSTALL INSTALL install "" (ALL_BINS CCRT LIBUTIL MAN_MDOC MAN_TXT))
 (use INSTALL INSTALL_BASE install-base "! -path 'cmd/dev/*'"
      (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
       EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
@@ -719,7 +741,8 @@
     for h in cmd/dev/cc/include/*.h; do
       rm -f \"$d/lib/aruu/include/${h##*/}\"
     done
-    for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu\"; do
+    rm -f \"$d/lib/aruu/lib/libccrt.a\"
+    for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
       if [ -d \"$dir\" ] && [ -z \"`ls -A \"$dir\"`\" ]; then
         rmdir \"$dir\" || exit 1
       fi

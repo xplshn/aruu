@@ -34,6 +34,7 @@ static const struct attrinfo {
     {"noinline", ATTRNOINLINE, ARGNONE},
     {"noreturn", ATTRNORETURN, ARGNONE},
     {"packed", ATTRPACKED, ARGNONE},
+    {"retain", ATTRRETAIN, ARGNONE},
     {"section", ATTRSECTION, ARGSTRING},
     {"transparent_union", ATTRTRANSPARENT, ARGNONE},
     {"used", ATTRUSED, ARGNONE},

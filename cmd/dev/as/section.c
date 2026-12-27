@@ -76,8 +76,12 @@ section_get(const char *name, const char *segment, int flags, int type, uint32_t
   }
   if (!table.entries)
     table_init(&table);
-  if ((s = table_get(&table, key)))
+  if ((s = table_get(&table, key))) {
+    /* what one of its definitions asks to be kept keeps all of it */
+    if (flags > 0)
+      s->flags |= flags & SEC_RETAIN;
     return s;
+  }
   defaults(name, &flags, &type);
   s              = calloc_or_die(sizeof(*s));
   s->name        = segment ? alloc_name(name, NULL, 1) : key;

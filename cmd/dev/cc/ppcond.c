@@ -241,8 +241,8 @@ ternary(struct cursor *c, bool live)
   return a;
 }
 
-bool
-ppcondition(struct token *t, size_t n, const struct location *loc)
+static struct value_
+evaluate(struct token *t, size_t n, const struct location *loc)
 {
   struct cursor c = {t, t + n, loc};
   struct value_ r;
@@ -250,5 +250,21 @@ ppcondition(struct token *t, size_t n, const struct location *loc)
   r = ternary(&c, true);
   if (c.t != c.end)
     error(loc, "missing operator before '%s' in #if", ppspell(c.t));
-  return r.v != 0;
+  return r;
+}
+
+bool
+ppcondition(struct token *t, size_t n, const struct location *loc)
+{
+  return evaluate(t, n, loc).v != 0;
+}
+
+unsigned long long
+ppcount(struct token *t, size_t n, const struct location *loc)
+{
+  struct value_ r = evaluate(t, n, loc);
+
+  if (!r.u && r.v >> 63)
+    error(loc, "a count cannot be negative");
+  return r.v;
 }
