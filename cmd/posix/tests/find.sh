@@ -1,5 +1,5 @@
 #!/bin/sh
-# find.sh FIND: -printf as the kernel's initramfs script uses it, and the fields it prints
+# find.sh FIND: the path it takes when given none, and -printf as the initramfs script of the kernel uses it
 f=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 [ -x "$f" ] || { echo "find.sh: $1 is not a program" >&2; exit 2; }
 failed=0
@@ -18,6 +18,13 @@ want() {
 mkdir -p d/sub
 printf 'one\n' > d/m.c
 printf 'two\n' > d/sub/n.h
+
+(cd d && "$f") | LC_ALL=C sort > got; want ".
+./m.c
+./sub
+./sub/n.h" "no argument searches ."
+
+(cd d && "$f" -name n.h) > got; want "./sub/n.h" "an expression without a path searches ."
 
 "$f" d -type f -printf '%f\n' | LC_ALL=C sort > got; want "m.c
 n.h" "-printf writes the base name"

@@ -1,6 +1,6 @@
 /* see license file for copyright and license details */
-#ifndef TLS_H_
-#define TLS_H_
+#ifndef TLSS_H_
+#define TLSS_H_
 
 #include <sys/types.h>
 

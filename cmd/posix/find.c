@@ -224,7 +224,6 @@ static struct op_info  *find_op(char *name);
 static void             parse(int argc, char **argv);
 static int              eval(struct tok *tok, struct arg *arg);
 static void             find(char *path, struct findhist *hist);
-static void             usage(void);
 
 /* for comparisons with narg */
 static int
@@ -1580,12 +1579,6 @@ find(char *path, struct findhist *hist)
     eval(root, &arg);
 }
 
-static void
-usage(void)
-{
-  eprintf("usage: %s [-H | -L] [path ...] [expression ...]\n", argv0);
-}
-
 // ?man find: search for files
 // ?man arguments: [path ...] [expression ...]
 // ?man search for files in a directory hierarchy
@@ -1596,26 +1589,27 @@ main(int argc, char **argv)
   char       **paths;
   int          npaths;
   struct tok *t;
+  const char *p;
 
   gflags.maxdepth = -1;
   gflags.mindepth = -1;
 
-  ARGBEGIN
-  {
-    // ?man -H: specify option flag
-    case 'H':
-      gflags.h = 1;
-      gflags.l = 0;
-      break;
-    // ?man -L: specify option flag
-    case 'L':
-      gflags.l = 1;
-      gflags.h = 0;
-      break;
-    default:
-      usage();
+  argv0 = *argv++;
+  argc--;
+  // only -H and -L are options: what else starts with - is the expression, which may come first
+  //
+  // ?man -H: specify option flag
+  // ?man -L: specify option flag
+  for (; argc && (*argv)[0] == '-' && (*argv)[1] && !(*argv)[1 + strspn(*argv + 1, "HL")]; argv++, argc--) {
+    for (p = *argv + 1; *p; p++) {
+      gflags.h = *p == 'H';
+      gflags.l = *p == 'L';
+    }
   }
-  ARGEND
+  if (argc && !strcmp(*argv, "--")) {
+    argv++;
+    argc--;
+  }
 
   paths = argv;
 
