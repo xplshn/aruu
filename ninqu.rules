@@ -510,6 +510,14 @@
   (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
   (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
 
+; where xargs puts what it reads
+(rule XARGS_TEST
+  (in test)
+  (phony)
+  (gate build_posix_xargs)
+  (dep "cmd/posix/tests/xargs.sh" "cmd/posix/xargs")
+  (exec sh cmd/posix/tests/xargs.sh cmd/posix/xargs))
+
 ; tr on bytes it once misread: a NUL in a set is a byte, not the end of the set
 (rule TR_TEST
   (in test)
