@@ -1142,7 +1142,7 @@ dowait(int mode, struct job *job)
       wflags = 0;
     if ((mode & (DOWAIT_BLOCK | DOWAIT_SIG)) != DOWAIT_BLOCK)
       wflags |= WNOHANG;
-    pid = wait3(&status, wflags, (struct rusage *)NULL);
+    pid = waitpid(-1, &status, wflags);
     TRACE(("wait returns %d, status=%d\n", (int)pid, status));
     if (pid == 0 && (mode & DOWAIT_SIG) != 0) {
       pid = -1;
