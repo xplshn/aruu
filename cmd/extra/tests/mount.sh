@@ -87,8 +87,30 @@ test_success_shows_flag() {
 	fi
 }
 
+# early in a boot there is no /proc yet, and a mount that says what, where and how has nothing to read from it
+test_quiet_without_proc() {
+	mkdir -p "$work/np/a" "$work/np/b" || return 1
+	# a mount namespace of its own, so that the hidden /proc ends with it
+	said=$(unshare -m sh -c '"$1" -t tmpfs tmpfs /proc && "$1" -t tmpfs tmpfs "$2/a" && "$1" -M "$2/a" "$2/b"' \
+		sh "$mount" "$work/np" 2>&1)
+	r=$?
+	[ "$r" -eq 0 ] && [ -z "$said" ] || { echo "status $r, said: $said"; return 1; }
+}
+
+# a source that names no device is not one mount: another of the same name does not lend its options
+test_named_mount_takes_no_others_options() {
+	mkdir -p "$work/own/a" "$work/own/b" || return 1
+	"$mount" -t tmpfs -o noexec twin "$work/own/a" || { echo "tmpfs failed"; return 1; }
+	"$mount" -t tmpfs twin "$work/own/b" || { echo "second tmpfs failed"; return 1; }
+	if has "$(opts "$work/own/b")" noexec; then
+		echo "the second tmpfs took noexec: $(opts "$work/own/b")"
+		return 1
+	fi
+}
+
 for t in test_bind_ro test_remount_ro_keeps_flags test_remount_rw_clears_ro test_bind_inherits_flags \
-	test_bind_ro_keeps_inherited test_success_shows_flag; do
+	test_bind_ro_keeps_inherited test_success_shows_flag test_quiet_without_proc \
+	test_named_mount_takes_no_others_options; do
 	if out=$($t 2>&1); then
 		echo "ok ${t#test_}"
 	else

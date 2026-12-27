@@ -380,9 +380,13 @@ blockcall(const char *dev, const char *dir, const char *type, int bits)
 static int
 checkflags(const char *dir)
 {
-  int    now = mountedflags(dir);
+  int    now;
   size_t i;
 
+  // the table is not there early in a boot, and nothing named leaves nothing to check in it
+  if (!(named & STATEFLAGS))
+    return 0;
+  now = mountedflags(dir);
   for (i = 0; optnames[i].opt; i++) {
     int bit = optnames[i].flag;
 
@@ -591,7 +595,10 @@ main(int argc, char *argv[])
     }
   }
 
-  if (lookup(source, target, &found)) {
+  // a mount that says what, where and how has nothing to look up. a source such as tmpfs names no one mount, and
+  // the options of another of that name are not this ones
+  if ((!source || (!types && !((flags | argflags) & (BLOCKDEV_BIND | BLOCKDEV_MOVE))))
+      && lookup(source, target, &found)) {
     if (!source) {
       target = found.dir;
       source = found.fsname;
