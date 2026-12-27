@@ -3,6 +3,7 @@
  * when it is done with it (loopdev_release), and the label tells the ones made here from those a person made */
 #include "../source.h"
 #include "../aruu_paths.h"
+#include "../filesystem.h"
 #include "../loopdev.h"
 #include "../util.h"
 
@@ -118,4 +119,29 @@ loopdev_release(const char *dev)
   }
   close(ctl);
   return ret;
+}
+
+/* the last mount of that place or device is the one on top */
+int
+loopdev_behind(const char *target, char *dev, size_t size)
+{
+  struct FilesystemMount *mounts;
+  char                   *path;
+  size_t                  count, i;
+  int                     found = 0;
+
+  if (fs_get_mounts(&mounts, &count) < 0) {
+    weprintf("the mounts:");
+    return -1;
+  }
+  if (!(path = realpath(target, NULL)))
+    path = estrdup(target);
+  for (i = 0; i < count; i++)
+    if (strcmp(mounts[i].path, path) == 0 || strcmp(mounts[i].source, path) == 0) {
+      estrlcpy(dev, mounts[i].source, size);
+      found = 1;
+    }
+  fs_free_mounts(mounts, count);
+  free(path);
+  return found;
 }

@@ -14,4 +14,9 @@ int loopdev_attach(const char *file, const char *want, int *readonly, char *dev,
  * it made cannot be freed */
 int loopdev_release(const char *dev);
 
+/* asked before an unmount: the device under the mount at target, or of that name, to release once it is down. 1 with
+ * its path in dev, 0 where there is none to release, -1, said on stderr, when it cannot be asked. a kernel that frees
+ * its own reads nothing and answers 0 */
+int loopdev_behind(const char *target, char *dev, size_t size);
+
 #endif

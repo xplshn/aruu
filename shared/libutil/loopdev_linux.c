@@ -87,3 +87,12 @@ loopdev_release(const char *dev)
   (void)dev;
   return 0;
 }
+
+int
+loopdev_behind(const char *target, char *dev, size_t size)
+{
+  (void)target;
+  (void)dev;
+  (void)size;
+  return 0;
+}

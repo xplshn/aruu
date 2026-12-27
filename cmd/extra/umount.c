@@ -2,6 +2,7 @@
 
 #include "source.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -76,44 +77,20 @@ fsopts_matches(const char *opts_list, const char *reqopts_list)
 }
 #endif
 
-/* the source of the mount at target, or the one of that name: what a mount of a file made is freed after it */
-static char *
-source_of(const char *target)
-{
-  struct FilesystemMount *mounts;
-  char                   *path, *source = NULL;
-  size_t                  count, i;
-
-  if (fs_get_mounts(&mounts, &count) < 0) {
-    weprintf("the mounts:");
-    return NULL;
-  }
-  if (!(path = realpath(target, NULL)))
-    path = estrdup(target);
-  for (i = 0; i < count; i++)
-    if (strcmp(mounts[i].path, path) == 0 || strcmp(mounts[i].source, path) == 0) {
-      free(source);
-      source = estrdup(mounts[i].source);
-    }
-  fs_free_mounts(mounts, count);
-  free(path);
-  return source;
-}
-
 /* one unmount, and what it leaves unused. 0, or 1 with what failed said */
 static int
 umount_one(const char *target, int flags)
 {
-  char *source = source_of(target);
-  int   ret    = 0;
+  char dev[PATH_MAX];
+  int  behind = loopdev_behind(target, dev, sizeof(dev));
+  int  ret    = behind < 0;
 
   if (blockdev_unmount(target, flags) < 0) {
     weprintf("umount %s:", target);
     ret = 1;
-  } else if (source && !(flags & BLOCKDEV_DETACH) && loopdev_release(source) < 0) {
+  } else if (behind > 0 && !(flags & BLOCKDEV_DETACH) && loopdev_release(dev) < 0) {
     ret = 1;
   }
-  free(source);
   return ret;
 }
 
