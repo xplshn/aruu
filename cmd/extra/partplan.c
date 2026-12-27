@@ -665,7 +665,7 @@ do_rootuuid(struct plan *p)
 // ?man read makes a plan of a disk as it is, new one of an empty GPT table
 // ?man (-m an MBR one), and add, delete and set edit a plan file in place:
 // ?man add puts a partition of size (512M, 20G, rest) holding fs (one the kernel
-// ?man makes: ext4 and f2fs on linux, ufs and ext4 on freebsd; vfat, swap, bios
+// ?man makes: ext4 and f2fs on linux, ufs (UFS2, the default) and ext4 on freebsd; vfat, swap, bios
 // ?man or none) in the first room that fits it, set
 // ?man gives partition n its filesystem and mount point, made anew unless -k
 // ?man keeps what is on it. gaps lists the free room, changes what writing the

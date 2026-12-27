@@ -342,9 +342,10 @@ plan_mkfs_argv(const struct plan *p, int slot, char **argv, int max, char *store
       rc |= put(argv, &n, max, store, store_n, &used, a->label);
     }
   } else if (strcmp(a->fs, "ufs") == 0) {
-    /* soft updates, as the kernels own installer makes it */
+    /* soft updates and their journal, as the kernels own installer makes it */
     rc |= put(argv, &n, max, store, store_n, &used, "newfs");
     rc |= put(argv, &n, max, store, store_n, &used, "-U");
+    rc |= put(argv, &n, max, store, store_n, &used, "-j");
     if (a->label[0]) {
       rc |= put(argv, &n, max, store, store_n, &used, "-L");
       rc |= put(argv, &n, max, store, store_n, &used, a->label);
