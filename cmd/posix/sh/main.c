@@ -139,7 +139,6 @@ main(int argc, char *argv[])
     if (fcntl(STDIN_FILENO, F_GETFL, NULL) == -1 && errno == EBADF) {
       (void)open(ARUU_PATH_DEVCONSOLE, O_RDWR);
       (void)setsid();
-      (void)takectty(STDIN_FILENO, 0);
     }
     if (fcntl(STDOUT_FILENO, F_GETFL, NULL) == -1 && errno == EBADF)
       (void)dup2(STDIN_FILENO, STDOUT_FILENO);
@@ -359,4 +358,6 @@ exitcmd(int argc, char **argv)
     exitshell(number(argv[1]));
   else
     exitshell_savedstatus();
+  /* exitshell does not return */
+  return 0;
 }

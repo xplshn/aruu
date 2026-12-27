@@ -349,14 +349,14 @@ parsemakefiles(char **argv)
     if (**argv != '-')
       continue;
     for (s = *argv; (c = *s); ++s) {
-      if (takesarg(c, &s, &argv))
+      if (takesarg(c, &s, &argv)) {
         arg = getarg(&s, &argv);
-
-      if (c == 'f') {
-        if (strcmp(arg, "-") == 0)
-          arg = NULL;
-        parse(arg);
-        hasmake = 1;
+        if (c == 'f') {
+          if (strcmp(arg, "-") == 0)
+            arg = NULL;
+          parse(arg);
+          hasmake = 1;
+        }
       }
     }
   }

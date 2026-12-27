@@ -39,11 +39,18 @@ else
         exit 1
 fi
 
+# stat takes -c (linux) or -f (bsd) for the modification time
+mtime() {
+        stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null
+}
+
 newer_than() {
         [ -e "$2" ] || return 0
         local s t
-        s=$(stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null || echo 0)
-        t=$(stat -c '%Y' "$2" 2>/dev/null || stat -f '%m' "$2" 2>/dev/null || echo 0)
+        if ! s=$(mtime "$1") || ! t=$(mtime "$2"); then
+                echo "genconfig: cannot read the modification time of $1 or $2" >&2
+                exit 1
+        fi
         [ "$s" -gt "$t" ]
 }
 
@@ -109,7 +116,7 @@ gen_awk() {
         # maketab, mknodes and mksyntax run here to write sources: they are the host's programs, not the target's
         if newer_than "$dir/maketab.c" "$dir/maketab" || newer_than "$dir/awkgram.tab.h" "$dir/maketab"; then
                 printf "  CC    $dir/maketab\n"
-                ${BOOTSTRAP_CC:-$CC} -o "$dir/maketab" "$dir/maketab.c"
+                ${BOOTSTRAP_CC:-$CC} -Ishared -o "$dir/maketab" "$dir/maketab.c"
         fi
 
         if newer_than "$dir/maketab" "$dir/proctab.c" || newer_than "$dir/awkgram.tab.h" "$dir/proctab.c"; then
@@ -124,7 +131,7 @@ gen_sh() {
 
         if newer_than "$dir/mknodes.c" "$dir/mknodes"; then
                 printf "  CC    $dir/mknodes\n"
-                ${BOOTSTRAP_CC:-$CC} -o "$dir/mknodes" "$dir/mknodes.c"
+                ${BOOTSTRAP_CC:-$CC} -Ishared -o "$dir/mknodes" "$dir/mknodes.c"
         fi
 
         if newer_than "$dir/mksyntax.c" "$dir/mksyntax"; then
@@ -191,6 +198,23 @@ config_check() {
         done
 }
 
+# the FEATURE_ switches of build.cfg, by name: a file tagged with one (blockpoweroff_fbsd_cam.c) builds where it is 1
+feature_names() {
+	set | grep '^FEATURE_[A-Za-z0-9_]*=' | cut -d= -f1 | sort
+}
+
+# the features of tags.sh are the switches of build.cfg without FEATURE_, in lower case: those that are 1 are there, and
+# every switch is a name a file may carry as a tag
+feature_tags() {
+        tag_features= tag_all_features=
+        for f in $(feature_names); do
+                feature_tag=$(printf '%s' "${f#FEATURE_}" | tr '[:upper:]' '[:lower:]')
+                tag_all_features="$tag_all_features $feature_tag"
+                eval "val=\$$f"
+                [ "$val" = 1 ] && tag_features="$tag_features $feature_tag"
+        done
+}
+
 config_resolve() {
         VERSION=${VERSION:-0}
         PREFIX=${PREFIX:-}
@@ -222,14 +246,24 @@ config_resolve() {
                 tag_is "$group" && ! tag_active "$group" && eval "${g}=0"
         done
 
-        # flags a system needs are files too: scripts/sys/NOUN_TAG.flags, taken when its tag is active
-        sys_skips=$(TAG_ROOTS=scripts/sys TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX= TAG_BACKENDS= tag_resolve)
+        # flags and libraries a system needs are files too: scripts/sys/NOUN_TAG.flags for the compiler, NOUN_TAG.libs for
+        # every link, each taken when its tag is active
+        feature_tags
+        sys_skips=$(TAG_KINDS="flags libs" TAG_ROOTS=scripts/sys TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features \
+                TAG_PLURAL= TAG_PREFIX= TAG_BACKENDS= tag_resolve)
         for f in scripts/sys/*.flags; do
                 [ -f "$f" ] || continue
                 stem=${f##*/}
                 stem=${stem%.flags}
                 case "$sys_skips" in *"skip_${stem}=1"*) continue ;; esac
                 CFLAGS="$CFLAGS $(cat "$f")"
+        done
+        for f in scripts/sys/*.libs; do
+                [ -f "$f" ] || continue
+                stem=${f##*/}
+                stem=${stem%.libs}
+                case "$sys_skips" in *"skip_${stem}=1"*) continue ;; esac
+                LDLIBS="$LDLIBS $(cat "$f")"
         done
 
         config_build_tools=""
@@ -250,7 +284,7 @@ config_resolve() {
                         esac
                         tools="$tools $b"
                 done
-                tools=$(printf '%s\n' ${tools} | sort -u | grep -v '^$' || true)
+                tools=$(printf '%s\n' ${tools} | sort -u | sed '/^$/d')
                 for b in ${tools}; do
                         u_tool=$(printf '%s' "$b" | tr 'a-z.-' 'A-Z__')
                         var_name="BUILD_${u_category}_${u_tool}"
@@ -267,7 +301,7 @@ config_resolve() {
         box_extra_libs=""
         [ "${BUILD_EXTRA_YAP:-0}" != 0 ] && box_extra_libs=-ltinfo
         config_build_tools="${config_build_tools} BOX_EXTRA_LIBS=${box_extra_libs}"
-        features=$(set | grep '^FEATURE_[A-Za-z0-9_]*=' | cut -d= -f1 | sort)
+        features=$(feature_names)
 
         cppflags_common="-DPREFIX=\"${PREFIX}\" -D_POSIX_C_SOURCE=200809L -D_FILE_OFFSET_BITS=64 -include scripts/mk/features.h ${CPPFLAGS_TLS}"
         config_check
@@ -309,6 +343,7 @@ config_kv() {
                 emit_kv CFLAGS "${CFLAGS}"
                 emit_kv LDFLAGS "${LDFLAGS}"
                 emit_kv LDLIBS "${LDLIBS}"
+                emit_kv QBE_SRC "${QBE_SRC}"
                 emit_kv OBJCOPY "${OBJCOPY}"
                 emit_kv LD "${LD}"
                 emit_kv CPPFLAGS_TLS "${CPPFLAGS_TLS}"
@@ -358,6 +393,7 @@ config_set() {
                 emit_set CFLAGS "${CFLAGS}"
                 emit_set LDFLAGS "${LDFLAGS}"
                 emit_set LDLIBS "${LDLIBS}"
+                emit_set QBE_SRC "${QBE_SRC}"
                 emit_set OBJCOPY "${OBJCOPY}"
                 emit_set LD "${LD}"
                 emit_set CPPFLAGS_TLS "${CPPFLAGS_TLS}"
@@ -387,7 +423,8 @@ config_set() {
                 tag_target
                 emit_set OS "${OS}"
                 emit_set ARCH "${ARCH}"
-                TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES= TAG_ALL_FEATURES= TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
+                feature_tags
+                TAG_KINDS="c flags s" TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"

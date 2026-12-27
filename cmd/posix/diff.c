@@ -12,7 +12,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <fnmatch.h>
-#include <getopt.h>
 #include <limits.h>
 #include <math.h>
 #include <poll.h>
@@ -25,9 +24,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#ifndef __dead
-#define __dead __attribute__((__noreturn__))
-#endif
 
 #define d_status d_type
 
@@ -40,7 +36,6 @@
 #define D_IFDEF      4
 #define D_NREVERSE   5
 #define D_BRIEF      6
-#define D_GFORMAT    7
 #define D_SIDEBYSIDE 8
 
 #define D_UNSET -2
@@ -64,7 +59,6 @@
 #define D_PROTOTYPE      0x080
 #define D_EXPANDTABS     0x100
 #define D_IGNOREBLANKS   0x200
-#define D_STRIPCR        0x400
 #define D_SKIPBLANKLINES 0x800
 #define D_MATCHLAST      0x1000
 
@@ -81,10 +75,6 @@
 #define D_SKIPPED2  6
 #define D_ERROR     7
 
-/* color options */
-#define COLORFLAG_NEVER  0
-#define COLORFLAG_AUTO   1
-#define COLORFLAG_ALWAYS 2
 
 #define FUNCTION_CONTEXT_SIZE 55
 
@@ -130,81 +120,16 @@ static struct Algorithm algorithms[] = {
 };
 
 /* options */
-#define OPTIONS "0123456789A:aBbC:cdD:efF:HhI:iL:lnNPpqrS:sTtU:uwW:X:x:y"
-enum {
-  OPT_TSIZE = CHAR_MAX + 1,
-  OPT_STRIPCR,
-  OPT_IGN_FN_CASE,
-  OPT_NO_IGN_FN_CASE,
-  OPT_NORMAL,
-  OPT_HELP,
-  OPT_HORIZON_LINES,
-  OPT_CHANGED_GROUP_FORMAT,
-  OPT_SUPPRESS_COMMON,
-  OPT_COLOR,
-  OPT_NO_DEREFERENCE,
-  OPT_VERSION,
-};
+#define OPTIONS "0123456789A:aBbC:cdD:efF:I:iL:lnNPpqrS:sTtU:uwW:X:x:y"
+/* the columns between tab stops, as expand and the side by side output count them */
+#define TABSIZE 8
 
-static struct option longopts[] = {
-    {"algorithm", required_argument, 0, 'A'},
-    {"text", no_argument, 0, 'a'},
-    {"ignore-space-change", no_argument, 0, 'b'},
-    {"context", optional_argument, 0, 'C'},
-    {"ifdef", required_argument, 0, 'D'},
-    {"minimal", no_argument, 0, 'd'},
-    {"ed", no_argument, 0, 'e'},
-    {"forward-ed", no_argument, 0, 'f'},
-    {"show-function-line", required_argument, 0, 'F'},
-    {"speed-large-files", no_argument, NULL, 'H'},
-    {"ignore-blank-lines", no_argument, 0, 'B'},
-    {"ignore-matching-lines", required_argument, 0, 'I'},
-    {"ignore-case", no_argument, 0, 'i'},
-    {"paginate", no_argument, NULL, 'l'},
-    {"label", required_argument, 0, 'L'},
-    {"new-file", no_argument, 0, 'N'},
-    {"rcs", no_argument, 0, 'n'},
-    {"unidirectional-new-file", no_argument, 0, 'P'},
-    {"show-c-function", no_argument, 0, 'p'},
-    {"brief", no_argument, 0, 'q'},
-    {"recursive", no_argument, 0, 'r'},
-    {"report-identical-files", no_argument, 0, 's'},
-    {"starting-file", required_argument, 0, 'S'},
-    {"expand-tabs", no_argument, 0, 't'},
-    {"initial-tab", no_argument, 0, 'T'},
-    {"unified", optional_argument, 0, 'U'},
-    {"ignore-all-space", no_argument, 0, 'w'},
-    {"width", required_argument, 0, 'W'},
-    {"exclude", required_argument, 0, 'x'},
-    {"exclude-from", required_argument, 0, 'X'},
-    {"side-by-side", no_argument, NULL, 'y'},
-    {"ignore-file-name-case", no_argument, NULL, OPT_IGN_FN_CASE},
-    {"help", no_argument, NULL, OPT_HELP},
-    {"horizon-lines", required_argument, NULL, OPT_HORIZON_LINES},
-    {"no-dereference", no_argument, NULL, OPT_NO_DEREFERENCE},
-    {"no-ignore-file-name-case", no_argument, NULL, OPT_NO_IGN_FN_CASE},
-    {"normal", no_argument, NULL, OPT_NORMAL},
-    {"strip-trailing-cr", no_argument, NULL, OPT_STRIPCR},
-    {"tabsize", required_argument, NULL, OPT_TSIZE},
-    {"changed-group-format", required_argument, NULL, OPT_CHANGED_GROUP_FORMAT},
-    {"suppress-common-lines", no_argument, NULL, OPT_SUPPRESS_COMMON},
-    {"color", optional_argument, NULL, OPT_COLOR},
-    {"version", no_argument, NULL, OPT_VERSION},
-    {NULL, 0, 0, '\0'}
-};
-
-static const char diff_version[] = "FreeBSD diff 20240307";
 int               lflag, Nflag, Pflag, rflag, sflag, Tflag, cflag;
-int               ignore_file_case, suppress_common, color, noderef;
-static int        help = 0;
 int               diff_format, diff_context, diff_algorithm, status;
 int               diff_algorithm_set;
-int               tabsize = 8, width = 130;
-static int        colorflag = COLORFLAG_NEVER;
+int               width = 130;
 char             *start, *ifdefname, *diffargs, *label[2];
 char             *ignore_pats, *most_recent_pat;
-char             *group_format = NULL;
-const char       *add_code, *del_code;
 struct stat       stb1, stb2;
 struct Excludes  *excludes_list;
 regex_t           ignore_re, most_recent_re;
@@ -249,7 +174,6 @@ static void  push_ignore_pats(char *);
 static void  read_excludes_file(char *);
 static void  set_argstr(char **, char **);
 static char *diff_splice(char *, char *);
-static int   do_color(void);
 static int   cup2low(int);
 static int   clow2low(int);
 static void  xasprintf(char **, const char *, ...);
@@ -259,7 +183,7 @@ void diffdir(char *, char *, int);
 void print_status(int, char *, char *, const char *);
 
 static int  selectfile(const struct dirent *);
-static void diffit(struct dirent *, char *, size_t, struct dirent *, char *, size_t, int);
+static void diffit(struct dirent *, char *, size_t, char *, size_t, int);
 static void print_only(const char *, size_t, const char *);
 
 static FILE         *opentemp(const char *);
@@ -405,7 +329,7 @@ stop_pr(struct Pr *pr)
 
 // ?man diff: differential file and directory comparator
 // ?man arguments: file1 file2
-// ?man synopsis: [-aBbdipTtw] [-c|-e|-f|-n|-q|-u|-y] [-A algo] [--brief] [--color=when] [--changed-group-format GFMT] [--ed] [--expand-tabs] [--forward-ed] [--ignore-all-space] [--ignore-case] [--ignore-space-change] [--initial-tab] [--minimal] [--no-dereference] [--no-ignore-file-name-case] [--normal] [--rcs] [--show-c-function] [--starting-file] [--speed-large-files] [--strip-trailing-cr] [--tabsize number] [--text] [-I pattern] [-F pattern] [-L label] file1 file2
+// ?man synopsis: [-aBbdipTtw] [-c|-e|-f|-n|-q|-u|-y] [-A algo] [-I pattern] [-F pattern] [-L label] file1 file2
 int
 main(int argc, char **argv)
 {
@@ -425,7 +349,7 @@ main(int argc, char **argv)
   diff_algorithm     = D_DIFFMYERS;
   diff_algorithm_set = 0;
 #define FORMAT_MISMATCHED(type) (diff_format != D_UNSET && diff_format != (type))
-  while ((ch = getopt_long(argc, argv, OPTIONS, longopts, NULL)) != -1) {
+  while ((ch = getopt(argc, argv, OPTIONS)) != -1) {
     // ?man -0: context length
     // ?man -1: context length
     // ?man -2: context length
@@ -515,12 +439,6 @@ main(int argc, char **argv)
         if (FORMAT_MISMATCHED(D_REVERSE))
           conflicting_format();
         diff_format = D_REVERSE;
-        break;
-      // ?man -H: speed up large files (stub)
-      case 'H':
-        break;
-      // ?man -h: backward compatibility (stub)
-      case 'h':
         break;
       // ?man -B: ignore blank lines
       case 'B':
@@ -640,58 +558,6 @@ main(int argc, char **argv)
           conflicting_format();
         diff_format = D_SIDEBYSIDE;
         break;
-      case OPT_CHANGED_GROUP_FORMAT:
-        if (FORMAT_MISMATCHED(D_GFORMAT))
-          conflicting_format();
-        diff_format  = D_GFORMAT;
-        group_format = optarg;
-        break;
-      case OPT_HELP:
-        help = 1;
-        usage();
-        break;
-      case OPT_HORIZON_LINES:
-        break;
-      case OPT_IGN_FN_CASE:
-        ignore_file_case = 1;
-        break;
-      case OPT_NO_IGN_FN_CASE:
-        ignore_file_case = 0;
-        break;
-      case OPT_NORMAL:
-        if (FORMAT_MISMATCHED(D_NORMAL))
-          conflicting_format();
-        diff_format = D_NORMAL;
-        break;
-      case OPT_TSIZE:
-        tabsize = (int)strtonum(optarg, 1, INT_MAX, &errstr);
-        if (errstr) {
-          weprintf("invalid tabsize argument");
-          usage();
-        }
-        break;
-      case OPT_STRIPCR:
-        dflags |= D_STRIPCR;
-        break;
-      case OPT_SUPPRESS_COMMON:
-        suppress_common = 1;
-        break;
-      case OPT_COLOR:
-        if (optarg == NULL || strncmp(optarg, "auto", 4) == 0)
-          colorflag = COLORFLAG_AUTO;
-        else if (strncmp(optarg, "always", 6) == 0)
-          colorflag = COLORFLAG_ALWAYS;
-        else if (strncmp(optarg, "never", 5) == 0)
-          colorflag = COLORFLAG_NEVER;
-        else
-          enprintf(2, "unsupported color option %s", optarg);
-        break;
-      case OPT_NO_DEREFERENCE:
-        noderef = 1;
-        break;
-      case OPT_VERSION:
-        printf("%s\n", diff_version);
-        exit(0);
       default:
         usage();
         break;
@@ -706,22 +572,6 @@ main(int argc, char **argv)
     diff_format = D_NORMAL;
   argc -= optind;
   argv += optind;
-
-  if (do_color()) {
-    char       *p;
-    const char *env;
-
-    color    = 1;
-    add_code = "32";
-    del_code = "31";
-    env      = getenv("DIFFCOLORS");
-    if (env != NULL && *env != '\0' && (p = estrdup(env))) {
-      add_code = p;
-      strsep(&p, ":");
-      if (p != NULL)
-        del_code = p;
-    }
-  }
 
   if (argc != 2)
     usage();
@@ -960,20 +810,6 @@ clow2low(int c)
   return c;
 }
 
-static int
-do_color(void)
-{
-  if (colorflag == COLORFLAG_ALWAYS)
-    return 1;
-  if (colorflag == COLORFLAG_NEVER)
-    return 0;
-  if (isatty(STDOUT_FILENO)) {
-    char *term = getenv("COLORTERM");
-    if (term && *term != '\0')
-      return 1;
-  }
-  return 0;
-}
 
 void
 diffdir(char *p1, char *p2, int flags)
@@ -1043,17 +879,16 @@ diffdir(char *p1, char *p2, int flags)
     dent1 = dp1 != edp1 ? *dp1 : NULL;
     dent2 = dp2 != edp2 ? *dp2 : NULL;
 
-    pos = dent1 == NULL      ? 1
-          : dent2 == NULL    ? -1
-          : ignore_file_case ? strcasecmp(dent1->d_name, dent2->d_name)
-                             : strcmp(dent1->d_name, dent2->d_name);
+    pos = dent1 == NULL   ? 1
+          : dent2 == NULL ? -1
+                          : strcmp(dent1->d_name, dent2->d_name);
     if (pos == 0) {
-      diffit(dent1, path1, dirlen1, dent2, path2, dirlen2, flags);
+      diffit(dent1, path1, dirlen1, path2, dirlen2, flags);
       dp1++;
       dp2++;
     } else if (pos < 0) {
       if (Nflag)
-        diffit(dent1, path1, dirlen1, dent2, path2, dirlen2, flags);
+        diffit(dent1, path1, dirlen1, path2, dirlen2, flags);
       else {
         print_only(path1, dirlen1, dent1->d_name);
         status |= 1;
@@ -1061,7 +896,7 @@ diffdir(char *p1, char *p2, int flags)
       dp1++;
     } else {
       if (Nflag || Pflag)
-        diffit(dent2, path1, dirlen1, dent1, path2, dirlen2, flags);
+        diffit(dent2, path1, dirlen1, path2, dirlen2, flags);
       else {
         print_only(path2, dirlen2, dent2->d_name);
         status |= 1;
@@ -1088,7 +923,6 @@ diffit(
     struct dirent *dp,
     char          *path1,
     size_t         plen1,
-    struct dirent *dp2,
     char          *path2,
     size_t         plen2,
     int            flags
@@ -1097,94 +931,28 @@ diffit(
   flags |= D_HEADER;
   strlcpy(path1 + plen1, dp->d_name, PATH_MAX - plen1);
 
-  if (ignore_file_case && strcasecmp(dp->d_name, dp2->d_name) == 0)
-    strlcpy(path2 + plen2, dp2->d_name, PATH_MAX - plen2);
-  else
-    strlcpy(path2 + plen2, dp->d_name, PATH_MAX - plen2);
+  strlcpy(path2 + plen2, dp->d_name, PATH_MAX - plen2);
 
-  if (noderef) {
-    if (lstat(path1, &stb1) != 0) {
-      if (!(Nflag || Pflag) || errno != ENOENT) {
-        weprintf("%s", path1);
-        return;
-      }
-      flags |= D_EMPTY1;
-      memset(&stb1, 0, sizeof(stb1));
-    }
-
-    if (lstat(path2, &stb2) != 0) {
-      if (!Nflag || errno != ENOENT) {
-        weprintf("%s", path2);
-        return;
-      }
-      flags |= D_EMPTY2;
-      memset(&stb2, 0, sizeof(stb2));
-      stb2.st_mode = stb1.st_mode;
-    }
-    if (stb1.st_mode == 0)
-      stb1.st_mode = stb2.st_mode;
-    if (S_ISLNK(stb1.st_mode) || S_ISLNK(stb2.st_mode)) {
-      if (S_ISLNK(stb1.st_mode) && S_ISLNK(stb2.st_mode)) {
-        char    buf1[PATH_MAX];
-        char    buf2[PATH_MAX];
-        ssize_t len1;
-        ssize_t len2;
-
-        len1 = readlink(path1, buf1, sizeof(buf1));
-        len2 = readlink(path2, buf2, sizeof(buf2));
-        if (len1 < 0 || len2 < 0) {
-          perror("reading links");
-          return;
-        }
-        buf1[len1] = '\0';
-        buf2[len2] = '\0';
-        if (len1 != len2 || strncmp(buf1, buf2, len1) != 0) {
-          printf(
-              "Symbolic links %s and %s "
-              "differ\n",
-              path1,
-              path2
-          );
-          status |= 1;
-        }
-        return;
-      }
-      printf(
-          "File %s is a %s while file %s is a %s\n",
-          path1,
-          S_ISLNK(stb1.st_mode)   ? "symbolic link"
-          : S_ISDIR(stb1.st_mode) ? "directory"
-                                  : "file",
-          path2,
-          S_ISLNK(stb2.st_mode)   ? "symbolic link"
-          : S_ISDIR(stb2.st_mode) ? "directory"
-                                  : "file"
-      );
-      status |= 1;
+  if (stat(path1, &stb1) != 0) {
+    if (!(Nflag || Pflag) || errno != ENOENT) {
+      weprintf("%s", path1);
       return;
     }
-  } else {
-    if (stat(path1, &stb1) != 0) {
-      if (!(Nflag || Pflag) || errno != ENOENT) {
-        weprintf("%s", path1);
-        return;
-      }
-      flags |= D_EMPTY1;
-      memset(&stb1, 0, sizeof(stb1));
-    }
-
-    if (stat(path2, &stb2) != 0) {
-      if (!Nflag || errno != ENOENT) {
-        weprintf("%s", path2);
-        return;
-      }
-      flags |= D_EMPTY2;
-      memset(&stb2, 0, sizeof(stb2));
-      stb2.st_mode = stb1.st_mode;
-    }
-    if (stb1.st_mode == 0)
-      stb1.st_mode = stb2.st_mode;
+    flags |= D_EMPTY1;
+    memset(&stb1, 0, sizeof(stb1));
   }
+
+  if (stat(path2, &stb2) != 0) {
+    if (!Nflag || errno != ENOENT) {
+      weprintf("%s", path2);
+      return;
+    }
+    flags |= D_EMPTY2;
+    memset(&stb2, 0, sizeof(stb2));
+    stb2.st_mode = stb1.st_mode;
+  }
+  if (stb1.st_mode == 0)
+    stb1.st_mode = stb2.st_mode;
   if (S_ISDIR(stb1.st_mode) && S_ISDIR(stb2.st_mode)) {
     if (rflag)
       diffdir(path1, path2, flags);
@@ -1247,14 +1015,14 @@ diffreg(char *file1, char *file2, int flags, int capsicum)
         hw = (width - 3) / 2;
       else
         hw = 0;
-    } else if (width <= 3 || width <= tabsize) {
+    } else if (width <= 3 || width <= TABSIZE) {
       hw = 0;
     } else {
       hw = (width - 3) / 2;
-      while (hw > 0 && roundup(hw + 3, tabsize) + hw > width)
+      while (hw > 0 && roundup(hw + 3, TABSIZE) + hw > width)
         hw--;
-      if (width - (roundup(hw + 3, tabsize) + hw) < tabsize)
-        width = roundup(hw + 3, tabsize) + hw;
+      if (width - (roundup(hw + 3, TABSIZE) + hw) < TABSIZE)
+        width = roundup(hw + 3, TABSIZE) + hw;
     }
     lpad = (width - hw * 2 - 1) / 2;
     rpad = (width - hw * 2 - 1) - lpad;
@@ -1330,7 +1098,7 @@ diffreg(char *file1, char *file2, int flags, int capsicum)
   }
 
   if (diff_format == D_BRIEF && ignore_pats == NULL
-      && (flags & (D_FOLDBLANKS | D_IGNOREBLANKS | D_IGNORECASE | D_SKIPBLANKLINES | D_STRIPCR))
+      && (flags & (D_FOLDBLANKS | D_IGNOREBLANKS | D_IGNORECASE | D_SKIPBLANKLINES))
              == 0) {
     rval = D_DIFFER;
     status |= 1;
@@ -1654,7 +1422,7 @@ check(FILE *f1, FILE *f2, int flags)
       ixnew[j] = ctnew += skipline(f2);
       j++;
     }
-    if (flags & (D_FOLDBLANKS | D_IGNOREBLANKS | D_IGNORECASE | D_STRIPCR)) {
+    if (flags & (D_FOLDBLANKS | D_IGNOREBLANKS | D_IGNORECASE)) {
       for (;;) {
         c = getc(f1);
         d = getc(f2);
@@ -1669,21 +1437,6 @@ check(FILE *f1, FILE *f2, int flags)
         }
         ctold++;
         ctnew++;
-        if (flags & D_STRIPCR && (c == '\r' || d == '\r')) {
-          if (c == '\r') {
-            if ((c = getc(f1)) == '\n')
-              ctold++;
-            else
-              ungetc(c, f1);
-          }
-          if (d == '\r') {
-            if ((d = getc(f2)) == '\n')
-              ctnew++;
-            else
-              ungetc(d, f2);
-          }
-          break;
-        }
         if ((flags & D_FOLDBLANKS) && isspace(c) && isspace(d)) {
           do {
             if (c == '\n')
@@ -1807,7 +1560,7 @@ output(char *file1, FILE *f1, char *file2, FILE *f2, int flags)
   if (diff_format != D_EDIT) {
     for (i0 = 1; i0 <= m; i0 = i1 + 1) {
       while (i0 <= m && J[i0] == J[i0 - 1] + 1) {
-        if (diff_format == D_SIDEBYSIDE && suppress_common != 1) {
+        if (diff_format == D_SIDEBYSIDE) {
           nc = fetch(ixold, i0, i0, f1, '\0', 1, flags);
           print_space(nc, hw - nc + lpad + 1 + rpad, flags);
           fetch(ixnew, J[i0], J[i0], f2, '\0', 0, flags);
@@ -1851,7 +1604,7 @@ output(char *file1, FILE *f1, char *file2, FILE *f2, int flags)
   }
   if (m == 0)
     change(file1, f1, file2, f2, 1, 0, 1, len[1], &flags);
-  if (diff_format == D_IFDEF || diff_format == D_GFORMAT) {
+  if (diff_format == D_IFDEF) {
     for (;;) {
 #define c i0
       if ((c = getc(f1)) == EOF)
@@ -1925,14 +1678,12 @@ static void
 change(char *file1, FILE *f1, char *file2, FILE *f2, int a, int b, int c, int d, int *pflags)
 {
   static size_t max_context = 64;
-  long          curpos;
   int           i, nc;
-  const char   *walk;
   int           skip_blanks, ignore;
 
   skip_blanks = (*pflags & D_SKIPBLANKLINES);
 restart:
-  if ((diff_format != D_IFDEF || diff_format == D_GFORMAT) && a > b && c > d)
+  if (diff_format != D_IFDEF && a > b && c > d)
     return;
   if (ignore_pats != NULL || skip_blanks) {
     char *line;
@@ -2019,48 +1770,14 @@ proceed:
       }
       break;
   }
-  if (diff_format == D_GFORMAT) {
-    curpos = ftell(f1);
-    nc     = ixold[a > b ? b : a - 1] - curpos;
-    for (i = 0; i < nc; i++)
-      printf("%c", getc(f1));
-    for (walk = group_format; *walk != '\0'; walk++) {
-      if (*walk == '%') {
-        walk++;
-        switch (*walk) {
-          case '<':
-            fetch(ixold, a, b, f1, '<', 1, *pflags);
-            break;
-          case '>':
-            fetch(ixnew, c, d, f2, '>', 0, *pflags);
-            break;
-          default:
-            printf("%%%c", *walk);
-            break;
-        }
-        continue;
-      }
-      printf("%c", *walk);
-    }
-  }
   if (diff_format == D_SIDEBYSIDE) {
-    if (color && a > b)
-      printf("\033[%sm", add_code);
-    else if (color && c > d)
-      printf("\033[%sm", del_code);
     if (a > b) {
       print_space(0, hw + lpad, *pflags);
     } else {
       nc = fetch(ixold, a, b, f1, '\0', 1, *pflags);
       print_space(nc, hw - nc + lpad, *pflags);
     }
-    if (color && a > b)
-      printf("\033[%sm", add_code);
-    else if (color && c > d)
-      printf("\033[%sm", del_code);
     printf("%c", (a > b) ? '>' : ((c > d) ? '<' : '|'));
-    if (color && c > d)
-      printf("\033[m");
     print_space(hw + lpad + 1, rpad, *pflags);
     fetch(ixnew, c, d, f2, '\0', 0, *pflags);
     printf("\n");
@@ -2070,7 +1787,7 @@ proceed:
     if (a <= b && c <= d && diff_format == D_NORMAL)
       printf("---\n");
   }
-  if (diff_format != D_GFORMAT && diff_format != D_SIDEBYSIDE)
+  if (diff_format != D_SIDEBYSIDE)
     fetch(ixnew, c, d, f2, diff_format == D_NORMAL ? '>' : '\0', 0, *pflags);
   if (edoffset != 0 && diff_format == D_EDIT) {
     printf(".\n");
@@ -2120,11 +1837,7 @@ fetch(long *f, int a, int b, FILE *lb, int ch, int oldfile, int flags)
     nc = f[i] - f[i - 1];
     if (diff_format == D_SIDEBYSIDE && hw < nc)
       nc = hw;
-    if (diff_format != D_IFDEF && diff_format != D_GFORMAT && ch != '\0') {
-      if (color && (ch == '>' || ch == '+'))
-        printf("\033[%sm", add_code);
-      else if (color && (ch == '<' || ch == '-'))
-        printf("\033[%sm", del_code);
+    if (diff_format != D_IFDEF && ch != '\0') {
       printf("%c", ch);
       if (Tflag
           && (diff_format == D_NORMAL || diff_format == D_CONTEXT || diff_format == D_UNIFIED))
@@ -2136,14 +1849,6 @@ fetch(long *f, int a, int b, FILE *lb, int ch, int oldfile, int flags)
     lastc   = '\0';
     while (j < nc && (hw == 0 || col < hw)) {
       c = getc(lb);
-      if (flags & D_STRIPCR && c == '\r') {
-        if ((c = getc(lb)) == '\n')
-          j++;
-        else {
-          ungetc(c, lb);
-          c = '\r';
-        }
-      }
       if (c == EOF) {
         if (diff_format == D_EDIT || diff_format == D_REVERSE || diff_format == D_NREVERSE)
           weprintf("No newline at end of file");
@@ -2155,7 +1860,7 @@ fetch(long *f, int a, int b, FILE *lb, int ch, int oldfile, int flags)
         return col;
       }
       if (c == '\t') {
-        newcol = roundup(col + 1, tabsize);
+        newcol = roundup(col + 1, TABSIZE);
         if ((flags & D_EXPANDTABS) == 0) {
           if (hw > 0 && newcol >= hw)
             return col;
@@ -2173,10 +1878,7 @@ fetch(long *f, int a, int b, FILE *lb, int ch, int oldfile, int flags)
           return edoffset;
         }
         if (diff_format != D_SIDEBYSIDE || c != '\n') {
-          if (color && c == '\n')
-            printf("\033[m%c", c);
-          else
-            printf("%c", c);
+          printf("%c", c);
           col++;
         }
       }
@@ -2184,8 +1886,6 @@ fetch(long *f, int a, int b, FILE *lb, int ch, int oldfile, int flags)
       lastc = c;
     }
   }
-  if (color && diff_format == D_SIDEBYSIDE)
-    printf("\033[m");
   return col;
 }
 
@@ -2204,12 +1904,6 @@ readhash(FILE *f, int flags, unsigned *hash)
           return RH_BINARY;
         goto hashchar;
       case '\r':
-        if (flags & D_STRIPCR) {
-          t = getc(f);
-          if (t == '\n')
-            break;
-          ungetc(t, f);
-        }
         /* FALLTHROUGH */
       case '\t':
       case '\v':
@@ -2511,7 +2205,7 @@ print_space(int nc, int n, int flags)
   col    = nc;
   newcol = nc + n;
   if ((flags & D_EXPANDTABS) == 0) {
-    while ((tabstop = roundup(col + 1, tabsize)) <= newcol) {
+    while ((tabstop = roundup(col + 1, TABSIZE)) <= newcol) {
       printf("\t");
       col = tabstop;
     }

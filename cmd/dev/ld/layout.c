@@ -1005,7 +1005,9 @@ segments_made(void)
 
     if (!(o->flags & SHF_ALLOC) || !kept(o))
       continue;
-    if (tbss) {
+    /* what takes no bytes of the file is placed where the file is, and maps
+     * nothing: an empty section's page-congruent offset can lie past its end */
+    if (tbss || !o->size) {
       o->offset = pos;
       continue;
     }

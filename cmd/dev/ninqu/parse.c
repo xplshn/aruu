@@ -41,9 +41,7 @@ parse_dep_item(struct SNode *item, struct StrList *hard, struct StrList *ord, in
   if (!h)
     eprintf("manifest: empty () in dep\n");
   if (strcmp(h, "rule") == 0) {
-    char buf[256];
-    snprintf(buf, sizeof buf, "@%s", sole_atom(item, "(rule NAME) takes one name"));
-    sl_push(hard, buf);
+    push_rule_ref(hard, sole_atom(item, "(rule NAME) takes one name"));
     return;
   }
   if (strcmp(h, "after") == 0) {
@@ -255,15 +253,11 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
       sl_push(&r->skip, clause->kids[j]->atom);
     }
   } else if (strcmp(h, "mark") == 0) {
-    strlcpy(
-        r->require_marker,
-        sole_atom(clause, "(mark STR) takes one string"),
-        sizeof r->require_marker
-    );
+    free(r->require_marker);
+    r->require_marker = estrdup(sole_atom(clause, "(mark STR) takes one string"));
   } else if (strcmp(h, "req") == 0) {
-    strlcpy(
-        r->require_file, sole_atom(clause, "(req PATH) takes one path"), sizeof r->require_file
-    );
+    free(r->require_file);
+    r->require_file = estrdup(sole_atom(clause, "(req PATH) takes one path"));
   } else if (strcmp(h, "gate") == 0) {
     struct Gate *g;
 
@@ -276,7 +270,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
   } else if (strcmp(h, "after") == 0) {
     parse_dep_clause(clause, &r->extra_deps, &r->extra_deps);
   } else if (strcmp(h, "out") == 0) {
-    strlcpy(r->out, sole_atom(clause, "(out TEMPLATE) takes one template"), sizeof r->out);
+    rule_set_out(r, sole_atom(clause, "(out TEMPLATE) takes one template"));
   } else if (strcmp(h, "exec") == 0) {
     parse_exec_clause(clause, &r->cmd);
   } else if (strcmp(h, "shell") == 0) {
@@ -284,7 +278,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
   } else if (strcmp(h, "pipe") == 0) {
     parse_pipe_clause(clause, &r->cmd);
   } else if (strcmp(h, "dir") == 0) {
-    strlcpy(r->workdir, sole_atom(clause, "(dir PATH) takes one path"), sizeof r->workdir);
+    text_set(&r->workdir, sole_atom(clause, "(dir PATH) takes one path"));
   } else if (strcmp(h, "phony") == 0) {
     r->phony = 1;
   } else if (strcmp(h, "redirect") == 0) {
@@ -296,13 +290,9 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
       eprintf("manifest: rule %s: (pool NAME DEPTH) takes a name and a depth\n", name);
     r->pool = pool_use(clause->kids[1]->atom, (int)estrtonum(clause->kids[2]->atom, 1, INT_MAX));
   } else if (strcmp(h, "produces") == 0) {
-    strlcpy(r->produces, sole_atom(clause, "(produces NAME) takes one name"), sizeof r->produces);
+    rule_set_produces(r, sole_atom(clause, "(produces NAME) takes one name"));
   } else if (strcmp(h, "description") == 0) {
-    strlcpy(
-        r->description,
-        sole_atom(clause, "(description STR) takes one string"),
-        sizeof r->description
-    );
+    text_set(&r->description, sole_atom(clause, "(description STR) takes one string"));
   } else if (strcmp(h, "in") == 0) {
     int j;
 
@@ -319,7 +309,7 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
       sl_push(&g->refs, name);
     }
   } else if (strcmp(h, "depfile") == 0) {
-    strlcpy(r->depfile, sole_atom(clause, "(depfile PATH) takes one path"), sizeof r->depfile);
+    text_set(&r->depfile, sole_atom(clause, "(depfile PATH) takes one path"));
   } else if (strcmp(h, "use") == 0) {
     struct SNode *made = template_instantiate(clause);
     int           j;
@@ -333,11 +323,11 @@ apply_rule_clause(struct Rule *r, const char *name, struct SNode *clause)
      * line. ALIAS defaults to the rule own name */
     if (clause->nkids < 2 || clause->nkids > 3 || clause->kids[1]->kind != S_ATOM)
       eprintf("manifest: rule %s: (member GROUP [ALIAS]) needs a group name\n", name);
-    strlcpy(r->member_of, clause->kids[1]->atom, sizeof r->member_of);
+    text_set(&r->member_of, clause->kids[1]->atom);
     if (clause->nkids == 3) {
       if (clause->kids[2]->kind != S_ATOM)
         eprintf("manifest: rule %s: (member GROUP ALIAS) alias must be an atom\n", name);
-      strlcpy(r->member_alias, clause->kids[2]->atom, sizeof r->member_alias);
+      text_set(&r->member_alias, clause->kids[2]->atom);
     }
   } else if (strcmp(h, "feature") == 0) {
     sl_push(&r->features, sole_atom(clause, "(feature NAME) takes one name"));
@@ -439,8 +429,6 @@ meta_apply(struct Meta *m)
 static void
 parse_set(struct SNode *form)
 {
-  char buf[8192];
-
   first_atom(form, "(set NAME VAL) needs a name");
   if (form->nkids != 3)
     eprintf("manifest: (set NAME VAL) takes one value\n");
@@ -464,9 +452,8 @@ parse_set(struct SNode *form)
       else
         eprintf("manifest: capture operand must be exec or shell\n");
       out = capture_argv(&cmd.argv);
-      strlcpy(buf, out, sizeof buf);
+      kv_set_manifest(form->kids[1]->atom, out);
       free(out);
-      kv_set_manifest(form->kids[1]->atom, buf);
       return;
     }
     eprintf("manifest: (set NAME VAL): value must be atom or (capture ...)\n");
@@ -480,33 +467,32 @@ static void
 parse_list_or_append(struct SNode *form, int append)
 {
   const char *name;
-  char        buf[8192];
   char        msg[64];
-  size_t      len = 0;
+  struct SBuf buf = {NULL, 0, 0};
   int         i;
   char       *prev;
 
   snprintf(msg, sizeof msg, "(%s NAME tok...) needs a name", form->kids[0]->atom);
-  name   = first_atom(form, msg);
-  buf[0] = '\0';
+  name = first_atom(form, msg);
 
   if (append) {
     prev = kv_get(name);
     if (prev)
-      len = strlcpy(buf, prev, sizeof buf);
+      sbuf_addn(&buf, prev, strlen(prev));
   }
   for (i = 2; i < form->nkids; i++) {
     struct SNode *tok = form->kids[i];
     char         *exp;
     if (tok->kind != S_ATOM)
       eprintf("manifest: (%s NAME tok...): tokens must be atoms\n", form->kids[0]->atom);
-    if (len > 0 && len + 1 < sizeof buf)
-      buf[len++] = ' ';
+    if (buf.len > 0)
+      sbuf_put(&buf, ' ');
     exp = kv_expand(tok->atom);
-    len += strlcpy(buf + len, exp, sizeof buf - len);
+    sbuf_addn(&buf, exp, strlen(exp));
     free(exp);
   }
-  kv_set_manifest(name, buf);
+  kv_set_manifest(name, sbuf_text(&buf));
+  free(buf.s);
 }
 
 static void
@@ -541,7 +527,7 @@ parse_import(struct SNode *form)
   if (realpath(path, rp) && sl_has(&files_read, rp))
     return;
 
-  materialize_if_missing(path);
+  materialize_for_read(path);
   if (!file_exists(path))
     eprintf("manifest: (import %s): missing and no rule produces it\n", path);
   load_file(path);
@@ -552,12 +538,13 @@ parse_set_file(struct SNode *form)
 {
   const char *path;
   FILE       *fp;
-  char        line[8192];
+  char       *line = NULL;
+  size_t      cap  = 0;
   char        rp[PATH_MAX];
 
   path = sole_atom(form, "(set-file PATH) takes one path");
 
-  materialize_if_missing(path);
+  materialize_for_read(path);
   if (!file_exists(path))
     eprintf("manifest: (set-file %s): missing and no rule produces it\n", path);
 
@@ -567,7 +554,7 @@ parse_set_file(struct SNode *form)
   if (realpath(path, rp))
     sl_push(&files_read, rp);
 
-  while (fgets(line, sizeof line, fp)) {
+  while (getline(&line, &cap, fp) != -1) {
     char *s = line, *eq, *end;
     while (isspace((unsigned char)*s))
       s++;
@@ -588,6 +575,9 @@ parse_set_file(struct SNode *form)
       *--end = '\0';
     kv_set_manifest(s, eq);
   }
+  if (ferror(fp))
+    eprintf("manifest: (set-file %s):", path);
+  free(line);
   fclose(fp);
 }
 

@@ -11,6 +11,140 @@ enum { F = 1 << 8, S = 2 << 8 };
   (expr->type->size == 8 ? (double)l->u.constant.f o(double) r->u.constant.f    \
                          : l->u.constant.f o r->u.constant.f)
 
+static struct wide
+wide(unsigned long long u, unsigned long long hi)
+{
+  struct wide w;
+
+  w.u  = u;
+  w.hi = hi;
+  return w;
+}
+
+static struct wide
+wideadd(struct wide a, struct wide b)
+{
+  return wide(a.u + b.u, a.hi + b.hi + (a.u + b.u < a.u));
+}
+
+static struct wide
+wideneg(struct wide a)
+{
+  return wideadd(wide(~a.u, ~a.hi), wide(1, 0));
+}
+
+static struct wide
+wideshl(struct wide a, unsigned n)
+{
+  if (n >= 64)
+    return wide(0, a.u << (n - 64));
+  return n ? wide(a.u << n, a.hi << n | a.u >> (64 - n)) : a;
+}
+
+static struct wide
+wideshr(struct wide a, unsigned n, bool issigned)
+{
+  unsigned long long fill = issigned && a.hi >> 63 ? -1ull : 0;
+
+  if (n >= 64) {
+    a  = wide(a.hi, fill);
+    n -= 64;
+  }
+  return n ? wide(a.u >> n | a.hi << (64 - n), a.hi >> n | fill << (64 - n)) : a;
+}
+
+static bool
+wideless(struct wide a, struct wide b, bool issigned)
+{
+  unsigned long long bias = issigned ? 1ull << 63 : 0;
+
+  return a.hi != b.hi ? (a.hi ^ bias) < (b.hi ^ bias) : a.u < b.u;
+}
+
+/* the low 128 bits of the product, a bit of b at a time */
+static struct wide
+widemul(struct wide a, struct wide b)
+{
+  struct wide r = wide(0, 0);
+
+  for (; b.u || b.hi; b = wideshr(b, 1, false), a = wideshl(a, 1)) {
+    if (b.u & 1)
+      r = wideadd(r, a);
+  }
+  return r;
+}
+
+/* unsigned division by a divisor that is not zero, a bit of the quotient at a time */
+static struct wide
+widedivide(struct wide n, struct wide d, struct wide *rem)
+{
+  struct wide q = wide(0, 0), r = wide(0, 0);
+  bool        carry;
+  int         i;
+
+  for (i = 127; i >= 0; --i) {
+    carry = r.hi >> 63;
+    r     = wideshl(r, 1);
+    r.u  |= wideshr(n, i, false).u & 1;
+    if (carry || !wideless(r, d, false)) {
+      r = wideadd(r, wideneg(d));
+      q = wideadd(q, wideshl(wide(1, 0), i));
+    }
+  }
+  *rem = r;
+  return q;
+}
+
+static long double
+widefloat(struct wide a, bool issigned, unsigned long long size)
+{
+  unsigned long long lost = 0;
+  long double        f;
+  int                n = 0;
+
+  if (issigned && a.hi >> 63)
+    return -widefloat(wideneg(a), false, size);
+  /* a float or a double is rounded once more from here: 64 bits of the value, the lowest of which says that
+   * more was lost, round as the whole number does */
+  if (size < sizeof(long double)) {
+    for (; a.hi; a = wideshr(a, 1, false), ++n)
+      lost |= a.u & 1;
+    a.u |= lost;
+  }
+  for (f = a.hi * 0x1p64L + a.u; n; --n)
+    f *= 2;
+  return f;
+}
+
+/* of a number that is not below zero and below 2 to the 128 */
+static struct wide
+widefromfloat(long double f)
+{
+  unsigned long long hi = f / 0x1p64L;
+
+  return wide(f - hi * 0x1p64L, hi);
+}
+
+bool
+constzero(const struct expr *e)
+{
+  return !e->u.constant.u && (e->type->kind != TYPEINT128 || !e->u.constant.w.hi);
+}
+
+bool
+constnegative(const struct expr *e)
+{
+  if (!e->type->u.arith.issigned)
+    return false;
+  return (e->type->kind == TYPEINT128 ? e->u.constant.w.hi : e->u.constant.u) >> 63;
+}
+
+bool
+constfits(const struct expr *e)
+{
+  return e->type->kind != TYPEINT128 || e->u.constant.w.hi == (constnegative(e) ? -1ull : 0);
+}
+
 static void
 cast(struct expr *expr)
 {
@@ -23,9 +157,11 @@ cast(struct expr *expr)
       expr->u.constant.f = (float)expr->u.constant.f;
     else if (t->size == 8)
       expr->u.constant.f = (double)expr->u.constant.f;
+  } else if (t->kind == TYPEINT128) {
+    /* both words are the value: nothing to cut off */
   } else if (t->prop & PROPINT) {
     m = 1ull << (t->u.arith.width - 1);
-    expr->u.constant.u &= m | m - 1;
+    expr->u.constant.u &= m | (m - 1);
     if (t->u.arith.issigned)
       expr->u.constant.u = (expr->u.constant.u ^ m) - m;
   }
@@ -40,7 +176,10 @@ unary(struct expr *expr, enum tokenkind op, struct expr *l)
   /* op carries flags beside the token: its cases are not the enum's */
   switch ((int)op) {
     case TSUB:
-      expr->u.constant.u = -l->u.constant.u;
+      if (l->type->kind == TYPEINT128)
+        expr->u.constant.w = wideneg(l->u.constant.w);
+      else
+        expr->u.constant.u = -l->u.constant.u;
       break;
     case TSUB | F:
       expr->u.constant.f = -l->u.constant.f;
@@ -51,10 +190,83 @@ unary(struct expr *expr, enum tokenkind op, struct expr *l)
   cast(expr);
 }
 
+/* an operator on an __int128. the count of a shift is an int, so only its low word is read there */
+static void
+widebinary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
+{
+  struct wide a = l->u.constant.w, b = r->u.constant.w, v, q, m;
+  bool        issigned = l->type->u.arith.issigned, aneg, bneg;
+  unsigned    n        = r->u.constant.u & 127;
+
+  switch ((int)op) {
+    case TMUL:
+      v = widemul(a, b);
+      break;
+    case TDIV:
+    case TMOD:
+      aneg = issigned && a.hi >> 63;
+      bneg = issigned && b.hi >> 63;
+      q    = widedivide(aneg ? wideneg(a) : a, bneg ? wideneg(b) : b, &m);
+      if (op == TDIV)
+        v = aneg != bneg ? wideneg(q) : q;
+      else
+        v = aneg ? wideneg(m) : m;
+      break;
+    case TADD:
+      v = wideadd(a, b);
+      break;
+    case TSUB:
+      v = wideadd(a, wideneg(b));
+      break;
+    case TSHL:
+      v = wideshl(a, n);
+      break;
+    case TSHR:
+      v = wideshr(a, n, issigned);
+      break;
+    case TBAND:
+      v = wide(a.u & b.u, a.hi & b.hi);
+      break;
+    case TBOR:
+      v = wide(a.u | b.u, a.hi | b.hi);
+      break;
+    case TXOR:
+      v = wide(a.u ^ b.u, a.hi ^ b.hi);
+      break;
+    case TLESS:
+      v = wide(wideless(a, b, issigned), 0);
+      break;
+    case TGREATER:
+      v = wide(wideless(b, a, issigned), 0);
+      break;
+    case TLEQ:
+      v = wide(!wideless(b, a, issigned), 0);
+      break;
+    case TGEQ:
+      v = wide(!wideless(a, b, issigned), 0);
+      break;
+    case TEQL:
+      v = wide(a.u == b.u && a.hi == b.hi, 0);
+      break;
+    case TNEQ:
+      v = wide(a.u != b.u || a.hi != b.hi, 0);
+      break;
+    default:
+      fatal("internal error; unknown binary expression");
+      return;
+  }
+  expr->u.constant.w = v;
+  cast(expr);
+}
+
 static void
 binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
 {
   expr->kind = EXPRCONST;
+  if (l->type->kind == TYPEINT128) {
+    widebinary(expr, op, l, r);
+    return;
+  }
   if (l->type->prop & PROPFLOAT)
     op |= F;
   else if (l->type->prop & PROPINT && l->type->u.arith.issigned)
@@ -72,7 +284,11 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.u = l->u.constant.u / r->u.constant.u;
       break;
     case TDIV | S:
-      expr->u.constant.i = l->u.constant.i / r->u.constant.i;
+      /* the least value over -1 traps the machine, and wraps here as a product does */
+      if (r->u.constant.i == -1)
+        expr->u.constant.u = -l->u.constant.u;
+      else
+        expr->u.constant.i = l->u.constant.i / r->u.constant.i;
       break;
     case TDIV | F:
       expr->u.constant.f = FLOATS(/);
@@ -81,7 +297,7 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
       expr->u.constant.u = l->u.constant.u % r->u.constant.u;
       break;
     case TMOD | S:
-      expr->u.constant.i = l->u.constant.i % r->u.constant.i;
+      expr->u.constant.i = r->u.constant.i == -1 ? 0 : l->u.constant.i % r->u.constant.i;
       break;
     case TADD:
     case TADD | S:
@@ -213,6 +429,21 @@ bitop(enum builtinkind kind, int width, unsigned long long x)
   return 0;
 }
 
+/* in a static initializer a const object named is its value. that is not a constant expression to
+ * the language, so it is folded nowhere else, but real code writes it */
+static bool folding;
+
+struct expr *
+evalstatic(struct expr *expr)
+{
+  bool was = folding;
+
+  folding = true;
+  expr    = eval(expr);
+  folding = was;
+  return expr;
+}
+
 struct expr *
 eval(struct expr *expr)
 {
@@ -234,10 +465,15 @@ eval(struct expr *expr)
       break;
     case EXPRIDENT:
       d = expr->u.ident.decl;
-      if (d->kind != DECLCONST)
-        break;
-      expr->kind         = EXPRCONST;
-      expr->u.constant.u = d->u.enumconst;
+      if (d->kind == DECLCONST) {
+        expr->kind         = EXPRCONST;
+        expr->u.constant.u = d->u.enumconst;
+      } else if (folding && d->kind == DECLOBJECT && d->u.obj.storage == SDSTATIC && d->u.obj.fixed) {
+        struct expr *next = expr->next;
+
+        *expr      = *d->u.obj.fixed;
+        expr->next = next;
+      }
       break;
     case EXPRCOMPOUND:
       d = expr->u.compound.decl;
@@ -249,7 +485,8 @@ eval(struct expr *expr)
       expr->u.ident.decl = d;
       break;
     case EXPRUNARY:
-      l = eval(expr->base);
+      /* the operand of & is the object, not its value */
+      l = expr->op == TBAND && expr->base->kind == EXPRIDENT ? expr->base : eval(expr->base);
       switch (expr->op) {
         case TBAND:
           switch (l->kind) {
@@ -280,7 +517,18 @@ eval(struct expr *expr)
       /* a complex number is not held as a constant */
       if (l->kind == EXPRCONST && t->kind != TYPECOMPLEX && l->type->kind != TYPECOMPLEX) {
         expr->kind = EXPRCONST;
-        if (l->type->prop & PROPINT && t->prop & PROPFLOAT) {
+        if (t->kind == TYPEBOOL) {
+          /* whether it is zero, which no truncation says */
+          expr->u.constant.u = l->type->prop & PROPFLOAT ? l->u.constant.f != 0 : !constzero(l);
+        } else if (l->type->kind == TYPEINT128 && t->prop & PROPFLOAT) {
+          expr->u.constant.f = widefloat(l->u.constant.w, l->type->u.arith.issigned, t->size);
+        } else if (l->type->prop & PROPFLOAT && t->kind == TYPEINT128) {
+          long double f = l->u.constant.f;
+
+          if (t->u.arith.issigned ? f < -0x1p127L || f >= 0x1p127L : f <= -1 || f >= 0x1p127L * 2)
+            error(&tok.loc, "%g cannot be represented in __int128", (double)f);
+          expr->u.constant.w = f < 0 ? wideneg(widefromfloat(-f)) : widefromfloat(f);
+        } else if (l->type->prop & PROPINT && t->prop & PROPFLOAT) {
           if (l->type->u.arith.issigned)
             expr->u.constant.f = l->u.constant.i;
           else
@@ -313,6 +561,11 @@ eval(struct expr *expr)
           }
         } else {
           expr->u.constant = l->u.constant;
+          if (t->kind == TYPEINT128 && l->type->kind != TYPEINT128) {
+            bool negative = l->type->prop & PROPINT && l->type->u.arith.issigned && l->u.constant.i < 0;
+
+            expr->u.constant.w.hi = negative ? -1ull : 0;
+          }
         }
         cast(expr);
       } else if (l->type->kind == TYPEPOINTER) {
@@ -366,6 +619,9 @@ eval(struct expr *expr)
           return l->u.constant.u ? r : l;
         default:
           if (l->kind != EXPRCONST || r->kind != EXPRCONST)
+            break;
+          /* the program divides by zero when it runs, not the compiler when it reads it */
+          if ((expr->op == TDIV || expr->op == TMOD) && expr->type->prop & PROPINT && constzero(r))
             break;
           binary(expr, expr->op, l, r);
       }

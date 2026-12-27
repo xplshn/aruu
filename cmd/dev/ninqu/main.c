@@ -34,6 +34,9 @@ makes_files(const char *group)
   return 0;
 }
 
+/* a query reads the manifest and makes only what is missing, so asking about a build changes nothing of it */
+int pure_query;
+
 /* a generated file describes every group that makes files, and the default one, as well as what was asked for.
  * the backend keeps one log for every set of targets and drops the entries of outputs its file does not describe:
  * with all of them there, building one set leaves the log of the others whole, and outputs two sets share are not
@@ -60,6 +63,7 @@ main(int argc, char *argv[])
   const char    *query_sub     = NULL;
   const char    *query_arg     = NULL;
   const char    *generator     = NULL;
+  const char    *backend;
   int            i;
   struct StrList wanted = {0};
 
@@ -104,6 +108,7 @@ main(int argc, char *argv[])
     if (argc < 2)
       usage();
     query_mode = 1;
+    pure_query = 1;
     query_sub  = argv[1];
     query_arg  = argc >= 3 ? argv[2] : NULL;
   } else
@@ -154,8 +159,12 @@ main(int argc, char *argv[])
     return failed_any ? 1 : 0;
   }
 
-  /* backend=internal forces executor. otherwise generate file and exec backend binary */
-  if (strcmp(kv_get_or("BACKEND", "auto"), "internal") != 0) {
+  /* backend=internal forces executor. otherwise generate file and exec backend binary. auto is what the
+   * build chose (NINQU_AUTO) */
+  backend = kv_get_or("BACKEND", NINQU_AUTO);
+  if (strcmp(backend, "auto") == 0)
+    backend = NINQU_AUTO;
+  if (strcmp(backend, "internal") != 0) {
     char                 *bin;
     const struct Backend *be = backend_resolve(&bin);
     if (be) {

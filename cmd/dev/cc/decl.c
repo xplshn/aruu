@@ -181,12 +181,9 @@ typequal(enum typequal *tq)
       *tq |= QUALRESTRICT;
       break;
     case T_ATOMIC:
-      /* only the qualifier form (_Atomic int x;), not the specifier
-       * form (_Atomic(int) x;): atomicity is achieved entirely
-       * through the __atomic_* builtins operating on an ordinary
-       * pointer to the object (see qbe.c's mkatomicfn), so the
-       * qualifier itself carries no codegen weight beyond being
-       * recorded, the same as const/volatile */
+      /* the qualifier form, _Atomic int x; the specifier form,
+       * _Atomic(int), is in declspecs. a plain access to the object is
+       * atomic, see qbe.c's funcload and funcstore */
       *tq |= QUALATOMIC;
       break;
     default:
@@ -247,9 +244,13 @@ inttype(unsigned long long size, bool sign, const struct location *loc)
   return NULL;
 }
 
+/* the type a declarator is given by its attributes: a vector_size makes it a vector of the type it
+ * had, and a mode makes an integer of that size */
 static void
-applymode(struct qualtype *t, const struct attr *a)
+applytype(struct qualtype *t, const struct attr *a)
 {
+  if (a->kind & ATTRVECTOR)
+    t->type = mkvectortype(t->type, a->vector, &a->loc);
   if (!(a->kind & ATTRMODE))
     return;
   if (t->type->kind == TYPEPOINTER && a->mode == (int)t->type->size)
@@ -297,7 +298,7 @@ tagspec(struct scope *s, struct attr *declattr)
   };
   struct type         *t, *et;
   char                *tag, *name;
-  enum typekind        kind;
+  enum typekind        kind = 0;
   struct decl         *d, *enumconsts;
   struct expr         *e;
   struct attr          a = {0};
@@ -380,7 +381,7 @@ tagspec(struct scope *s, struct attr *declattr)
           addmember(&b, m);
       }
       free(b.fields.val);
-      /* gnu c has structs of nothing, the kernel leaves them behind its options */
+      /* the extensions have structs of nothing, the kernel leaves them behind its options */
       if (!t->u.structunion.members && !ppgnu)
         error(&tok.loc, "struct/union has no members");
       if (!t->align)
@@ -421,6 +422,8 @@ tagspec(struct scope *s, struct attr *declattr)
                 "expected integer "
                 "constant expression"
             );
+          if (!constfits(e))
+            error(&tok.loc, "enumerator value does not fit in 64 bits");
           value = e->u.constant.u;
           if (!t->base)
             et = typehasint(&typeint, value, e->type->u.arith.issigned) ? &typeint : e->type;
@@ -546,6 +549,20 @@ declspecs(
   if (!a)
     a = &none;
   for (;;) {
+    /* _Atomic(type-name) is a specifier; a bare _Atomic is a qualifier (typequal). peek
+     * consumes the '(' only when it is there */
+    if (tok.kind == T_ATOMIC && peek(TLPAREN)) {
+      enum typequal aq = QUALNONE;
+      struct expr  *vm = NULL;
+
+      t = typename(s, &aq, &vm);
+      if (!t || aq || vm)
+        error(&tok.loc, "_Atomic takes an unqualified type that is not variably modified");
+      tq |= QUALATOMIC;
+      ++ntypes;
+      expect(TRPAREN, "to close '_Atomic'");
+      continue;
+    }
     if (typequal(&tq) || storageclass(sc) || funcspec(fs))
       continue;
     if (attributes(s, a))
@@ -633,9 +650,6 @@ declspecs(
         ts |= SPECCOMPLEX;
         next();
         break;
-      case T_ATOMIC:
-        error(&tok.loc, "_Atomic is not yet supported");
-        break;
       case TSTRUCT:
       case TUNION:
       case TENUM:
@@ -672,8 +686,8 @@ declspecs(
         next();
         expect(TLPAREN, "after 'alignas'");
         other = typename(s, NULL, NULL);
-        i     = other ? other->align : intconstexpr(s, false);
-        if (i & i - 1 || i > INT_MAX)
+        i     = other ? (uint64_t)other->align : intconstexpr(s, false);
+        if ((i & (i - 1)) || i > INT_MAX)
           error(&tok.loc, "invalid alignment: %llu", i);
         if (i > (unsigned long long)*align)
           *align = i;
@@ -793,6 +807,9 @@ done:
     if (other->base->kind == TYPEFUNC)
       error(&tok.loc, "'restrict' applied to function pointer");
   }
+  /* 6.7.2.4p3: an atomic type is an integer or a pointer, not a floating type or an aggregate */
+  if ((tq & QUALATOMIC) && t && (!(t->prop & PROPSCALAR) || (t->prop & PROPFLOAT)))
+    error(&tok.loc, "_Atomic takes an integer or a pointer");
   if (!t && (tq || (sc && *sc) || (fs && *fs)))
     error(&tok.loc, "declaration has no type specifier");
   attrallow(&none, 0, "here");
@@ -802,6 +819,7 @@ done:
 
 /* 6.7.6 declarators */
 static struct decl *parameter(struct scope *);
+static void         krdecls(struct scope *, struct type *);
 
 static bool
 istypename(struct scope *s, const char *name)
@@ -833,6 +851,7 @@ declaratortypes(
   struct decl  *d, **paramend;
   struct expr  *e;
   enum typequal tq;
+  bool          kr;
 
   while (consume(TMUL)) {
     tq = QUALNONE;
@@ -891,6 +910,7 @@ declaratortypes(
         paramend           = &t->u.func.params;
         s                  = mkscope(s);
         d                  = NULL;
+        kr                 = false;
         do {
           if (consume(TELLIPSIS)) {
             t->u.func.isvararg = true;
@@ -898,7 +918,17 @@ declaratortypes(
           }
           if (tok.kind == TRPAREN)
             break;
-          d = parameter(s);
+          if (tok.kind >= TIDENT && !istypename(s, tokenstr(tok.kind)) && (kr || t->u.func.nparam == 0)) {
+            /* 6.7.5.3p3 an identifier list: the types come from the declaration list of a definition */
+            kr = true;
+            d  = mkdecl(tokenstr(tok.kind), DECLOBJECT, NULL, QUALNONE, LINKNONE);
+            d->u.obj.storage = SDAUTO;
+            next();
+          } else {
+            if (kr)
+              error(&tok.loc, "identifier list mixed with parameter declarations");
+            d = parameter(s);
+          }
           if (d->name)
             scopeputdecl(s, d);
           *paramend = d;
@@ -906,6 +936,11 @@ declaratortypes(
           ++t->u.func.nparam;
         } while (consume(TCOMMA));
         expect(TRPAREN, "to close function declarator");
+        if (kr) {
+          krdecls(s, t);
+          if (tok.kind != TLBRACE)
+            error(&tok.loc, "identifier list outside a function definition");
+        }
         if (funcscope && ptr->prev == result) {
           /* we may need to re-open the scope later if
            * this is a function definition */
@@ -1038,13 +1073,13 @@ declarator(
         if (t->u.array.length) {
           e = eval(t->u.array.length);
           if (e->kind == EXPRCONST && !isvla(base.type)) {
-            if (e->type->u.arith.issigned && e->u.constant.u >> 63)
+            if (constnegative(e))
               error(
                   &tok.loc,
                   "array length must be "
                   "non-negative"
               );
-            if (e->u.constant.u > ULLONG_MAX / base.type->size)
+            if (!constfits(e) || e->u.constant.u > ULLONG_MAX / base.type->size)
               error(
                   &tok.loc,
                   "array length "
@@ -1093,12 +1128,66 @@ parameter(struct scope *s)
         "storage-class specifier"
     );
   t = declarator(s, t, &name, &a, NULL, true);
-  attrallow(&a, ATTRMODE | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter");
-  applymode(&t, &a);
+  attrallow(
+      &a, ATTRMODE | ATTRVECTOR | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter"
+  );
+  applytype(&t, &a);
   t.type           = typeadjust(t.type, &t.qual);
   d                = mkdecl(name, DECLOBJECT, t.type, t.qual, LINKNONE);
   d->u.obj.storage = SDAUTO;
   return d;
+}
+
+/* the declaration list of a definition whose parameters are an identifier list (6.9.1p6): each name takes its
+ * type here, promoted as an argument is, since the call passes it so (6.9.1p7). a name that is not declared,
+ * declared twice or not a parameter is an error */
+static void
+krdecls(struct scope *s, struct type *t)
+{
+  struct qualtype qt, base;
+  enum storageclass sc;
+  struct attr       a;
+  struct decl      *d;
+  char             *name;
+  bool              any = false;
+
+  for (;;) {
+    a    = (struct attr){0};
+    base = declspecs(s, &sc, NULL, NULL, &a);
+    if (!base.type)
+      break;
+    any = true;
+    if (sc && sc != SCREGISTER)
+      error(&tok.loc, "parameter declaration has invalid storage-class specifier");
+    for (;;) {
+      qt = declarator(s, base, &name, &a, NULL, false);
+      if (!name)
+        error(&tok.loc, "parameter declaration without a name");
+      for (d = t->u.func.params; d; d = d->next)
+        if (d->name && strcmp(d->name, name) == 0)
+          break;
+      if (!d)
+        error(&tok.loc, "'%s' is declared but is not a parameter", name);
+      if (d->type)
+        error(&tok.loc, "parameter '%s' is declared twice", name);
+      attrallow(
+          &a, ATTRMODE | ATTRVECTOR | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter"
+      );
+      applytype(&qt, &a);
+      qt.type      = typeadjust(qt.type, &qt.qual);
+      d->type      = typepromote(qt.type, -1u);
+      d->qual      = qt.qual;
+      d->u.obj.align = d->type->align;
+      if (!consume(TCOMMA))
+        break;
+    }
+    expect(TSEMICOLON, "after a parameter declaration");
+  }
+  if (!any && tok.kind != TLBRACE)
+    error(&tok.loc, "identifier list outside a function definition");
+  for (d = t->u.func.params; d; d = d->next)
+    if (!d->type)
+      error(&tok.loc, "parameter '%s' is not declared", d->name);
 }
 
 static void
@@ -1115,7 +1204,7 @@ addmember(struct structbuilder *b, const struct field *f)
   struct member *m;
   size_t         end;
 
-  /* a struct that ends in such an array may itself be followed, as gnu c
+  /* a struct that ends in such an array may itself be followed, as the extensions do
    * has it, so only the one declared here counts */
   if (t->kind == TYPESTRUCT && b->flex)
     error(&f->loc, "struct has member '%s' after flexible array member", name);
@@ -1170,6 +1259,9 @@ addmember(struct structbuilder *b, const struct field *f)
   } else { /* bit-field */
     if (!(mt.type->prop & PROPINT))
       error(&f->loc, "bit-field '%s' has invalid type", name);
+    /* 6.7.2.1p5: a bit-field is not an atomic object, and its bits cannot be read atomically */
+    if (mt.qual & QUALATOMIC)
+      error(&f->loc, "bit-field '%s' is _Atomic", name);
     if (align || f->aligned)
       error(&f->loc, "alignment specified for bit-field '%s'", name);
     if (!width && name)
@@ -1239,7 +1331,7 @@ staticassert(struct scope *s)
   if (!consume(TSTATIC_ASSERT))
     return false;
   expect(TLPAREN, "after static_assert");
-  c = intconstexpr(s, true);
+  c = truthconstexpr(s);
   if (consume(TCOMMA)) {
     tokencheck(&tok, TSTRINGLIT, "after static assertion expression");
     stringconcat(&msg, true);
@@ -1263,7 +1355,7 @@ structdecl(struct scope *s, struct structbuilder *b)
   struct attr        specattr = {0}, a;
   struct field       f;
 
-  /* gnu c has empty members, as a macro that ends its own leaves */
+  /* the extensions have empty members, as a macro that ends its own leaves */
   if (consume(TSEMICOLON) || staticassert(s))
     return;
   base = declspecs(s, NULL, NULL, &align, &specattr);
@@ -1298,8 +1390,11 @@ structdecl(struct scope *s, struct structbuilder *b)
       width = intconstexpr(s, false);
       attributes(s, &a);
     }
-    attrallow(&a, ATTRPACKED | ATTRALIGNED | ATTRMODE | ATTRNORETURN | ATTRUSED, "on a member");
-    applymode(&mt, &a);
+    attrallow(
+        &a,
+        ATTRPACKED | ATTRALIGNED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRUSED, "on a member"
+    );
+    applytype(&mt, &a);
     f.type    = mt;
     f.width   = width;
     f.aligned = a.align;
@@ -1321,8 +1416,8 @@ struct type *typename(struct scope *s, enum typequal *tq, struct expr **toeval)
   t = declspecs(s, NULL, NULL, NULL, &a);
   if (t.type) {
     t = declarator(s, t, NULL, &a, NULL, true);
-    attrallow(&a, ATTRALIGNED | ATTRMODE | ATTRNORETURN | ATTRUSED, "on a type name");
-    applymode(&t, &a);
+    attrallow(&a, ATTRALIGNED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRUSED, "on a type name");
+    applytype(&t, &a);
     if (tq)
       *tq |= t.qual;
     if (toeval)
@@ -1365,7 +1460,7 @@ declcommon(
       error(&tok.loc, "%s '%s' redeclared with different linkage", kindstr, name);
     if (!typecompatible(t, prior->type) || tq != prior->qual)
       error(&tok.loc, "%s '%s' redeclared with incompatible type", kindstr, name);
-    /* a later declaration may name it for the assembler, as glibc does */
+    /* a later declaration may name it for the assembler, as the C libraries do */
     if (asmname && prior->asmname && strcmp(prior->asmname, asmname) != 0)
       error(
           &tok.loc,
@@ -1541,7 +1636,7 @@ decl(struct scope *s, struct func *f)
     }
     kind = sc & SCTYPEDEF ? DECLTYPE : qt.type->kind == TYPEFUNC ? DECLFUNC : DECLOBJECT;
     if (kind != DECLFUNC)
-      applymode(&qt, &a);
+      applytype(&qt, &a);
     t     = qt.type;
     tq    = qt.qual;
     prior = scopegetdecl(s, name, false);
@@ -1564,7 +1659,7 @@ decl(struct scope *s, struct func *f)
               name
           );
         attrallow(
-            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRTRANSPARENT,
+            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRTRANSPARENT,
             "on a typedef"
         );
         transparent(t, a.kind);
@@ -1623,14 +1718,17 @@ decl(struct scope *s, struct func *f)
         }
         if (d->linkage == LINKNONE && !(sc & SCSTATIC)) {
           attrallow(
-              &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRCLEANUP | ATTRUSED,
+              &a,
+              ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRCLEANUP
+                  | ATTRUSED | ATTRRETAIN,
               "on a local object"
           );
         } else {
           attrallow(
               &a,
-              ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRNORETURN | ATTRSECTION | ATTRWEAK
-                  | ATTRHIDDEN | ATTRALIAS | ATTRUSED,
+              ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRSECTION
+                  | ATTRWEAK
+                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN,
               "on a static object"
           );
           symbolattrs(d, &a);
@@ -1707,8 +1805,8 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRALIAS | ATTRUSED | ATTRGNUINLINE | ATTRALWAYSINLINE | ATTRNOINLINE
-                | ATTRNOGUARD,
+                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN | ATTRGNUINLINE
+                | ATTRALWAYSINLINE | ATTRNOINLINE | ATTRNOGUARD,
             "on a function"
         );
         d        = declcommon(s, kind, name, asmname, t, tq, sc, prior);
@@ -1774,7 +1872,8 @@ symbolattrs(struct decl *d, const struct attr *a)
   if (a->kind & (ATTRWEAK | ATTRHIDDEN | ATTRALIAS) && !(d->attrs & ATTRSYMBOL))
     addsymbol(d);
   d->attrs |= a->kind;
-  if (pragmahidden && d->linkage == LINKEXTERN)
+  /* a declaration that says default keeps it, whatever the pragma or the flag says */
+  if ((pragmahidden || defaulthidden) && d->linkage == LINKEXTERN && !(d->attrs & ATTRVISDEFAULT))
     d->attrs |= ATTRHIDDEN;
   if (a->section)
     d->section = a->section;
@@ -1802,7 +1901,8 @@ stringdecl(struct expr *expr)
   assert(expr->kind == EXPRSTRING);
   mapkey(&key, expr->u.string.data, expr->u.string.size);
   if (mapput(&strings, &key, &i)) {
-    d        = mkdecl("string", DECLOBJECT, expr->type, QUALNONE, LINKNONE);
+    /* a literal is never written to, so it is kept with what is const */
+    d        = mkdecl("string", DECLOBJECT, expr->type, QUALCONST, LINKNONE);
     d->value = mkglobal(d);
     /* the data may be written after the expression it came from is freed */
     copy  = xmalloc(sizeof(*copy));

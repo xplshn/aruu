@@ -73,6 +73,18 @@ Node	*arglist = 0;	/* list of args for current function */
 %type	<i>	subop print
 %type	<cp>	string
 
+/*
+ * LOWPREC is the lowest level: a rule that carries it yields to a shift of any
+ * token that has a level, which is the choice bison already made. IFX is below
+ * ELSE so an else binds to the nearest if. the tokens that had no level get one
+ * here, so the shift has something to win against.
+ */
+%nonassoc LOWPREC
+%nonassoc IFX
+%nonassoc ELSE
+%nonassoc ','
+%nonassoc ')'
+%nonassoc '{'
 %right	ASGNOP
 %right	'?'
 %right	':'
@@ -169,13 +181,13 @@ pas:
 	;
 
 pa_pat:
-	  pattern	{ $$ = notnull($1); }
+	  pattern %prec LOWPREC	{ $$ = notnull($1); }
 	;
 
 pa_stat:
-	  pa_pat			{ $$ = stat2(PASTAT, $1, stat2(PRINT, rectonode(), NIL)); }
+	  pa_pat %prec LOWPREC			{ $$ = stat2(PASTAT, $1, stat2(PRINT, rectonode(), NIL)); }
 	| pa_pat lbrace stmtlist '}'	{ $$ = stat2(PASTAT, $1, $3); }
-	| pa_pat ',' opt_nl pa_pat		{ $$ = pa2stat($1, $4, stat2(PRINT, rectonode(), NIL)); }
+	| pa_pat ',' opt_nl pa_pat %prec LOWPREC		{ $$ = pa2stat($1, $4, stat2(PRINT, rectonode(), NIL)); }
 	| pa_pat ',' opt_nl pa_pat lbrace stmtlist '}'	{ $$ = pa2stat($1, $4, $6); }
 	| lbrace stmtlist '}'		{ $$ = stat2(PASTAT, NIL, $2); }
 	| XBEGIN lbrace stmtlist '}'
@@ -204,9 +216,10 @@ ppattern:
 		{ $$ = op2(BOR, notnull($1), notnull($3)); }
 	| ppattern and ppattern %prec AND
 		{ $$ = op2(AND, notnull($1), notnull($3)); }
-	| ppattern MATCHOP reg_expr	{ $$ = op3($2, NIL, $1, (Node*)makedfa($3, 0)); free($3); }
 	| ppattern MATCHOP ppattern
-		{ if (constnode($3)) {
+		{ if (isregex($3))
+			$$ = op3($2, NIL, $1, regexdfa($3));
+		  else if (constnode($3)) {
 			$$ = op3($2, NIL, $1, (Node*)makedfa(strnode($3), 0));
 			free($3);
 		  } else
@@ -215,7 +228,7 @@ ppattern:
 	| '(' plist ')' IN varname	{ $$ = op2(INTEST, $2, makearr($5)); }
 	| ppattern term %prec CAT	{ $$ = op2(CAT, $1, $2); }
 	| re
-	| term
+	| term %prec LOWPREC
 	;
 
 pattern:
@@ -232,9 +245,10 @@ pattern:
 	| pattern LE pattern		{ $$ = op2($2, $1, $3); }
 	| pattern LT pattern		{ $$ = op2($2, $1, $3); }
 	| pattern NE pattern		{ $$ = op2($2, $1, $3); }
-	| pattern MATCHOP reg_expr	{ $$ = op3($2, NIL, $1, (Node*)makedfa($3, 0)); free($3); }
 	| pattern MATCHOP pattern
-		{ if (constnode($3)) {
+		{ if (isregex($3))
+			$$ = op3($2, NIL, $1, regexdfa($3));
+		  else if (constnode($3)) {
 			$$ = op3($2, NIL, $1, (Node*)makedfa(strnode($3), 0));
 			free($3);
 		  } else
@@ -249,7 +263,7 @@ pattern:
 			else $$ = op3(GETLINE, (Node*)0, itonp($2), $1); }
 	| pattern term %prec CAT	{ $$ = op2(CAT, $1, $2); }
 	| re
-	| term
+	| term %prec LOWPREC
 	;
 
 plist:
@@ -281,8 +295,8 @@ rbrace:
 	;
 
 re:
-	   reg_expr
-		{ $$ = op3(MATCH, NIL, rectonode(), (Node*)makedfa($1, 0)); free($1); }
+	   reg_expr %prec LOWPREC
+		{ $$ = regexnode($1); free($1); }
 	| NOT re	{ $$ = op1(NOT, notnull($2)); }
 	;
 
@@ -327,7 +341,7 @@ stmt:
 	| EXIT st		{ $$ = stat1(EXIT, NIL); }
 	| for
 	| if stmt else stmt	{ $$ = stat3(IF, $1, $2, $4); }
-	| if stmt		{ $$ = stat3(IF, $1, $2, NIL); }
+	| if stmt %prec IFX	{ $$ = stat3(IF, $1, $2, NIL); }
 	| lbrace stmtlist rbrace { $$ = $2; }
 	| NEXT st	{ if (infunc)
 				SYNTAX("next is illegal inside a function");
@@ -386,7 +400,7 @@ term:
 	| INDEX '(' pattern comma reg_expr ')'
 		{ SYNTAX("index() doesn't permit regular expressions");
 		  $$ = op2(INDEX, $3, (Node*)$5); }
-	| '(' pattern ')'		{ $$ = $2; }
+	| '(' pattern ')'		{ $$ = unregex($2); }
 	| MATCHFCN '(' pattern comma reg_expr ')'
 		{ $$ = op3(MATCHFCN, NIL, $3, (Node*)makedfa($5, 1)); free($5); }
 	| MATCHFCN '(' pattern comma pattern ')'
@@ -403,7 +417,7 @@ term:
 	| SPLIT '(' pattern comma varname ')'
 		{ $$ = op4(SPLIT, $3, makearr($5), NIL, (Node*)STRING); }  /* default */
 	| SPRINTF '(' patlist ')'	{ $$ = op1($1, $3); }
-	| string	 		{ $$ = celltonode($1, CCON); }
+	| string %prec LOWPREC	 		{ $$ = celltonode($1, CCON); }
 	| subop '(' reg_expr comma pattern ')'
 		{ $$ = op4($1, NIL, (Node*)makedfa($3, 1), $5, rectonode()); free($3); }
 	| subop '(' pattern comma pattern ')'
@@ -424,11 +438,11 @@ term:
 		{ $$ = op3(SUBSTR, $3, $5, $7); }
 	| SUBSTR '(' pattern comma pattern ')'
 		{ $$ = op3(SUBSTR, $3, $5, NIL); }
-	| var
+	| var %prec LOWPREC
 	;
 
 var:
-	  varname
+	  varname %prec LOWPREC
 	| varname '[' patlist ']'	{ $$ = op2(ARRAY, makearr($1), $3); }
 	| IVAR				{ $$ = op1(INDIRECT, celltonode($1, CVAR)); }
 	| INDIRECT term	 		{ $$ = op1(INDIRECT, $2); }

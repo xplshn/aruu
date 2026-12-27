@@ -10,8 +10,9 @@
 #include <unistd.h>
 
 #include "util.h"
+#include "noreturn.h"
 
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf("usage: %s [n|y]\n", argv0);
@@ -24,7 +25,7 @@ int
 main(int argc, char *argv[])
 {
   struct stat sb;
-  mode_t      mode;
+  mode_t      mode = 0;
 
   ARGBEGIN
   {

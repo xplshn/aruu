@@ -69,6 +69,7 @@ size_t xstrlcpy(char *, const char *, size_t);
 #include "var.h"
 #ifndef NO_HISTORY
 #include "lineedit.h"
+#include "noreturn.h"
 #endif
 
 /*
@@ -129,8 +130,8 @@ static int         xxreadtoken(void);
 static int         readtoken1(int, const char *, const char *, int);
 static int         noexpand(char *);
 static void        consumetoken(int);
-static void        synexpect(int) __dead2;
-static void        synerror(const char *) __dead2;
+static noreturn void        synexpect(int);
+static noreturn void        synerror(const char *);
 static void        setprompt(int);
 static int         pgetc_linecont(void);
 static void        getusername(char *, size_t);
@@ -1213,12 +1214,13 @@ static char *
 readcstyleesc(char *out)
 {
   int          c, vc, i, n;
-  unsigned int v;
+  unsigned int v = 0;
 
   c = pgetc();
   switch (c) {
     case '\0':
       synerror("Unterminated quoted string");
+      break;
     case '\n':
       plinno++;
       if (doprompt)
@@ -1613,7 +1615,7 @@ parsesub:
     int               subtype;
     int               typeloc;
     int               flags;
-    char             *p;
+    const char       *p;
     static const char types[] = "}-+?=";
     int               linno;
     int               length;

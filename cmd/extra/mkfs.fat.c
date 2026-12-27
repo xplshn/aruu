@@ -41,6 +41,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "aruu_paths.h"
+#include "noreturn.h"
 
 #ifndef howmany
 #define howmany(x, y) (((x) + (y) - 1) / (y))
@@ -202,11 +203,17 @@ static unsigned int argtou(const char *, unsigned int, unsigned int, const char 
 static int          oklabel(const char *);
 static void         mklabel(uint8_t *, const char *);
 static void         setstr(uint8_t *, const char *, size_t);
-static void __attribute__((noreturn)) usage(void);
+static noreturn void usage(void);
 
 /*
  * Construct a FAT12, FAT16, or FAT32 file system.
  */
+// ?man mkfs.fat: create a FAT12, FAT16 or FAT32 file system on a device or an image
+// ?man arguments: [-CN] [-a FAT-size] [-B boot] [-b block-size] [-c cluster-size] [-e dirents] [-F FAT-type] [-f format] [-h heads] [-I volid] [-i info] [-k backup] [-L label] [-m media] [-A FATs] [-O OEM] [-o hidden] [-r reserved] [-S sector-size] [-s total] [-u track-size] device|image
+// ?man Writes a file system over the device or image. With -C the image is created first, as the size in kilobytes that follows the name, and it must not exist.
+// ?man With -N the layout is printed and nothing is written. -f takes one of the floppy sizes 160, 180, 320, 360, 720, 1200, 1440 or 2880 (in kilobytes), and the options given with it replace its values.
+// ?man Either -b or -c sets the cluster: -b gives it in bytes, -c in sectors. -e is for FAT12 and FAT16 only; -i and -k are for FAT32 only.
+// ?man Either -n or -L gives the volume label, and -A gives the number of FATs. -q and -t are accepted for compatibility with newfs and do nothing.
 int
 main(int argc, char *argv[])
 {
@@ -218,7 +225,7 @@ main(int argc, char *argv[])
   off_t          create_size = 0;
   char           buf[PATH_MAX];
   struct stat    sb;
-  struct timeval tv;
+  struct timespec ts;
   struct bpb     bpb;
   struct tm     *tm;
   struct bs     *bs;
@@ -565,9 +572,9 @@ main(int argc, char *argv[])
   }
   print_bpb(&bpb);
   if (!opt_N) {
-    if (gettimeofday(&tv, NULL) < 0)
-      eprintf("gettimeofday:");
-    now = tv.tv_sec;
+    if (clock_gettime(CLOCK_REALTIME, &ts) < 0)
+      eprintf("clock_gettime:");
+    now = ts.tv_sec;
     if ((tm = localtime(&now)) == NULL)
       eprintf("Invalid time\n");
 
@@ -619,7 +626,7 @@ main(int argc, char *argv[])
           x = opt_I;
         else
           x = (((unsigned int)(1 + tm->tm_mon) << 8 | (unsigned int)tm->tm_mday)
-               + ((unsigned int)tm->tm_sec << 8 | (unsigned int)(tv.tv_usec / 10)))
+               + ((unsigned int)tm->tm_sec << 8 | (unsigned int)(ts.tv_nsec / 10000)))
                   << 16
               | ((unsigned int)(1900 + tm->tm_year)
                  + ((unsigned int)tm->tm_hour << 8 | (unsigned int)tm->tm_min));
@@ -828,7 +835,7 @@ setstr(uint8_t *dest, const char *src, size_t len)
 /*
  * Print usage message.
  */
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf(

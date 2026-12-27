@@ -627,10 +627,13 @@ subevalvar_misc(
       error(
           "%.*s: parameter %snot set", (int)(p - var - 1), var, (varflags & VSNUL) ? "null or " : ""
       );
+      break;
 
     default:
       abort();
   }
+  /* error does not return */
+  return NULL;
 }
 
 /*
@@ -778,6 +781,7 @@ evalvar(const char *p, struct nodelist **restrict argbackq, int flag, struct wor
     case VSERROR:
       c = p - var - 1;
       error("${%.*s%s}: Bad substitution", c, var, (c > 0 && *p != CTLENDVAR) ? "..." : "");
+      break;
 
     default:
       abort();

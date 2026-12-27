@@ -30,8 +30,8 @@ file_contains(const char *path, const char *needle)
 {
   FILE  *fp;
   char   buf[8192];
-  size_t n, needlen = strlen(needle), taillen = 0;
-  char   tail[256];
+  size_t n, needlen = strlen(needle), taillen = 0, keep;
+  char  *joined;
   int    found = 0;
 
   if (!needle[0])
@@ -39,18 +39,20 @@ file_contains(const char *path, const char *needle)
   fp = fopen(path, "r");
   if (!fp)
     return 0;
-  tail[0] = '\0';
+  /* the end of the last chunk, kept so that a needle across two chunks is found: needlen - 1 bytes at most */
+  joined = emalloc(needlen + sizeof buf);
+  joined[0] = '\0';
   while (!found && (n = fread(buf, 1, sizeof buf - 1, fp)) > 0) {
-    char joined[8192 + 256];
-    buf[n] = '\0';
-    snprintf(joined, sizeof joined, "%s%s", tail, buf);
+    memcpy(joined + taillen, buf, n);
+    joined[taillen + n] = '\0';
     if (strstr(joined, needle))
       found = 1;
-    taillen = strlen(buf);
-    if (taillen > needlen)
-      taillen = needlen - 1;
-    snprintf(tail, sizeof tail, "%s", buf + strlen(buf) - taillen);
+    keep = taillen + n < needlen ? taillen + n : needlen - 1;
+    memmove(joined, joined + taillen + n - keep, keep);
+    taillen = keep;
+    joined[taillen] = '\0';
   }
+  free(joined);
   fclose(fp);
   return found;
 }
@@ -134,16 +136,14 @@ glob_word(const char *pattern, struct StrList *out)
 {
   const char *rec = strstr(pattern, "**/");
   if (rec) {
-    char   prefix[1024], suffix[1024];
-    size_t plen = (size_t)(rec - pattern);
-    if (plen >= sizeof prefix)
-      plen = sizeof prefix - 1;
-    memcpy(prefix, pattern, plen);
-    prefix[plen] = '\0';
+    char  *prefix = estrndup(pattern, (size_t)(rec - pattern));
+    char  *suffix = estrdup(rec + 3);
+    size_t plen   = strlen(prefix);
     if (plen > 0 && prefix[plen - 1] == '/')
       prefix[plen - 1] = '\0';
-    strlcpy(suffix, rec + 3, sizeof suffix);
     recurse_glob(prefix[0] ? prefix : ".", suffix, out);
+    free(prefix);
+    free(suffix);
   } else {
     glob_t g;
     size_t i;

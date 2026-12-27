@@ -26,11 +26,11 @@ enmasse(int argc, char *argv[], int (*fn)(const char *, const char *, int))
   for (i = 0; i < argc; i++) {
     dlen = strlen(dir);
     if (dlen > 0 && dir[dlen - 1] == '/')
-      len = snprintf(buf, sizeof(buf), "%s%s", dir, basename(argv[i]));
+      len = snprintf(buf, sizeof(buf), "%s%s", dir, (basename)(argv[i]));
     else
-      len = snprintf(buf, sizeof(buf), "%s/%s", dir, basename(argv[i]));
+      len = snprintf(buf, sizeof(buf), "%s/%s", dir, (basename)(argv[i]));
     if (len < 0 || (size_t)len >= sizeof(buf)) {
-      eprintf("%s/%s: filename too long\n", dir, basename(argv[i]));
+      eprintf("%s/%s: filename too long\n", dir, (basename)(argv[i]));
     }
     fnck(argv[i], buf, fn, 0);
   }

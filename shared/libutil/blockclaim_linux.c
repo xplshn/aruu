@@ -1,6 +1,8 @@
 /* see LICENSE file for copyright and license details */
 #include "../source.h" /* getdelim */
 #include "../diskutil.h"
+#include "../filesystem.h"
+#include "../fstab.h"
 
 #include "../util.h"
 
@@ -18,6 +20,32 @@ int
 blockdev_claim_flags(void)
 {
   return O_EXCL;
+}
+
+/* a claim refuses a mounted device, and a boot checks the root while it is
+ * mounted read-only: no claim then, and one when dev is mounted nowhere or
+ * written to, which the open then refuses */
+int
+blockdev_check_flags(const char *dev)
+{
+  struct FilesystemMount *mounts;
+  struct stat             st, at;
+  size_t                  n, i;
+  int                     flags = O_EXCL;
+
+  if (stat(dev, &st) < 0 || !S_ISBLK(st.st_mode) || fs_get_mounts(&mounts, &n) < 0)
+    return flags;
+  for (i = 0; i < n; i++) {
+    if (stat(mounts[i].path, &at) < 0 || at.st_dev != st.st_rdev)
+      continue;
+    if (!fstab_has(mounts[i].opts, "ro")) {
+      flags = O_EXCL;
+      break;
+    }
+    flags = 0;
+  }
+  fs_free_mounts(mounts, n);
+  return flags;
 }
 
 /* sysfs exposes the backing path of each attached loop, including unmounted ones. */

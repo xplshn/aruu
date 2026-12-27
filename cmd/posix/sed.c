@@ -6,7 +6,7 @@
  * nul bytes cause explosions due to use of libc string functions. thoughts?
  * lack of newline at end of file, currently we add one. what should we do?
  * allow "\\t" for "\t" etc. in regex? in replacement text?
- * POSIX says dont flush on n when out of input, but GNU and busybox do
+ * POSIX says dont flush on n when out of input, but busybox and the other seds do
  */
 
 #if FEATURE_SED_ASCII
@@ -147,7 +147,7 @@ static char  *chompr(char *s, Rune rune);
 static char  *chomp(char *s);
 static Rune  *strtorunes(char *s, size_t nrunes);
 static long   stol(char *s, char **endp);
-static size_t escapes(char *beg, char *end, Rune delim, int n_newline);
+static size_t escapes(char *beg, char *end, Rune delim, int n_newline, int tab);
 static size_t echarntorune(Rune *r, char *s, size_t n);
 static void   insert_labels(void);
 
@@ -390,7 +390,7 @@ create_temp_file(const char *orig_path, char **temp_path)
   int   fd;
 
   dircopy = estrdup(orig_path);
-  dir     = dirname(dircopy);
+  dir     = (dirname)(dircopy);
   tmpl    = emalloc(strlen(dir) + 16);
   sprintf(tmpl, "%s/sedtmpXXXXXX", dir);
   free(dircopy);
@@ -571,7 +571,7 @@ make_addr(Addr *addr, char *s)
       p          = find_delim(s, delim, 1);
       if (!*p)
         leprintf("unclosed regex");
-      p -= escapes(s, p, delim, 0);
+      p -= escapes(s, p, delim, 0, 0);
       *p++       = '\0';
       addr->u.re = emalloc(sizeof(*addr->u.re));
       eregcomp(addr->u.re, s, gflags.E ? REG_EXTENDED : 0);
@@ -709,13 +709,15 @@ stol(char *s, char **endp)
  * if delim is 'n' and n_newline is 0 then "\\n" is replaced with "n" (normal)
  * if delim is 'n' and n_newline is 1 then "\\n" is replaced with "\n" (y
  * command) if delim is 0 all escaped characters represent themselves (aci text)
+ * with tab set "\\t" is a tab: for the replacement and the sets of y, which no
+ * regcomp reads to see it there
  * memmove rest of string (beyond end) into place
  * return the number of converted escapes (backslashes removed)
  * FIXME: this has had too many corner cases slapped on and is ugly. rewrite
  * better
  */
 static size_t
-escapes(char *beg, char *end, Rune delim, int n_newline)
+escapes(char *beg, char *end, Rune delim, int n_newline, int tab)
 {
   size_t num = 0;
   char  *src = beg, *dst = beg;
@@ -743,6 +745,8 @@ escapes(char *beg, char *end, Rune delim, int n_newline)
                                         * memmove() */
       } else if (r == 'n') {
         *src = '\n';
+      } else if (r == 't' && tab && delim != 't') {
+        *src = '\t';
       } else if (r != delim) {
         *dst++ = '\\';
         num--;
@@ -808,11 +812,11 @@ insert_labels(void)
  * ifoobar\
  * baz
  *
- * FIXME: GNU and busybox discard leading spaces
+ * FIXME: busybox and the other seds discard leading spaces
  * i foobar
  * i foobar
  * ifoobar
- * are equivalent in GNU and busybox. we dont. should we?
+ * are equivalent in busybox and the other seds. we dont. should we?
  */
 static char *
 get_aci_arg(Cmd *c, char *s)
@@ -841,7 +845,7 @@ aci_append(Cmd *c, char *s)
   if (gflags.aci_cont)
     *--end = '\n';
 
-  escapes(s, end, 0, 0);
+  escapes(s, end, 0, 0, 0);
   stracat(&c->u.acir.str, s);
 }
 
@@ -900,9 +904,8 @@ get_r_arg(Cmd *c, char *s)
   return p;
 }
 
-/* we allow "\\n" in replacement text to mean "\n" (undefined in POSIX)
- *
- * FIXME: allow other escapes in regex and replacement? if so change escapes()
+/* we allow "\\n" in replacement text to mean "\n", and "\\t" a tab (both
+ * undefined in POSIX)
  */
 static char *
 get_s_arg(Cmd *c, char *s)
@@ -937,7 +940,7 @@ get_s_arg(Cmd *c, char *s)
     p = find_delim(s, delim, 1);
     if (!*p)
       leprintf("missing second delimiter");
-    p -= escapes(s, p, delim, 0);
+    p -= escapes(s, p, delim, 0, 0);
     *p = '\0';
 
     if (lastre) {
@@ -954,7 +957,7 @@ get_s_arg(Cmd *c, char *s)
   delim = c->u.s.delim;
 
   p = find_delim(s, delim, 0);
-  p -= escapes(s, p, delim, 0);
+  p -= escapes(s, p, delim, 0, 1);
   if (!*p) { /* no third delimiter */
     /* FIXME: same backslash counting as aci_append() */
     if (p[-1] != '\\')
@@ -1068,13 +1071,13 @@ get_y_arg(Cmd *c, char *s)
 
   s += rlen;
   p = find_delim(s, delim, 0);
-  p -= escapes(s, p, delim, 1);
+  p -= escapes(s, p, delim, 1, 1);
   nrunes1     = utfnlen(s, p - s);
   c->u.y.set1 = strtorunes(s, nrunes1);
 
   s = p + rlen;
   p = find_delim(s, delim, 0);
-  p -= escapes(s, p, delim, 1);
+  p -= escapes(s, p, delim, 1, 1);
   nrunes2 = utfnlen(s, p - s);
 
   if (nrunes1 != nrunes2)
@@ -1801,7 +1804,7 @@ new_line(void)
 
 /* append new line, continue current cycle
  * FIXME: used for n, POSIX specifies do not print pattern space when out of
- * input, but GNU does so busybox does as well. currently we dont
+ * input, but the other seds do so, and busybox does as well. currently we dont
  * should we?
  */
 static void

@@ -1,5 +1,8 @@
 /* see LICENSE file for copyright and license details */
 
+/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
+#define _PMUSL_NO_WARN
+
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif

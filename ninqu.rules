@@ -59,7 +59,7 @@
      (gate (not skip_$(IDENT)))
      (dep $(MATCH) "shared/accounts.h" "shared/libutil/accounts_file.h" "shared/dhcpsock.h" "shared/diskutil.h" "shared/filesystem.h" "shared/net.h" "shared/passwd.h"
           "shared/proc.h" "shared/reboot.h" "shared/session.h" "shared/sysinfo.h"
-          "shared/timer.h" "shared/util.h" "shared/kmap.h" FEATURES_H)
+          "shared/timer.h" "shared/util.h" "shared/kmap.h" "shared/wlan.h" FEATURES_H)
      (after NOFORK_LIST_H)
      (out "$(STEM).o")
      (depfile "$(OUT).d")
@@ -73,6 +73,7 @@
 
 (use LIB LIBDISK libdisk "partition tables: the GPT and MBR as a list of partitions, for fdisk and for a partitioner"
      (skip "label_test.c" "plan_test.c")
+     (gate (not skip_$(IDENT)))
      (use OBJ -Ishared -Ishared/libdisk))
 
 ; file(1) magic: tests read from file's own databases. self contained (c99 and posix, none of aruu's headers) because
@@ -81,6 +82,48 @@
      (gate (not skip_$(IDENT)))
      (dep "shared/libmagic/magic.h" "shared/libmagic/mgint.h")
      (use OBJ -Ishared/libmagic))
+
+; libmsg: messages in the language of a locale (shared/msg.h). its own, dates and numbers, and the reasons of errno are
+; .msg files made as a programs are, into gen/, so the glob of the sources of the library does not take them
+(set MSG_LOCALES es-ar-sgo)
+(template MSG_GEN (NAME MODE OUT ARGS...)
+  (rule $(NAME)
+    (restat)
+    (dep "shared/libmsg/libmsg.msg" "shared/libmsg/errno.msg" "scripts/msg.sh" "scripts/msg.awk")
+    (out $(OUT))
+    (exec sh scripts/msg.sh -l $(MSG_LOCALES) -o $(OUT) $(MODE) $(ARGS))))
+(use MSG_GEN LIBMSG_HDR header "shared/libmsg/gen/libmsg_msg.h" "shared/libmsg/libmsg.msg")
+(use MSG_GEN LIBMSG_SRC source "shared/libmsg/gen/libmsg_msg.c" "shared/libmsg/libmsg.msg")
+(use MSG_GEN ERRNO_HDR header "shared/libmsg/gen/errno_msg.h" "shared/libmsg/errno.msg")
+(use MSG_GEN ERRNO_SRC source "shared/libmsg/gen/errno_msg.c" "shared/libmsg/errno.msg")
+(use MSG_GEN LIBMSG_CATALOG catalog "shared/libmsg/gen/es-ar-sgo" es-ar-sgo "shared/libmsg/libmsg.msg" "shared/libmsg/errno.msg")
+
+(rule LIBMSG_OBJ
+  (glob "shared/libmsg/*.c")
+  (after LIBMSG_HDR ERRNO_HDR)
+  (use OBJ -Ishared/libmsg -Ishared/libmsg/gen))
+(rule LIBMSG_GENOBJ
+  (dep LIBMSG_SRC FEATURES_H)
+  (out "shared/libmsg/gen/libmsg_msg.o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) shared/libmsg/gen/libmsg_msg.c))
+(rule ERRNO_GENOBJ
+  (dep ERRNO_SRC FEATURES_H)
+  (out "shared/libmsg/gen/errno_msg.o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) shared/libmsg/gen/errno_msg.c))
+(rule LIBMSG
+  (in lib)
+  (dep LIBMSG_OBJ LIBMSG_GENOBJ ERRNO_GENOBJ)
+  (after LIBMSG_CATALOG)
+  (out "shared/libmsg/libmsg.a")
+  (description "messages in the language of a locale, and its dates and numbers")
+  (feature core-lib)
+  (use ARCHIVE))
+(rule LIBMSG_TEST
+  (in test)
+  (dep "shared/libmsg/tests/msg.sh" "shared/libmsg/tests/msg_test.c" "shared/libmsg/tests/t.msg" "shared/libmsg/errno.msg" "scripts/msg.sh" "scripts/msg.awk" LIBMSG)
+  (exec sh shared/libmsg/tests/msg.sh $(CC) $(CFLAGS)))
 
 ; perfile: every *.c directly inside one of these dirs becomes its own binary of the same name, individually gated by
 ; build_<category>_<ident> ($(IDENT) is the name with hyphens and dots turned to underscores, as genconfig.sh
@@ -172,17 +215,20 @@
   (out "cmd/dev/config.h")
   (dep "cmd/dev/configure")
   (phony)
+  (restat)
   (exec sh cmd/dev/configure --sysroot=$(MICE_TARGET_SYSROOT)))
 
 ; a tool of several objects in the box: a partial link (ld -r) resolves its own references, then main is renamed and
 ; every other global hidden, so helpers of two tools never collide. each joins boxparts, the box list
+; a compile with link time optimisation also leaves bitcode in .llvm.lto, which objcopy does not rewrite and the
+; linker would take over the machine code, so it is dropped before the rename
 (template BOXPART (RULE OBJ GATE AT SYM)
   (rule $(RULE)_BOX
     (gate $(GATE))
     (dep $(OBJ))
     (out ".box/$(AT).o")
     (description "$(SYM): its objects combined into one relocatable object, main renamed for the box dispatch table")
-    (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --redefine-sym main=$(SYM)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(SYM)_main $(OUT)"))
+    (shell "$(LD) -r -o $(OUT) $(IN) && $(OBJCOPY) --remove-section .llvm.lto --redefine-sym main=$(SYM)_main $(OUT) && $(OBJCOPY) --keep-global-symbol=$(SYM)_main $(OUT)"))
   (join boxparts $(RULE)_BOX))
 
 (template FSCK (RULE TOOL KEY FLAGS HEADERS)
@@ -238,7 +284,7 @@
      ((glob "cmd/posix/bc.c") (after POSIX_BC_C) (use OBJ)))
 (use MULTI POSIX_AWK build_posix_awk cmd/posix/awk cmd/posix/awk/awk awk (posix awk) (LIBUTIL LIBUTF) (-lm)
      ((glob "cmd/posix/awk/*.c") (skip "maketab.c") (after POSIX_AWK_C) (use OBJ -Icmd/posix/awk)))
-(use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBUTIL LIBUTF LIBREDLINE) ()
+(use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBREDLINE LIBUTIL LIBUTF) ()
      ((glob "cmd/posix/sh/*.c") (skip "mknodes.c" "mksyntax.c") (after POSIX_SH_C)
       (use OBJ -includeshared/source.h -DSHELL -Icmd/posix/sh)))
 (use MULTI POSIX_MAKE build_posix_make cmd/posix/make cmd/posix/make/make make (posix make) (LIBUTIL LIBUTF) ()
@@ -259,7 +305,7 @@
     (gate $(GATE))
     (dep $(DEPS))
     (out $(OUTP))
-    (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS))))
+    (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS))))
 
 (rule AR_OBJ
   (glob "cmd/dev/ar/*.c")
@@ -364,7 +410,25 @@
   (exec $(CC) $(DEPFLAGS) -Icmd/dev $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
 (use STATIC CCDRV build_dev_cc cmd/dev/cc/cc (CCDRV_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
-(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV)
+; the runtime of the compiler: what its code calls, and what code of another compiler in a library does. installed
+; beside it, where the driver looks
+(rule CCRT_OBJ
+  (glob "shared/libccrt/*.c")
+  (gate (not skip_$(IDENT)))
+  (use OBJ))
+(rule CCRT_ASM
+  (glob "shared/libccrt/*.s")
+  (gate (not skip_$(IDENT)))
+  (dep $(MATCH))
+  (out "$(STEM).o")
+  (exec $(CC) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+(rule CCRT
+  (gate build_dev_cc)
+  (dep CCRT_OBJ CCRT_ASM)
+  (out "cmd/dev/cc/libccrt.a")
+  (use ARCHIVE))
+
+(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT)
 
 ; man pages: mdoc and text pages from ?man-marked sources
 (rule MKMAN
@@ -376,25 +440,60 @@
 (map SEC_OF
   (cmd/posix 1)
   (cmd/posix/make 1)
+  (cmd/dev/cc 1)
   (cmd/linux 8)
   (cmd/net 8)
   (cmd/xsi 1)
   (cmd/pseudo 1)
   (cmd/extra 1)
   (cmd/extra/fsck.fat 1)
-  (cmd/dev 1))
+  (cmd/extra/fsck.ext4 1)
+  (cmd/extra/yap 1)
+  (cmd/dev 1)
+  (cmd/dev/nm 1)
+  (cmd/dev/xelf 1)
+  (cmd/dev/ar 1)
+  (cmd/dev/as 1)
+  (cmd/dev/ld 1)
+  (cmd/dev/objcopy 1)
+  (cmd/dev/readelf 1)
+  (cmd/dev/objtool 1))
 
-(template MAN (NAME FMT SUFFIX)
+; a page takes the stem of its file, or the name of the directory for a main.c (PAGE in
+; expand.c). the cc driver is named by a literal rule, which claims the file and so the wildcard steps aside
+(template MAN (NAME GLOB PAGE FMT SUFFIX)
   (rule MAN_$(NAME)
     (in man)
-    (glob "cmd/**/*.c")
+    (glob "$(GLOB)")
     (mark "?man")
-    (dep CONFIG_KV (after MKMAN))
-    (out "man/man$(SEC_OF:$(DIR))/$(BASESTEM).$(SEC_OF:$(DIR))$(SUFFIX)")
+    (dep $(MATCH) CONFIG_KV (after MKMAN))
+    (out "man/man$(SEC_OF:$(DIR))/$(PAGE).$(SEC_OF:$(DIR))$(SUFFIX)")
     (exec scripts/mkman/mkman -fmt $(FMT) -config scripts/mk/config.kv $(MATCH))
     (redirect)))
-(use MAN MDOC mdoc "")
-(use MAN TXT txt .txt)
+(use MAN MDOC "cmd/**/*.c" "$(PAGE)" mdoc "")
+(use MAN TXT "cmd/**/*.c" "$(PAGE)" txt .txt)
+(use MAN CC_MDOC "cmd/dev/cc/driver.c" cc mdoc "")
+(use MAN CC_TXT "cmd/dev/cc/driver.c" cc txt .txt)
+(use MAN BC_MDOC "cmd/posix/bc.y" bc mdoc "")
+(use MAN BC_TXT "cmd/posix/bc.y" bc txt .txt)
+; su and passwd are claimed by SETUID_BIN, which the wildcard above steps aside for, so each is named here
+(use MAN SU_MDOC "cmd/xsi/su.c" su mdoc "")
+(use MAN SU_TXT "cmd/xsi/su.c" su txt .txt)
+(use MAN PASSWD_MDOC "cmd/xsi/passwd.c" passwd mdoc "")
+(use MAN PASSWD_TXT "cmd/xsi/passwd.c" passwd txt .txt)
+
+; qbe, the code generator cc runs, beside cc: the driver finds it in its own directory (scripts/qbe.sh)
+(rule CC_QBE
+  (dep "scripts/qbe.sh" "glob:$(QBE_SRC)/*.c" "glob:$(QBE_SRC)/*/*.c" "glob:$(QBE_SRC)/*.h" "glob:$(QBE_SRC)/tools/*.awk")
+  (out "cmd/dev/cc/qbe")
+  (exec sh scripts/qbe.sh $(QBE_SRC) cmd/dev/cc/qbe $(CC) $(CFLAGS)))
+
+; cc against its own tests: each construct of the language, compiled by the cc just built and run (cmd/dev/cc/tests)
+(rule CC_TEST
+  (in test)
+  (phony)
+  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe" "cmd/dev/nm/nm" "cmd/dev/cc/libccrt.a")
+  (exec sh cmd/dev/cc/tests/run.sh cmd/dev/cc/cc))
 
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST
@@ -410,6 +509,71 @@
   (gate build_posix_sed)
   (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
   (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
+
+; where xargs puts what it reads
+(rule XARGS_TEST
+  (in test)
+  (phony)
+  (gate build_posix_xargs)
+  (dep "cmd/posix/tests/xargs.sh" "cmd/posix/xargs")
+  (exec sh cmd/posix/tests/xargs.sh cmd/posix/xargs))
+
+; tr on bytes it once misread: a NUL in a set is a byte, not the end of the set
+(rule TR_TEST
+  (in test)
+  (phony)
+  (gate build_posix_tr)
+  (dep "cmd/posix/tests/tr.sh" "cmd/posix/tr")
+  (exec sh cmd/posix/tests/tr.sh cmd/posix/tr))
+
+; make: ?= leaves a macro alone when it has a value, a built-in default included, as the other makes do
+(rule MAKE_TEST
+  (in test)
+  (phony)
+  (gate build_posix_make)
+  (dep "cmd/posix/tests/make.sh" "cmd/posix/make/make")
+  (exec sh cmd/posix/tests/make.sh cmd/posix/make/make))
+
+; awk: the forms the grammar keeps and the ones it refuses; a regex literal binds like a string
+(rule AWK_TEST
+  (in test)
+  (phony)
+  (gate build_posix_awk)
+  (dep "cmd/posix/tests/awk.sh" "cmd/posix/awk/awk")
+  (exec sh cmd/posix/tests/awk.sh cmd/posix/awk/awk))
+
+; grep as the kernel's checks use it: options after the pattern, group separators, --include
+(rule GREP_TEST
+  (in test)
+  (phony)
+  (gate build_posix_grep)
+  (dep "cmd/posix/tests/grep.sh" "cmd/posix/grep")
+  (exec sh cmd/posix/tests/grep.sh cmd/posix/grep))
+
+; bc -d shows the trace of the parser, and a run without -d shows none
+(rule BC_TEST
+  (in test)
+  (phony)
+  (gate build_posix_bc)
+  (gate build_extra_dc)
+  (dep "cmd/posix/tests/bc.sh" "cmd/posix/bc" "cmd/extra/dc")
+  (exec sh cmd/posix/tests/bc.sh cmd/posix/bc cmd/extra/dc))
+
+; find -printf as the kernel's initramfs script uses it
+(rule FIND_TEST
+  (in test)
+  (phony)
+  (gate build_posix_find)
+  (dep "cmd/posix/tests/find.sh" "cmd/posix/find")
+  (exec sh cmd/posix/tests/find.sh cmd/posix/find))
+
+; depmod writes modules.dep in modules.order, the rest by path
+(rule DEPMOD_TEST
+  (in test)
+  (phony)
+  (gate build_linux_depmod)
+  (dep "cmd/linux/tests/depmod.sh" "cmd/linux/depmod")
+  (exec sh cmd/linux/tests/depmod.sh cmd/linux/depmod))
 
 ; fsck.ext4 and mkfs.ext4 on images, with e2fsprogs as the judge: skipped, and it says so, where that is not installed
 (rule FSCK_EXT4_TEST
@@ -435,6 +599,13 @@
   (dep "cmd/extra/fsck.fat/tests/run.sh" "cmd/extra/fsck.fat/fsck.fat" "cmd/extra/mkfs.fat")
   (exec sh cmd/extra/fsck.fat/tests/run.sh cmd/extra/fsck.fat/fsck.fat cmd/extra/mkfs.fat))
 
+; mount on tmpfs in a user namespace: the flags a bind and a remount leave, skipped with the reason where there are no user namespaces
+(rule MOUNT_TEST
+  (in test)
+  (phony)
+  (dep "cmd/extra/tests/mount.sh" "cmd/extra/mount")
+  (exec sh cmd/extra/tests/mount.sh cmd/extra/mount))
+
 (rule CLEAN
   (in clean)
   (phony)
@@ -455,20 +626,19 @@
   rm -f scripts/mkman/mkman
 
   printf ' CLEAN dev artifacts\n'
-  rm -f cmd/dev/cc/cc1 cmd/dev/cc/cpp cmd/dev/as/as cmd/dev/ld/ld cmd/dev/ar/ar
+  rm -f cmd/dev/cc/cc1 cmd/dev/cc/cpp cmd/dev/cc/qbe cmd/dev/as/as cmd/dev/ld/ld cmd/dev/ar/ar
   rm -f shared/libaruuelf.so
   rm -f cmd/dev/config.h cmd/dev/cc/config.h cmd/dev/version.h
 
   printf ' CLEAN misc\n'
   rm -rf man/man1 man/man8
-  rm -rf aruu-box .box
-  rm -rf .ninqu build.ninja
+  rm -rf aruu-box .box setuid
 
   printf ' CLEAN done\n'
   "))
 
 ; install every built executable and generated man page, plus shared/libutil itself as a real linkable library:
-; other programmes should link against this, not carry their own copy of
+; other programs should link against this, not carry their own copy of
 ; ealloc/eprintf/wexec/etc alongside it. install-base is the same minus the dev category (the compiler toolchain):
 ; what it takes to put a shell and coreutils on a rootfs, not a hard dependency on the separate,
 ; not-yet-portable dev build
@@ -525,6 +695,10 @@
       printf '  INSTALL %s/lib/aruu/include\n' '$(PREFIX)'
       mkdir -p \"$d/lib/aruu/include\"
       cp cmd/dev/cc/include/*.h \"$d/lib/aruu/include/\"
+      printf '  INSTALL %s/lib/aruu/lib/libccrt.a\n' '$(PREFIX)'
+      mkdir -p \"$d/lib/aruu/lib\"
+      cp cmd/dev/cc/libccrt.a \"$d/lib/aruu/lib/libccrt.a\"
+      chmod 644 \"$d/lib/aruu/lib/libccrt.a\"
     fi
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
@@ -538,7 +712,7 @@
     done
   ")))
 
-(use INSTALL INSTALL install "" (ALL_BINS LIBUTIL MAN_MDOC MAN_TXT))
+(use INSTALL INSTALL install "" (ALL_BINS CCRT LIBUTIL MAN_MDOC MAN_TXT))
 (use INSTALL INSTALL_BASE install-base "! -path 'cmd/dev/*'"
      (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
       EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
@@ -575,7 +749,12 @@
     for h in cmd/dev/cc/include/*.h; do
       rm -f \"$d/lib/aruu/include/${h##*/}\"
     done
-    rmdir \"$d/lib/aruu/include\" \"$d/lib/aruu\" 2>/dev/null || :
+    rm -f \"$d/lib/aruu/lib/libccrt.a\"
+    for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
+      if [ -d \"$dir\" ] && [ -z \"`ls -A \"$dir\"`\" ]; then
+        rmdir \"$dir\" || exit 1
+      fi
+    done
 
     printf '  REMOVE %s/lib/libaruu.a\n' '$(PREFIX)'
     rm -f \"$d/lib/libaruu.a\"
@@ -583,7 +762,9 @@
       printf '  REMOVE %s/include/aruu/%s\n' '$(PREFIX)' \"$h\"
       rm -f \"$d/include/aruu/$h\"
     done
-    rmdir \"$d/include/aruu\" 2>/dev/null || :
+    if [ -d \"$d/include/aruu\" ] && [ -z \"`ls -A \"$d/include/aruu\"`\" ]; then
+      rmdir \"$d/include/aruu\" || exit 1
+    fi
   "))
 
 ; formatting, with the tools that keep their upstream's own style left alone
@@ -638,7 +819,7 @@
   (after LIBUTIL LIBUTF LIBREDLINE NOFORK_LIST_H GETCONF_H)
   (out ".box/$(DIR)/$(BASESTEM).o")
   (description "one object per enabled tool, main renamed for the box dispatch table")
-  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH) && sym=`echo $(BASESTEM) | tr '.-' '__'`_main && $(OBJCOPY) --redefine-sym main=$sym $(OUT) && $(OBJCOPY) --keep-global-symbol=$sym $(OUT)"))
+  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH) && sym=`echo $(BASESTEM) | tr '.-' '__'`_main && $(OBJCOPY) --remove-section .llvm.lto --redefine-sym main=$sym $(OUT) && $(OBJCOPY) --keep-global-symbol=$sym $(OUT)"))
 
 ; a tool that runs as root for whoever runs it (setuid: su, and passwd, which writes the shadow file) is never part
 ; of the box, which would make every tool in it setuid. each is a binary of its own under setuid/, which install

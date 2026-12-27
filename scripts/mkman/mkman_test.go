@@ -63,6 +63,12 @@ func TestEvalConditionCompatibility(t *testing.T) {
 		{"defined(FEATURE_A)", true},
 		{"!defined(FEATURE_C)", true},
 		{"defined(_DEFAULT_SOURCE)", false},
+		{"defined FEATURE_A", true},
+		{"!defined FEATURE_C", true},
+		{"! defined FEATURE_C", true},
+		{"defined __cplusplus", false},
+		{"defined __cplusplus && 199901 <= __cplusplus", false},
+		{"FEATURE_A || 199901 <= __cplusplus", true},
 		{"FEATURE_A && FEATURE_B", false},
 		{"FEATURE_A || FEATURE_B", true},
 	} {
@@ -177,6 +183,64 @@ func TestParseDirectiveComments(t *testing.T) {
 	}
 }
 
+func TestParseDeadBranchConditions(t *testing.T) {
+	content := "// ?man cmd: summary\n" +
+		"#if FEATURE_NOT_SET\n" +
+		"#if 201103L <= __cplusplus\n" +
+		"// ?man -x: never read\n" +
+		"#endif\n" +
+		"#endif\n" +
+		"// ?man -a: use a\n"
+	page, err := parseSource(t, content, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Options) != 1 {
+		t.Fatalf("got %d options, want 1", len(page.Options))
+	}
+}
+
+func TestParseUnreadableConditionWithoutManText(t *testing.T) {
+	content := "// ?man cmd: summary\n" +
+		"#if (!defined __cplusplus)\n" +
+		"int x;\n" +
+		"#endif\n" +
+		"// ?man -a: use a\n"
+	page, err := parseSource(t, content, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Options) != 1 {
+		t.Fatalf("got %d options, want 1", len(page.Options))
+	}
+}
+
+func TestParseManTextInUnreadableCondition(t *testing.T) {
+	content := "// ?man cmd: summary\n" +
+		"#if (FEATURE_A)\n" +
+		"// ?man -a: use a\n" +
+		"#endif\n"
+	if _, err := parseSource(t, content, Config{"FEATURE_A": "1"}); err == nil {
+		t.Fatal("a man comment in a condition mkman cannot read was accepted")
+	}
+}
+
+func TestParseElseOfFalseCondition(t *testing.T) {
+	content := "// ?man cmd: summary\n" +
+		"#if FEATURE_NOT_SET\n" +
+		"// ?man -a: use a\n" +
+		"#else\n" +
+		"// ?man -b: use b\n" +
+		"#endif\n"
+	page, err := parseSource(t, content, Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Options) != 1 || page.Options[0].Desc != "use b" {
+		t.Fatalf("got %d options, want the else branch only", len(page.Options))
+	}
+}
+
 func TestParseOptionCompatibility(t *testing.T) {
 	for _, line := range []string{
 		"-a: use a",
@@ -218,12 +282,12 @@ func TestExplicitEmptySynopsisCompatibility(t *testing.T) {
 }
 
 func TestValidateSourcePath(t *testing.T) {
-	for _, path := range []string{"cmd/posix/cat.c", "cmd/nac/main.c", "ports/pkgtools/dtr/main.c"} {
+	for _, path := range []string{"cmd/posix/cat.c", "cmd/nac/main.c", "ports/pkgtools/dtr/main.c", "cmd/posix/bc.y"} {
 		if err := validateSourcePath(path); err != nil {
 			t.Errorf("validateSourcePath(%q): %v", path, err)
 		}
 	}
-	for _, path := range []string{"cmd/posix/../cat.c", "cmd/posix/cat"} {
+	for _, path := range []string{"cmd/posix/../cat.c", "cmd/posix/cat", "cmd/posix/bc.txt"} {
 		if err := validateSourcePath(path); err == nil {
 			t.Errorf("validateSourcePath accepted %q", path)
 		}

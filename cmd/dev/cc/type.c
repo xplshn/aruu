@@ -102,7 +102,7 @@ mkpointertype(struct type *base, enum typequal qual)
 }
 
 /* an array whose size is known only as the program runs. one of no size may
- * also be of nothing, which gnu c has */
+ * also be of nothing, which the extensions have */
 bool
 isvla(const struct type *t)
 {
@@ -125,6 +125,36 @@ mkarraytype(struct type *base, enum typequal qual, unsigned long long len)
     t->size  = t->base->size * len; /* XXX: overflow? */
   }
 
+  return t;
+}
+
+/* a vector_size of bytes: a power of two whole number of elements of an arithmetic type that is
+ * one of the plain ones. it is memory, the way a struct is (see funcload/funcstore in qbe.c), and
+ * its alignment is its size, so every lane load and store is naturally aligned */
+struct type *
+mkvectortype(struct type *elem, unsigned long long bytes, const struct location *loc)
+{
+  struct type *t;
+
+  switch (elem->kind) {
+    case TYPECHAR:
+    case TYPESHORT:
+    case TYPEINT:
+    case TYPELONG:
+    case TYPELLONG:
+    case TYPEFLOAT:
+    case TYPEDOUBLE:
+      break;
+    default:
+      error(loc, "vector_size of a type that is not a plain arithmetic type");
+  }
+  if (!bytes || (bytes & (bytes - 1)) || bytes % elem->size)
+    error(loc, "vector_size %llu is not a power of two of whole elements", bytes);
+  t              = mktype(TYPEVECTOR, 0);
+  t->base        = elem;
+  t->size        = bytes;
+  t->align       = bytes;
+  t->u.vec.lanes = bytes / elem->size;
   return t;
 }
 
@@ -212,11 +242,35 @@ promoted(const struct type *f)
   return true;
 }
 
+/* whether two array types may be of one length */
+static bool
+lengthsagree(const struct type *t1, const struct type *t2)
+{
+  const struct expr *e1, *e2;
+
+  if (t1->incomplete || t2->incomplete)
+    return true;
+  e1 = t1->u.array.length;
+  e2 = t2->u.array.length;
+  return !e1 || !e2 || e1->kind != EXPRCONST || e2->kind != EXPRCONST || e1->u.constant.u == e2->u.constant.u;
+}
+
+bool
+typearraysagree(struct type *t1, struct type *t2, enum typequal *q1, enum typequal *q2)
+{
+  for (; t1->kind == TYPEARRAY && t2->kind == TYPEARRAY; t1 = t1->base, t2 = t2->base) {
+    if (!lengthsagree(t1, t2))
+      return false;
+    *q1 |= t1->qual;
+    *q2 |= t2->qual;
+  }
+  return typecompatible(t1, t2);
+}
+
 bool
 typecompatible(struct type *t1, struct type *t2)
 {
   struct decl *p1, *p2;
-  struct expr *e1, *e2;
 
   if (t1 == t2)
     return true;
@@ -233,13 +287,12 @@ typecompatible(struct type *t1, struct type *t2)
       return t1->u.arith.width == t2->u.arith.width && t1->u.arith.issigned == t2->u.arith.issigned;
     case TYPEPOINTER:
       goto derived;
+    case TYPEVECTOR:
+      if (t1->u.vec.lanes != t2->u.vec.lanes)
+        return false;
+      goto derived;
     case TYPEARRAY:
-      if (t1->incomplete || t2->incomplete)
-        goto derived;
-      e1 = t1->u.array.length;
-      e2 = t2->u.array.length;
-      if (e1 && e2 && e1->kind == EXPRCONST && e2->kind == EXPRCONST
-          && e1->u.constant.u != e2->u.constant.u)
+      if (!lengthsagree(t1, t2))
         return false;
       goto derived;
     case TYPEFUNC:

@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "noreturn.h"
 
 #define NDIGITS 10
 #define REGSIZ  16
@@ -93,7 +94,7 @@ static int col;
 /* error is not called from the implementation of the
  * arithmetic functions because that can drive to memory
  * leaks very easily */
-static void __attribute__((noreturn))
+static noreturn void
 error(char *fmt, ...)
 {
   va_list va;
@@ -1673,6 +1674,7 @@ string(char *dst, int *np)
           dst[n] = '\0';
           return dst;
         }
+      /* fall through */
       case '[':
       default:
       copy:
@@ -1767,6 +1769,8 @@ regname(void)
   }
 
   error("identifier too long");
+  /* error does not return */
+  return NULL;
 }
 
 static void
@@ -2112,6 +2116,7 @@ eval(void)
           wsystem(input->s - 1);
           goto discard;
       }
+    /* fall through */
     case '>':
     case '<':
     case '=':
@@ -2158,6 +2163,7 @@ eval(void)
     default:
       if (!strchr(digits, ch))
         error("'%c' (%#o) unimplemented", ch, ch);
+    /* fall through */
     case '_':
       --input->s;
       pushnum(tonum());

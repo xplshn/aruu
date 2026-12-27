@@ -54,7 +54,7 @@
 #ifndef FEATURE_FIND_PRINT0
 #define FEATURE_FIND_PRINT0 1
 #endif
-/* head -n -N: all but the last N lines, a GNU extension */
+/* head -n -N: all but the last N lines, not posix */
 #ifndef FEATURE_HEAD_NEGATIVE
 #define FEATURE_HEAD_NEGATIVE 1
 #endif

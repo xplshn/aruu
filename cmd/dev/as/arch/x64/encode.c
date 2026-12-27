@@ -88,7 +88,11 @@ vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operan
     put(b, w << 7 | (~vvvv & 15) << 3 | 4 | pp);
     put(b, wide << 5 | !(vvvv >> 4 & 1) << 3);
     /* what the byte of a displacement counts in */
-    return flags & F_N16 ? 16 : 16 << wide;
+    if (flags & F_N16)
+      return 16;
+    if (flags & (F_N4 | F_N8))
+      return flags & F_N8 ? 8 : 4;
+    return 16 << wide;
   }
   /* the short form has r alone, the 0f map and no w */
   if (!(rex & 3) && !w && map == 1) {

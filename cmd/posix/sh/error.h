@@ -46,6 +46,7 @@
 
 #include <setjmp.h>
 #include <signal.h>
+#include "noreturn.h"
 
 struct jmploc {
   jmp_buf loc;
@@ -92,11 +93,11 @@ extern volatile sig_atomic_t intpending;
 #define CLEAR_PENDING_INT intpending = 0
 #define int_pending()     intpending
 
-void exraise(int) __dead2;
-void onint(void) __dead2;
+noreturn void exraise(int);
+noreturn void onint(void);
 void warning(const char *, ...) __printflike(1, 2);
-void error(const char *, ...) __printf0like(1, 2) __dead2;
-void errorwithstatus(int, const char *, ...) __printf0like(2, 3) __dead2;
+noreturn void error(const char *, ...) __printf0like(1, 2);
+noreturn void errorwithstatus(int, const char *, ...) __printf0like(2, 3);
 
 /*
  * BSD setjmp saves the signal mask, which violates ANSI c and takes time,

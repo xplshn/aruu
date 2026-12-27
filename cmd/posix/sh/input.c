@@ -231,7 +231,8 @@ again:
     return (PEOF);
   }
   end = parsenextc + parselleft;
-  q   = parsenextc + strcspn(parsenextc, "\n");
+  /* the buffer is read here, and written below to delete its nul characters */
+  q   = (char *)parsenextc + strcspn(parsenextc, "\n");
   if (*q == '\0' && q != end) {
     /* delete nul characters */
     for (r = q++; q != end; q++)

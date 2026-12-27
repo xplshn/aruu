@@ -113,7 +113,7 @@ make_leading_dirs(const char *dst)
   char *dir;
 
   estrlcpy(buf, dst, sizeof(buf));
-  dir = dirname(buf);
+  dir = (dirname)(buf);
   if (mkdirp(dir, 0755, 0755) < 0 && errno != EEXIST) {
     weprintf("mkdir %s:", dir);
     status = 1;
@@ -299,7 +299,7 @@ main(int argc, char *argv[])
       const char *base;
 
       estrlcpy(nb, argv[i], sizeof(nb));
-      base = basename(nb);
+      base = (basename)(nb);
       estrlcpy(buf, dest, sizeof(buf));
       estrlcat(buf, "/", sizeof(buf));
       estrlcat(buf, base, sizeof(buf));

@@ -1,20 +1,15 @@
-/*
- * the struct used to pass data via the following ioctl. similar to the
- * struct tm in <time.h>, but it needs to be here so that the kernel
- * source is self contained, allowing cross-compiles, etc. etc
- */
+/* see LICENSE file for copyright and license details */
+#ifndef ARUU_RTC_H
+#define ARUU_RTC_H
 
-struct rtc_time {
-  int tm_sec;
-  int tm_min;
-  int tm_hour;
-  int tm_mday;
-  int tm_mon;
-  int tm_year;
-  int tm_wday;
-  int tm_yday;
-  int tm_isdst;
-};
+#include <time.h>
 
-#define RTC_RD_TIME  _IOR('p', 0x09, struct rtc_time) /* read RTC time */
-#define RTC_SET_TIME _IOW('p', 0x0a, struct rtc_time) /* set RTC time */
+/* a backend per kernel: the clock of the machine, which is kept in utc. dev is the node asked for, null for the one of
+ * the kernel. 0, or -1 with errno */
+int rtc_read(const char *dev, struct tm *utc);
+/* the system time written to it */
+int rtc_store(const char *dev);
+/* the node that a null dev stands for, to name it in a message */
+const char *rtc_node(void);
+
+#endif

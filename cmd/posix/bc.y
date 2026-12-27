@@ -1,4 +1,6 @@
 %{
+/* the parser's trace is compiled in, so that bc -d (yydebug) has one to show; a run without -d prints none */
+#define YYDEBUG 1
 #if FEATURE_BC_ASCII
 #include "source.h"
 #endif
@@ -108,6 +110,8 @@ static char *dcprog = "dc";
 %type <str> params param locals local
 %type <macro> def if for while
 
+%nonassoc LOWER_THAN_ELSE
+%nonassoc ELSE
 %right	'=' EQOP
 %left	'+' '-'
 %left	'*' '/' '%'
@@ -152,7 +156,7 @@ stat    : exprstat
         | RETURN expr           {$$ = retcode($2);}
         | RETURN '(' ')'        {$$ = retcode(code(" 0"));}
         | while cond optnl stat       {$$ = whilecode($1, $2, $4);}
-        | if cond optnl stat          {$$ = ifcode($1, $2, $4, NULL);}
+        | if cond optnl stat %prec LOWER_THAN_ELSE {$$ = ifcode($1, $2, $4, NULL);}
         | if cond optnl stat ELSE optnl stat  {$$ = ifcode($1, $2, $4, $7);}
         | '{' statlst '}'       {$$ = $2;}
         | for '(' expr ';' rel ';' expr ')' optnl stat  {$$ = forcode($1, $3, $5, $7, $10);}
@@ -707,7 +711,7 @@ iden(int ch)
 		return p->token;
 
 	// posix bc names variables and functions with one lowercase letter,
-	// but real scripts use longer names, as GNU bc does
+	// but real scripts use longer names, as other bcs do
 #if !FEATURE_BC_MULTICHAR
 	if (!sflag)
 		yyerror("invalid keyword");
@@ -779,7 +783,7 @@ string(int ch)
 		if ((ch = getc(filep)) == '"')
 			break;
 #if FEATURE_BC_ESCAPES
-		// posix bc has no string escapes, but scripts assume GNU \n \t etc,
+		// posix bc has no string escapes, but scripts assume \n \t etc,
 		// and dc passes a literal byte through with nothing to turn it into a
 		// newline later
 		if (ch == '\\') {
@@ -806,7 +810,7 @@ string(int ch)
 				ch = '\v';
 				break;
 			case 'q':
-				// GNU escape for a literal double quote, the only way into a bc string
+				// escape for a literal double quote, the only way into a bc string
 				ch = '"';
 				break;
 			case '\\':
@@ -1034,6 +1038,11 @@ usage(void)
 #endif
 }
 
+// ?man bc: arbitrary-precision arithmetic language
+// ?man arguments: [-c] [-p dc] [file ...]
+// ?man bc runs the files in order, or stdin when none is given, and dc does the arithmetic
+// ?man -c: print the dc code of the program instead of running dc
+// ?man -p:str: run this program in place of dc
 int
 main(int argc, char *argv[])
 {

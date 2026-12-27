@@ -17,7 +17,7 @@ static size_t       nscripts, nversion_scripts;
 /* inputs are read once every -L is known */
 static struct {
   const char *name;
-  int         library, whole;
+  int         library, whole, statically;
 }     *inputs;
 static size_t ninputs;
 
@@ -71,7 +71,8 @@ input(const char *name, int library)
   inputs          = ereallocarray(inputs, ninputs + 1, sizeof(*inputs));
   inputs[ninputs].name    = name;
   inputs[ninputs].library = library;
-  inputs[ninputs++].whole = opt.whole_archive;
+  inputs[ninputs].statically = opt.static_libs;
+  inputs[ninputs++].whole    = opt.whole_archive;
 }
 
 static void
@@ -184,7 +185,7 @@ static int
 ignored(char ***argv)
 {
   static const char *const plain[] = {
-      "static",        "Bstatic",        "dn",          "no-pie",          "nostdlib",
+      "no-pie",          "nostdlib",
       "as-needed",     "no-as-needed",   "start-group", "end-group",       "(",
       ")",             "warn-common",    "fatal-warnings", "no-warn-rwx-segments",
       "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
@@ -236,6 +237,10 @@ arguments(char **argv)
       input(a, 0);
     } else if (is(a, "r") || is(a, "i") || is(a, "relocatable")) {
       opt.relocatable = 1;
+    } else if (is(a, "static") || is(a, "Bstatic") || is(a, "dn")) {
+      opt.static_libs = 1;
+    } else if (is(a, "Bdynamic") || is(a, "dy") || is(a, "call_shared")) {
+      opt.static_libs = 0;
     } else if (is(a, "pie")) {
       fatal("%s: position independent programs are not made yet", a);
     } else if (is(a, "shared") || is(a, "Bshareable")) {
@@ -406,6 +411,44 @@ default_layout(void)
   }
 }
 
+// ?man ld: link object files and archives into an executable or a relocatable object
+// ?man synopsis: [-r] [--static] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...
+// ?man the files are read in the order given. an archive gives only the members that define a name still missing.
+// ?man the output is a.out when -o is not given. a program cannot be position independent: -pie is an error.
+// ?man -r:write a relocatable object, combining the inputs without linking them
+// ?man --static:link without shared objects (-Bstatic, -dn and -call_shared name the same modes)
+// ?man --shared:write a shared object. it needs -Bsymbolic, and is an error without it
+// ?man --soname:name the shared object name
+// ?man --version-script:read the symbol versions from file
+// ?man -o:write the output to file
+// ?man -e:the entry symbol, by name
+// ?man -T:read the linker script
+// ?man -L:search dir for the libraries given with -l
+// ?man -l:link the library, searched for in the directories given with -L
+// ?man -m:the emulation: elf_x86_64, elf_i386, aarch64linux, aarch64elf, elf64lriscv, armelf_linux_eabi or armelf
+// ?man --Ttext:set where a section starts
+// ?man --Tdata:set where a section starts
+// ?man --Tbss:set where a section starts
+// ?man --image-base:set where a section starts
+// ?man --section-start:set where a section starts
+// ?man --Map:write a map of the link to file
+// ?man --defsym:define the symbol name with the value
+// ?man -u:treat the symbol as undefined, so that an archive member that defines it is taken
+// ?man -s:leave out the symbols
+// ?man --strip-all:leave out the symbols
+// ?man -S:leave out the debugging sections
+// ?man --strip-debug:leave out the debugging sections
+// ?man -q:keep the relocations in the output
+// ?man --emit-relocs:keep the relocations in the output
+// ?man --gc-sections:leave out the sections nothing refers to
+// ?man --whole-archive:take every member of the archives that follow
+// ?man --build-id:write a build id note; --build-id=none writes none
+// ?man --hash-style:the hash table, sysv or gnu (the DT_GNU_HASH table)
+// ?man -z:a linker option, such as noexecstack or common-page-size=
+// ?man -v:print the version
+// ?man --version:print the version
+// ?man the flags that other linkers take and this one does not need, such as -as-needed, -start-group, -rpath and -dynamic-linker, are accepted and change nothing.
+// ?man any other option is an error.
 int
 main(int argc, char *argv[])
 {
@@ -419,6 +462,7 @@ main(int argc, char *argv[])
   arguments(argv + 1);
   for (size_t i = 0; i < ninputs; ++i) {
     opt.whole_archive = inputs[i].whole;
+    opt.static_libs   = inputs[i].statically;
     if (inputs[i].library)
       input_library(inputs[i].name);
     else
@@ -444,6 +488,8 @@ main(int argc, char *argv[])
   if (opt.shared)
     dynamic_prepare();
   layout_prepare();
+  if (opt.shared)
+    relocs_relative();
   layout();
   if (opt.map)
     layout_map(opt.map);

@@ -92,13 +92,18 @@ fprint_shell_word(FILE *f, const char *s)
  * it never exists as a file, so ninja always re-runs it, matching the
  * "always stale" behaviour inst_stale() gives phony instances. the
  * name has no '/', so ninja never creates a parent directory for it */
-static const char *
-inst_target(struct Inst *inst, int idx, char *buf, size_t bufsz)
+static char *
+inst_target(const struct Inst *inst, int idx)
 {
+  int   len;
+  char *name;
+
   if (inst->out[0])
-    return inst->out;
-  snprintf(buf, bufsz, "__ninqu_phony__%s_%d", rules[inst->rule_idx].name, idx);
-  return buf;
+    return estrdup(inst->out);
+  len  = snprintf(NULL, 0, "__ninqu_phony__%s_%d", rules[inst->rule_idx].name, idx);
+  name = emalloc((size_t)len + 1);
+  snprintf(name, (size_t)len + 1, "__ninqu_phony__%s_%d", rules[inst->rule_idx].name, idx);
+  return name;
 }
 
 /* the command a rule runs: an optional workdir cd, the argv or
@@ -200,10 +205,10 @@ emit_ninja(const char *path, struct StrList *wanted)
 
   for (i = 0; i < ninsts; i++) {
     struct Inst *inst = &insts[i];
-    char         buf[1024];
-    const char  *out = inst_target(inst, i, buf, sizeof buf);
-    char        *esc = ninja_path_escape(out);
+    char        *out  = inst_target(inst, i);
+    char        *esc  = ninja_path_escape(out);
 
+    free(out);
     fprintf(f, "build %s: r%d", esc, i);
     free(esc);
 
@@ -221,14 +226,15 @@ emit_ninja(const char *path, struct StrList *wanted)
     if (inst->n_dep > 0) {
       int printed_bar = 0;
       for (k = 0; k < inst->n_dep; k++) {
-        struct Inst *dep = &insts[inst->dep_inst[k]];
-        char         depbuf[1024];
-        const char  *depout = inst_target(dep, inst->dep_inst[k], depbuf, sizeof depbuf);
+        struct Inst *dep    = &insts[inst->dep_inst[k]];
+        char        *depout = inst_target(dep, inst->dep_inst[k]);
         /* a rule ref that is also a real (dep ...) input already
          * forces both order and staleness, listing it again as
          * order-only is pure noise */
-        if (sl_has(&inst->in, depout) || sl_has(&inst->stale_extra, depout))
+        if (sl_has(&inst->in, depout) || sl_has(&inst->stale_extra, depout)) {
+          free(depout);
           continue;
+        }
         if (!printed_bar) {
           fputs(" ||", f);
           printed_bar = 1;
@@ -236,6 +242,7 @@ emit_ninja(const char *path, struct StrList *wanted)
         esc = ninja_path_escape(depout);
         fprintf(f, " %s", esc);
         free(esc);
+        free(depout);
       }
     }
     fputc('\n', f);
@@ -244,11 +251,11 @@ emit_ninja(const char *path, struct StrList *wanted)
   fputs("\ndefault", f);
   for (i = 0; i < nwanted; i++) {
     struct Inst *inst = &insts[i];
-    char         buf[1024];
-    const char  *out = inst_target(inst, i, buf, sizeof buf);
-    char        *esc = ninja_path_escape(out);
+    char        *out  = inst_target(inst, i);
+    char        *esc  = ninja_path_escape(out);
     fprintf(f, " %s", esc);
     free(esc);
+    free(out);
   }
   fputc('\n', f);
 
@@ -257,10 +264,10 @@ emit_ninja(const char *path, struct StrList *wanted)
     int         dup  = 0;
 
     for (k = 0; k < ninsts && !dup; k++) {
-      char        buf[1024];
-      const char *out = inst_target(&insts[k], k, buf, sizeof buf);
+      char *out = inst_target(&insts[k], k);
       if (strcmp(out, name) == 0)
         dup = 1;
+      free(out);
     }
     if (dup)
       continue;
@@ -271,11 +278,11 @@ emit_ninja(const char *path, struct StrList *wanted)
       free(esc);
     }
     for (k = 0; k < nwanted; k++) {
-      char        buf[1024];
-      const char *out = inst_target(&insts[k], k, buf, sizeof buf);
-      char       *esc = ninja_path_escape(out);
+      char *out = inst_target(&insts[k], k);
+      char *esc = ninja_path_escape(out);
       fprintf(f, " %s", esc);
       free(esc);
+      free(out);
     }
     fputc('\n', f);
   }

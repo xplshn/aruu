@@ -13,6 +13,7 @@
 
 #include "arg.h"
 #include "util.h"
+#include "noreturn.h"
 
 /* grow a struct-array when full, n/cap doubles each time */
 #define GROW(arr, n, cap, init)                                                                    \
@@ -35,7 +36,7 @@ void        sl_split(struct StrList *sl, const char *s);
 char       *sl_join(struct StrList *sl);
 char      **sl_argv(struct StrList *sl);
 const char *base_of(const char *path);
-void        child_execvp(char **av) __attribute__((noreturn));
+noreturn void        child_execvp(char **av);
 
 struct Kv {
   char *key;
@@ -54,7 +55,7 @@ struct KvStore {
 };
 
 struct Map {
-  char           name[128];
+  const char    *name;
   struct KvStore entries;
 };
 
@@ -74,6 +75,7 @@ extern struct KvStore *local_overlay;
 extern struct StrList  kv_locked;
 extern struct Map     *maps;
 extern int             nmaps, mapscap;
+extern int             pure_query;
 
 enum SKind { S_ATOM, S_LIST };
 
@@ -83,6 +85,12 @@ struct SNode {
   struct SNode **kids;
   int            nkids;
   int            line;
+};
+
+/* a byte string that grows with what is put in it, so that no text is cut short */
+struct SBuf {
+  char  *s;
+  size_t len, cap;
 };
 
 struct SLex {
@@ -101,8 +109,13 @@ int           s_is_list(struct SNode *n);
 const char   *s_head(struct SNode *n);
 char         *subst_tmpl(const char *s, struct StrList *params, struct SNode **bind);
 struct SNode *snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind);
-void          lex_swallow_dollar(struct SLex *lx, char *buf, size_t *blen, size_t bsz);
-void          lex_string(struct SLex *lx, char *buf, size_t bsz);
+void          push_rule_ref(struct StrList *out, const char *name);
+void          sbuf_addn(struct SBuf *b, const char *s, size_t n);
+void          sbuf_put(struct SBuf *b, int c);
+void          sbuf_reset(struct SBuf *b);
+const char   *sbuf_text(struct SBuf *b);
+void          lex_swallow_dollar(struct SLex *lx, struct SBuf *b);
+void          lex_string(struct SLex *lx, struct SBuf *b);
 const char   *find_dollar_close(const char *inner);
 
 /* gate: (not x) | (and x...) | (or x...) | bare var */
@@ -131,26 +144,26 @@ struct Cmd {
 };
 
 struct Rule {
-  char           name[128];
+  const char    *name;
   struct StrList globs;
   struct StrList skip;
-  char           require_marker[1024];
-  char           require_file[1024];
+  char          *require_marker; /* (mark STR), NULL when none */
+  char          *require_file;   /* (req PATH), NULL when none */
   struct StrList in;
   struct StrList extra_deps;
-  char           out[1024];
+  const char    *out;
   struct Cmd     cmd;
   struct Gate   *gate;
-  char           workdir[1024];
+  const char    *workdir;
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
   int            pool;   /* 1 + its index in pools, 0 for none */
-  char           produces[128];
-  char           description[256];
-  char           depfile[1024]; /* what the step writes, naming the files it read: a make rule */
-  char           member_of[128];
-  char           member_alias[128];
+  const char    *produces;
+  const char    *description;
+  const char    *depfile; /* what the step writes, naming the files it read: a make rule */
+  const char    *member_of;
+  const char    *member_alias;
   struct StrList features;
 
   int *inst_idx;
@@ -159,18 +172,18 @@ struct Rule {
 };
 
 struct Group {
-  char           name[128];
+  const char    *name;
   struct StrList refs;
 };
 
 struct Meta {
-  char           name[128];
+  const char    *name;
   struct StrList keys;
   struct StrList vals;
 };
 
 struct Template {
-  char           name[128];
+  const char    *name;
   struct StrList params;
   struct StrList defaults; /* what a parameter is when its argument is left out, a word for each parameter */
   int            ndefault; /* the last of the parameters that are not rest may be left out */
@@ -180,7 +193,7 @@ struct Template {
 
 /* at most depth steps of a pool run at once, as in ninja */
 struct Pool {
-  char name[64];
+  const char *name;
   int  depth;
 };
 
@@ -193,6 +206,8 @@ struct Rule     *rule_find(const char *name);
 struct Rule     *rule_find_output(const char *path);
 struct Rule     *rule_find_produces(const char *name);
 struct Rule     *rule_new(const char *name);
+void             rule_set_out(struct Rule *r, const char *s);
+void             rule_set_produces(struct Rule *r, const char *s);
 struct Group    *group_find(const char *name);
 struct Group    *group_new(const char *name);
 struct Meta     *meta_find(const char *name);
@@ -213,15 +228,15 @@ struct Inst {
   int            rule_idx;
   struct StrList in;
   struct StrList stale_extra;
-  char           out[1024];
+  const char    *out;
   struct Cmd     cmd;
-  char           workdir[1024];
+  const char    *workdir;
   int            phony;
   int            redirect;
   int            restat; /* the producer may leave its output as it was: what builds from it stays */
   int            pool;   /* 1 + its index in pools, 0 for none */
   int            nice_inc; /* what the child adds to its niceness, set by the scheduler */
-  char           depfile[1024];
+  const char    *depfile;
 
   struct StrList dep_rule_names;
   int           *dep_inst;
@@ -256,17 +271,36 @@ pid_t spawn_pipe(struct Inst *inst);
 void  mk_out_dir(const char *out);
 void  announce_inst(struct Inst *inst);
 void  run_inst_sync(int idx);
+void  drop_output(const struct Inst *inst);
 int   cmd_changed(const struct Inst *inst);
+void  cmd_begin(const struct Inst *inst);
+void  cmd_sync(void);
 void  cmd_record(const struct Inst *inst);
+void    restat_finish(const struct Inst *inst, int64_t before, int64_t inmax);
+int64_t newest_input(const struct Inst *inst);
+int     restat_get(const char *out, int64_t *inmax, int64_t *outmtime);
+void    restat_put(const char *out, int64_t inmax, int64_t outmtime);
+void    restat_drop(const char *out);
+extern const char no_text[];
+void              text_set(const char **dst, const char *s);
 void  run_inst_with_deps(int idx);
-void  materialize_if_missing(const char *path);
+void  materialize_for_read(const char *path);
 char *capture_argv(struct StrList *argv);
+
+/* what BACKEND=auto means in this build, set by the makefile: auto tries the runner NINJA_TRY names,
+ * internal runs ninqu's own executor. a build without the setting keeps the first */
+#ifndef NINQU_AUTO
+#define NINQU_AUTO "auto"
+#endif
 
 /* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too */
 #define NINQU_STATE_DIR  ".ninqu"
 #define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"
 #define NINQU_CMDS_FILE  NINQU_STATE_DIR "/commands"
+#define NINQU_CMDS_TMP   NINQU_STATE_DIR "/commands.new"
+#define NINQU_STATE_PARENT "."
 #define NINJA_LOG_FILE   NINQU_STATE_DIR "/.ninja_log"
+#define NINQU_RESTATS_FILE NINQU_STATE_DIR "/restats"
 /* what a step that is not on the critical path adds to its niceness, so the chain that decides the wall
  * time gets the cpu first when jobs outnumber cores */
 #define NICE_OFF_CRITICAL 5
@@ -301,8 +335,7 @@ struct Backend {
 
 const struct Backend *backend_by_name(const char *name);
 const struct Backend *backend_resolve(char **bin);
-void backend_exec(const struct Backend *be, const char *bin, struct StrList *wanted)
-    __attribute__((noreturn));
+noreturn void backend_exec(const struct Backend *be, const char *bin, struct StrList *wanted);
 
 void do_features(void);
 void do_query(const char *sub, const char *arg);

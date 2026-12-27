@@ -59,11 +59,7 @@ __COPYRIGHT("@(#) Copyright (c) 1980, 1986, 1993\
 #endif /* not lint */
 
 #ifndef lint
-#if 0
-static char sccsid[] = "@(#)main.c	8.2 (Berkeley) 1/23/94";
-#else
 __RCSID("$NetBSD: main.c,v 1.41 2020/04/05 15:25:39 joerg Exp $");
-#endif
 #endif /* not lint */
 
 #include <sys/param.h>
@@ -82,6 +78,7 @@ __RCSID("$NetBSD: main.c,v 1.41 2020/04/05 15:25:39 joerg Exp $");
 #include "extern.h"
 #include "fsutil.h"
 #include "exitvalues.h"
+#include "noreturn.h"
 
 struct bufarea       bufhead;
 struct bufarea       sblk;
@@ -122,10 +119,43 @@ daddr_t              n_files;
 struct ext2fs_dinode zino;
 
 static int  checkfilesys(const char *, char *, long, int);
-static void usage(void) __dead;
+static noreturn void usage(void);
 int         unresolved; /* a repair was refused */
 int         fatalpending; /* a fault was said and no repair has said yes since */
 
+// ?man fsck.ext4: check and repair an ext file system, on a block device or an image file
+// ?man synopsis: [-fnpy] filesystem
+// ?man The check runs in five phases: blocks and sizes, path names, connectivity, reference counts and cylinder group
+// ?man summaries. without -p each phase is said as it starts. the last lines count the files, the used blocks and the free blocks.
+// ?man Without -p or -y nothing is written: the header says (NO WRITE), every question about a repair is answered no, and the
+// ?man file system is left as it is.
+// ?man -f:accepted and change nothing: the check is always made
+// ?man -n:accepted and change nothing: a check that writes needs -p or -y, and -n with -y still writes
+// ?man -p:preen: make the repairs that are safe without a question, and say each one. a problem that needs a question stops
+// ?man the check with UNEXPECTED INCONSISTENCY, which says to run the check by hand
+// ?man -y:answer yes to every question, so every repair is made
+// ?man ## Exit status
+// ?man
+// ?man 0
+// ?man : the file system is clean, or it was checked and nothing was repaired
+// ?man
+// ?man 1
+// ?man : repairs were made and no problem is left
+// ?man
+// ?man 4
+// ?man : a repair was refused, or a problem is left
+// ?man
+// ?man 8
+// ?man : the check could not be made: the file cannot be opened or is not an ext file system, its layout is not supported,
+// ?man it needs recovery and neither -p nor -y is given, or -p stopped at a problem that needs a question
+// ?man
+// ?man 16
+// ?man : the usage was wrong
+// ?man
+// ?man 32
+// ?man : the check was stopped by a signal
+// ?man
+// ?man 1 and 4 are or-ed, so a repair with a problem left is 5.
 int
 main(int argc, char *argv[])
 {
@@ -157,10 +187,12 @@ main(int argc, char *argv[])
 /*
  * Check the specified filesystem.
  */
-/* ARGSUSED */
+/* the signature is the one the caller of checkfilesys is written against */
 static int
 checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
 {
+  (void)mntpt;
+  (void)auxdata;
   daddr_t        n_bfree;
   struct dups   *dp;
   struct zlncnt *zlnp;
@@ -274,8 +306,8 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     sbdirty();
   }
   left     = unresolved || fatalpending;
-  modified = fsmodified;
   ckfini(!left);
+  modified = fsmodified;
   free(blockmap);
   free(statemap);
   free((char *)lncntp);

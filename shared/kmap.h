@@ -31,7 +31,9 @@
  * them (de neo's level 5 lock); only kmap -x writes them out. a symbol
  * is the one character it types, or a keysym name for what is not one
  * (space, dead_acute, KP_Delete), none for nothing. caps marks a key caps
- * lock shifts. level3 ralt says right alt reaches level 3.
+ * lock shifts; -x writes a two level one as xkb's ALPHABETIC, and from three
+ * levels xkb's own choice for the keysyms stands. level3 ralt says right alt
+ * reaches level 3.
  *
  * pc.kmap is the whole pc keyboard under every layout, with the keysyms
  * that drive each modifier ("modmap Mod1 Alt_L Alt_R"); options/<group>/
@@ -125,8 +127,12 @@ long kmap_dead(const char *sym);
 /* the console's keyboard set to k, through the system's own interface: the
    linux console (kmap_linux.c), wscons on netbsd and openbsd
    (kmap_wscons.c), syscons and vt on freebsd (kmap_fbsd.c). 0, or -1 with
-   the reason said, as on a system kmap has no backend for (kmap_posix.c) */
+   the reason said, as on a system kmap has no backend for (kmap_other.c) */
 int kmap_load_console(const struct kmap *k);
+
+/* said once on stderr, after a console has loaded k without some of it: what
+   is left out, and the names of the keys left is true for */
+void kmap_report_left(const char *what, const struct kmap *k, int (*left)(const struct kmap_key *));
 
 /* a whole xkb keymap, needing no xkb data: the key codes, types and
    compatibility in dir/xkb, the pc keyboard pc, the n layouts of maps as a

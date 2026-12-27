@@ -80,7 +80,7 @@ elf_is_reloc(const struct ElfSection *s)
 /* the segment whose bytes in the file hold those of the section, or null */
 const struct ElfSegment *elf_segment_of(const struct Elf *, const struct ElfSection *);
 
-/* both say what is wrong and end the programme */
+/* both say what is wrong and end the program */
 struct Elf *elf_read(const char *path);
 void        elf_write(struct Elf *, const char *path);
 

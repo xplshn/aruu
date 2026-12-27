@@ -54,11 +54,7 @@
  */
 
 #ifndef lint
-#if 0
-static char sccsid[] = "@(#)utilities.c	8.1 (Berkeley) 6/5/93";
-#else
 __RCSID("$NetBSD: utilities.c,v 1.23 2013/06/23 02:06:04 dholland Exp $");
-#endif
 #endif /* not lint */
 
 #include <sys/param.h>
@@ -300,6 +296,8 @@ ckfini(int markclean)
       markclean = 0;
     if (markclean) {
       sblock.e2fs.e2fs_state = E2FS_ISCLEAN;
+      /* a change like any other: a kernel that has it mounted still sees it unclean */
+      fsmodified = 1;
       sbdirty();
       flush(fswritefd, &sblk);
     }
@@ -460,5 +458,5 @@ dofix(struct inodesc *idesc, const char *msg)
     default:
       errexit("UNKNOWN INODESC FIX MODE %d", idesc->id_fix);
   }
-  /* NOTREACHED */
+  return (0);
 }

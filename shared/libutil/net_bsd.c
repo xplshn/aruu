@@ -17,7 +17,16 @@
 #include <net/if.h>
 #include <net/if_dl.h>
 #include <net/if_types.h>
+/* the kernel route.h is under freebsd/ where the libc has a header of that name (the fat libc does), and is net/ on a system without the prefix */
+#if defined __has_include
+#if __has_include(<freebsd/net/route.h>)
 #include <freebsd/net/route.h>
+#else
+#include <net/route.h>
+#endif
+#else
+#include <net/route.h>
+#endif
 #include <netinet/in.h>
 
 #include <arpa/inet.h>
@@ -1098,15 +1107,10 @@ net_set_lease(const char *name, const unsigned char client[4], const unsigned ch
 {
   struct NetAddrEntry e;
   struct NetRouteSpec r;
-  int                 i, prefix = 0;
-
-  for (i = 0; i < 32; i++)
-    if (mask[i / 8] & (0x80 >> (i % 8)))
-      prefix++;
   memset(&e, 0, sizeof e);
   e.family = e.local.family = AF_INET;
   e.index  = if_nametoindex(name);
-  e.prefix = prefix;
+  e.prefix = net_mask_prefix(mask);
   e.brd_auto = 1;
   e.scope  = -1;
   memcpy(e.local.b, client, 4);

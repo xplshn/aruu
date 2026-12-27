@@ -468,8 +468,10 @@ blake3_hash_many_portable(
 /* cpu features detection */
 enum { SSE2 = 1 << 0, SSE41 = 1 << 1, AVX2 = 1 << 2, AVX512 = 1 << 3 };
 
-static int blake3_cpu_features = 0;
 static int blake3_cpu_detected = 0;
+#if BLAKE3_X86_SIMD
+static int blake3_cpu_features = 0;
+#endif
 
 #if BLAKE3_X86_SIMD
 #include <cpuid.h>
@@ -4143,8 +4145,10 @@ compress_chunks_parallel(
     uint8_t       *out
 )
 {
-  const uint8_t *chunks_array[MAX_SIMD_DEGREE];
-  size_t         input_position   = 0;
+  /* zeroed so that the array passed on is never read as indeterminate, which the inlined hash_many cannot
+   * prove it is not */
+  const uint8_t *chunks_array[MAX_SIMD_DEGREE] = {NULL};
+  size_t         input_position                = 0;
   size_t         chunks_array_len = 0;
 
   assert(0 < input_len);

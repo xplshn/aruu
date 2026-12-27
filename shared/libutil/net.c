@@ -3,6 +3,7 @@
 
 #include <arpa/inet.h>
 #include <errno.h>
+#include <net/if.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,4 +70,43 @@ net_prefix_parse(const char *s, struct NetAddr *a, int *prefix, int family)
   }
   *prefix = (int)p;
   return 0;
+}
+
+int
+net_mask_prefix(const unsigned char mask[4])
+{
+  int i, b, n = 0;
+
+  for (i = 0; i < 4; i++)
+    for (b = 0x80; mask[i] & b; b >>= 1)
+      n++;
+  return n;
+}
+
+int
+net_drop_lease(const char *name, const unsigned char client[4], const unsigned char mask[4], const unsigned char router[4])
+{
+  static const unsigned char none[4];
+  struct NetAddrEntry        e;
+  struct NetRouteSpec        r;
+  int                        rc = 0;
+
+  memset(&r, 0, sizeof r);
+  r.family = r.gw.family = r.dst.family = AF_INET;
+  r.metric = r.mtu = r.proto = -1;
+  r.type = 1;
+  memcpy(r.gw.b, router, 4);
+  strlcpy(r.dev, name, sizeof r.dev);
+  /* a system that took the route along with something else has none to remove */
+  if (memcmp(router, none, 4) != 0 && net_route_change(NET_CHANGE_DEL, &r) < 0 && errno != ESRCH)
+    rc = -1;
+  memset(&e, 0, sizeof e);
+  e.family = e.local.family = AF_INET;
+  e.index  = if_nametoindex(name);
+  e.prefix = net_mask_prefix(mask);
+  e.scope  = -1;
+  memcpy(e.local.b, client, 4);
+  if (!e.index || net_addr_change(NET_CHANGE_DEL, &e) < 0)
+    rc = -1;
+  return rc;
 }

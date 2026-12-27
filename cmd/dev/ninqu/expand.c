@@ -44,14 +44,13 @@ resolve_deps(void)
 static int
 headers_stale(struct Inst *inst)
 {
-  char   path[PATH_MAX], name[PATH_MAX];
-  size_t n     = 0;
-  int    c, after = 0, stale = 0;
-  FILE  *f;
+  struct SBuf name = {0};
+  int         c, after = 0, stale = 0;
+  FILE       *f;
 
-  estrlcpy(path, inst->depfile, sizeof path);
-  if (!(f = fopen(path, "r")))
+  if (!(f = fopen(inst->depfile, "r")))
     return 0;
+  /* a word is as long as the file names it, so none is cut short */
   while (!stale) {
     c = getc(f);
     if (c == '\\') {
@@ -61,46 +60,57 @@ headers_stale(struct Inst *inst)
         c = ' ';
       else {
         c = d;
-        if (n + 1 < sizeof name)
-          name[n++] = (char)c;
+        sbuf_put(&name, c);
         continue;
       }
     }
     if (c != EOF && !isspace(c)) {
-      if (n + 1 < sizeof name)
-        name[n++] = (char)c;
+      sbuf_put(&name, c);
       continue;
     }
-    if (n) {
-      name[n] = '\0';
+    if (name.len) {
       /* the words up to the one ending in ':' are the targets */
       if (!after)
-        after = name[n - 1] == ':';
+        after = name.s[name.len - 1] == ':';
       else
-        stale = !file_exists(name) || mtime_of(name) > mtime_of(inst->out);
-      n = 0;
+        stale = !file_exists(name.s) || mtime_of(name.s) > mtime_of(inst->out);
+      sbuf_reset(&name);
     }
     if (c == EOF || (c == '\n' && after))
       break;
   }
   fclose(f);
+  free(name.s);
   return stale;
+}
+
+/* the time a step's inputs are compared with. a restat step whose output is still as it left it is judged by
+ * the input time it ran with (see restat_finish), every other output by its own time */
+static int64_t
+judge_time(const struct Inst *inst)
+{
+  int64_t real = mtime_of(inst->out), inmax, outm;
+
+  if (inst->restat && restat_get(inst->out, &inmax, &outm) && outm == real)
+    return inmax;
+  return real;
 }
 
 int
 inst_stale(struct Inst *inst)
 {
-  int i;
+  int64_t judged;
+  int     i;
   if (inst->phony)
     return 1;
   if (!file_exists(inst->out))
     return 1;
+  judged = judge_time(inst);
   for (i = 0; i < inst->in.n; i++)
-    if (mtime_of(inst->in.v[i]) > mtime_of(inst->out))
+    if (mtime_of(inst->in.v[i]) > judged)
       return 1;
   for (i = 0; i < inst->stale_extra.n; i++)
-    if (file_exists(inst->stale_extra.v[i])
-        && mtime_of(inst->stale_extra.v[i]) > mtime_of(inst->out))
+    if (file_exists(inst->stale_extra.v[i]) && mtime_of(inst->stale_extra.v[i]) > judged)
       return 1;
   if (inst->depfile[0] && headers_stale(inst))
     return 1;
@@ -181,6 +191,25 @@ build_cmd(struct Inst *inst, struct Rule *r)
   }
 }
 
+/* a file a rule makes is a dependency on that rule, as (rule NAME) is: the producer is run when the file is out
+ * of date, not only when the file is missing. a file that exists and that nothing makes is not a dependency */
+static void
+depend_on_producer(int inst_idx, const char *path)
+{
+  struct Rule    *prod = rule_find_output(path);
+  struct KvStore *saved = local_overlay;
+
+  if (!prod)
+    prod = rule_find_produces(base_of(path));
+  if (!prod || prod == &rules[insts[inst_idx].rule_idx])
+    return;
+  local_overlay = NULL;
+  expand_rule(prod->name);
+  local_overlay = saved;
+  if (!sl_has(&insts[inst_idx].dep_rule_names, prod->name))
+    sl_push(&insts[inst_idx].dep_rule_names, prod->name);
+}
+
 /* if path does not exist, try to find a producer and run it first */
 static void
 resolve_input_token(int inst_idx, const char *raw, int only_dep)
@@ -227,8 +256,14 @@ resolve_input_token(int inst_idx, const char *raw, int only_dep)
     sl_split(&pieces, exp);
     for (i = 0; i < pieces.n; i++) {
       const char *path = pieces.v[i];
-      if (!file_exists(path))
-        materialize_if_missing(path);
+      /* the producer of a file is a step of its own, scheduled before this one (depend_on_producer), so a
+       * cycle of files is found like a cycle of rules and a query runs nothing. an order-only name nothing
+       * makes would never be waited for, so a typo of a rule is said here */
+      if (only_dep && !file_exists(path) && !rule_find_output(path) && !rule_find_produces(base_of(path)))
+        eprintf(
+            "manifest: '%s' after '%s': names no rule, group or file\n", rules[insts[inst_idx].rule_idx].name, path
+        );
+      depend_on_producer(inst_idx, path);
       if (only_dep)
         sl_push(&insts[inst_idx].stale_extra, path);
       else
@@ -247,7 +282,7 @@ setup_inst(struct Inst *inst, struct Rule *r)
   inst->pool     = r->pool;
   if (r->workdir[0]) {
     char *w = kv_expand(r->workdir);
-    strlcpy(inst->workdir, w, sizeof inst->workdir);
+    text_set(&inst->workdir, w);
     free(w);
   }
 }
@@ -267,14 +302,14 @@ finalize_inst(int idx, struct Rule *r, struct KvStore *ov)
   inst = &insts[idx]; /* may have moved */
   {
     char *o = kv_expand(r->out);
-    strlcpy(inst->out, o, sizeof inst->out);
+    text_set(&inst->out, o);
     free(o);
   }
   kv_set_raw(ov, "IN", sl_join(&inst->in));
   kv_set_raw(ov, "OUT", inst->out);
   {
     char *d = kv_expand(r->depfile);
-    strlcpy(inst->depfile, d, sizeof inst->depfile);
+    text_set(&inst->depfile, d);
     free(d);
   }
   kv_set_raw(ov, "DEPFILE", inst->depfile);
@@ -326,7 +361,7 @@ expand_rule(const char *name)
   if (r->gate && !gate_has_dyn(r->gate) && !gate_eval(r->gate))
     return;
 
-  if (r->require_file[0] && r->globs.n == 0) {
+  if (r->require_file && r->require_file[0] && r->globs.n == 0) {
     char *rf = kv_expand(r->require_file);
     int   ok = file_exists(rf);
     free(rf);
@@ -368,31 +403,37 @@ expand_rule(const char *name)
     for (i = 0; i < matches.n; i++) {
       const char    *match = matches.v[i];
       const char    *base  = base_of(match);
-      char           dir[1024], stem[512], basestem[512], ext[64], unused[64];
-      char           ident[512];
-      struct KvStore ov;
-      int            idx;
-      struct Inst   *inst;
+      char           *dir, *stem, *basestem, *ext, *unused, *ident, *pieces;
+      struct KvStore  ov;
+      int             idx;
+      struct Inst    *inst;
+      size_t          mlen = strlen(match) + 1;
 
       if (sl_has(&r->skip, base))
         continue;
       if (!r_literal && path_claimed_elsewhere(match, r))
         continue;
-      if (r->require_marker[0] && !file_contains(match, r->require_marker))
+      if (r->require_marker && r->require_marker[0] && !file_contains(match, r->require_marker))
         continue;
 
+      /* every piece is a part of match or of base, so a buffer of the length of match holds each one whole */
+      pieces   = emalloc(6 * mlen);
+      dir      = pieces;
+      stem     = pieces + mlen;
+      basestem = pieces + 2 * mlen;
+      ext      = pieces + 3 * mlen;
+      unused   = pieces + 4 * mlen;
+      ident    = pieces + 5 * mlen;
       if (strrchr(match, '/')) {
         size_t dl = (size_t)(strrchr(match, '/') - match);
-        if (dl >= sizeof dir)
-          dl = sizeof dir - 1;
         memcpy(dir, match, dl);
         dir[dl] = '\0';
       } else {
-        strlcpy(dir, ".", sizeof dir);
+        strlcpy(dir, ".", mlen);
       }
-      splitext(base, basestem, sizeof basestem, ext, sizeof ext);
-      splitext(match, stem, sizeof stem, unused, sizeof unused);
-      to_ident(basestem, ident, sizeof ident);
+      splitext(base, basestem, mlen, ext, mlen);
+      splitext(match, stem, mlen, unused, mlen);
+      to_ident(basestem, ident, mlen);
 
       memset(&ov, 0, sizeof ov);
       kv_set_raw(&ov, "MATCH", match);
@@ -402,6 +443,9 @@ expand_rule(const char *name)
       kv_set_raw(&ov, "STEM", stem);
       kv_set_raw(&ov, "BASESTEM", basestem);
       kv_set_raw(&ov, "IDENT", ident);
+      /* a main.c is the program of its directory, so its man page takes the name of the directory */
+      kv_set_raw(&ov, "PAGE", strcmp(basestem, "main") == 0 ? base_of(dir) : basestem);
+      free(pieces);
       local_overlay = &ov;
 
       if (r->gate && gate_has_dyn(r->gate)) {
@@ -413,7 +457,7 @@ expand_rule(const char *name)
           continue;
         }
       }
-      if (r->require_file[0]) {
+      if (r->require_file && r->require_file[0]) {
         char *rf = kv_expand(r->require_file);
         int   ok = file_exists(rf);
         free(rf);

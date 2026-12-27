@@ -124,7 +124,9 @@ TOKEN(T__ALIGNOF__, "__alignof__")
 TOKEN(T__ASM__, "__asm__")
 TOKEN(T__ATTRIBUTE__, "__attribute__")
 TOKEN(T__AUTO_TYPE, "__auto_type")
+TOKEN(T__IMAG__, "__imag__")
 TOKEN(T__LABEL__, "__label__")
+TOKEN(T__REAL__, "__real__")
 
 /* other identifiers */
 TOKEN(TDEFINE, "define")
@@ -132,6 +134,7 @@ TOKEN(TELIFDEF, "elifdef")
 TOKEN(TELIFNDEF, "elifndef")
 TOKEN(TINCLUDE_NEXT, "include_next")
 TOKEN(TELIF, "elif")
+TOKEN(TEMBED, "embed")
 TOKEN(TENDIF, "endif")
 TOKEN(TERROR, "error")
 TOKEN(TIFDEF, "ifdef")
@@ -155,10 +158,10 @@ TOKEN(WORD_THREAD_LOCAL, "thread_local")
 TOKEN(WORD_TRUE, "true")
 TOKEN(WORD_TYPEOF_UNQUAL, "typeof_unqual")
 
-/* reserved by gnu c and c23 */
+/* reserved by the extensions and c23 */
 TOKEN(WORD_TYPEOF, "typeof")
 
-/* reserved by gnu c only */
+/* reserved by the extensions only */
 TOKEN(WORD_ASM, "asm")
 
 /* other spellings of keywords, kept apart so that -E writes what was read */
@@ -168,8 +171,10 @@ TOKEN(ALIAS__ATTRIBUTE, "__attribute")
 TOKEN(ALIAS__COMPLEX__, "__complex__")
 TOKEN(ALIAS__CONST, "__const")
 TOKEN(ALIAS__CONST__, "__const__")
+TOKEN(ALIAS__IMAG, "__imag")
 TOKEN(ALIAS__INLINE, "__inline")
 TOKEN(ALIAS__INLINE__, "__inline__")
+TOKEN(ALIAS__REAL, "__real")
 TOKEN(ALIAS__RESTRICT, "__restrict")
 TOKEN(ALIAS__RESTRICT__, "__restrict__")
 TOKEN(ALIAS__SIGNED, "__signed")

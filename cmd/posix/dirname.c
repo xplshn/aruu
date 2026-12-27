@@ -27,7 +27,7 @@ main(int argc, char *argv[])
   if (argc != 1)
     usage();
 
-  puts(dirname(argv[0]));
+  puts((dirname)(argv[0]));
 
   return fshut(stdout, "<stdout>");
 }

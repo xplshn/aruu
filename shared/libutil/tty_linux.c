@@ -1,5 +1,5 @@
 /* see LICENSE file for copyright and license details */
-#include "../source.h" /* vhangup */
+#include "../source.h"
 #include "../util.h"
 
 /* the numbers are the ones linux gives ttys, and the dev the encoding
@@ -112,11 +112,4 @@ const char *
 ttyconsterm(void)
 {
   return "linux";
-}
-
-/* every process with the controlling tty open loses it */
-void
-ttyhangup(void)
-{
-  vhangup();
 }

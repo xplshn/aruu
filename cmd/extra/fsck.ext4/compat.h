@@ -22,9 +22,6 @@
 #ifndef __KERNEL_RCSID
 #define __KERNEL_RCSID(n, s) __RCSID(s)
 #endif
-#ifndef __dead
-#define __dead __attribute__((__noreturn__))
-#endif
 #ifndef __unused
 #define __unused __attribute__((__unused__))
 #endif

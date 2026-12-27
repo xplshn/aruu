@@ -61,6 +61,11 @@
 #define ARUU_PATH_SHARE "/share"
 #endif
 
+/* the catalogs of the messages: a file a locale, see msg.h */
+#ifndef ARUU_PATH_LOCALE
+#define ARUU_PATH_LOCALE ARUU_PATH_SHARE "/aruu/locale"
+#endif
+
 #ifndef ARUU_PATH_BOOT
 #define ARUU_PATH_BOOT "/boot"
 #endif
@@ -94,6 +99,7 @@
 #define ARUU_PATH_PASSWD     ARUU_PATH_ETC "/passwd"
 #define ARUU_PATH_ISSUE      ARUU_PATH_ETC "/issue"
 #define ARUU_PATH_SHADOW     ARUU_PATH_ETC "/shadow"
+#define ARUU_PATH_MASTER_PASSWD ARUU_PATH_ETC "/master.passwd"
 #define ARUU_PATH_GROUP      ARUU_PATH_ETC "/group"
 #define ARUU_PATH_DEVNULL    ARUU_PATH_DEV "/null"
 #define ARUU_PATH_DEVURANDOM ARUU_PATH_DEV "/urandom"
@@ -138,6 +144,20 @@
 #define ARUU_LINUX_PATH_SYS_CLASS_NET   ARUU_LINUX_PATH_SYS "/class/net"
 #define ARUU_LINUX_PATH_SYS_KERNEL      ARUU_LINUX_PATH_SYS "/kernel"
 #define ARUU_LINUX_PATH_SYS_BUS_USB     ARUU_LINUX_PATH_SYS "/bus/usb/devices"
+#ifndef ARUU_LINUX_PATH_RTC
+#define ARUU_LINUX_PATH_RTC ARUU_PATH_DEV "/rtc"
+#endif
+/* the runtime services of a uefi machine, and the node memory disks are made with */
+#ifndef ARUU_FBSD_PATH_EFI
+#define ARUU_FBSD_PATH_EFI ARUU_PATH_DEV "/efi"
+#endif
+#ifndef ARUU_FBSD_PATH_MDCTL
+#define ARUU_FBSD_PATH_MDCTL ARUU_PATH_DEV "/mdctl"
+#endif
+/* a memory disk is named by this and its number */
+#ifndef ARUU_FBSD_PATH_MD
+#define ARUU_FBSD_PATH_MD ARUU_PATH_DEV "/md"
+#endif
 
 
 #endif

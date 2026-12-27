@@ -1,12 +1,12 @@
 # a step that is not on the critical path starts nicer than the process, the ones on it do not
 . "$LIB"
 cat > ninqu.rules <<'R'
-(rule SIDE (out side) (shell "nice > side"))
-(rule C1 (out c1) (shell "nice > c1"))
-(rule C2 (out c2) (dep C1) (shell "nice > c2"))
+(rule SIDE (out side) (shell "ps -o ni= -p $$ | tr -d ' ' > side"))
+(rule C1 (out c1) (shell "ps -o ni= -p $$ | tr -d ' ' > c1"))
+(rule C2 (out c2) (dep C1) (shell "ps -o ni= -p $$ | tr -d ' ' > c2"))
 (group all SIDE C2)
 R
-base=$(nice)
+base=$(ps -o ni= -p $$ | tr -d ' ')
 "$NINQU" -j2 -DBACKEND=internal -f ninqu.rules all > /dev/null
 want=$((base + 5))
 [ "$want" -le 19 ] || want=19

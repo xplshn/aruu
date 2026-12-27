@@ -81,6 +81,9 @@ bad(const char *path, const char *what)
 static unsigned char *
 at(const struct Elf *e, uint64_t off, uint64_t len)
 {
+  /* an empty section takes no bytes, so its offset may lie past the end, as the linker writes it */
+  if (len == 0)
+    return e->image + (off > e->size ? e->size : off);
   if (off > e->size || len > e->size - off)
     bad(e->path, "cut short or damaged");
   return e->image + off;
@@ -597,7 +600,7 @@ elf_write(struct Elf *e, const char *path)
 
   /* what is loaded stays where it is, the rest follows it */
   for (size_t i = 0; i < e->nseg; ++i)
-    if (e->seg[i].off + e->seg[i].filesz > loaded)
+    if (e->seg[i].filesz && e->seg[i].off + e->seg[i].filesz > loaded)
       loaded = e->seg[i].off + e->seg[i].filesz;
   off = loaded > (uint64_t)ehsize ? loaded : (uint64_t)ehsize;
   for (size_t i = 1; i < e->nsec; ++i) {

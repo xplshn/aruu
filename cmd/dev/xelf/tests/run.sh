@@ -50,3 +50,24 @@ echo nothing > junk
 "$xelf" rm p || fail "rm says no"
 ./p || fail "a program whose records were taken out does not run"
 [ -z "$("$xelf" dump p)" ] || fail "records are said after rm"
+
+# a record the compiler puts in its note section is said too, so a program built with
+# the section attribute carries records without xelf add
+cat > rec.c <<'REC'
+#include <stdint.h>
+
+struct record {
+  uint32_t namesz, descsz, type;
+  char     name[8];
+  char     desc[16];
+};
+
+__attribute__((section(".note.xelf"), used, aligned(4)))
+const struct record rec = {5, 13, 1, "xELF", "name = built\n"};
+
+int main(void) { return 0; }
+REC
+"$@" -static -o r rec.c || fail "no program with a note section was made"
+./r || fail "a program with a compiled-in record does not run"
+"$xelf" check r > /dev/null || fail "check says no to a compiled-in record"
+"$xelf" dump r | grep -qx 'name = built' || fail "the compiled-in record is not said"

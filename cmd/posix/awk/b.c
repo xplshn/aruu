@@ -1008,7 +1008,7 @@ reparse(const char *p) /* parses regular expression pointed to by p */
   DPRINTF("reparse <%s>\n", p);
   lastre = prestr = (const uschar *)p; /* prestr points to string to be parsed */
   rtok            = relex();
-  /* GNU compatibility: an empty regexp matches anything */
+  /* an empty regexp matches anything, as in the other awks */
   if (rtok == '\0') {
     /* fatal("empty regular expression"); previous */
     return (op2(EMPTYRE, NIL, NIL));

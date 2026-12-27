@@ -4,6 +4,7 @@
 
 #include <ctype.h>
 #include <string.h>
+#include "noreturn.h"
 
 struct Script script = {.tail = &script.stmts};
 
@@ -20,6 +21,8 @@ static const char default_script[] =
     "  .note.gnu.build-id : { *(.note.gnu.build-id) }\n"
     "  .note.gnu.property : { *(.note.gnu.property) }\n"
     "  .note.ABI-tag : { *(.note.ABI-tag) }\n"
+    "  .rela.dyn : { *(.rela.dyn) }\n"
+    "  .rel.dyn : { *(.rel.dyn) }\n"
     "  .rela.iplt : {\n"
     "    PROVIDE_HIDDEN(__rela_iplt_start = .);\n"
     "    PROVIDE_HIDDEN(__rel_iplt_start = .);\n"
@@ -30,6 +33,7 @@ static const char default_script[] =
     "  . = ALIGN(CONSTANT(MAXPAGESIZE));\n"
     "  .init : { KEEP(*(.init)) }\n"
     "  .iplt : { *(.iplt) }\n"
+    "  .plt : { *(.plt) }\n"
     "  .text : {\n"
     "    *(.text.unlikely .text.unlikely.*)\n"
     "    *(.text.hot .text.hot.*)\n"
@@ -120,7 +124,7 @@ region_find(const char *name)
   return NULL;
 }
 
-static void __attribute__((noreturn))
+static noreturn void
 bad(const struct Lexer *lx, const char *what, const char *token)
 {
   fatal("%s:%d: %s%s%s", lx->name, lx->line, what, token ? ": " : "", token ? token : "");

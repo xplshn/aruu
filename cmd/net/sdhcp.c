@@ -111,6 +111,8 @@ static unsigned char client[4];
 static unsigned char mask[4];
 static unsigned char router[4];
 static unsigned char dns[4];
+/* the address of the lease is on the interface */
+static int leased;
 
 /* flags: default on=1, foreground=0 */
 static int dflag = 1;
@@ -282,9 +284,11 @@ acceptlease(void)
 {
   char buf[128];
 
-  if (iflag)
+  if (iflag) {
     if (net_set_lease(ifname, client, mask, router) < 0)
       eprintf("can't set ip, socket:");
+    leased = 1;
+  }
   if (dflag)
     setdns(dns);
   if (*program) {
@@ -300,6 +304,17 @@ acceptlease(void)
     setenv("DNS", buf, 1);
     wsystem(program);
   }
+}
+
+/* a lease that ended leaves nothing of its on the interface */
+static void
+droplease(void)
+{
+  if (!leased)
+    return;
+  leased = 0;
+  if (net_drop_lease(ifname, client, mask, router) < 0)
+    weprintf("%s: the address of the lease stays:", ifname);
 }
 
 static void
@@ -335,6 +350,7 @@ run(void)
   uint32_t        renewaltime, rebindingtime, lease;
 
 Init:
+  droplease();
   dhcpsend(DHCP_DISCOVER, BROADCAST);
   timeout.tv_sec  = 1;
   timeout.tv_nsec = 0;
@@ -447,6 +463,7 @@ cleanexit(int unused)
 {
   (void)unused;
   dhcpsend(DHCP_RELEASE, UNICAST);
+  droplease();
   _exit(0);
 }
 

@@ -72,7 +72,7 @@ main(int argc, char *argv[])
     estrlcat(path, "/", sizeof(path));
 
   estrlcpy(tmp, template, sizeof(tmp));
-  p = dirname(tmp);
+  p = (dirname)(tmp);
   if (!(p[0] == '.' && p[1] == '\0')) {
     if (tflag && !pflag)
       eprintf(

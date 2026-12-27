@@ -57,9 +57,6 @@
 #define ALIGN(p)   (((uintptr_t)(p) + ALIGNBYTES) & ~ALIGNBYTES)
 #endif
 
-#ifndef __dead2
-#define __dead2 __attribute__((__noreturn__))
-#endif
 #ifndef __unused
 #define __unused __attribute__((__unused__))
 #endif

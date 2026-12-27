@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "libdisk/gpt.h"
+#include "libdisk/layout.h"
 #include "libdisk/plan.h"
 #include "arg.h"
 #include "util.h"
@@ -11,16 +12,17 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include "aruu_paths.h"
+#include "noreturn.h"
 
 #define SECTORS_ZEROED                                                                             \
   16384 /* 8 MiB at 512 byte sectors: old signatures that would be seen again */
 
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf(
-      "usage: %s guided [-s swap_mib] [-f root_fs] disk | disks | layout | read disk | new [-m] "
-      "disk |\n"
+      "usage: %s guided [-s swap_mib] [-f root_fs] disk | disks | filesystems | layout |\n"
+      "       read disk | new [-m] disk |\n"
       "       show plan | gaps plan | changes plan | check [-rb] plan | write plan | mkfs plan | "
       "mounts plan |\n"
       "       fstab plan | get plan esp|root|swap|bios|rootfs|rootuuid |\n"
@@ -73,12 +75,25 @@ do_disks(void)
   return 0;
 }
 
+/* the root filesystem taken when none is named: the first the kernel starts from */
+static const char *
+default_root(void)
+{
+  int                   n, i;
+  const struct plan_fs *f = plan_filesystems(&n);
+
+  for (i = 0; i < n; i++)
+    if (f[i].bootable)
+      return f[i].name;
+  return "";
+}
+
 static int
 do_guided(int argc, char *argv[])
 {
   struct plan p;
   uint64_t    swap = 0;
-  const char *fs   = "ext4";
+  const char *fs   = default_root();
 
   ARGBEGIN
   {
@@ -170,21 +185,30 @@ do_check(int argc, char *argv[])
   return 0;
 }
 
+/* what was there is read again as a signature of something: a filesystem, an old table */
+static void
+clear_start(struct BlockDev *dev, const char *path)
+{
+  char    *zero = ecalloc(SECTORS_ZEROED, 512);
+  uint64_t n    = (uint64_t)SECTORS_ZEROED * 512;
+
+  if (n > dev->size)
+    n = dev->size;
+  if (blockdev_write(dev, 0, zero, n / dev->sec_size) < 0)
+    weprintf("could not clear the start of %s\n", path);
+  free(zero);
+}
+
 /* the first sectors of the disk zeroed, the table written, and the devices of it waited for */
 static int
 do_write(struct plan *p)
 {
   struct BlockDev dev;
-  char           *zero = ecalloc(SECTORS_ZEROED, 512);
   int             rc;
 
   if (blockdev_open(&dev, p->disk, 1) < 0)
     eprintf("%s:", p->disk);
-  /* what was there is read again as a signature of something: a filesystem, an old table */
-  rc = blockdev_write(&dev, 0, zero, SECTORS_ZEROED * 512 / dev.sec_size);
-  free(zero);
-  if (rc < 0)
-    weprintf("could not clear the start of %s\n", p->disk);
+  clear_start(&dev, p->disk);
   rc = label_write(&dev, &p->label);
   blockdev_close(&dev);
   if (rc < 0)
@@ -213,6 +237,15 @@ do_mkfs(struct plan *p)
     fflush(stdout);
     if (plan_mkfs_argv(p, i, argv, 16, store, sizeof store) < 0)
       eprintf("no way to make a %s filesystem\n", p->attr[i].fs);
+    /* not every maker clears what another left before its own superblock. one that cannot open it says why itself */
+    {
+      struct BlockDev part;
+
+      if (blockdev_open(&part, dev, 1) == 0) {
+        clear_start(&part, dev);
+        blockdev_close(&part);
+      }
+    }
     /* swap is a warning when its maker is missing: the system works without it */
     switch ((pid = fork())) {
       case -1:
@@ -370,20 +403,37 @@ sectors_of(const struct plan *p, const char *size)
   return (n * mul + p->label.sec_size - 1) / p->label.sec_size;
 }
 
-/* the type a filesystem is given when none is said: what a firmware, limine and a reader of the
+/* the filesystems the kernel starts from, comma separated, the one to take first */
+static int
+do_filesystems(void)
+{
+  int                   n, i;
+  const struct plan_fs *f   = plan_filesystems(&n);
+  const char           *sep = "";
+
+  for (i = 0; i < n; i++)
+    if (f[i].bootable) {
+      printf("%s%s", sep, f[i].name);
+      sep = ",";
+    }
+  putchar('\n');
+  return 0;
+}
+
+/* the type a filesystem is given when none is said: what a firmware, the loader and a reader of the
  * table expect */
 static const char *
 type_of(const char *fs, const char *mount)
 {
   if (strcmp(fs, "swap") == 0)
-    return "8200";
+    return layout_swap_type;
   if (strcmp(fs, "vfat") == 0 && mount && strcmp(mount, ARUU_PATH_ESP) == 0)
     return "ef00";
   if (strcmp(fs, "bios") == 0)
-    return "ef02";
+    return layout_bios_type;
   if (strcmp(fs, "vfat") == 0)
     return "0700";
-  return "8300";
+  return layout_type_of(fs);
 }
 
 static int
@@ -493,11 +543,11 @@ do_add(int argc, char *argv[])
       name,
       sizeof name,
       "%s",
-      strcmp(type, "ef00") == 0   ? "ESP"
-      : strcmp(type, "ef02") == 0 ? "BIOS"
-      : strcmp(type, "8200") == 0 ? "SWAP"
-      : strcmp(mount, "/") == 0   ? "ROOT"
-                                  : "DATA"
+      strcmp(type, "ef00") == 0             ? "ESP"
+      : strcmp(type, layout_bios_type) == 0 ? "BIOS"
+      : strcmp(type, layout_swap_type) == 0 ? "SWAP"
+      : strcmp(mount, "/") == 0             ? "ROOT"
+                                            : "DATA"
   );
   slot = plan_add(p, 0, sectors_of(p, argv[1]), type, name, fs, mount, label);
   if (slot < 0)
@@ -599,12 +649,13 @@ do_rootuuid(struct plan *p)
 }
 
 // ?man partplan: a disk's layout as a plan, made, checked and applied
-// ?man arguments: guided [-s swap_mib] [-f root_fs] disk | disks | layout | read disk | new [-m] disk | show plan | gaps plan | changes plan | check [-rb] plan | write plan | mkfs plan | mounts plan | fstab plan | get plan role | add [-t type] [-l label] plan size fs [mount] | delete plan n | set [-k] [-l label] plan n fs [mount]
+// ?man arguments: guided [-s swap_mib] [-f root_fs] disk | disks | filesystems | layout | read disk | new [-m] disk | show plan | gaps plan | changes plan | check [-rb] plan | write plan | mkfs plan | mounts plan | fstab plan | get plan role | add [-t type] [-l label] plan size fs [mount] | delete plan n | set [-k] [-l label] plan n fs [mount]
 // ?man partplan works on a plan, the text a partitioner and an installer
 // ?man share: the disk, its partition table, and for each partition the
 // ?man filesystem it holds, where it is mounted and whether it is made
 // ?man anew. disks lists the disks a system can go on, a line each: name, bytes,
-// ?man model and 1 for one in use. guided prints the layout for a whole disk, layout
+// ?man model and 1 for one in use. filesystems names those the kernel starts
+// ?man from, the one to take first. guided prints the layout for a whole disk, layout
 // ?man the partitions it puts ahead of the root, show reads one,
 // ?man check says whether it can be installed to (-r a root, -b a way to start),
 // ?man write clears the start of the disk and writes the table, mkfs makes
@@ -613,8 +664,9 @@ do_rootuuid(struct plan *p)
 // ?man the root filesystem, or rootuuid, the root's PARTUUID read from the disk.
 // ?man read makes a plan of a disk as it is, new one of an empty GPT table
 // ?man (-m an MBR one), and add, delete and set edit a plan file in place:
-// ?man add puts a partition of size (512M, 20G, rest) holding fs (ext4, f2fs,
-// ?man vfat, swap, bios, none) in the first room that fits it, set
+// ?man add puts a partition of size (512M, 20G, rest) holding fs (one the kernel
+// ?man makes: ext4 and f2fs on linux, ufs (UFS2, the default) and ext4 on freebsd; vfat, swap, bios
+// ?man or none) in the first room that fits it, set
 // ?man gives partition n its filesystem and mount point, made anew unless -k
 // ?man keeps what is on it. gaps lists the free room, changes what writing the
 // ?man plan would do to the disk. a plan is read from the file named, or from
@@ -623,7 +675,7 @@ int
 main(int argc, char *argv[])
 {
   struct plan *p;
-  int          rc;
+  int          rc = 1;
 
   argv0 = argv[0];
   if (argc < 2)
@@ -634,6 +686,8 @@ main(int argc, char *argv[])
     return do_check(argc - 1, argv + 1);
   if (strcmp(argv[1], "disks") == 0)
     return do_disks();
+  if (strcmp(argv[1], "filesystems") == 0)
+    return do_filesystems();
   if (strcmp(argv[1], "read") == 0)
     return do_read(argc - 1, argv + 1);
   if (strcmp(argv[1], "new") == 0)
@@ -646,7 +700,7 @@ main(int argc, char *argv[])
     return do_set(argc - 1, argv + 1);
   /* what the guided layout puts ahead of the root, for a question to show */
   if (strcmp(argv[1], "layout") == 0) {
-    printf("BIOS boot|%d MiB\nEFI system|%d MiB\n", PLAN_BIOS_MIB, PLAN_ESP_MIB);
+    printf("BIOS boot|%u KiB\nEFI system|%d MiB\n", layout_bios_kib, PLAN_ESP_MIB);
     return 0;
   }
   if (argc < 3)

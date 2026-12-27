@@ -53,6 +53,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "noreturn.h"
 
 #if ARITH_BOR + 11 != ARITH_BORASS || ARITH_ASS + 11 != ARITH_EQ
 #error Arithmetic tokens are out of order.
@@ -90,7 +91,7 @@ static const char prec[ARITH_BINOP_MAX - ARITH_BINOP_MIN] = {
 
 int letcmd(int, char **);
 
-static __dead2 void
+static noreturn void
 yyerror(const char *s)
 {
   error("arithmetic expression: %s: \"%s\"", s, arith_startbuf);
@@ -209,6 +210,8 @@ again:
     default:
       yyerror("expecting primary");
   }
+  /* error does not return */
+  return 0;
 }
 
 static arith_t

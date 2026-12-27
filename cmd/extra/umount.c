@@ -1,12 +1,17 @@
 /* see LICENSE file for copyright and license details */
 
-#include <sys/mount.h>
+#include "source.h"
 
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
+#include "diskutil.h"
 #include "filesystem.h"
+#include "loopdev.h"
 #include "aruu_paths.h"
 #include "util.h"
 
@@ -75,6 +80,63 @@ fsopts_matches(const char *opts_list, const char *reqopts_list)
 #endif
 
 static int
+is_device(const struct stat *st)
+{
+  return S_ISBLK(st->st_mode) || S_ISCHR(st->st_mode);
+}
+
+/* for a target that names a device, the folder it was last mounted on. 1 with it in dir, 0 where target is no device
+ * or nothing is mounted from it, -1, said, when the mounts cannot be read */
+static int
+mounted_from(const char *target, char *dir, size_t size)
+{
+  struct FilesystemMount *mounts;
+  struct stat             want, got;
+  size_t                  count, i;
+  int                     found = 0;
+
+  if (stat(target, &want) < 0 || !is_device(&want))
+    return 0;
+  if (fs_get_mounts(&mounts, &count) < 0) {
+    weprintf("the mounts:");
+    return -1;
+  }
+  for (i = 0; i < count; i++) {
+    if (mounts[i].source[0] == '/' && stat(mounts[i].source, &got) == 0 && is_device(&got) &&
+        got.st_rdev == want.st_rdev) {
+      estrlcpy(dir, mounts[i].path, size);
+      found = 1;
+    }
+  }
+  fs_free_mounts(mounts, count);
+  return found;
+}
+
+/* one unmount, and what it leaves unused. 0, or 1 with what failed said */
+static int
+umount_one(const char *target, int flags)
+{
+  char dev[PATH_MAX], dir[PATH_MAX];
+  int  behind = loopdev_behind(target, dev, sizeof(dev));
+  int  ret    = behind < 0;
+  int  failed;
+
+  if (blockdev_unmount(target, flags) < 0) {
+    /* the kernel takes a folder, so a device is turned into one only once it is refused: an unmount of a folder
+     * reads nothing, which matters at shutdown, where the mount table goes away */
+    failed = errno;
+    if (failed == EINVAL && mounted_from(target, dir, sizeof(dir)) > 0)
+      return ret | umount_one(dir, flags);
+    errno = failed;
+    weprintf("umount %s:", target);
+    ret = 1;
+  } else if (behind > 0 && !(flags & BLOCKDEV_DETACH) && loopdev_release(dev) < 0) {
+    ret = 1;
+  }
+  return ret;
+}
+
+static int
 umountall(
     int flags
 #if FEATURE_UMOUNT_OPTIONS
@@ -103,10 +165,7 @@ umountall(
   }
   fs_free_mounts(mounts, count);
   while (--len >= 0) {
-    if (umount2(mntdirs[len], flags) < 0) {
-      weprintf("umount2 %s:", mntdirs[len]);
-      ret = 1;
-    }
+    ret |= umount_one(mntdirs[len], flags);
     free(mntdirs[len]);
   }
   free(mntdirs);
@@ -128,7 +187,7 @@ usage(void)
 
 // ?man umount: unmount filesystems
 // ?man arguments: target...
-// ?man unmount a filesystem from the directory tree
+// ?man unmount a filesystem from the directory tree, named by its folder or by its device
 int
 main(int argc, char *argv[])
 {
@@ -148,14 +207,12 @@ main(int argc, char *argv[])
       break;
     // ?man -f: force the operation
     case 'f':
-      flags |= MNT_FORCE;
+      flags |= BLOCKDEV_FORCE;
       break;
-    // ?man -l: list in long format
-#ifdef MNT_DETACH
+    // ?man -l: detach the filesystem now, and unmount it when it is no longer busy
     case 'l':
-      flags |= MNT_DETACH;
+      flags |= BLOCKDEV_DETACH;
       break;
-#endif
     // ?man -n: print line numbers or counts
     case 'n':
       break;
@@ -187,11 +244,7 @@ main(int argc, char *argv[])
 #endif
     );
 
-  for (i = 0; i < argc; i++) {
-    if (umount2(argv[i], flags) < 0) {
-      weprintf("umount2 %s:", argv[i]);
-      ret = 1;
-    }
-  }
+  for (i = 0; i < argc; i++)
+    ret |= umount_one(argv[i], flags);
   return ret;
 }

@@ -275,6 +275,9 @@ push(int type, ...)
       line = pos = 0;
       len        = strlen(s);
       break;
+    default:
+      /* line and len have no value for any other kind of input */
+      error("push of an unknown kind of input %d", type);
   }
   va_end(va);
 
@@ -936,7 +939,7 @@ dirbase(char *name, int which)
   char *copy, *r;
 
   copy = estrdup(name);
-  r    = estrdup(which == 'D' ? dirname(copy) : basename(copy));
+  r    = estrdup(which == 'D' ? (dirname)(copy) : (basename)(copy));
   free(copy);
   free(name);
   return r;
@@ -1353,6 +1356,7 @@ repeat:
         break;
       }
       error("unexpected character '!'");
+      break;
     default:
     name:
       if (!itemchar(c))
@@ -1558,8 +1562,8 @@ popvars(Target *tp)
 #endif
 
 #if FEATURE_MAKE_GMAKE
-// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern rule of gnu
-// make. there is none here, so it says nothing, and one with commands is refused
+// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern rule of the other makes
+// there is none here, so it says nothing, and one with commands is refused
 static int
 patternrule(char *targets[], int ntargets)
 {
@@ -1721,7 +1725,7 @@ assign_immediate(char *macros[], int where, int n)
   free(defs);
 }
 
-/* ?= sets a macro only when nothing, the environment included, has */
+/* ?= sets a macro only when nothing, the environment and the built-in defaults included, has */
 static void
 assign_default(char *macros[], int where, int n)
 {

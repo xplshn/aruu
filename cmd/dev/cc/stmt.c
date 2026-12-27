@@ -137,6 +137,18 @@ startsstatement(enum tokenkind kind)
   }
 }
 
+/* a declaration among statements, whose initializer takes temporaries as a statement does */
+static bool
+declaration(struct func *f, struct scope *s)
+{
+  bool was;
+
+  funchold(f);
+  was = decl(s, f);
+  funcrelease(f);
+  return was;
+}
+
 /* a block whose value is that of the expression it ends with */
 struct expr *
 stmtexpr(struct scope *s)
@@ -153,7 +165,7 @@ stmtexpr(struct scope *s)
   next();
   s = mkscope(s);
   while (tok.kind != TRBRACE) {
-    if (locallabels(s) || label(f, s) || decl(s, f))
+    if (locallabels(s) || label(f, s) || declaration(f, s))
       continue;
     stdattributes(s);
     if (startsstatement(tok.kind)) {
@@ -185,9 +197,19 @@ stmtexpr(struct scope *s)
   return e;
 }
 
-/* 6.8 statements and blocks */
+static void statement(struct func *, struct scope *);
+
 void
 stmt(struct func *f, struct scope *s)
+{
+  funchold(f);
+  statement(f, s);
+  funcrelease(f);
+}
+
+/* 6.8 statements and blocks */
+static void
+statement(struct func *f, struct scope *s)
 {
   char              *name;
   struct expr       *e;
@@ -203,7 +225,7 @@ stmt(struct func *f, struct scope *s)
       next();
       s = mkscope(s);
       while (tok.kind != TRBRACE) {
-        if (!locallabels(s) && !label(f, s) && !decl(s, f))
+        if (!locallabels(s) && !label(f, s) && !declaration(f, s))
           stmt(f, s);
       }
       s = leave(f, s);
@@ -463,11 +485,12 @@ stmt(struct func *f, struct scope *s)
           v = funckeep(f, t->base, v);
       } else {
         v = NULL;
-        /* gnu c returns a call that returns nothing */
-        if (ppgnu && tok.kind != TSEMICOLON) {
+        /* not of the language, but every compiler takes the return of a call that returns nothing */
+        if (tok.kind != TSEMICOLON) {
           e = expr(s);
           if (e->type != &typevoid)
             error(&tok.loc, "a function that returns nothing returns a value");
+          ppextension(&tok.loc, "returning an expression from a function that returns nothing is not in ISO C");
           funcexpr(f, e);
           delexpr(e);
         }

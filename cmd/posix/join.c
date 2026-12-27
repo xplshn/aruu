@@ -9,6 +9,7 @@
 #include "text.h"
 #include "utf.h"
 #include "util.h"
+#include "noreturn.h"
 
 enum {
   INIT = 1,
@@ -63,7 +64,7 @@ static int            pairs = 1;
 static size_t         seplen;
 static struct outlist output;
 
-static void __attribute__((noreturn))
+static noreturn void
 usage(void)
 {
   eprintf(
@@ -316,8 +317,8 @@ static struct spec *
 makespec(char *s)
 {
   struct spec *sp;
-  int          fileno;
-  size_t       fldno;
+  int          fileno = 0;
+  size_t       fldno = 0;
 
   if (!strcmp(s, "0")) { /* join field must be 0 and nothing else */
     fileno = 0;

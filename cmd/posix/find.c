@@ -191,6 +191,7 @@ static int pri_print(struct arg *arg);
 #if FEATURE_FIND_PRINT0
 static int pri_print0(struct arg *arg);
 #endif
+static int pri_printf(struct arg *arg);
 static int pri_newer(struct arg *arg);
 static int pri_depth(struct arg *arg);
 
@@ -207,6 +208,7 @@ static char **get_size_arg(char *argv[], union extra *extra);
 static char **get_exec_arg(char *argv[], union extra *extra);
 static char **get_ok_arg(char *argv[], union extra *extra);
 static char **get_print_arg(char *argv[], union extra *extra);
+static char **get_printf_arg(char *argv[], union extra *extra);
 static char **get_newer_arg(char *argv[], union extra *extra);
 static char **get_depth_arg(char *argv[], union extra *extra);
 
@@ -222,7 +224,6 @@ static struct op_info  *find_op(char *name);
 static void             parse(int argc, char **argv);
 static int              eval(struct tok *tok, struct arg *arg);
 static void             find(char *path, struct findhist *hist);
-static void             usage(void);
 
 /* for comparisons with narg */
 static int
@@ -303,6 +304,7 @@ static struct pri_info primaries[] = {
 #if FEATURE_FIND_PRINT0
     {"-print0", pri_print0, get_print_arg, NULL, 0},
 #endif
+    {"-printf", pri_printf, get_printf_arg, NULL, 1},
     {"-newer", pri_newer, get_newer_arg, NULL, 1},
     {"-depth", pri_depth, get_depth_arg, NULL, 0},
 
@@ -400,7 +402,7 @@ pri_name(struct arg *arg)
   char *path;
 
   path = estrdup(arg->path);
-  ret  = !fnmatch((char *)arg->extra.p, basename(path), 0);
+  ret  = !fnmatch((char *)arg->extra.p, (basename)(path), 0);
   free(path);
 
   return ret;
@@ -617,6 +619,95 @@ pri_print0(struct arg *arg)
 }
 #endif
 
+/* checked when the primary is parsed, so a bad format is an error before any path is looked at */
+static void
+printf_check(const char *fmt)
+{
+  const char *p;
+
+  for (p = fmt; *p; p++) {
+    if (*p == '\\') {
+      if (!p[1] || !strchr("nt\\", p[1]))
+        eprintf("-printf: '%s' has an escape it does not know\n", fmt);
+      p++;
+    } else if (*p == '%') {
+      if (p[1] && strchr("%pfhsm", p[1]))
+        p++;
+      else if (p[1] == 'T' && p[2] == '@')
+        p += 2;
+      else
+        eprintf("-printf: '%s' has a directive it does not know\n", fmt);
+    }
+  }
+}
+
+/* the directory part of path, as %h prints it */
+static void
+printf_dir(const char *path)
+{
+  const char *slash = strrchr(path, '/');
+
+  if (!slash)
+    fputc('.', stdout);
+  else if (slash == path)
+    fputc('/', stdout);
+  else
+    fprintf(stdout, "%.*s", (int)(slash - path), path);
+}
+
+/* %T@ is the time with its nanoseconds, so that sorting the output sorts by time */
+static void
+pri_printf_write(struct arg *arg, const char *fmt)
+{
+  const char *p;
+
+  for (p = fmt; *p; p++) {
+    if (*p == '\\') {
+      p++;
+      fputc(*p == 'n' ? '\n' : *p == 't' ? '\t' : '\\', stdout);
+    } else if (*p == '%') {
+      p++;
+      switch (*p) {
+        case '%':
+          fputc('%', stdout);
+          break;
+        case 'p':
+          fputs(arg->path, stdout);
+          break;
+        case 'f': {
+          const char *slash = strrchr(arg->path, '/');
+          fputs(slash ? slash + 1 : arg->path, stdout);
+          break;
+        }
+        case 'h':
+          printf_dir(arg->path);
+          break;
+        case 's':
+          fprintf(stdout, "%jd", (intmax_t)arg->st->st_size);
+          break;
+        case 'm':
+          fprintf(stdout, "%o", (unsigned)(arg->st->st_mode & 07777));
+          break;
+        case 'T':
+          p++;
+          fprintf(stdout, "%jd.%09ld", (intmax_t)arg->st->st_mtim.tv_sec, arg->st->st_mtim.tv_nsec);
+          break;
+      }
+    } else {
+      fputc(*p, stdout);
+    }
+  }
+  if (ferror(stdout))
+    eprintf("puts failed:");
+}
+
+static int
+pri_printf(struct arg *arg)
+{
+  pri_printf_write(arg, arg->extra.p);
+  return 1;
+}
+
 /* FIXME: ignoring nanoseconds */
 static int
 pri_newer(struct arg *arg)
@@ -820,6 +911,17 @@ get_print_arg(char *argv[], union extra *extra)
 {
   (void)extra;
   gflags.print = 0;
+  return argv;
+}
+
+static char **
+get_printf_arg(char *argv[], union extra *extra)
+{
+  if (!*argv)
+    eprintf("-printf needs a format\n");
+  printf_check(*argv);
+  gflags.print = 0;
+  extra->p     = *argv;
   return argv;
 }
 
@@ -1115,7 +1217,7 @@ eval(struct tok *tok, struct arg *arg)
  * recurse
  */
 #if FEATURE_FIND_INAME || FEATURE_FIND_IPATH
-/* FNM_CASEFOLD is a glibc extension, so both sides are folded instead */
+/* FNM_CASEFOLD is not in posix, so both sides are folded instead */
 static int
 fnmatch_fold(const char *pat, const char *str)
 {
@@ -1142,7 +1244,7 @@ pri_iname(struct arg *arg)
   char *path;
 
   path = estrdup(arg->path);
-  ret  = !fnmatch_fold((char *)arg->extra.p, basename(path));
+  ret  = !fnmatch_fold((char *)arg->extra.p, (basename)(path));
   free(path);
 
   return ret;
@@ -1477,51 +1579,50 @@ find(char *path, struct findhist *hist)
     eval(root, &arg);
 }
 
-static void
-usage(void)
-{
-  eprintf("usage: %s [-H | -L] path ... [expression ...]\n", argv0);
-}
-
 // ?man find: search for files
-// ?man arguments: path ... [expression ...]
+// ?man arguments: [path ...] [expression ...]
 // ?man search for files in a directory hierarchy
 int
 main(int argc, char **argv)
 {
-  char      **paths;
-  int         npaths;
+  static char *here[] = { "." };
+  char       **paths;
+  int          npaths;
   struct tok *t;
+  const char *p;
 
   gflags.maxdepth = -1;
   gflags.mindepth = -1;
 
-  ARGBEGIN
-  {
-    // ?man -H: specify option flag
-    case 'H':
-      gflags.h = 1;
-      gflags.l = 0;
-      break;
-    // ?man -L: specify option flag
-    case 'L':
-      gflags.l = 1;
-      gflags.h = 0;
-      break;
-    default:
-      usage();
+  argv0 = *argv++;
+  argc--;
+  // only -H and -L are options: what else starts with - is the expression, which may come first
+  //
+  // ?man -H: specify option flag
+  // ?man -L: specify option flag
+  for (; argc && (*argv)[0] == '-' && (*argv)[1] && !(*argv)[1 + strspn(*argv + 1, "HL")]; argv++, argc--) {
+    for (p = *argv + 1; *p; p++) {
+      gflags.h = *p == 'H';
+      gflags.l = *p == 'L';
+    }
   }
-  ARGEND
+  if (argc && !strcmp(*argv, "--")) {
+    argv++;
+    argc--;
+  }
 
   paths = argv;
 
   for (; *argv && **argv != '-' && strcmp(*argv, "!") && strcmp(*argv, "("); argv++)
     ;
 
-  if (!(npaths = argv - paths))
-    eprintf("must specify a path\n");
-
+  npaths = argv - paths;
   parse(argc - npaths, argv);
+  // no path is the current directory, as find is run everywhere
+  if (!npaths) {
+    paths  = here;
+    npaths = 1;
+  }
 
   /* calculate number of bytes in environ for -exec {} + ARG_MAX avoidance
    * libc implementation defined whether null bytes, pointers, and

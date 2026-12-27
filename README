@@ -201,6 +201,16 @@ what failed and why, in the one style of eprintf. libmagic, libblake3,
 libredline, libdisk and the rest of shared/ are libraries of their own for
 the same reason: one job each.
 
+libmsg (shared/msg.h) gives a program its messages in the language of a
+locale. The names and texts are in a NAME.msg file beside the code, every
+locale together, and scripts/msg.sh makes from it the header and English
+that are built in and one catalog file a locale, mapped at run time. A
+number, a date or a time is written as the country of the locale writes it,
+and a pronoun for a person is male in every locale. What a service writes to
+be read elsewhere, as a reason it refused with or an errno string, stays
+English in files and replies, and msg_reason puts it in the locale where it
+is shown.
+
 NINQU
 =====
 
@@ -265,13 +275,13 @@ unless the rule asks for it with shell.
 
 How it runs. ninqu reads the rules, resolves the target (a rule, a group or
 the default group) to the instances needed, and either hands the work to
-another tool or runs it itself. With a generator backend found on PATH
+another tool or runs it itself. With BACKEND=auto and a generator backend found on PATH
 (NINJA_TRY, a list of names tried in order, the first found wins) it writes
 build.ninja (ninja.c) and execs it, which is what makes a rebuild fast and
-parallel; with BACKEND=internal, or none found, it runs its own scheduler
-(schedule.c: of the steps whose inputs are done, the one with the longest
-chain of steps after it starts first, a failure reported without stopping
-the others). -j sets
+parallel. BACKEND=auto means what the build chose (NINQU_AUTO: auto, the default here, or
+internal, as MICE builds it). With BACKEND=internal, with NINQU_AUTO=internal, or with none
+found, it runs its own scheduler (schedule.c: of the steps whose inputs are done, the one with the
+longest chain of steps after it starts first, a failure reported without stopping the others). -j sets
 the jobs, -D sets a variable from the command line, -F lists the features,
 -S prints a summary, -G ninja writes the file and stops. A second build must
 do nothing: a step is stale when its output is missing or older than an
@@ -332,7 +342,8 @@ posix:
 	cp, cut, date, dd, df, diff, dirname, du, echo, ed, env, expand, expr,
 	false, find, fold, getconf, grep, head, id, join, kill, link, ln,
 	logger, logname, ls, make, mesg, mkdir, mkfifo, mv, nice, nl, nohup,
-	od, paste, patch, pathchk, pax, printf, ps, pwd, readlink, renice, rm,
+	od, paste, patch, pathchk, pax, printf, ps, pwd, readlink, realpath, renice,
+	rm,
 	rmdir, sed, sh, sleep, sort, split, tail, tee, test, time, timeout, touch,
 	tr,
 	true, tsort, tty, uname, unexpand, uniq, unlink, uudecode, uuencode,

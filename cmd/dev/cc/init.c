@@ -66,6 +66,8 @@ initmember(const struct type *t, struct expr *e)
       return mkinit(m->offset, m->offset + m->type->size, m->bits, exprassign(e, m->type));
   }
   error(&tok.loc, "no member of the union takes this type");
+  /* error does not return */
+  return NULL;
 }
 
 static void
@@ -95,7 +97,7 @@ initadd(struct initparser *p, struct init *new)
 }
 
 /* a compound literal of the member being initialized is its own initializers,
- * which gnu c allows and a static object needs. what was there before goes, as
+ * which the extensions allow and a static object needs. what was there before goes, as
  * the literal is the whole value */
 static void
 splice(struct initparser *p, const struct init *i)
@@ -224,7 +226,7 @@ designator(struct scope *s, struct initparser *p)
     t = p->sub->type;
     switch (tok.kind) {
       case TLBRACK:
-        if (t->kind != TYPEARRAY)
+        if (t->kind != TYPEARRAY && t->kind != TYPEVECTOR)
           error(
               &tok.loc,
               "index designator is only "
@@ -278,10 +280,11 @@ designator(struct scope *s, struct initparser *p)
 static void
 focus(struct initparser *p)
 {
-  struct type *t;
+  struct type *t = NULL;
 
   switch (p->sub->type->kind) {
     case TYPEARRAY:
+    case TYPEVECTOR:
       t             = p->sub->type->base;
       p->sub->u.idx = 0;
       if (p->sub->type->incomplete)
@@ -308,6 +311,7 @@ advance(struct initparser *p)
     t = p->sub->type;
     switch (t->kind) {
       case TYPEARRAY:
+      case TYPEVECTOR:
         p->sub->u.idx += t->base->size;
         if (p->sub->u.idx == t->size) {
           if (!t->incomplete)
@@ -380,7 +384,7 @@ parseinit(struct scope *s, struct type *t)
               "nested braces around "
               "scalar initializer"
           );
-        assert(p.cur->type->kind == TYPEARRAY);
+        assert(p.cur->type->kind == TYPEARRAY || p.cur->type->kind == TYPEVECTOR);
         focus(&p);
       }
       p.cur        = p.sub;
@@ -409,6 +413,10 @@ parseinit(struct scope *s, struct type *t)
           goto add;
         case TYPESTRUCT:
         case TYPEUNION:
+          if (typecompatible(expr->type, t))
+            goto add;
+          break;
+        case TYPEVECTOR:
           if (typecompatible(expr->type, t))
             goto add;
           break;

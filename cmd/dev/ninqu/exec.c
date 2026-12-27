@@ -48,6 +48,8 @@ spawn_inst(struct Inst *inst, struct StrList *argv)
     fclose(f);
   }
   child_execvp(sl_argv(argv));
+  /* child_execvp does not return */
+  return -1;
 }
 
 /* parent waits on supervisor so pipeline has one exit status */
@@ -108,16 +110,15 @@ spawn_pipe(struct Inst *inst)
 void
 mk_out_dir(const char *out)
 {
-  char  tmp[PATH_MAX];
-  char *dir;
+  char *tmp, *dir;
 
   if (!out || !out[0])
     return;
-  estrlcpy(tmp, out, sizeof tmp);
-  dir = dirname(tmp);
-  if (strcmp(dir, ".") == 0 || strcmp(dir, "/") == 0)
-    return;
-  mkdirp(dir, 0777, 0777);
+  tmp = estrdup(out);
+  dir = (dirname)(tmp);
+  if (strcmp(dir, ".") != 0 && strcmp(dir, "/") != 0)
+    mkdirp(dir, 0777, 0777);
+  free(tmp);
 }
 
 /* flush before child runs so announcement appears before its output */
@@ -129,6 +130,51 @@ announce_inst(struct Inst *inst)
   fflush(stdout);
 }
 
+/* the input time a step is judged by: the newest of its inputs. it is sampled before the step runs, so an
+ * input that changes while the step runs makes the next build run the step again */
+int64_t
+newest_input(const struct Inst *inst)
+{
+  int64_t newest = -1, ns;
+  int     i;
+
+  for (i = 0; i < inst->in.n; i++)
+    if ((ns = mtime_of(inst->in.v[i])) > newest)
+      newest = ns;
+  for (i = 0; i < inst->stale_extra.n; i++)
+    if ((ns = mtime_of(inst->stale_extra.v[i])) > newest)
+      newest = ns;
+  return newest;
+}
+
+/* a restat step that left its output as it was keeps the input time it ran with, so it is not run again
+ * until an input is newer than that. the output's own time is not touched: what builds from it judges the
+ * real time, which did not change. any other run drops that record */
+void
+restat_finish(const struct Inst *inst, int64_t before, int64_t inmax)
+{
+  int64_t after;
+
+  if (!inst->restat || !inst->out[0])
+    return;
+  after = mtime_of(inst->out);
+  if (before >= 0 && after == before)
+    restat_put(inst->out, inmax, after);
+  else
+    restat_drop(inst->out);
+}
+
+/* a step that failed may have left its output half written, and a file newer than its inputs counts as
+ * built. the output goes, so the next run makes it again */
+void
+drop_output(const struct Inst *inst)
+{
+  if (!inst->out[0])
+    return;
+  if (unlink(inst->out) != 0 && errno != ENOENT)
+    weprintf("rm %s:", inst->out);
+}
+
 /* exits on failure since a missing producer is unrecoverable */
 void
 run_inst_sync(int idx)
@@ -136,15 +182,23 @@ run_inst_sync(int idx)
   struct Inst *inst = &insts[idx];
   pid_t        pid;
   int          status;
+  int64_t      before, inmax;
 
   if (!inst_stale(inst))
     return;
   announce_inst(inst);
+  cmd_begin(inst);
+  cmd_sync();
+  before = mtime_of(inst->out);
+  inmax  = newest_input(inst);
   pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
   if (waitpid(pid, &status, 0) < 0)
     eprintf("waitpid:");
-  if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0))
+  if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0)) {
+    drop_output(inst);
     eprintf("manifest: producer failed (rule %s)\n", rules[inst->rule_idx].name);
+  }
+  restat_finish(inst, before, inmax);
   cmd_record(inst);
 }
 
@@ -168,13 +222,15 @@ run_inst_with_deps(int idx)
   run_inst_sync(idx);
 }
 
-/* run producer for path only if path does not exist */
+/* the manifest reads a file at load (set-file, import) as its producer last made it, so a build brings the
+ * producer up to date first and reads what it is about to make. a query makes a file that is missing and
+ * nothing else, as it always has. run_inst_sync skips every instance that is not stale */
 void
-materialize_if_missing(const char *path)
+materialize_for_read(const char *path)
 {
   struct Rule *r;
 
-  if (file_exists(path))
+  if (pure_query && file_exists(path))
     return;
   r = rule_find_output(path);
   if (!r)

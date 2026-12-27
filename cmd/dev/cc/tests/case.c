@@ -1,4 +1,4 @@
-/* case ranges of gnu c */
+/* case ranges of the extensions */
 #include "t.h"
 
 static int

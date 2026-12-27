@@ -13,6 +13,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include "noreturn.h"
 
 struct Archive;
 struct OutSec;
@@ -65,6 +66,7 @@ enum {
   SYM_LAZY, /* an archive member defines it */
   SYM_COMMON,
   SYM_DEFINED,
+  SYM_SHARED, /* a shared object defines it, where the loader finds it */
 };
 
 struct Symbol {
@@ -76,6 +78,8 @@ struct Symbol {
   uint8_t        kind, binding, type, visibility;
   uint8_t        strong_ref, ref, script, used;
   uint32_t       got, gottp, iplt; /* index + 1 */
+  uint32_t       stub;             /* index + 1, to call what a shared object has */
+  uint32_t       dynindex;         /* in the dynamic symbols, of an import */
   uint32_t       out;              /* index in the output symbol table */
   struct Archive *archive;
   size_t          member; /* offset in the archive */
@@ -90,6 +94,7 @@ struct Options {
   int          machine; /* 0 until an input or -m says */
   int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
   int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;
+  int          static_libs; /* -l takes no shared object */
   uint32_t     eflags;
   uint64_t     maxpage, commonpage, image_base;
   const char **libdir;
@@ -103,9 +108,11 @@ extern int                errors;
 extern const struct Arch *arch;
 
 void error(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2), noreturn));
+noreturn void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 /* input.c */
+extern const char **needed; /* the shared objects the loader is asked for */
+extern size_t       nneeded;
 void input_file(const char *path, int searched);
 void input_library(const char *name);
 void input_member(struct Archive *, size_t offset);
@@ -120,6 +127,7 @@ struct Symbol *symbol_add(struct Object *, const char *name, int binding, int ty
                           uint32_t shndx, uint64_t value, uint64_t size);
 void           symbol_lazy(const char *name, struct Archive *, size_t member);
 void           symbol_require(struct Symbol *, struct Object *);
+void           symbol_shared(const char *name, int type);
 /* takes the archive members that are asked for until none is */
 void     symbols_resolve(void);
 uint64_t symbol_address(const struct Symbol *, int64_t addend);
@@ -141,6 +149,9 @@ void     layout_map(const char *path);
 
 /* reloc.c */
 void relocs_scan(void);
+/* sizes what a shared object has moved when it is loaded, once the script has named its symbols */
+void          relocs_relative(void);
+struct InSec *relative_section(void);
 /* drops the sections that nothing reaches */
 void relocs_gc(void);
 void relocate_section(struct InSec *, uint8_t *at);

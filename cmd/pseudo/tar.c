@@ -529,7 +529,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
         weprintf("remove %s:", fname);
 
     tmp = estrdup(fname);
-    mkdirp(dirname(tmp), 0777, 0777);
+    mkdirp((dirname)(tmp), 0777, 0777);
     free(tmp);
 
     switch (h->type) {
@@ -739,6 +739,8 @@ xt(int argc, char *argv[], int mode)
   struct timespec times[2];
   struct header  *h = (struct header *)b;
   struct dirtime *dirtime;
+  /* which of the members asked for were in the archive */
+  char *found = argc ? ecalloc(argc, 1) : NULL;
 #if FEATURE_TAR_FILES_FROM
   size_t idx;
 #endif
@@ -800,10 +802,8 @@ xt(int argc, char *argv[], int mode)
       match = 0;
       for (i = 0; i < argc; i++) {
         if (strncmp(argv[i], fname, n = strlen(argv[i])) == 0) {
-          if (strchr("/", fname[n]) || argv[i][n - 1] == '/') {
-            match = 1;
-            break;
-          }
+          if (strchr("/", fname[n]) || argv[i][n - 1] == '/')
+            match = found[i] = 1;
         }
       }
 #if FEATURE_TAR_FILES_FROM
@@ -843,6 +843,14 @@ xt(int argc, char *argv[], int mode)
   /* what follows the end of the archive is read too, or a decompressor on the other side of a pipe is killed writing it */
   while (eread(tarfd, b, BLKSIZ) > 0)
     ;
+
+  for (i = 0; i < argc; i++) {
+    if (!found[i]) {
+      weprintf("%s: not in the archive\n", argv[i]);
+      recurse_status = 1;
+    }
+  }
+  free(found);
 
   if (mode == 'x' && !mflag) {
     while ((dirtime = popdirtime())) {

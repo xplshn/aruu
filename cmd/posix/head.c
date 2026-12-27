@@ -25,7 +25,7 @@ head(FILE *fp, const char *fname, size_t n)
 }
 
 #if FEATURE_HEAD_NEGATIVE
-// gnu extension, -n -N: everything but the last n lines. a line is held
+// not posix, -n -N: everything but the last n lines. a line is held
 // back until n others came after it
 static void
 head_but(FILE *fp, const char *fname, size_t n)

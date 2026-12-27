@@ -40,6 +40,7 @@ __RCSID("$NetBSD: main.c,v 1.10 1997/10/01 02:18:14 enami Exp $");
 #include "fsutil.h"
 #include "ext.h"
 #include "util.h"
+#include "noreturn.h"
 
 int alwaysno;   /* assume "no" for all questions */
 int alwaysyes;  /* assume "yes" for all questions */
@@ -48,7 +49,7 @@ int rdonly;     /* device is opened read only (supersedes above) */
 int skipclean;  /* skip clean file systems if preening */
 int allow_mmap; /* Allow the use of mmap(), if possible */
 
-static void usage(void) __dead2;
+static noreturn void usage(void);
 
 static void
 usage(void)

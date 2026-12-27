@@ -1,6 +1,14 @@
 #!/bin/sh
 # flags.sh CC [flags]: what the command line says to the preprocessor
 set -u
+# the script changes directory to its work dir, so a compiler given by a relative path is made absolute first
+cc=$1
+shift
+case $cc in
+/*) ;;
+*) cc=$(pwd)/$cc ;;
+esac
+set -- "$cc" "$@"
 dir=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d) || exit 2
 trap 'rm -rf "${work:?}"' EXIT
@@ -18,6 +26,9 @@ grep -q 'second.h:$' main.d || fail "no phony target"
 grep -q stddef main.d && fail "a system header with -MMD"
 "$@" -I "$dir/inc" -include forced.h '-DVALUE(x)=x' -M main.c > all.d || fail "-M"
 grep -q '^main.o: main.c' all.d || fail "-M output: $(cat all.d)"
+"$@" -I "$dir/inc" -include forced.h "-DVALUE(x)=((x)+2)" -fdebug-prefix-map=/a=/b -c main.c -o mapped.o || fail "-fdebug-prefix-map"
+"$@" -I "$dir/inc" -include forced.h "-DVALUE(x)=((x)+2)" -c main.c -o plain.o || fail "compile without the map"
+cmp -s mapped.o plain.o || fail "-fdebug-prefix-map changes the object, which has no debug info to map"
 "$@" -I "$dir/inc" -DVALUE=1 -UVALUE -include forced.h -E main.c > main.i || fail "-E"
 grep -q 'return 5 - 2 - VALUE(1)' main.i || fail "-E output: $(tail -2 main.i)"
 "$@" -I "$dir/inc" -include forced.h '-DVALUE(x)=((x)+2)' -MD -c main.c || fail "-MD"
@@ -59,10 +70,12 @@ grep -q -- '--whole-archive a.a --no-whole-archive .*-l pthread\|--whole-archive
 "$@" --ld-path="$work/ld" -L/asked/for -lx > order || fail "-L order"
 # before any directory of this system
 case $(sed "s|/asked/for.*||" order) in *"-L /"*) fail "-L order: $(cat order)" ;; esac
-"$@" --ld-path="$work/ld" -nostartfiles a.a > order && ! grep -q crt order && grep -q -- '-l c' order ||
+"$@" --ld-path="$work/ld" -nostartfiles a.a > order && ! grep -q -- :crt order && grep -q -- '-l c' order ||
 	fail "-nostartfiles: $(cat order)"
-"$@" --ld-path="$work/ld" -nodefaultlibs a.a > order && grep -q crt order && ! grep -q -- '-l c\( \|$\)' order ||
+"$@" --ld-path="$work/ld" -nodefaultlibs a.a > order && grep -q -- :crt order && ! grep -q -- '-l c\( \|$\)\|libccrt' order ||
 	fail "-nodefaultlibs: $(cat order)"
+# the runtime of the compiler goes where the libraries of the system do
+"$@" --ld-path="$work/ld" a.a > order && grep -q -- '-l c .*libccrt\.a' order || fail "runtime: $(cat order)"
 printf '#include <stddef.h>\n#include <stdio.h>\n' > inc.c
 ! "$@" -nostdlibinc -E inc.c > /dev/null 2> order && grep -q stdio.h order && ! grep -q stddef.h order ||
 	fail "-nostdlibinc: $(cat order)"

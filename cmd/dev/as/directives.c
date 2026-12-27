@@ -587,9 +587,9 @@ section_of(const char *p)
       return NULL;
     flags = 0;
     for (size_t i = 0; i < n; ++i) {
-      static const char     known[] = "awxMST";
-      static const uint32_t bits[]  = {SEC_ALLOC, SEC_WRITE,   SEC_EXEC,
-                                       SEC_MERGE, SEC_STRINGS, SEC_TLS};
+      static const char     known[] = "awxMSTR";
+      static const uint32_t bits[]  = {SEC_ALLOC,   SEC_WRITE, SEC_EXEC,  SEC_MERGE,
+                                       SEC_STRINGS, SEC_TLS,   SEC_RETAIN};
       const char           *k       = strchr(known, letters[i]);
 
       if (k) {

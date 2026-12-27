@@ -64,7 +64,6 @@ static const struct target alltargs[] = {
         .x87       = true,
         .pause     = "pause",
         .fence     = "mfence",
-        .inlineatomics = true,
         .typewchar = &typeint,
         .typevalist =
             &(struct type){

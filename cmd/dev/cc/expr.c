@@ -90,7 +90,8 @@ mkconstexpr(struct type *t, unsigned long long n)
   struct expr *e;
 
   e               = mkexpr(EXPRCONST, t, NULL);
-  e->u.constant.u = n;
+  e->u.constant.w.u  = n;
+  e->u.constant.w.hi = 0;
 
   return e;
 }
@@ -206,10 +207,10 @@ nullpointer(struct expr *e)
     return true;
   if (!(e->type->prop & PROPINT) && (e->type->kind != TYPEPOINTER || e->type->base != &typevoid))
     return false;
-  return e->u.constant.u == 0;
+  return constzero(e);
 }
 
-/* gnu c only warns where the sign is all that differs */
+/* the extensions only warn where the sign is all that differs */
 static bool
 signonly(const struct type *a, const struct type *b)
 {
@@ -222,6 +223,24 @@ static bool
 isnumber(const struct type *t)
 {
   return t->prop & PROPREAL || t->kind == TYPECOMPLEX;
+}
+
+/* whether a pointer of type from may be a value of the pointer type to, and what that loses. the
+ * qualifiers of an array are those of its elements, so a pointer to one may gain them since C23 */
+static void
+pointerqualcheck(const struct type *to, const struct type *from)
+{
+  struct type  *a = to->base, *b = from->base;
+  enum typequal gained = to->qual, had = from->qual;
+  bool          arrays = a->kind == TYPEARRAY && b->kind == TYPEARRAY;
+
+  if (a != &typevoid && b != &typevoid
+      && !(arrays ? typearraysagree(a, b, &gained, &had) : typecompatible(a, b)) && !(ppgnu && signonly(a, b)))
+    error(&tok.loc, "base types of pointer assignment must be compatible or void");
+  if ((had & gained) != had)
+    warnat(&tok.loc, "assignment to pointer discards qualifiers");
+  else if (arrays && had != gained && ppstd < 202311L)
+    ppextension(&tok.loc, "pointers to arrays that differ in qualifiers are incompatible before C23");
 }
 
 struct expr *
@@ -248,15 +267,7 @@ exprassign(struct expr *e, struct type *t)
             "assignment to pointer must be from "
             "pointer or null pointer constant"
         );
-      if (t->base != &typevoid && et->base != &typevoid && !typecompatible(t->base, et->base)
-          && !(ppgnu && signonly(t->base, et->base)))
-        error(
-            &tok.loc,
-            "base types of pointer assignment must "
-            "be compatible or void"
-        );
-      if ((et->qual & t->qual) != et->qual)
-        warnat(&tok.loc, "assignment to pointer discards qualifiers");
+      pointerqualcheck(t, et);
       break;
     case TYPENULLPTR:
       if (!nullpointer(e))
@@ -280,6 +291,10 @@ exprassign(struct expr *e, struct type *t)
     case TYPECOMPLEX:
       if (!isnumber(et))
         error(&tok.loc, "assignment to complex type must be from a number");
+      break;
+    case TYPEVECTOR:
+      if (!typecompatible(t, et))
+        error(&tok.loc, "assignment to vector type must be from a vector of the same type");
       break;
     default:
       assert(t->prop & PROPARITH);
@@ -340,7 +355,7 @@ commonreal(struct expr **e1, struct expr **e2)
   return t;
 }
 
-/* gnu c counts a pointer to void or to a function in bytes */
+/* the extensions count a pointer to void or to a function in bytes */
 static bool
 bytewise(struct type *t)
 {
@@ -365,6 +380,94 @@ mksizeofexpr(struct type *t)
   return e;
 }
 
+/* the signed integer of the width of an element, which is the element type of the lanes a
+ * comparison makes: all ones where it holds, as the extensions define it */
+static struct type *
+vectorint(unsigned long long size)
+{
+  switch (size) {
+    case 1:
+      return &typechar;
+    case 2:
+      return &typeshort;
+    case 4:
+      return &typeint;
+    default:
+      return &typelong;
+  }
+}
+
+/* a scalar operand of a vector operator is the same value in every lane, so it is converted to
+ * the element type once, here */
+static struct expr *
+vectorscalar(struct location *loc, enum tokenkind op, struct expr *e, struct type *et)
+{
+  if (!(e->type->prop & PROPARITH))
+    error(loc, "operand of '%s' with a vector must be a vector or arithmetic", tokenstr(op));
+  return exprconvert(e, et);
+}
+
+/* an operator on vectors works lane by lane. the operands are vectors of one type, or one of
+ * them is a scalar that every lane takes. a comparison gives a vector of the signed integers of
+ * the element width */
+static struct expr *
+vectorbinary(struct location *loc, enum tokenkind op, struct expr *l, struct expr *r)
+{
+  struct type *vt, *et, *t;
+  struct expr *e;
+
+  if (l->type->kind == TYPEVECTOR && r->type->kind == TYPEVECTOR) {
+    if (!typecompatible(l->type, r->type))
+      error(loc, "vector operands of '%s' must have the same type", tokenstr(op));
+    vt = l->type;
+  } else if (l->type->kind == TYPEVECTOR) {
+    vt = l->type;
+    r  = vectorscalar(loc, op, r, vt->base);
+  } else {
+    vt = r->type;
+    l  = vectorscalar(loc, op, l, vt->base);
+  }
+  et = vt->base;
+  switch (op) {
+    case TADD:
+    case TSUB:
+    case TMUL:
+    case TDIV:
+      if (!(et->prop & PROPARITH))
+        error(loc, "vector operands of '%s' must be arithmetic", tokenstr(op));
+      t = vt;
+      break;
+    case TMOD:
+    case TSHL:
+    case TSHR:
+    case TBAND:
+    case TBOR:
+    case TXOR:
+      if (!(et->prop & PROPINT))
+        error(loc, "vector operands of '%s' must be integer", tokenstr(op));
+      t = vt;
+      break;
+    case TEQL:
+    case TNEQ:
+    case TLESS:
+    case TGREATER:
+    case TLEQ:
+    case TGEQ:
+      if (!(et->prop & PROPARITH))
+        error(loc, "vector operands of '%s' must be arithmetic", tokenstr(op));
+      t = mkvectortype(vectorint(et->size), vt->size, loc);
+      break;
+    default:
+      error(loc, "operator '%s' is not defined for vectors", tokenstr(op));
+      return NULL;
+  }
+  e             = mkexpr(EXPRBINARY, t, NULL);
+  e->op         = op;
+  e->u.binary.l = l;
+  e->u.binary.r = r;
+  return e;
+}
+
 /* complex has none of PROPARITH/PROPSCALAR/PROPREAL (see type.c), so
  * it never reaches the usual-arithmetic-conversion paths below on its
  * own; every operator that accepts it checks for it explicitly, up
@@ -383,6 +486,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
   struct expr  *e;
   struct type  *t = NULL;
   enum typeprop lp, rp;
+
+  if (l->type->kind == TYPEVECTOR || r->type->kind == TYPEVECTOR)
+    return vectorbinary(loc, op, l, r);
 
   lp = l->type->prop;
   rp = r->type->prop;
@@ -427,7 +533,7 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       if (r->type->base->kind == TYPEVOID && l->type->base->kind != TYPEFUNC)
         r = exprconvert(r, l->type);
       else if (!typecompatible(l->type->base, r->type->base) && !ppgnu)
-        /* gnu c only warns, as for a void pointer against a function */
+        /* the extensions only warn, as for a void pointer against a function */
         error(
             loc,
             "pointer operands to '%s' operator are to "
@@ -581,7 +687,7 @@ inttype(unsigned long long val, bool decimal, char *suffix)
   /* parse suffix */
   flags = 0;
   for (s = suffix; *s; ++s) {
-    int new;
+    int new = 0;
 
     switch (*s) {
       case 'u':
@@ -631,6 +737,8 @@ inttype(unsigned long long val, bool decimal, char *suffix)
   }
 notype:
   error(&tok.loc, "no suitable type for constant '%s'", tok.lit);
+  /* error does not return */
+  return NULL;
 }
 
 static int
@@ -682,7 +790,7 @@ decodechar(
         c = '\b';
         ++s;
         break;
-      case 'e': /* gnu c, the escape of a terminal */
+      case 'e': /* the extensions, the escape of a terminal */
         c = 27;
         ++s;
         break;
@@ -994,7 +1102,7 @@ mkcomplex(struct expr *re, struct expr *im)
 static struct expr *
 primaryexpr(struct scope *s)
 {
-  struct expr       *e;
+  struct expr       *e = NULL;
   struct decl       *d;
   struct type       *t;
   char              *src, *end;
@@ -1079,7 +1187,7 @@ primaryexpr(struct scope *s)
         e->u.constant.f = strtod(tok.lit, &end);
         if (end == tok.lit)
           error(&tok.loc, "invalid floating constant '%s'", tok.lit);
-        /* gnu c marks an imaginary one with an i or a j beside the other */
+        /* the extensions mark an imaginary one with an i or a j beside the other */
         for (p = end; *p && strlen(suffix) < sizeof(suffix) - 1; p++) {
           if (strchr("iIjJ", *p) && !imaginary)
             imaginary = true;
@@ -1158,7 +1266,7 @@ primaryexpr(struct scope *s)
 
 /* TODO: merge with init.c:designator() */
 /* what follows the member of "offsetof". an index that is no constant is
- * summed apart, which gnu c allows */
+ * summed apart, which the extensions allow */
 static struct expr *
 designator(struct scope *s, struct type *t, unsigned long long *offset)
 {
@@ -1248,6 +1356,47 @@ mkcomma(struct expr *first, struct expr *value)
 }
 
 static struct expr *mkassignexpr(struct expr *, struct expr *);
+static struct expr *fetchthen(
+    struct expr *, struct expr *, struct expr *, enum builtinkind, struct expr *, enum tokenkind, struct expr *,
+    struct type *
+);
+
+/* a vector is subscripted through a pointer to its first lane. an rvalue is first kept in a
+ * temporary, so that it has an address to read the lanes from */
+static struct expr *
+vectorelems(struct expr *v)
+{
+  struct expr *p;
+
+  if (v->lvalue) {
+    p = mkunaryexpr(TBAND, v);
+  } else {
+    struct expr *tmp = tempexpr(v->type);
+    p                = mkcomma(mkassignexpr(tmp, v), mkunaryexpr(TBAND, tmp));
+  }
+  return mkexpr(EXPRCAST, mkpointertype(v->type->base, v->qual), p);
+}
+
+/* the sign bit of each byte lane, lane i at bit i, as an int: the value that the x86
+ * instructions pmovmskb and vpmovmskb give. it is written with lanes and shifts, which every
+ * machine runs, so the builtins name the same value wherever they are used */
+static struct expr *
+pmovmskbexpr(struct location *loc, struct expr *v)
+{
+  struct expr *tmp = tempexpr(v->type), *acc = NULL, *lane, *bit;
+  unsigned long long i;
+
+  for (i = 0; i < v->type->u.vec.lanes; i++) {
+    lane = mkunaryexpr(
+        TMUL, mkbinaryexpr(loc, TADD, vectorelems(tmp), mkconstexpr(&typeulong, i))
+    );
+    bit = mkbinaryexpr(loc, TSHR, exprconvert(lane, &typeuint), mkconstexpr(&typeint, 7));
+    bit = mkbinaryexpr(loc, TBAND, bit, mkconstexpr(&typeuint, 1));
+    bit = mkbinaryexpr(loc, TSHL, bit, mkconstexpr(&typeint, i));
+    acc = acc ? mkbinaryexpr(loc, TBOR, acc, bit) : bit;
+  }
+  return exprconvert(mkcomma(mkassignexpr(tmp, v), acc), &typeint);
+}
 
 /* computes in a type wide enough to be exact, stores what fits and says
  * whether that lost anything */
@@ -1359,7 +1508,7 @@ membuiltin(struct scope *s, enum builtinkind kind)
 static struct expr *
 builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
 {
-  struct expr       *e, *toeval;
+  struct expr       *e = NULL, *toeval;
   struct expr       *ptr, *val, *val2;
   struct type       *t, *pointee;
   struct member     *m;
@@ -1436,6 +1585,24 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       e->u.builtin.kind = kind;
       e->u.builtin.val  = val;
       break;
+    case BUILTINATOMICADDFETCH:
+    case BUILTINATOMICSUBFETCH:
+    case BUILTINATOMICANDFETCH:
+    case BUILTINATOMICORFETCH:
+    case BUILTINATOMICXORFETCH: {
+      static const enum tokenkind ops[]  = {TADD, TSUB, TBAND, TBOR, TXOR};
+      int                         which = kind - BUILTINATOMICADDFETCH;
+      struct expr                *by;
+
+      ptr     = atomicptrarg(s, "first argument to atomic fetch builtin");
+      pointee = ptr->type->base;
+      by      = tempexpr(pointee);
+      val     = mkassignexpr(by, assignexpr(s));
+      expect(TCOMMA, "after value argument");
+      delexpr(assignexpr(s)); /* memorder */
+      e = fetchthen(val, val, ptr, BUILTINATOMICFETCHADD + which, by, ops[which], by, pointee);
+      break;
+    }
     case BUILTINALLOCA:
       e                 = exprassign(assignexpr(s), &typeulong);
       e                 = mkexpr(EXPRBUILTIN, mkpointertype(&typevoid, QUALNONE), e);
@@ -1532,6 +1699,13 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
         delexpr(assignexpr(s));
       e                 = mkexpr(EXPRBUILTIN, &typevoid, NULL);
       e->u.builtin.kind = kind;
+      break;
+    case BUILTINPMOVMSKB:
+      val = assignexpr(s);
+      if (val->type->kind != TYPEVECTOR || val->type->base->size != 1
+          || !(val->type->base->prop & PROPINT) || val->type->u.vec.lanes > 32)
+        error(&tok.loc, "pmovmskb wants a vector of at most 32 bytes");
+      e = pmovmskbexpr(&tok.loc, val);
       break;
     case BUILTINPAUSE:
       if (!targ->pause)
@@ -1779,6 +1953,8 @@ postfixexpr(struct scope *s, struct expr *r)
         next();
         arr = r;
         idx = expr(s);
+        if (arr->type->kind == TYPEVECTOR)
+          arr = vectorelems(arr);
         if (arr->type->kind != TYPEPOINTER) {
           if (idx->type->kind != TYPEPOINTER)
             error(
@@ -1904,12 +2080,38 @@ postfixexpr(struct scope *s, struct expr *r)
 
 static struct expr *castexpr(struct scope *);
 
+/* __real__ and __imag__ name a part of a complex number, an object when the number is one. a real number is its own
+ * real part and has a zero imaginary one */
+static struct expr *
+mkpartexpr(enum tokenkind op, struct expr *e)
+{
+  struct type *t = e->type;
+  struct expr *p, *part;
+
+  if (t->kind != TYPECOMPLEX) {
+    if (!(t->prop & PROPARITH))
+      error(&tok.loc, "operand of '%s' must have arithmetic type", tokenstr(op));
+    return op == T__REAL__ ? e : mkcomma(e, exprconvert(mkconstexpr(&typeint, 0), t));
+  }
+  /* a complex value is held by its address, so one that is no object has parts too. the address and what it points at
+   * are made here, as mkunaryexpr folds *&e into e and gives e the type of the part */
+  p     = mkexpr(EXPRUNARY, mkpointertype(t->base, e->qual), e);
+  p->op = TBAND;
+  if (op == T__IMAG__)
+    p = mkbinaryexpr(&tok.loc, TADD, p, mkconstexpr(&typeint, 1));
+  part         = mkexpr(EXPRUNARY, t->base, p);
+  part->op     = TMUL;
+  part->qual   = e->qual;
+  part->lvalue = e->lvalue;
+  return part;
+}
+
 static struct expr *
 unaryexpr(struct scope *s)
 {
   enum tokenkind op;
   struct expr   *e, *l;
-  struct type   *t;
+  struct type   *t = NULL;
 
   op = tok.kind;
   switch (op) {
@@ -1938,7 +2140,10 @@ unaryexpr(struct scope *s)
     case TADD:
       next();
       e = castexpr(s);
-      if (e->type->kind != TYPECOMPLEX) {
+      if (e->type->kind == TYPEVECTOR) {
+        if (!(e->type->base->prop & PROPARITH))
+          error(&tok.loc, "operand of unary '+' operator must be a vector of arithmetic type");
+      } else if (e->type->kind != TYPECOMPLEX) {
         if (!(e->type->prop & PROPARITH))
           error(
               &tok.loc,
@@ -1952,7 +2157,10 @@ unaryexpr(struct scope *s)
     case TSUB:
       next();
       e = castexpr(s);
-      if (e->type->kind != TYPECOMPLEX) {
+      if (e->type->kind == TYPEVECTOR) {
+        if (!(e->type->base->prop & PROPARITH))
+          error(&tok.loc, "operand of unary '-' operator must be a vector of arithmetic type");
+      } else if (e->type->kind != TYPECOMPLEX) {
         if (!(e->type->prop & PROPARITH))
           error(
               &tok.loc,
@@ -1965,13 +2173,24 @@ unaryexpr(struct scope *s)
       e     = mkexpr(EXPRUNARY, e->type, e);
       e->op = op;
       break;
+    case T__REAL__:
+    case T__IMAG__:
+      next();
+      e = mkpartexpr(op, castexpr(s));
+      break;
     case TBNOT:
       next();
       e = castexpr(s);
+      if (e->type->kind == TYPEVECTOR) {
+        if (!(e->type->base->prop & PROPINT))
+          error(&tok.loc, "operand of '~' operator must be a vector of integer type");
+        e = mkbinaryexpr(&tok.loc, TXOR, e, exprconvert(mkconstexpr(&typeint, -1), e->type->base));
+        break;
+      }
       if (!(e->type->prop & PROPINT))
         error(&tok.loc, "operand of '~' operator must have integer type");
       e = exprpromote(e);
-      e = mkbinaryexpr(&tok.loc, TXOR, e, mkconstexpr(e->type, -1));
+      e = mkbinaryexpr(&tok.loc, TXOR, e, exprconvert(mkconstexpr(&typeint, -1), e->type));
       break;
     case TLNOT:
       next();
@@ -2034,7 +2253,7 @@ unaryexpr(struct scope *s)
          * archs this needs to be considered if we gain support for
          * those archs
          */
-        e = mkconstexpr(&typeulong, op == TSIZEOF ? t->size : t->align);
+        e = mkconstexpr(&typeulong, op == TSIZEOF ? t->size : (uint64_t)t->align);
       }
       break;
     default:
@@ -2077,7 +2296,7 @@ castexpr(struct scope *s)
       e                  = postfixexpr(s, decay(e));
       goto done;
     }
-    /* gnu c casts a struct or union to itself and a member to its union */
+    /* the extensions cast a struct or union to itself and a member to its union */
     if (t->kind == TYPEUNION || t->kind == TYPESTRUCT) {
       e = castexpr(s);
       if (!typecompatible(t, e->type)) {
@@ -2085,6 +2304,13 @@ castexpr(struct scope *s)
           error(&tok.loc, "cast type must be scalar");
         e = mkunion(s, e, t);
       }
+      goto done;
+    }
+    if (t->kind == TYPEVECTOR) {
+      e = castexpr(s);
+      if (e->type->kind != TYPEVECTOR || e->type->size != t->size)
+        error(&tok.loc, "a vector is cast only to a vector of the same size");
+      e = mkexpr(EXPRCAST, t, e);
       goto done;
     }
     if (t != &typevoid && t->kind != TYPECOMPLEX && !(t->prop & PROPSCALAR))
@@ -2172,7 +2398,7 @@ truth(const struct expr *e)
   const struct decl *d;
 
   if (e->kind == EXPRCONST && !(e->type->prop & PROPFLOAT))
-    return e->u.constant.u != 0;
+    return !constzero(e);
   if (e->kind != EXPRUNARY || e->op != TBAND || e->base->kind != EXPRIDENT)
     return -1;
   d = e->base->u.ident.decl;
@@ -2184,7 +2410,7 @@ condexpr(struct scope *s)
 {
   int           known;
   struct expr  *e, *l, *r;
-  struct type  *t, *lt, *rt;
+  struct type  *t = NULL, *lt, *rt;
   enum typequal tq;
 
   e = binaryexpr(s, NULL, 0);
@@ -2201,9 +2427,9 @@ condexpr(struct scope *s)
   } else if ((lt->prop & PROPARITH || lt->kind == TYPECOMPLEX)
              && (rt->prop & PROPARITH || rt->kind == TYPECOMPLEX)) {
     t = typecommonreal(lt, bitfieldwidth(l), rt, bitfieldwidth(r));
-  } else if (lt->kind == TYPEVOID && rt->kind == TYPEVOID
-             || ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID)) {
-    /* gnu c takes one side of nothing, and then so is the whole */
+  } else if ((lt->kind == TYPEVOID && rt->kind == TYPEVOID)
+             || (ppgnu && (lt->kind == TYPEVOID || rt->kind == TYPEVOID))) {
+    /* the extensions take one side of nothing, and then so is the whole */
     t = &typevoid;
   } else {
     l = eval(l);
@@ -2221,7 +2447,7 @@ condexpr(struct scope *s)
       } else if (typecompatible(lt, rt)) {
         t = typecomposite(lt, rt);
       } else if (ppgnu) {
-        /* which gnu c only warns of */
+        /* which the extensions only warn of */
         t = &typevoid;
       } else {
         error(
@@ -2244,8 +2470,8 @@ condexpr(struct scope *s)
   return e;
 }
 
-unsigned long long
-intconstexpr(struct scope *s, bool allowneg)
+static struct expr *
+integerconstant(struct scope *s)
 {
   struct expr *e;
 
@@ -2254,8 +2480,24 @@ intconstexpr(struct scope *s, bool allowneg)
   needconstant--;
   if (e->kind != EXPRCONST || !(e->type->prop & PROPINT))
     error(&tok.loc, "not an integer constant expression");
-  if (!allowneg && e->type->u.arith.issigned && e->u.constant.u >> 63)
+  return e;
+}
+
+bool
+truthconstexpr(struct scope *s)
+{
+  return !constzero(integerconstant(s));
+}
+
+unsigned long long
+intconstexpr(struct scope *s, bool allowneg)
+{
+  struct expr *e = integerconstant(s);
+
+  if (!allowneg && constnegative(e))
     error(&tok.loc, "integer constant expression cannot be negative");
+  if (!constfits(e))
+    error(&tok.loc, "integer constant expression does not fit in 64 bits");
   return e->u.constant.u;
 }
 
@@ -2268,6 +2510,78 @@ mkassignexpr(struct expr *l, struct expr *r)
   e->u.assign.l = l;
   e->u.assign.r = exprassign(r, l->type);
   return e;
+}
+
+/* first..last run, then the fetch builtin, and the value is what it left behind: the old value
+ * with by applied again */
+static struct expr *
+fetchthen(
+    struct expr *first, struct expr *last, struct expr *ptr, enum builtinkind kind, struct expr *val,
+    enum tokenkind op, struct expr *by, struct type *t
+)
+{
+  struct expr *old, *fetch;
+
+  old                   = tempexpr(t);
+  fetch                 = mkexpr(EXPRBUILTIN, t, ptr);
+  fetch->u.builtin.kind = kind;
+  fetch->u.builtin.val  = val;
+  last->next            = mkassignexpr(old, fetch);
+  last->next->next      = exprassign(mkbinaryexpr(&tok.loc, op, old, by), t);
+  return mkexpr(EXPRCOMMA, t, first);
+}
+
+/* E1 OP= E2 on an _Atomic object is one fetch builtin, so no other thread sees the object between
+ * the read and the write: t = E2, o = fetch(&E1, t), and the value is o OP t. a pointer steps by
+ * the size of its pointee, so t is E2 times that size and the value is o OP E2. the other
+ * operators need a compare-exchange loop, which is not written yet, so they are refused */
+static struct expr *
+atomicassign(struct expr *l, enum tokenkind op, struct expr *r)
+{
+  struct expr      *ti, *tv, *first, *last;
+  enum builtinkind  kind;
+  bool              ptr = l->type->kind == TYPEPOINTER;
+
+  switch (op) {
+    case TADD:
+      kind = BUILTINATOMICFETCHADD;
+      break;
+    case TSUB:
+      kind = BUILTINATOMICFETCHSUB;
+      break;
+    case TBAND:
+      kind = BUILTINATOMICFETCHAND;
+      break;
+    case TBOR:
+      kind = BUILTINATOMICFETCHOR;
+      break;
+    case TXOR:
+      kind = BUILTINATOMICFETCHXOR;
+      break;
+    default:
+      error(&tok.loc, "this compound assignment is not supported on an _Atomic object");
+  }
+  if (ptr) {
+    if (op != TADD && op != TSUB)
+      error(&tok.loc, "a pointer on an _Atomic object takes only += and -=");
+    if (isvla(l->type->base) || !l->type->base->size)
+      error(&tok.loc, "arithmetic on a pointer to an incomplete or variable size type");
+  } else if (!(l->type->prop & PROPINT)) {
+    error(&tok.loc, "compound assignment on an _Atomic object takes integers");
+  }
+  if (!(r->type->prop & PROPINT))
+    error(&tok.loc, "compound assignment on an _Atomic object takes an integer operand");
+  ti    = tempexpr(ptr ? &typelong : l->type);
+  tv    = ptr ? tempexpr(&typelong) : ti;
+  first = mkassignexpr(ti, r);
+  last  = first;
+  if (ptr) {
+    last->next = mkassignexpr(
+        tv, mkbinaryexpr(&tok.loc, TMUL, ti, mkconstexpr(&typelong, l->type->base->size))
+    );
+    last = last->next;
+  }
+  return fetchthen(first, last, mkunaryexpr(TBAND, l), kind, tv, op, ti, l->type);
 }
 
 struct expr *
@@ -2322,6 +2636,8 @@ assignexpr(struct scope *s)
   r = assignexpr(s);
   if (!op)
     return mkassignexpr(l, r);
+  if (l->qual & QUALATOMIC)
+    return atomicassign(l, op, r);
   /* rewrite `E1 OP= E2` as `t = &E1, *t = *t OP E2`, where t is a
    * temporary slot */
   if (l->kind == EXPRBITFIELD) {

@@ -3,16 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#ifndef noreturn
-#if __STDC_VERSION__ >= 201112L
-#define noreturn _Noreturn
-/* C99 has no word for it: the compilers that build us have their own */
-#elif defined(__GNUC__)
-#define noreturn __attribute__((noreturn))
-#else
-#define noreturn
-#endif
-#endif
+#include "noreturn.h"
 
 struct func;
 
@@ -76,6 +67,7 @@ enum typekind {
   TYPEBITINT,
   TYPEINT128,
   TYPECOMPLEX,
+  TYPEVECTOR,
 };
 
 enum typeprop {
@@ -142,6 +134,10 @@ struct type {
       /* a parameter of this union takes what any member takes */
       bool transparent;
     } structunion;
+    /* the number of elements of a vector, whose base is the element type */
+    struct {
+      unsigned long long lanes;
+    } vec;
   } u;
 };
 
@@ -191,6 +187,7 @@ enum builtinkind {
   BUILTINMULOVERFLOWP,
   BUILTINCHOOSEEXPR,
   BUILTINPAUSE,
+  BUILTINPMOVMSKB,
   BUILTINPREFETCH,
   BUILTINSIGNALFENCE,
   BUILTINTHREADFENCE,
@@ -222,6 +219,12 @@ enum builtinkind {
   BUILTINATOMICFETCHAND,
   BUILTINATOMICFETCHOR,
   BUILTINATOMICFETCHXOR,
+  /* the same five in the same order, which give the new value: lowered to the ones above as they are read */
+  BUILTINATOMICADDFETCH,
+  BUILTINATOMICSUBFETCH,
+  BUILTINATOMICANDFETCH,
+  BUILTINATOMICORFETCH,
+  BUILTINATOMICXORFETCH,
 };
 
 struct decl {
@@ -250,6 +253,8 @@ struct decl {
        * type requires) */
       int                  align;
       enum storageduration storage;
+      /* what a const scalar of static storage was initialized with, or null */
+      struct expr *fixed;
     } obj;
     struct {
       /* the function might have an "inline definition"
@@ -317,6 +322,11 @@ struct stringlit {
   void  *data;
 };
 
+/* the two words of an __int128 constant. the compilers that build this one need not have the type */
+struct wide {
+  unsigned long long u, hi;
+};
+
 struct expr {
   enum exprkind kind;
   /* whether this expression is an lvalue */
@@ -341,6 +351,7 @@ struct expr {
       unsigned long long u;
       long long          i;
       long double        f;
+      struct wide        w; /* an __int128, whose low word is where u is */
     } constant;
     struct stringlit string;
     struct {
@@ -400,6 +411,10 @@ extern struct token tok;
 extern unsigned packlimit;
 /* whether "#pragma GCC visibility" hides what is declared now */
 extern bool pragmahidden;
+/* whether -fvisibility=hidden hides every external declaration that does not say default */
+extern bool defaulthidden;
+/* -ffunction-sections and -fdata-sections: a section for each definition, which --gc-sections can leave out */
+extern bool functionsections, datasections;
 
 void          tokeninit(void);
 int           tokenget(const void *, size_t);
@@ -453,12 +468,15 @@ struct type *mktype(enum typekind, enum typeprop);
 struct type *mkpointertype(struct type *, enum typequal);
 bool         isvla(const struct type *);
 struct type *mkarraytype(struct type *, enum typequal, unsigned long long);
+struct type *mkvectortype(struct type *, unsigned long long bytes, const struct location *);
 /* an array of unknown length as one object declares it, whose initializer
  * gives the length to it and not to the type it was named by */
 struct type *ownarray(struct type *);
 struct type *mkbitinttype(int width, bool sign);
 
 bool           typecompatible(struct type *, struct type *);
+/* whether two types that are arrays differ at most in the qualifiers of their elements, which are gathered */
+bool           typearraysagree(struct type *, struct type *, enum typequal *, enum typequal *);
 bool           typesame(struct type *, struct type *);
 struct type   *typecomposite(struct type *, struct type *);
 struct type   *typeunqual(struct type *, enum typequal *);
@@ -495,8 +513,6 @@ struct target {
   const char  *pause;
   /* what a full barrier of memory is */
   const char  *fence;
-  /* the atomic builtins are assembly and not calls (atomic.c) */
-  bool         inlineatomics;
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;
@@ -555,6 +571,10 @@ enum attrkind {
   ATTRNOINLINE     = 1 << 15,
   ATTRMSABI        = 1 << 16,
   ATTRNOGUARD      = 1 << 17,
+  /* visibility("default") was said, which the pragma and -fvisibility=hidden do not override */
+  ATTRVISDEFAULT   = 1 << 18,
+  ATTRVECTOR       = 1 << 19,
+  ATTRRETAIN       = 1 << 20,
 };
 
 /* requests about a function, which mean nothing on anything else */
@@ -565,6 +585,8 @@ struct attr {
   int      align;
   /* bytes */
   int mode;
+  /* bytes of a vector_size */
+  int vector;
   /* of a constructor or destructor, -1 for none */
   int             priority;
   char           *section, *alias, *cleanup;
@@ -620,6 +642,8 @@ struct expr       *expr(struct scope *);
 struct expr       *assignexpr(struct scope *);
 struct expr       *condexpr(struct scope *);
 unsigned long long intconstexpr(struct scope *, bool);
+/* the same of an expression of which only whether it is zero is asked */
+bool truthconstexpr(struct scope *);
 void               delexpr(struct expr *);
 
 struct expr *exprassign(struct expr *, struct type *);
@@ -629,6 +653,12 @@ struct expr *exprpromote(struct expr *);
 /* eval */
 
 struct expr *eval(struct expr *);
+/* whether a constant is zero, is below zero, and is a value of 64 bits */
+bool constzero(const struct expr *);
+bool constnegative(const struct expr *);
+bool constfits(const struct expr *);
+/* eval() of a static initializer */
+struct expr *evalstatic(struct expr *);
 
 /* init */
 
@@ -709,6 +739,9 @@ struct block *funcattach(struct func *, struct block *);
 void funccleanup(struct func *, struct cleanup *, struct cleanup *);
 /* a value that outlives the cleanups run after it was made */
 struct value *funckeep(struct func *, struct type *, struct value *);
+/* around a statement or a declaration: the temporaries it takes are free again after it */
+void funchold(struct func *);
+void funcrelease(struct func *);
 /* where to jump for a goto made with those cleanups pending */
 struct block *funcgotoblock(struct func *, struct cleanup *, struct gotolabel *);
 /* fills the blocks of the gotos, now that every label is known */

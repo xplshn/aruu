@@ -170,6 +170,7 @@ main(int argc, char *argv[])
   switch ((pid = fork())) {
     case -1:
       enprintf(STATUS_FAILED, "fork:");
+      break;
     case 0:
       if (!foreground)
         setpgid(0, 0);

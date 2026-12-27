@@ -80,3 +80,19 @@ loopdev_attach(const char *file, const char *want, int *readonly, char *dev, siz
   return lfd;
 }
 
+/* it was made to be cleared at its last close, which the unmount is */
+int
+loopdev_release(const char *dev)
+{
+  (void)dev;
+  return 0;
+}
+
+int
+loopdev_behind(const char *target, char *dev, size_t size)
+{
+  (void)target;
+  (void)dev;
+  (void)size;
+  return 0;
+}

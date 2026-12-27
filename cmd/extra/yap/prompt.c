@@ -125,7 +125,7 @@ display_basename(char *path, char *scratch, size_t scratch_size)
   }
   (void)strncpy(scratch, path, scratch_size - 1);
   scratch[scratch_size - 1] = '\0';
-  base                      = basename(scratch);
+  base                      = (basename)(scratch);
   return base ? base : scratch;
 }
 

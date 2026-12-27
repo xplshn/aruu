@@ -41,8 +41,22 @@ struct Shared {
 
 static int match(
     struct MagicRun       *r,
-    struct MagicLine      *v,
-    size_t                 nv,
+    struct MagicCursor    *c,
+    const struct MagicBuf *b,
+    size_t                 o,
+    int                    mode,
+    int                    text,
+    int                    flip,
+    struct Shared         *sh,
+    int                   *retp,
+    int                   *foundp
+);
+static int match_set(
+    struct MagicRun       *r,
+    struct MagicDb        *db,
+    size_t                 set,
+    size_t                 first,
+    size_t                 n,
     const struct MagicBuf *b,
     size_t                 o,
     int                    mode,
@@ -915,28 +929,6 @@ out_pop(struct MagicRun *r, struct MagicOut *save, struct MagicOut *got)
 
 static void fmt_value(struct MagicOut *, const char *, int, int64_t, double, const char *);
 
-int
-mg_find(struct Magic *mg, const char *name, struct MagicLine **v, size_t *n)
-{
-  struct MagicDb   *db;
-  struct MagicLine *ma;
-  size_t            i, j;
-
-  for (db = mg->db; db; db = db->next) {
-    ma = db->v[1];
-    for (i = 0; i < db->n[1]; i++) {
-      if (ma[i].type != MT_NAME || strcmp(ma[i].value.s, name) != 0)
-        continue;
-      for (j = i + 1; j < db->n[1] && ma[j].cont; j++)
-        ;
-      *v = &ma[i];
-      *n = j - i;
-      return 0;
-    }
-  }
-  return -1;
-}
-
 static int
 mget_indirect(
     struct MagicRun     *r,
@@ -964,7 +956,7 @@ mget_indirect(
   sbb.file = 0;
   out_push(r, &save);
   for (db = r->m->db; db; db = db->next) {
-    if ((rv = match(r, db->v[0], db->n[0], &sbb, 0, MF_BINTEST, text, 0, sh, NULL, NULL)) != 0)
+    if ((rv = match_set(r, db, 0, 0, db->n[0], &sbb, 0, MF_BINTEST, text, 0, sh, NULL, NULL)) != 0)
       break;
   }
   out_pop(r, &save, &got);
@@ -993,18 +985,18 @@ mget_use(
     int                   *foundp
 )
 {
-  struct MagicLine *ml;
-  const char       *name = m->value.s;
-  int32_t          *lioff, eoffset;
-  int              *ligot;
-  size_t            nml;
-  int               rv, oneed, nfound = 0;
+  struct MagicDb *db;
+  const char     *name = m->value.s;
+  int32_t        *lioff, eoffset;
+  int            *ligot;
+  size_t          first, nml;
+  int             rv, oneed, nfound = 0;
 
   if (*name == '^') {
     name++;
     flip = !flip;
   }
-  if (mg_find(r->m, name, &ml, &nml) < 0)
+  if (mg_find(r->m, name, &db, &first, &nml) < 0)
     return -1;
   if (!(lioff = malloc(sizeof(r->lioff))))
     return -1;
@@ -1019,7 +1011,7 @@ mget_use(
     sh->need_sep = 0;
   r->nnames++;
   eoffset  = r->eoffset;
-  rv       = match(r, ml, nml, b, offset + o, mode, text, flip, sh, retp, &nfound);
+  rv       = match_set(r, db, 1, first, nml, b, offset + o, mode, text, flip, sh, retp, &nfound);
   r->val.q = (uint64_t)nfound;
   r->nnames--;
   *foundp |= nfound;
@@ -1259,6 +1251,33 @@ check_search(struct MagicRun *r, const struct MagicLine *m, uint64_t *v)
   return 0;
 }
 
+/* compiles the regex of m and keeps it in its database, or keeps that it
+ * does not compile, so that the next visit to the record does not compile it again */
+static int
+regex_make(struct MagicLine *m)
+{
+  if (!(m->rx = malloc(sizeof(*m->rx))))
+    return -1;
+  if (regcomp(
+          m->rx,
+          m->value.s,
+          REG_EXTENDED | REG_NEWLINE | (m->sflags & SF_IGNORE_CASE ? REG_ICASE : 0)
+      )) {
+    free(m->rx);
+    m->rx    = NULL;
+    m->rxbad = 1;
+  }
+  if (mg_rx_keep(m) < 0) {
+    if (m->rx) {
+      regfree(m->rx);
+      free(m->rx);
+      m->rx = NULL;
+    }
+    return -1;
+  }
+  return 0;
+}
+
 static int
 check_regex(struct MagicRun *r, struct MagicLine *m, uint64_t *v)
 {
@@ -1267,22 +1286,10 @@ check_regex(struct MagicRun *r, struct MagicLine *m, uint64_t *v)
   size_t     slen = r->slen;
   int        rc;
 
-  if (!m->rx) {
-    if (m->rxbad)
-      return 0;
-    if (!(m->rx = malloc(sizeof(*m->rx))))
-      return -1;
-    if (regcomp(
-            m->rx,
-            m->value.s,
-            REG_EXTENDED | REG_NEWLINE | (m->sflags & SF_IGNORE_CASE ? REG_ICASE : 0)
-        )) {
-      free(m->rx);
-      m->rx    = NULL;
-      m->rxbad = 1;
-      return 0;
-    }
-  }
+  if (!m->rx && !m->rxbad && regex_make(m) < 0)
+    return -1;
+  if (!m->rx)
+    return 0;
   /* file(1) hands regexec the window minus its last byte */
   if (!(copy = malloc(slen ? slen : 1)))
     return -1;
@@ -2001,12 +2008,11 @@ annotate(struct MagicRun *r, const struct MagicLine *m, int firstline)
   return 1;
 }
 
-static size_t
-skip_conts(const struct MagicLine *v, size_t nv, size_t i)
+static void
+skip_conts(struct MagicCursor *c, size_t *ip)
 {
-  while (i + 1 < nv && v[i + 1].cont)
-    i++;
-  return i;
+  while (*ip + 1 < c->n && mg_cont(c, *ip + 1))
+    (*ip)++;
 }
 
 /*
@@ -2017,8 +2023,7 @@ skip_conts(const struct MagicLine *v, size_t nv, size_t i)
 static int
 match(
     struct MagicRun       *r,
-    struct MagicLine      *v,
-    size_t                 nv,
+    struct MagicCursor    *c,
     const struct MagicBuf *b,
     size_t                 o,
     int                    mode,
@@ -2041,8 +2046,9 @@ match(
     foundp = &foundv;
   memset(&bb, 0, sizeof(bb));
   r->ligot[0] = 0;
-  for (i = 0; i < nv; i++) {
-    m = &v[i];
+  for (i = 0; i < c->n; i++) {
+    if (!(m = mg_at(c, i)))
+      return -1;
     if (skip_line(m, mode, text))
       goto flush;
     if (setoffset(r, m, &bb, b, o, cont) < 0) {
@@ -2085,8 +2091,9 @@ match(
     if (++cont >= MG_LEVELS)
       return -1;
     r->ligot[cont] = 0;
-    while (i + 1 < nv && v[i + 1].cont) {
-      m = &v[++i];
+    while (i + 1 < c->n && mg_cont(c, i + 1)) {
+      if (!(m = mg_at(c, ++i)))
+        return -1;
       if (cont < m->cont)
         continue;
       if (cont > m->cont)
@@ -2157,10 +2164,38 @@ match(
     cont = 0;
     continue;
   flush:
-    i    = skip_conts(v, nv, i);
+    skip_conts(c, &i);
     cont = 0;
   }
   return *retp;
+}
+
+/* match over the records first..first+n-1 of one set of db */
+static int
+match_set(
+    struct MagicRun       *r,
+    struct MagicDb        *db,
+    size_t                 set,
+    size_t                 first,
+    size_t                 n,
+    const struct MagicBuf *b,
+    size_t                 o,
+    int                    mode,
+    int                    text,
+    int                    flip,
+    struct Shared         *sh,
+    int                   *retp,
+    int                   *foundp
+)
+{
+  struct MagicCursor *c;
+  int                 rv;
+
+  if (!(c = mg_open(db, set, first, n)))
+    return -1;
+  rv = match(r, c, b, o, mode, text, flip, sh, retp, foundp);
+  mg_close(c);
+  return rv;
 }
 
 /*
@@ -2209,13 +2244,13 @@ mg_softmagic(struct MagicRun *r, const struct MagicBuf *b, int mode, int text)
     for (size_t i = 0; i < r->npick; i++) {
       const struct MagicGroup *g = &r->m->ix->group[r->pick[i]];
 
-      if ((ret = match(r, g->db->v[0] + g->first, g->n, b, 0, mode, text, 0, &sh, NULL, NULL)) != 0)
+      if ((ret = match_set(r, g->db, 0, g->first, g->n, b, 0, mode, text, 0, &sh, NULL, NULL)) != 0)
         return ret;
     }
     return 0;
   }
   for (db = r->m->db; db; db = db->next) {
-    if ((ret = match(r, db->v[0], db->n[0], b, 0, mode, text, 0, &sh, NULL, NULL)) != 0)
+    if ((ret = match_set(r, db, 0, 0, db->n[0], b, 0, mode, text, 0, &sh, NULL, NULL)) != 0)
       return ret;
   }
   return 0;

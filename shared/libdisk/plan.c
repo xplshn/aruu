@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
 #include "plan.h"
+#include "layout.h"
 #include "../util.h"
 
 #include <ctype.h>
@@ -11,19 +12,11 @@
 #include <strings.h>
 #include "aruu_paths.h"
 
-static const struct plan_fs filesystems[] = {
-    {"ext4", "ext4", "ext4", 1, 16},
-    {"f2fs", "f2fs", "f2fs", 1, 512},
-    {"vfat", "FAT32 (vfat)", "vfat", 0, 11},
-    {"swap", "swap", NULL, 0, 15},
-};
-#define NFS ((int)(sizeof filesystems / sizeof filesystems[0]))
-
 const struct plan_fs *
 plan_filesystems(int *n)
 {
-  *n = NFS;
-  return filesystems;
+  *n = layout_nfilesystems;
+  return layout_filesystems;
 }
 
 const struct plan_fs *
@@ -31,9 +24,9 @@ plan_filesystem(const char *name)
 {
   int i;
 
-  for (i = 0; i < NFS; i++)
-    if (name && strcmp(name, filesystems[i].name) == 0)
-      return &filesystems[i];
+  for (i = 0; i < layout_nfilesystems; i++)
+    if (name && strcmp(name, layout_filesystems[i].name) == 0)
+      return &layout_filesystems[i];
   return NULL;
 }
 
@@ -88,7 +81,7 @@ plan_read_disk(struct plan *p, const char *disk)
 
     if (!p->label.part[i].used)
       continue;
-    if (strcmp(p->label.part[i].type, "8200") == 0)
+    if (strcmp(p->label.part[i].type, layout_swap_type) == 0)
       snprintf(p->attr[i].found, PLAN_FS, "swap");
     plan_part_path(disk, i, path, sizeof path);
     if (blockdev_open(&part, path, 0) < 0)
@@ -202,8 +195,12 @@ plan_check(const struct plan *p, unsigned need, char *why, size_t n)
     if (strcmp(a->mount, ARUU_PATH_ESP) == 0 && strcmp(l->type, "ef00") == 0
         && strcmp(a->fs, "vfat") == 0)
       esp = 1;
-    if (strcmp(l->type, "ef02") == 0)
+    if (strcmp(l->type, layout_bios_type) == 0) {
+      if (layout_bios_max_kib
+          && (l->end - l->start + 1) * p->label.sec_size > (uint64_t)layout_bios_max_kib * 1024)
+        return fail(why, n, "%s", "the BIOS boot partition is larger than its boot code can start");
       bios = 1;
+    }
   }
   if ((need & PLAN_NEED_ROOT) && !root)
     return fail(why, n, "%s", "no partition is mounted at /");
@@ -340,6 +337,15 @@ plan_mkfs_argv(const struct plan *p, int slot, char **argv, int max, char *store
   if (strcmp(a->fs, "ext4") == 0) {
     /* mkfs.ext4 generates a fresh UUID, even for filesystems with the same label. */
     rc |= put(argv, &n, max, store, store_n, &used, "mkfs.ext4");
+    if (a->label[0]) {
+      rc |= put(argv, &n, max, store, store_n, &used, "-L");
+      rc |= put(argv, &n, max, store, store_n, &used, a->label);
+    }
+  } else if (strcmp(a->fs, "ufs") == 0) {
+    /* soft updates and their journal, as the kernels own installer makes it */
+    rc |= put(argv, &n, max, store, store_n, &used, "newfs");
+    rc |= put(argv, &n, max, store, store_n, &used, "-U");
+    rc |= put(argv, &n, max, store, store_n, &used, "-j");
     if (a->label[0]) {
       rc |= put(argv, &n, max, store, store_n, &used, "-L");
       rc |= put(argv, &n, max, store, store_n, &used, a->label);
@@ -516,12 +522,12 @@ plan_guided(struct plan *p, const char *disk, uint64_t swap_mib, const char *roo
   }
   mib = 1048576 / dev.sec_size;
   blockdev_close(&dev);
-  /* the BIOS boot partition first, then the system partition, which limine and the firmware read */
-  rc |= plan_add(p, 0, PLAN_BIOS_MIB * mib, "ef02", "BIOS", "", "", "") < 0;
+  /* the BIOS boot partition first, then the system partition, which the firmware reads */
+  rc |= plan_add(p, 0, layout_bios_kib * mib / 1024, layout_bios_type, "BIOS", "", "", "") < 0;
   rc |= plan_add(p, 0, PLAN_ESP_MIB * mib, "ef00", "ESP", "vfat", ARUU_PATH_ESP, "ESP") < 0;
   if (swap_mib)
-    rc |= plan_add(p, 0, swap_mib * mib, "8200", "SWAP", "swap", "", "") < 0;
-  rc |= plan_add(p, 0, 0, "8300", "ROOT", root_fs, "/", "root") < 0;
+    rc |= plan_add(p, 0, swap_mib * mib, layout_swap_type, "SWAP", "swap", "", "") < 0;
+  rc |= plan_add(p, 0, 0, layout_type_of(root_fs), "ROOT", root_fs, "/", "root") < 0;
   if (rc)
     return -1;
   return plan_check(p, 0, why, sizeof why);
@@ -550,7 +556,7 @@ plan_role(const struct plan *p, const char *role, char *buf, size_t n)
       plan_part_path(p->disk, i, buf, n);
       return 1;
     }
-    if (strcmp(role, "bios") == 0 && strcmp(l->type, "ef02") == 0) {
+    if (strcmp(role, "bios") == 0 && strcmp(l->type, layout_bios_type) == 0) {
       snprintf(buf, n, "%d", i + 1);
       return 1;
     }

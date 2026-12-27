@@ -93,6 +93,8 @@ symbol_require(struct Symbol *s, struct Object *o)
 {
   s->ref        = 1;
   s->strong_ref = 1;
+  if (s->kind == SYM_SHARED)
+    s->binding = STB_GLOBAL;
   if (s->kind == SYM_UNDEF || s->kind == SYM_LAZY) {
     s->binding = STB_GLOBAL;
     if (!s->obj || s->kind == SYM_LAZY)
@@ -115,6 +117,19 @@ symbol_lazy(const char *name, struct Archive *ar, size_t member)
   s->member  = member;
   if (s->strong_ref)
     want(s);
+}
+
+/* a name only a shared object has, weak until something needs it */
+void
+symbol_shared(const char *name, int type)
+{
+  struct Symbol *s = symbol_get(name);
+
+  if (s->kind != SYM_UNDEF)
+    return;
+  s->kind    = SYM_SHARED;
+  s->type    = type;
+  s->binding = s->strong_ref ? STB_GLOBAL : STB_WEAK;
 }
 
 /* the most constraining visibility wins: internal, hidden, protected */
@@ -180,7 +195,8 @@ symbol_add(struct Object *o, const char *name, int binding, int type, int visibi
     }
     return s;
   }
-  if (s->kind == SYM_UNDEF || s->kind == SYM_LAZY || (!weak && s->binding == STB_WEAK)) {
+  if (s->kind == SYM_UNDEF || s->kind == SYM_LAZY || s->kind == SYM_SHARED
+      || (!weak && s->binding == STB_WEAK)) {
     define(s, o, SYM_DEFINED, binding, type, shndx, value, size);
   } else if (!weak && s->kind == SYM_COMMON) {
     define(s, o, SYM_DEFINED, binding, type, shndx, value, size);

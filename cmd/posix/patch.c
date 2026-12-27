@@ -19,7 +19,6 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <getopt.h>
 #include <libgen.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -29,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "noreturn.h"
 
 #define DEBUGGING
 
@@ -73,9 +73,6 @@
 #define __UNCONST(a) ((void *)(unsigned long)(const void *)(a))
 #endif
 
-#ifndef __dead
-#define __dead __attribute__((__noreturn__))
-#endif
 
 typedef long LINENUM;
 
@@ -128,8 +125,6 @@ int     check_only         = 0;
 int     diff_type          = 0;
 char   *revision           = NULL;
 LINENUM input_lines        = 0;
-int     posix              = 0;
-int     backup_if_mismatch = -1;
 
 enum BackupType backup_type          = BACKUP_UNDEFINED;
 const char     *simple_backup_suffix = "~";
@@ -200,15 +195,15 @@ int             backup_file(const char *);
 int             move_file(const char *, const char *);
 int             copy_file(const char *, const char *);
 void            say(const char *, ...);
-__dead void     fatal(const char *, ...);
-__dead void     pfatal(const char *, ...);
+noreturn void     fatal(const char *, ...);
+noreturn void     pfatal(const char *, ...);
 void            ask(const char *, ...);
 char           *savestr(const char *);
 void            set_signals(int);
 void            ignore_signals(void);
 void            makedirs(const char *, int);
-__dead void     version(void);
-__dead void     my_exit(int);
+noreturn void     version(void);
+noreturn void     my_exit(int);
 static void    *pch_realloc(void *, size_t, size_t);
 int             mkpath(char *);
 char           *find_backup_file_name(const char *);
@@ -260,7 +255,6 @@ static void   next_intuit_at(LINENUM, LINENUM);
 static void   skip_to(LINENUM, LINENUM);
 static int    pgetline(char **, size_t *, FILE *);
 static char  *best_name(const struct FileName *, int);
-static char  *posix_name(const struct FileName *, int);
 static size_t num_components(const char *);
 
 static char *patch_concat(const char *, const char *);
@@ -350,7 +344,7 @@ main(int argc, char *argv[])
   get_some_switches();
 
   if (backup_type == BACKUP_UNDEFINED)
-    backup_type = posix ? BACKUP_NONE : BACKUP_NUMBERED_EXISTING;
+    backup_type = BACKUP_NUMBERED_EXISTING;
 
   set_signals(0);
 
@@ -521,16 +515,12 @@ main(int argc, char *argv[])
       char       *realout = outname;
 
       if (!check_only) {
-        enum BackupType saved = backup_type;
-        if (failed > 0 && backup_if_mismatch > 0 && backup_type == BACKUP_NONE)
-          backup_type = BACKUP_SIMPLE;
         if (move_file(TMPOUTNAME, outname) < 0) {
           toutkeep = 1;
           realout  = TMPOUTNAME;
           chmod(TMPOUTNAME, filemode);
         } else
           chmod(outname, filemode);
-        backup_type = saved;
 
         if (remove_empty_files && stat(realout, &statbuf) == 0 && statbuf.st_size == 0) {
           if (verbose)
@@ -603,38 +593,6 @@ static void
 get_some_switches(void)
 {
   const char          *options    = "b::B:cCd:D:eEfF:i:lnNo:p:r:RstuvV:x:z:";
-  static struct option longopts[] = {
-      {"backup", no_argument, 0, 'b'},
-      {"backup-if-mismatch", no_argument, &backup_if_mismatch, 1},
-      {"batch", no_argument, 0, 't'},
-      {"check", no_argument, 0, 'C'},
-      {"context", no_argument, 0, 'c'},
-      {"debug", required_argument, 0, 'x'},
-      {"directory", required_argument, 0, 'd'},
-      {"ed", no_argument, 0, 'e'},
-      {"force", no_argument, 0, 'f'},
-      {"forward", no_argument, 0, 'N'},
-      {"fuzz", required_argument, 0, 'F'},
-      {"ifdef", required_argument, 0, 'D'},
-      {"input", required_argument, 0, 'i'},
-      {"ignore-whitespace", no_argument, 0, 'l'},
-      {"no-backup-if-mismatch", no_argument, &backup_if_mismatch, 0},
-      {"normal", no_argument, 0, 'n'},
-      {"output", required_argument, 0, 'o'},
-      {"prefix", required_argument, 0, 'B'},
-      {"quiet", no_argument, 0, 's'},
-      {"reject-file", required_argument, 0, 'r'},
-      {"remove-empty-files", no_argument, 0, 'E'},
-      {"reverse", no_argument, 0, 'R'},
-      {"silent", no_argument, 0, 's'},
-      {"strip", required_argument, 0, 'p'},
-      {"suffix", required_argument, 0, 'z'},
-      {"unified", no_argument, 0, 'u'},
-      {"version", no_argument, 0, 'v'},
-      {"version-control", required_argument, 0, 'V'},
-      {"posix", no_argument, &posix, 1},
-      {NULL, 0, 0, 0}
-  };
   int ch;
 
   rejname[0] = '\0';
@@ -643,7 +601,7 @@ get_some_switches(void)
   if (!Argc)
     return;
   getopt_reset();
-  while ((ch = getopt_long(Argc, Argv, options, longopts, NULL)) != -1) {
+  while ((ch = getopt(Argc, Argv, options)) != -1) {
     switch (ch) {
       case 'b':
         if (backup_type == BACKUP_UNDEFINED)
@@ -1138,8 +1096,8 @@ plan_a(const char *filename)
     tmp_filename2 = strdup(filename);
     if (tmp_filename1 == NULL || tmp_filename2 == NULL)
       fatal("strdupping filename");
-    filebase = basename(tmp_filename1);
-    filedir  = dirname(tmp_filename2);
+    filebase = (basename)(tmp_filename1);
+    filedir  = (dirname)(tmp_filename2);
 
     lbufsz = INITLINELEN;
     if ((lbuf = malloc(bufsz)) == NULL)
@@ -1688,26 +1646,18 @@ scan_exit:
     names[NEW_FILE]     = tmp;
   }
   if (filearg[0] == NULL) {
-    if (posix)
-      filearg[0] = posix_name(names, ok_to_create_file);
-    else {
-      if (names[OLD_FILE].path != NULL || names[NEW_FILE].path != NULL) {
-        free(names[INDEX_FILE].path);
-        names[INDEX_FILE].path = NULL;
-      }
-      filearg[0] = best_name(names, ok_to_create_file);
+    if (names[OLD_FILE].path != NULL || names[NEW_FILE].path != NULL) {
+      free(names[INDEX_FILE].path);
+      names[INDEX_FILE].path = NULL;
     }
+    filearg[0] = best_name(names, ok_to_create_file);
   }
   free(bestguess);
   bestguess = NULL;
   if (filearg[0] != NULL)
     bestguess = savestr(filearg[0]);
-  else if (!ok_to_create_file) {
-    if (posix)
-      bestguess = posix_name(names, 1);
-    else
-      bestguess = best_name(names, 1);
-  }
+  else if (!ok_to_create_file)
+    bestguess = best_name(names, 1);
   free(names[OLD_FILE].path);
   free(names[NEW_FILE].path);
   free(names[INDEX_FILE].path);
@@ -1744,7 +1694,7 @@ skip_to(LINENUM file_pos, LINENUM file_line)
   p_input_line = file_line - 1;
 }
 
-__dead static void
+static noreturn void
 malformed(void)
 {
   fatal("malformed patch at line %ld: %s", p_input_line, buf);
@@ -2663,29 +2613,6 @@ do_ed_script(void)
 }
 
 static char *
-posix_name(const struct FileName *names, int assume_exists)
-{
-  char *path = NULL;
-  int   i;
-
-  for (i = 0; i < MAX_FILE; i++) {
-    if (names[i].path != NULL && names[i].exists) {
-      path = names[i].path;
-      break;
-    }
-  }
-  if (path == NULL && !assume_exists) {
-    for (i = 0; i < MAX_FILE; i++) {
-      if (names[i].path != NULL && (path = checked_in(names[i].path)) != NULL)
-        break;
-    }
-    if (path == NULL && ok_to_create_file && names[NEW_FILE].path != NULL)
-      path = names[NEW_FILE].path;
-  }
-  return path ? savestr(path) : NULL;
-}
-
-static char *
 best_name(const struct FileName *names, int assume_exists)
 {
   size_t min_components, min_baselen, min_len, tmp;
@@ -2699,7 +2626,7 @@ best_name(const struct FileName *names, int assume_exists)
     if ((tmp = num_components(names[i].path)) > min_components)
       continue;
     min_components = tmp;
-    if ((tmp = strlen(basename(names[i].path))) > min_baselen)
+    if ((tmp = strlen((basename)(names[i].path))) > min_baselen)
       continue;
     min_baselen = tmp;
     if ((tmp = strlen(names[i].path)) > min_len)
@@ -2715,7 +2642,7 @@ best_name(const struct FileName *names, int assume_exists)
       if ((tmp = num_components(names[i].path)) > min_components)
         continue;
       min_components = tmp;
-      if ((tmp = strlen(basename(names[i].path))) > min_baselen)
+      if ((tmp = strlen((basename)(names[i].path))) > min_baselen)
         continue;
       min_baselen = tmp;
       if ((tmp = strlen(names[i].path)) > min_len)
@@ -2899,7 +2826,7 @@ say(const char *fmt, ...)
   fflush(stderr);
 }
 
-__dead void
+noreturn void
 fatal(const char *fmt, ...)
 {
   va_list ap;
@@ -2911,7 +2838,7 @@ fatal(const char *fmt, ...)
   my_exit(2);
 }
 
-__dead void
+noreturn void
 pfatal(const char *fmt, ...)
 {
   va_list ap;
@@ -3037,8 +2964,8 @@ checked_in(char *file)
   char       *filebase, *filedir, tmpbuf[PATH_MAX];
   struct stat filestat;
 
-  filebase = basename(file);
-  filedir  = dirname(file);
+  filebase = (basename)(file);
+  filedir  = (dirname)(file);
 
 #define try(f, a1, a2, a3)                                                                         \
   (snprintf(tmpbuf, sizeof tmpbuf, f, a1, a2, a3), stat(tmpbuf, &filestat) == 0)
@@ -3052,14 +2979,14 @@ checked_in(char *file)
   return NULL;
 }
 
-__dead void
+noreturn void
 version(void)
 {
   printf("Patch version 2.0-12u9-NetBSD\n");
   my_exit(EXIT_SUCCESS);
 }
 
-__dead void
+noreturn void
 my_exit(int status)
 {
   unlink(TMPINNAME);
@@ -3119,7 +3046,7 @@ find_backup_file_name(const char *file)
   tmp_file = strdup(file);
   if (tmp_file == NULL)
     return NULL;
-  base_versions = patch_concat(basename(tmp_file), ".~");
+  base_versions = patch_concat((basename)(tmp_file), ".~");
   free(tmp_file);
   if (base_versions == NULL)
     return NULL;
@@ -3128,7 +3055,7 @@ find_backup_file_name(const char *file)
     free(base_versions);
     return NULL;
   }
-  dir = dirname(tmp_file);
+  dir = (dirname)(tmp_file);
   if (dir == NULL) {
     free(base_versions);
     free(tmp_file);

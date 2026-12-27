@@ -42,12 +42,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "noreturn.h"
 
 #ifndef __printf0like
 #define __printf0like(n, m) __attribute__((__format__(__printf__, n, m)))
-#endif
-#ifndef __dead2
-#define __dead2 __attribute__((__noreturn__))
 #endif
 
 #define MAXTYPES  50  /* max number of node types */
@@ -94,7 +92,7 @@ static void  indent(int, FILE *);
 static int   nextfield(char *);
 static void  skipbl(void);
 static int   readline(FILE *);
-static void  error(const char *, ...) __printf0like(1, 2) __dead2;
+static noreturn void  error(const char *, ...) __printf0like(1, 2);
 static char *savestr(const char *);
 
 int

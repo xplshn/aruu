@@ -1,4 +1,4 @@
-/* gnu c counts a pointer to void or to a function in bytes */
+/* the extensions count a pointer to void or to a function in bytes */
 #include "t.h"
 
 static void

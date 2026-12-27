@@ -4,8 +4,8 @@ The ARUU toolchain
 cpp, cc1 and cc (cmd/dev/cc), as, ld and ar. What they are for decides how
 they are built:
 
-  - compile C as the linux kernel and ordinary programmes write it, which is
-    GNU C, without any GNU tool
+  - compile C as the linux kernel and ordinary programs write it, which is
+    C with the extensions, without any tool of the reference toolchain
   - be the parts a second language is built from: the code generator is qbe
     used as a library, the assembler and linker are to be libraries too
 
@@ -15,7 +15,7 @@ Layers
     source -> preprocessor -> parser and checker -> IL -> qbe -> assembly
            -> assembler -> object -> linker -> image
 
-The preprocessor and the parser are one programme (cc1), tokens are not
+The preprocessor and the parser are one program (cc1), tokens are not
 printed and read again between them. cpp is the preprocessor alone.
 
 The IL is qbe's. cc1 writes it as text, so that any qbe serves. What plain
@@ -65,7 +65,7 @@ one instruction, encodes it in its short or long form, and names the
 relocation a fixup needs. elf.c and macho.c write the object with their own
 definitions of the formats, so any host writes either.
 
-GNU as is the reference: the same source gives the same section bytes,
+the reference assembler is the model: the same source gives the same section bytes,
 relocations and symbols. Where it differs, it is a bug unless it is written
 here: _GLOBAL_OFFSET_TABLE_ is not made up, local commons are not moved to the
 end of .bss, .cfi_* and .loc are dropped, so there are no unwind or line
@@ -85,20 +85,24 @@ so a script places them like any other.
 arch/NAME says what kind of value each relocation type wants and writes it
 into the place. The value is worked out once, for all machines.
 
-A shared object is made when nothing in it needs relocating at load, which is
-what the kernel asks for its vdso: -shared -Bsymbolic with sysv and gnu
-hashes and the versions a script gives. What would need a dynamic relocation
-is refused by name.
+A shared object is made with -shared -Bsymbolic, with sysv and DT_GNU_HASH hashes and
+the versions a script gives: the vdso of the kernel and libc.so. It binds its
+own names, so a load moves the addresses it holds, each a relative relocation,
+whether in data or in the got. Other shared objects may be linked against: only
+their names and what to ask the loader for are read. Their addresses are bound
+at load, and a call to one jumps by a got slot (no lazy binding, and not on
+i386, whose stub cannot be moved). Thread locals, ifunc and reaching the data of
+another object without the got are refused by name.
 
-Not made yet: dynamic relocations and the plt, position independent
-executables, tail merging of strings, relaxation on riscv and aarch64, unwind
-table search headers.
+Not made yet: programs linked against shared objects, position independent
+executables, lazy binding, tail merging of strings, relaxation on riscv and
+aarch64, unwind table search headers.
 
 The linux kernel
 ----------------
 
 tinyconfig with a serial console builds with cpp, cc1, qbe, as, ar, ld, nm,
-objcopy, readelf and objtool and boots. the programmes the build runs on the
+objcopy, readelf and objtool and boots. the programs the build runs on the
 host are compiled by cc too. kbuild is told CC, LD and AR, and LLVM=1 only so
 that the configuration knows what kind of tools these are. cc answers
 -fgnuc-version=8.1.0 and ld says it is LLD, which is what the configuration
@@ -111,8 +115,8 @@ Order of work
 -------------
 
   1. preprocessor: the standard macro algorithm with hide sets, the built in
-     macros, the GNU variadic forms, -include and dependency files
-  2. front end: GNU C spelling and expressions, attributes, builtins
+     macros, the variadic forms of the extensions, -include and dependency files
+  2. front end: the spelling and expressions of the extensions, attributes, builtins
   3. inline assembly, through the IL to qbe
   4. as: a table driven x86 encoder for AT&T syntax with macros
   5. ld: linker scripts, partial links. ar: thin archives
@@ -120,14 +124,14 @@ Order of work
 Tests
 -----
 
-cmd/dev/cc/tests/run.sh CC compiles and runs programmes that check
-themselves. The same programmes pass when CC is a host compiler, which is
+cmd/dev/cc/tests/run.sh CC compiles and runs programs that check
+themselves. The same programs pass when CC is a host compiler, which is
 how a test is checked.
 
 cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
-.want files, which run.sh /usr/bin/as -w writes from GNU as.
+.want files, which run.sh /usr/bin/as -w writes from the reference as.
 
-cmd/dev/ld/tests/run.sh LD links programmes for x86_64, i386, aarch64,
+cmd/dev/ld/tests/run.sh LD links programs for x86_64, i386, aarch64,
 riscv64 and arm, runs them (under qemu where needed), and compares a kernel
 like script with what lld makes of it.
 

@@ -2,9 +2,11 @@
 /* a plan made on an image, checked, written, saved and read again:
  *   cc -D_GNU_SOURCE -Ishared shared/libdisk/plan_test.c shared/libdisk/plan.c
  * shared/libdisk/label.c \
- *      shared/libdisk/gpt.c shared/libutil/diskutil.c shared/libutil/hexval.c
- * shared/libutil/eprintf.c \ shared/libutil/ealloc.c shared/libutil/strlcpy.c -o plan_test &&
+ *      shared/libdisk/layout_linux.c shared/libdisk/gpt.c shared/libutil/diskutil.c
+ *      shared/libutil/hexval.c shared/libutil/eprintf.c shared/libutil/ealloc.c \
+ *      shared/libutil/strlcpy.c -o plan_test &&
  * ./plan_test */
+#include "layout.h"
 #include "plan.h"
 #include <assert.h>
 #include <fcntl.h>
@@ -91,6 +93,20 @@ main(void)
         && !strcmp(g.attr[order[1]].mount, ARUU_PATH_ESP)
     );
     assert(plan_check(&g, PLAN_NEED_ROOT | PLAN_NEED_BOOT, why, sizeof why) == 0);
+  }
+  /* each filesystem the kernel starts from makes a layout, its root of the type the loader knows */
+  {
+    int                   n;
+    const struct plan_fs *f = plan_filesystems(&n);
+
+    for (int i = 0; i < n; i++) {
+      struct plan g;
+
+      if (!f[i].bootable)
+        continue;
+      assert(plan_guided(&g, path, 0, f[i].name) == 0);
+      assert(!strcmp(g.label.part[2].type, layout_type_of(f[i].name)));
+    }
   }
   unlink(path);
   puts("plan_test: ok");

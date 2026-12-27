@@ -50,6 +50,7 @@
 #include <unistd.h>
 
 #include "../../../shared/aruu_paths.h"
+#include "../../../shared/util.h"
 #include "shell.h"
 #if JOBS
 #include <termios.h>
@@ -177,6 +178,10 @@ setjobctl(int on)
   if (on == jobctl || rootshell == 0)
     return;
   if (on) {
+    /* a shell that is init has no terminal until it takes the console, and takes it only to control jobs: a script
+     * run as init leaves it to what it starts */
+    if (rootpid == 1)
+      (void)takectty(STDIN_FILENO, 0);
     if (ttyfd != -1)
       close(ttyfd);
     if ((ttyfd = open(ARUU_PATH_DEVTTY, O_RDWR | O_CLOEXEC)) < 0) {
@@ -1142,7 +1147,7 @@ dowait(int mode, struct job *job)
       wflags = 0;
     if ((mode & (DOWAIT_BLOCK | DOWAIT_SIG)) != DOWAIT_BLOCK)
       wflags |= WNOHANG;
-    pid = wait3(&status, wflags, (struct rusage *)NULL);
+    pid = waitpid(-1, &status, wflags);
     TRACE(("wait returns %d, status=%d\n", (int)pid, status));
     if (pid == 0 && (mode & DOWAIT_SIG) != 0) {
       pid = -1;

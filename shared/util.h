@@ -13,6 +13,7 @@
 #include "arg.h"
 #include "compat.h"
 #include "sysinfo.h"
+#include "noreturn.h"
 
 #define UTF8_POINT(c) (((c) & 0xc0) != 0x80)
 
@@ -47,8 +48,8 @@ void enfshut(int, FILE *, const char *);
 void efshut(FILE *, const char *);
 int  fshut(FILE *, const char *);
 
-void enprintf(int, const char *, ...) __attribute__((noreturn));
-void eprintf(const char *, ...) __attribute__((noreturn));
+noreturn void enprintf(int, const char *, ...);
+noreturn void eprintf(const char *, ...);
 void weprintf(const char *, ...);
 void xvprintf(const char *, va_list);
 
@@ -116,7 +117,8 @@ void        devtotty(int, int *, int *);
 int         ttytostr(int, int, char *, size_t);
 const char *ttyconsole(void);
 const char *ttyconsterm(void);
-void        ttyhangup(void);
+/* every earlier session loses the line named. 0, or -1 with errno */
+int         ttyhangup(const char *);
 /* the terminal on fd becomes the one of the session, from another session when steal is 1 */
 int         takectty(int, int);
 

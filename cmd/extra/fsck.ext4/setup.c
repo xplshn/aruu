@@ -54,11 +54,7 @@
  */
 
 #ifndef lint
-#if 0
-static char sccsid[] = "@(#)setup.c	8.5 (Berkeley) 11/23/94";
-#else
 __RCSID("$NetBSD: setup.c,v 1.39 2019/03/31 13:16:52 mlelstv Exp $");
-#endif
 #endif /* not lint */
 
 #define FSTYPENAMES
@@ -95,11 +91,9 @@ setup(const char *dev)
   long            bmapsize;
   struct stat     statb;
   struct BlockDev target = {0};
-  off_t           sizepb;
-  uint64_t        maxfilesize;
   int             flags = O_RDONLY | O_NONBLOCK | O_NOCTTY;
 
-  flags |= blockdev_claim_flags();
+  flags |= blockdev_check_flags(dev);
   /* one descriptor, two uses: the claim of the device is exclusive, so it cannot be opened a second time to write */
   if (!nflag)
     flags = (flags & ~O_RDONLY) | O_RDWR;
@@ -140,12 +134,6 @@ setup(const char *dev)
   }
   maxfsblock  = sblock.e2fs.e2fs_bcount;
   maxino      = sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg;
-  sizepb      = sblock.e2fs_bsize;
-  maxfilesize = sblock.e2fs_bsize * EXT2FS_NDADDR - 1;
-  for (i = 0; i < EXT2FS_NIADDR; i++) {
-    sizepb *= EXT2_NINDIR(&sblock);
-    maxfilesize += sizepb;
-  }
   /*
    * Check and potentially fix certain fields in the super block.
    */
@@ -189,14 +177,14 @@ setup(const char *dev)
   for (cg = 0; cg < sblock.e2fs_ncg; cg++) {
     const struct ext2_gd *gd = &sblock.e2fs_gd[cg];
     uint64_t first           = (uint64_t)cg * sblock.e2fs.e2fs_bpg + sblock.e2fs.e2fs_first_dblock;
-    uint64_t end             = MIN(first + sblock.e2fs.e2fs_bpg, maxfsblock);
+    uint64_t end             = MIN(first + sblock.e2fs.e2fs_bpg, (uint64_t)maxfsblock);
     uint32_t blockmap        = fs2h32(gd->ext2bgd_b_bitmap);
     uint32_t inodemap        = fs2h32(gd->ext2bgd_i_bitmap);
     uint32_t table           = fs2h32(gd->ext2bgd_i_tables);
 
-    if (cgoverhead(cg) > end - first || (fs2h16(gd->ext2bgd_flags) & ~E2FS_BG_INODE_ZEROED)
+    if ((uint64_t)cgoverhead(cg) > end - first || (fs2h16(gd->ext2bgd_flags) & ~E2FS_BG_INODE_ZEROED)
         || blockmap < first || blockmap >= end || inodemap < first || inodemap >= end
-        || table < first || table >= end || sblock.e2fs_itpg > end - table)
+        || table < first || table >= end || (uint64_t)sblock.e2fs_itpg > end - table)
       errexit("invalid or unsupported group %ld", cg);
   }
   /*
@@ -311,7 +299,7 @@ readsb(int listerr)
 
   if ((uint64_t)sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg != sblock.e2fs.e2fs_icount
       || sblock.e2fs.e2fs_icount < EXT2_FIRSTINO || sblock.e2fs.e2fs_icount >= UINT32_MAX - 2
-      || 1 + sblock.e2fs_ngdb > sblock.e2fs.e2fs_bpg)
+      || (uint64_t)(1 + sblock.e2fs_ngdb) > sblock.e2fs.e2fs_bpg)
     errexit("invalid ext group or inode count");
   havesb = 1;
   return 1;

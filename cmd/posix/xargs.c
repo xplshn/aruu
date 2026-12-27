@@ -37,6 +37,8 @@ static int    arg_newline;
 static char  *argb;
 static char **cmd;
 static char  *eofstr;
+// what -J names, all arguments go where it stands
+static char *joinstr;
 
 static int
 inputc(void)
@@ -209,6 +211,28 @@ prompt(void)
   return ret;
 }
 
+// moves the arguments read, cmd[fixed..end), to where joinstr stands among the fixed ones, and gives the new end. they
+// stay at the end when it stands nowhere
+static int
+join(int fixed, int end)
+{
+  char **got;
+  int    at, n = end - fixed;
+
+  for (at = 1; at < fixed && strcmp(cmd[at], joinstr); at++)
+    ;
+  if (at >= fixed)
+    return end;
+  got = emalloc(n * sizeof(*got));
+  memcpy(got, cmd + fixed, n * sizeof(*got));
+  free(cmd[at]);
+  memmove(cmd + at + n, cmd + at + 1, (fixed - at - 1) * sizeof(*cmd));
+  memcpy(cmd + at, got, n * sizeof(*got));
+  free(got);
+  cmd[end - 1] = NULL;
+  return end - 1;
+}
+
 static void
 spawn(void)
 {
@@ -256,8 +280,8 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-0prtx] [-E eofstr] [-I replstr] [-L maxlines] [-n "
-      "num] [-P maxprocs] [-s num] "
+      "usage: %s [-0prtx] [-E eofstr] [-I replstr] [-J replstr] [-L maxlines] "
+      "[-n num] [-P maxprocs] [-s num] "
       "[cmd [arg ...]]\n",
       argv0
   );
@@ -327,6 +351,10 @@ main(int argc, char *argv[])
       nflag   = 1;
       maxargs = 1;
       replstr = EARGF(usage());
+      break;
+    // ?man -J:str: put all the arguments read where str stands as an argument of its own
+    case 'J':
+      joinstr = EARGF(usage());
       break;
     // ?man -L:num: specify option flag
     case 'L':
@@ -405,6 +433,8 @@ main(int argc, char *argv[])
         break;
     }
     cmd[i] = NULL;
+    if (joinstr && a)
+      i = join(argc, i);
     if (a >= maxargs && nflag)
       spawn();
     else if (Lflag && linecount >= maxlines)

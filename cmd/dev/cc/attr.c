@@ -12,6 +12,7 @@ enum attrarg {
   ARGIDENT,
   ARGMODE,
   ARGVISIBILITY,
+  ARGVECTOR,
 };
 
 /* the ones that change what is made */
@@ -33,9 +34,11 @@ static const struct attrinfo {
     {"noinline", ATTRNOINLINE, ARGNONE},
     {"noreturn", ATTRNORETURN, ARGNONE},
     {"packed", ATTRPACKED, ARGNONE},
+    {"retain", ATTRRETAIN, ARGNONE},
     {"section", ATTRSECTION, ARGSTRING},
     {"transparent_union", ATTRTRANSPARENT, ARGNONE},
     {"used", ATTRUSED, ARGNONE},
+    {"vector_size", ATTRVECTOR, ARGVECTOR},
     {"visibility", ATTRHIDDEN, ARGVISIBILITY},
     {"weak", ATTRWEAK, ARGNONE},
 };
@@ -63,7 +66,7 @@ static const char *const unsupported[] = {
     "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_struct", "naked",
     "no_caller_saved_registers", "regparm", "scalar_storage_order", "shared", "sseregparm",
     "stdcall", "symver", "target", "target_clones", "thiscall",
-    "vector_size", "weakref",
+    "weakref",
 };
 
 /* __x__ is x, so that a macro named x changes neither */
@@ -130,7 +133,7 @@ word(char *buf, size_t len)
   if (tok.kind == TNUMBER || tok.kind == TCHARCONST || tok.kind == TSTRINGLIT)
     return NULL;
   name = tokenstr(tok.kind);
-  if (!name || !(*name == '_' || *name >= 'a' && *name <= 'z' || *name >= 'A' && *name <= 'Z'))
+  if (!name || !(*name == '_' || (*name >= 'a' && *name <= 'z') || (*name >= 'A' && *name <= 'Z')))
     return NULL;
   return strip(name, buf, len);
 }
@@ -188,7 +191,7 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
       n = 16;
       if (consume(TLPAREN)) {
         n = intconstexpr(s, false);
-        if (!n || n & n - 1 || n > 1 << 30)
+        if (!n || (n & (n - 1)) || n > 1 << 30)
           error(&tok.loc, "invalid alignment %llu", n);
         expect(TRPAREN, "after alignment");
       }
@@ -228,10 +231,18 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
       next();
       expect(TRPAREN, "after mode");
       break;
+    case ARGVECTOR:
+      expect(TLPAREN, "after 'vector_size'");
+      n = intconstexpr(s, false);
+      if (!n || n > 1 << 30)
+        error(&tok.loc, "invalid vector_size %llu", n);
+      expect(TRPAREN, "after vector_size");
+      a->vector = n;
+      break;
     case ARGVISIBILITY:
       str = stringarg(info->name);
       if (strcmp(str, "default") == 0)
-        a->kind &= ~ATTRHIDDEN;
+        a->kind = (a->kind & ~ATTRHIDDEN) | ATTRVISDEFAULT;
       else if (strcmp(str, "hidden") != 0 && strcmp(str, "internal") != 0)
         error(&tok.loc, "unsupported visibility '%s'", str);
       else
@@ -241,7 +252,7 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
   a->kind |= info->kind;
 }
 
-/* one attribute of a list, gnu when __attribute__ or gnu:: names it */
+/* one attribute of a list, in the extension form when __attribute__ or gnu:: names it */
 static bool
 oneattr(struct scope *s, struct attr *a, bool gnu)
 {
@@ -342,6 +353,8 @@ attrmerge(struct attr *a, const struct attr *b)
     a->align = b->align;
   if (b->mode)
     a->mode = b->mode;
+  if (b->vector)
+    a->vector = b->vector;
   if (b->kind & (ATTRCONSTRUCTOR | ATTRDESTRUCTOR))
     a->priority = b->priority;
   if (b->section)

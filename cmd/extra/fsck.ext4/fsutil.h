@@ -26,12 +26,13 @@
 
 #include <stdarg.h>
 #include <signal.h>
+#include "noreturn.h"
 
-void        errexit(const char *, ...) __printflike(1, 2) __dead;
+noreturn void        errexit(const char *, ...) __printflike(1, 2);
 void        pfatal(const char *, ...) __printflike(1, 2);
 void        pwarn(const char *, ...) __printflike(1, 2);
 void        perr(const char *, ...) __printflike(1, 2);
-void        panic(const char *, ...) __printflike(1, 2) __dead;
+noreturn void        panic(const char *, ...) __printflike(1, 2);
 void        vmsg(int, const char *, va_list) __printflike(2, 0);
 const char *blockcheck(const char *);
 const char *cdevname(void);
@@ -56,7 +57,7 @@ int checkfstab(
 
 extern void (*ckfinish)(int);
 extern volatile sig_atomic_t returntosingle;
-void catch (int) __dead;
+noreturn void catch (int);
 void catchquit(int);
 void voidquit(int);
 

@@ -16,6 +16,7 @@
 #include <dev/wscons/wsksymdef.h>
 #include <dev/wscons/wsksymvar.h>
 
+#include <ctype.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,11 +24,6 @@
 #include "aruu_paths.h"
 
 static const char *kbds[] = {ARUU_PATH_DEV "/wskbd", ARUU_PATH_DEV "/wskbd0"};
-
-// right alt, where a layout's level 3 is reached from: its pc scancode
-// (0x38 behind e0, wscons numbers it 0xb8) and its hid usage
-#define PC_RALT  0xb8
-#define HID_RALT 0xe6
 
 static keysym_t
 keysym_of(const char *s)
@@ -45,6 +41,27 @@ keysym_of(const char *s)
   if ((c = kmap_unicode(s)) < 0 || c >= 0xf000)
     return KS_voidSymbol;
   return (keysym_t)c;
+}
+
+// wscons has no caps lock per key: the driver upcases every letter while caps
+// lock is on. a key the layout does not give caps is therefore one that types
+// a letter the driver would shift, and kmap says which keys those are. only
+// ascii letters are judged here, the rest of unicode has no case table this
+// file can read
+static int
+caps_left(const struct kmap_key *key)
+{
+  long c;
+  int  l;
+
+  if (key->caps)
+    return 0;
+  for (l = 0; l < key->nsym && l < 2; l++) {
+    c = kmap_unicode(key->sym[l]);
+    if (c >= 0 && c < 0x80 && isalpha((int)c))
+      return 1;
+  }
+  return 0;
 }
 
 int
@@ -90,7 +107,7 @@ kmap_load_console(const struct kmap *k)
     map[code].group2[1] = s[3] == KS_voidSymbol ? s[2] : s[3];
   }
   if (k->level3_ralt) {
-    code = scheme == KMAP_HID ? HID_RALT : PC_RALT;
+    code = kmap_code("RALT", scheme);
     if ((u_int)code < md.maplen) {
       map[code].command   = KS_voidSymbol;
       map[code].group1[0] = map[code].group1[1] = KS_Mode_switch;
@@ -103,6 +120,10 @@ kmap_load_console(const struct kmap *k)
   }
   free(map);
   close(fd);
+  if (rc == 0)
+    kmap_report_left(
+        "the driver shifts these letters with caps lock, and the layout gives them no caps", k, caps_left
+    );
   return rc;
 fail:
   free(map);

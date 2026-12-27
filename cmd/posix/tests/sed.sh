@@ -17,4 +17,12 @@ check 'a^/b' '[a]^[/][b]' -E -e 's/([^^])/[\1]/g'
 check 'a^]b' 'axxb' -e 's/[]^]/x/g'
 check 'a^]b' 'x^]x' -e 's/[^]^]/x/g'
 check 'a/b' 'axb' -e 's/[/]/x/'
+tab=$(printf '\t')
+check 'a b' "a${tab}b" -e 's/ /\t/'
+check 'a b' "a${tab}b" -e 'y/ /\t/'
+check "a${tab}b" 'a_b' -e 's/\t/_/'
+check 'a b' 'a\tb' -e 's/ /\\t/'
+# a t that is the delimiter stands for itself
+check 'atb' 'a_b' -e 'st\tt_t'
+check 'a b' 'atb' -e 'st t\tt'
 exit $failed

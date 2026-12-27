@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <ctype.h>
 #include <inttypes.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,6 +40,8 @@ struct lvalue {
   struct bitfield bits;
   /* every access happens as written */
   bool vol;
+  /* every access is atomic, seq_cst */
+  bool atomic;
 };
 
 struct qbetype {
@@ -110,6 +113,17 @@ struct func {
   /* the labels whose address is used, where a computed goto may go */
   struct gotolabel *taken;
   unsigned      lastid;
+  /* the stack of the temporaries (struct temp), and how many statements are open */
+  struct array temps;
+  unsigned     depth;
+};
+
+/* the stack of a temporary. held is the depth of the statement that took it, and 0 when it is free */
+struct temp {
+  struct value      *slot;
+  unsigned long long size;
+  enum instkind      op;
+  unsigned           held;
 };
 
 static const int ptrclass = 'l';
@@ -201,9 +215,8 @@ mkglobal(struct decl *d)
 
 /* extern reference to a plain-named runtime symbol with no struct decl
  * behind it, since nothing in the translation unit ever declares one:
- * the linker resolves it against aruu's own runtime (shared/libatomic
- * for the atomic builtins, shared/libint128 for __int128 multiply and
- * divide) */
+ * the linker resolves it against the runtime of the compiler
+ * (shared/libccrt), which every link gets */
 static struct value *
 mkextfn(const char *name)
 {
@@ -212,21 +225,6 @@ mkextfn(const char *name)
   v->id           = 0;
   v->u.name       = name;
   return v;
-}
-
-/* size-suffixed atomic runtime symbol (__atomic_load_4,
- * __atomic_fetch_add_8, ...). 4 and 8 byte pointees only so far */
-static struct value *
-mkatomicfn(struct type *pointee, const char *base)
-{
-  char *name;
-  int   size = pointee->size;
-
-  if (size != 4 && size != 8)
-    error(&tok.loc, "atomic builtins on %d-byte types are not yet supported", size);
-  name = xmalloc(strlen(base) + 3);
-  sprintf(name, "%s_%d", base, size);
-  return mkextfn(name);
 }
 
 void
@@ -392,27 +390,49 @@ load128(struct func *f, struct value *addr)
   return p;
 }
 
-/* mirror of load128: stores lo/hi into a fresh 16 byte slot and
- * returns its address, the result every __int128 operator produces */
-/* a temporary of a constant size lives in the start block, so that a loop
- * does not take stack anew each time round */
+void
+funchold(struct func *f)
+{
+  ++f->depth;
+}
+
+/* a temporary lasts as long as its full expression, so when a statement ends what it took may be used again. what
+ * a statement expression is worth is computed outside its statements, and so is not among them */
+void
+funcrelease(struct func *f)
+{
+  struct temp *t;
+
+  arrayforeach (&f->temps, t) {
+    if (t->held >= f->depth)
+      t->held = 0;
+  }
+  --f->depth;
+}
+
+/* stack for a value that is in no object */
 struct value *
 funcslot(struct func *f, int align, unsigned long long size)
 {
   struct block *end = f->end;
+  enum instkind op  = align <= 4 ? IALLOC4 : align <= 8 ? IALLOC8 : IALLOC16;
+  struct temp  *t;
   struct value *v;
 
-  f->end = f->start;
-  v      = funcinst(
-      f,
-      align <= 4   ? IALLOC4
-      : align <= 8 ? IALLOC8
-                   : IALLOC16,
-      ptrclass,
-      mkintconst(size),
-      NULL
-  );
-  f->end = end;
+  arrayforeach (&f->temps, t) {
+    if (!t->held && t->op == op && t->size == size) {
+      t->held = f->depth;
+      return t->slot;
+    }
+  }
+  f->end  = f->start;
+  v       = funcinst(f, op, ptrclass, mkintconst(size), NULL);
+  f->end  = end;
+  t       = arrayadd(&f->temps, sizeof(*t));
+  t->slot = v;
+  t->size = size;
+  t->op   = op;
+  t->held = f->depth;
   return v;
 }
 
@@ -448,10 +468,10 @@ cmp128(struct func *f, struct int128parts a, struct int128parts b, int issigned)
 }
 
 /* __int128 multiply and divide both lower to a call into
- * shared/libint128/int128_x64.s: qbe has neither a widening multiply
+ * shared/libccrt/int128_amd64.s: qbe has neither a widening multiply
  * nor any divide wider than 64 bits, and a real division needs a bit
  * serial long-division loop no ir-level codegen could express, so
- * both are out of line the same way atomics are (see mkatomicfn) */
+ * both are out of line */
 /* the high half of the product of two unsigned words, from their halves */
 static struct value *
 funcumulh(struct func *f, struct value *a, struct value *b)
@@ -763,11 +783,14 @@ storecomplex(struct func *f, struct type *t, struct value *re, struct value *im)
 struct value *
 funcconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
 {
-  enum instkind op;
+  enum instkind op = 0;
   struct value *r = NULL;
   int class;
 
   if (src == dst)
+    return l;
+  /* a vector cast keeps the bits, so the same memory is the value of the new type */
+  if (dst->kind == TYPEVECTOR && src->kind == TYPEVECTOR)
     return l;
   if (src->kind == TYPEPOINTER)
     src = &typeulong;
@@ -1011,6 +1034,74 @@ funcneg(struct func *f, struct type *t, struct value *v)
   return isx87(t) ? x87negate(f, v) : funcinst(f, INEG, qbetype(t).base, v, NULL);
 }
 
+/* the address of lane i of a vector at addr, whose lanes are of type et */
+static struct value *
+funclane(struct func *f, struct value *addr, struct type *et, unsigned long long i)
+{
+  if (i == 0)
+    return addr;
+  return funcinst(f, IADD, 'l', addr, mkintconst(i * et->size));
+}
+
+/* a vector is an address, like a struct (see funcload/funcstore), so an operator on one takes each
+ * lane out of memory, applies the scalar operator to it, and stores the result in a slot of its
+ * own. a scalar operand is the same value in every lane: the frontend has already converted it to
+ * the element type. a comparison's lane is all ones where it holds: the 0 or 1 of the scalar
+ * comparison, negated to the width of the lane */
+static struct value *
+funcvectorbinary(struct func *f, struct expr *e)
+{
+  struct expr   *le = e->u.binary.l, *re = e->u.binary.r;
+  struct type   *vt = e->type, *et, *rt;
+  struct qbetype qe, qr;
+  struct value  *l, *r, *res, *a, *b, *v;
+  unsigned long long i;
+  bool           cmp;
+
+  cmp = e->op == TEQL || e->op == TNEQ || e->op == TLESS || e->op == TGREATER || e->op == TLEQ
+        || e->op == TGEQ;
+  et  = (le->type->kind == TYPEVECTOR ? le->type : re->type)->base;
+  rt  = vt->base;
+  qe  = qbetype(et);
+  qr  = qbetype(rt);
+  l   = funcexpr(f, le);
+  r   = funcexpr(f, re);
+  res = funcslot(f, vt->align, vt->size);
+  for (i = 0; i < vt->u.vec.lanes; i++) {
+    a = le->type->kind == TYPEVECTOR
+            ? funcinst(f, qe.load, qe.base, funclane(f, l, et, i), NULL)
+            : l;
+    b = re->type->kind == TYPEVECTOR
+            ? funcinst(f, qe.load, qe.base, funclane(f, r, et, i), NULL)
+            : r;
+    if (cmp) {
+      v = funcarith(f, et, e->op, 'w', a, b);
+      if (qr.base == 'l')
+        v = funcinst(f, IEXTSW, 'l', v, NULL);
+      v = funcinst(f, ISUB, qr.base, mkintconst(0), v);
+    } else {
+      v = funcarith(f, et, e->op, qe.base, a, b);
+    }
+    funcinst(f, qr.store, 0, v, funclane(f, res, rt, i));
+  }
+  return res;
+}
+
+static struct value *
+funcvectorneg(struct func *f, struct type *vt, struct value *src)
+{
+  struct type   *et = vt->base;
+  struct qbetype qe = qbetype(et);
+  struct value  *res = funcslot(f, vt->align, vt->size), *a;
+  unsigned long long i;
+
+  for (i = 0; i < vt->u.vec.lanes; i++) {
+    a = funcinst(f, qe.load, qe.base, funclane(f, src, et, i), NULL);
+    funcinst(f, qe.store, 0, funcneg(f, et, a), funclane(f, res, et, i));
+  }
+  return res;
+}
+
 static void
 calcvla(struct func *f, struct type *t)
 {
@@ -1088,7 +1179,7 @@ funccopy(
   struct value      *tmp, *inc;
   unsigned long long off;
 
-  assert((align & align - 1) == 0);
+  assert((align & (align - 1)) == 0);
   if (!size)
     return;
   class = 'w';
@@ -1132,8 +1223,12 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
 
   if (tq & QUALCONST)
     error(&tok.loc, "cannot store to 'const' object");
+  if (lval.atomic) {
+    atomicop(f, BUILTINATOMICSTORE, t, lval.addr, v, NULL);
+    return v;
+  }
   tp = t->prop;
-  assert(!lval.bits.before && !lval.bits.after || tp & PROPINT);
+  assert((!lval.bits.before && !lval.bits.after) || (tp & PROPINT));
   r = v;
   switch (t->kind) {
     case TYPESTRUCT:
@@ -1141,6 +1236,7 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
     case TYPEARRAY:
     case TYPEINT128:
     case TYPECOMPLEX:
+    case TYPEVECTOR:
     case TYPELDOUBLE:
       funccopy(f, lval.addr, v, t->size, t->align, lval.vol);
       break;
@@ -1183,6 +1279,7 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
     case TYPEUNION:
     case TYPEINT128:
     case TYPECOMPLEX:
+    case TYPEVECTOR:
       /* the value is an address, so the object is read here, once */
       if (!lval.vol)
         return lval.addr;
@@ -1197,6 +1294,8 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
     default:
       break;
   }
+  if (lval.atomic)
+    return atomicop(f, BUILTINATOMICLOAD, t, lval.addr, NULL, NULL);
   qt = qbetype(t);
   v  = funcinst(f, qt.load, qt.base, lval.addr, NULL);
   marked(f, lval.vol);
@@ -1216,6 +1315,9 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
   f->type  = t;
   f->start = f->end = mkblock("start");
   f->lastid         = 0;
+  f->temps          = (struct array){0};
+  /* a slot taken outside every statement is held to the end */
+  f->depth = 1;
   mapinit(&f->gotos, 8);
   emittype(t->base);
 
@@ -1259,6 +1361,7 @@ delfunc(struct func *f)
   struct block *b;
   struct inst **inst;
 
+  free(f->temps.val);
   while ((b = f->start)) {
     f->start = b->next;
     arrayforeach(&b->insts, inst) free(*inst);
@@ -1517,7 +1620,6 @@ mklabel(char *name)
 struct gotolabel *
 funcgoto(struct func *f, char *name)
 {
-  struct gotolabel *g;
   struct mapkey     key;
   size_t            idx;
 
@@ -1548,7 +1650,8 @@ funclval(struct func *f, struct expr *e)
   struct lvalue lval = {0};
   struct decl  *d;
 
-  lval.vol = e->qual & QUALVOLATILE;
+  lval.vol    = e->qual & QUALVOLATILE;
+  lval.atomic = (e->qual & QUALATOMIC) != 0;
   if (e->kind == EXPRBITFIELD) {
     lval.bits = e->u.bitfield.bits;
     e         = e->base;
@@ -1585,7 +1688,8 @@ funclval(struct func *f, struct expr *e)
       lval.addr = funcexpr(f, e->base);
       break;
     default:
-      if (e->type->kind != TYPESTRUCT && e->type->kind != TYPEUNION)
+      if (e->type->kind != TYPESTRUCT && e->type->kind != TYPEUNION && e->type->kind != TYPEVECTOR
+          && e->type->kind != TYPECOMPLEX)
         error(&tok.loc, "expression is not an object");
       lval.addr = funcexpr(f, e);
   }
@@ -1610,7 +1714,7 @@ funcbranch(struct func *f, struct expr *e, struct block *bt, struct block *bf)
         case TEQL:
         case TNEQ:
           r = eval(r);
-          if (r->kind == EXPRCONST && r->type->prop & PROPINT && r->u.constant.u == 0) {
+          if (r->kind == EXPRCONST && r->type->prop & PROPINT && constzero(r)) {
             if (e->op == TEQL)
               b = bt, bt = bf, bf = b;
             funcbranch(f, l, bt, bf);
@@ -1918,53 +2022,26 @@ callee(const struct expr *e)
   return e->base->u.ident.decl;
 }
 
-/* qbe has no atomic operation: a machine with assembly of its own for them
- * takes it (atomic.c), the others call the runtime */
 static struct value *
 funcatomic(struct func *f, struct expr *e)
 {
-  static const char *const name[] = {
-      [BUILTINATOMICLOAD]            = "__atomic_load",
-      [BUILTINATOMICSTORE]           = "__atomic_store",
-      [BUILTINATOMICEXCHANGE]        = "__atomic_exchange",
-      [BUILTINATOMICCOMPAREEXCHANGE] = "__atomic_compare_exchange",
-      [BUILTINATOMICFETCHADD]        = "__atomic_fetch_add",
-      [BUILTINATOMICFETCHSUB]        = "__atomic_fetch_sub",
-      [BUILTINATOMICFETCHAND]        = "__atomic_fetch_and",
-      [BUILTINATOMICFETCHOR]         = "__atomic_fetch_or",
-      [BUILTINATOMICFETCHXOR]        = "__atomic_fetch_xor",
-  };
   enum builtinkind kind = e->u.builtin.kind;
   struct type     *t    = e->base->type->base;
-  struct value    *obj, *val = NULL, *expected = NULL, *v;
+  struct value    *obj, *val = NULL, *expected = NULL;
 
   obj = funcexpr(f, e->base);
   if (kind == BUILTINATOMICCOMPAREEXCHANGE)
     expected = funcexpr(f, e->u.builtin.val2);
   if (kind != BUILTINATOMICLOAD)
     val = funcexpr(f, e->u.builtin.val);
-  if (targ->inlineatomics)
-    return atomicop(f, kind, t, obj, val, expected);
-  v = funcinst(
-      f, ICALL,
-      kind == BUILTINATOMICSTORE ? 0
-      : expected                 ? qbetype(e->type).base
-                                 : qbetype(t).base,
-      mkatomicfn(t, name[kind]), NULL
-  );
-  funcinst(f, IARG, ptrclass, obj, NULL);
-  if (expected)
-    funcinst(f, IARG, ptrclass, expected, NULL);
-  if (val)
-    funcinst(f, IARG, qbetype(t).base, val, NULL);
-  return kind == BUILTINATOMICSTORE ? NULL : v;
+  return atomicop(f, kind, t, obj, val, expected);
 }
 
 struct value *
 funcexpr(struct func *f, struct expr *e)
 {
   struct decl  *d;
-  struct value *l, *r, *v, *v2, *fn, **argvals;
+  struct value *l, *r = NULL, *v, **argvals;
   struct lvalue lval;
   struct expr  *arg;
   struct block *b[3];
@@ -1989,7 +2066,12 @@ funcexpr(struct func *f, struct expr *e)
       switch (d->kind) {
         case DECLOBJECT:
           return funcload(
-              f, e->type, (struct lvalue){.addr = d->value, .vol = e->qual & QUALVOLATILE}
+              f, e->type,
+              (struct lvalue){
+                  .addr   = d->value,
+                  .vol    = e->qual & QUALVOLATILE,
+                  .atomic = (e->qual & QUALATOMIC) != 0,
+              }
           );
         case DECLCONST:
           return d->value;
@@ -1999,17 +2081,8 @@ funcexpr(struct func *f, struct expr *e)
       break;
     case EXPRCONST:
       t = e->type;
-      if (t->kind == TYPEINT128) {
-        /* the frontend's own constant representation is 64 bits wide
-         * (cc.h's expr.u.constant union), so every __int128 constant
-         * that reaches here already fits in one word: build the
-         * address load128/store128 callers expect by sign or zero
-         * extending it to the high word, rather than handing back the
-         * bare 64-bit scalar (which funcload/funcstore's own address
-         * convention for this type would then misread as a pointer) */
-        long long lo = e->u.constant.i;
-        return store128(f, mkintconst(lo), mkintconst(t->u.arith.issigned && lo < 0 ? -1 : 0));
-      }
+      if (t->kind == TYPEINT128)
+        return store128(f, mkintconst(e->u.constant.w.u), mkintconst(e->u.constant.w.hi));
       if (t->prop & PROPINT || t->kind == TYPEPOINTER)
         return mkintconst(e->u.constant.u);
       assert(t->prop & PROPFLOAT);
@@ -2022,8 +2095,10 @@ funcexpr(struct func *f, struct expr *e)
       return funcload(f, e->type, lval);
     case EXPRINCDEC:
       lval = funclval(f, e->base);
-      l    = funcload(f, e->base->type, lval);
-      t    = e->type;
+      /* an atomic object is read by the fetch below, once */
+      if (!lval.atomic)
+        l = funcload(f, e->base->type, lval);
+      t = e->type;
       if (t->kind == TYPEPOINTER) {
         if (isvla(t->base)) {
           r = t->base->u.array.size;
@@ -2038,6 +2113,13 @@ funcexpr(struct func *f, struct expr *e)
                      : mkfltconst(t->size == 4 ? VALUE_FLTCONST : VALUE_DBLCONST, 1);
       } else {
         fatal("not a scalar");
+      }
+      /* one fetch, so no other thread's step is lost: post is the old value, pre the new */
+      if (lval.atomic) {
+        l = atomicop(f, e->op == TINC ? BUILTINATOMICFETCHADD : BUILTINATOMICFETCHSUB, t, lval.addr, r, NULL);
+        if (e->u.incdec.post)
+          return l;
+        return funcarith(f, t, e->op == TINC ? TADD : TSUB, qbetype(t).base, l, r);
       }
       v = funcarith(f, t, e->op == TINC ? TADD : TSUB, qbetype(t).base, l, r);
       v = funcstore(f, e->type, e->qual, lval, v);
@@ -2079,7 +2161,12 @@ funcexpr(struct func *f, struct expr *e)
         case TMUL:
           r = funcexpr(f, e->base);
           return funcload(
-              f, e->type, (struct lvalue){.addr = r, .vol = e->qual & QUALVOLATILE}
+              f, e->type,
+              (struct lvalue){
+                  .addr   = r,
+                  .vol    = e->qual & QUALVOLATILE,
+                  .atomic = (e->qual & QUALATOMIC) != 0,
+              }
           );
         case TSUB:
           r = funcexpr(f, e->base);
@@ -2094,6 +2181,8 @@ funcexpr(struct func *f, struct expr *e)
             hi    = funcinst(f, ISUB, 'l', funcinst(f, ISUB, 'l', mkintconst(0), a.hi), carry);
             return store128(f, lo, hi);
           }
+          if (e->type->kind == TYPEVECTOR)
+            return funcvectorneg(f, e->type, r);
           if (e->type->kind == TYPECOMPLEX) {
             struct complexparts a;
             a  = loadcomplex(f, e->type, r);
@@ -2136,6 +2225,8 @@ funcexpr(struct func *f, struct expr *e)
 
         return &b[2]->phi.res;
       }
+      if (e->u.binary.l->type->kind == TYPEVECTOR || e->u.binary.r->type->kind == TYPEVECTOR)
+        return funcvectorbinary(f, e);
       l = funcexpr(f, e->u.binary.l);
       r = funcexpr(f, e->u.binary.r);
       t = e->u.binary.l->type;
@@ -2149,7 +2240,7 @@ funcexpr(struct func *f, struct expr *e)
          * words: (lo <u lo_a) after an add can only be true if the
          * add wrapped past 2**64, the standard software-carry trick
          * given no carry flag is reachable from qbe ir. multiply and
-         * divide call out to shared/libint128 (see funcmul128/
+         * divide call out to shared/libccrt (see funcmul128/
          * funcdiv128) */
         struct int128parts a, b;
         struct value      *lo, *hi, *carry;
@@ -2462,7 +2553,7 @@ zero(
   if (align > 8)
     align = 8;
   while (offset < end) {
-    if ((align - (offset & align - 1)) & a) {
+    if ((align - (offset & (align - 1))) & a) {
       tmp = offset ? funcinst(func, IADD, ptrclass, addr, mkintconst(offset)) : addr;
       funcinst(func, store[a], 0, &z, tmp);
       offset += a;
@@ -2491,7 +2582,7 @@ zeroobject(struct func *f, struct decl *d)
 void
 funcinit(struct func *func, struct decl *d, struct init *init, bool hasinit)
 {
-  struct lvalue      dst;
+  struct lvalue      dst = {0};
   struct value      *src, *v;
   unsigned long long offset = 0, max = 0;
   size_t             i, w;
@@ -2739,8 +2830,19 @@ emittype(struct type *t)
 
   if (t->value
       || (t->kind != TYPESTRUCT && t->kind != TYPEUNION && t->kind != TYPEINT128
-          && t->kind != TYPECOMPLEX && !isx87(t)))
+          && t->kind != TYPECOMPLEX && t->kind != TYPEVECTOR && !isx87(t)))
     return;
+  if (t->kind == TYPEVECTOR) {
+    /* lanes of the element class, so that qbe classifies the vector as a struct of them */
+    t->value         = xmalloc(sizeof(*t->value));
+    t->value->kind   = VALUE_TYPE;
+    t->value->u.name = "vector";
+    t->value->id     = ++emittypeid;
+    fputs("type ", stdout);
+    emitname(t->value);
+    printf(" = align %d { %c %llu }\n", t->align, qbetype(t->base).data, t->u.vec.lanes);
+    return;
+  }
   if (t->kind == TYPEINT128) {
     emitfieldtype(t, t->u.arith.issigned ? "i128" : "u128", "l, l");
     return;
@@ -2911,12 +3013,41 @@ emitjump(struct jump *j)
   }
 }
 
+bool functionsections, datasections;
+
+/* what a definition holds, which is what says where it goes. a symbol with no definition is nowhere */
+enum place { NOWHERE, TEXT, RODATA, RELRO, DATA, BSS, TDATA, TBSS };
+
+/* a section a source names takes the flags of its contents, const meaning the same for all of them,
+ * since two definitions of one section must agree */
+static const struct {
+  const char *section, *flags, *named;
+} places[] = {
+    [TEXT] = {".text", "ax", "ax"},       [RODATA] = {".rodata", "a", "a"},
+    [RELRO] = {".data.rel.ro", "aw", "a"}, [DATA] = {".data", "aw", "aw"},
+    [BSS] = {".bss", "aw", "aw"},          [TDATA] = {".tdata", "awT", "awT"},
+    [TBSS] = {".tbss", "awT", "awT"},
+};
+
 /* what a definition or a symbol says of how it is placed and seen */
 static void
-emitlinkage(const struct decl *d, const char *flags)
+emitlinkage(const struct decl *d, enum place place)
 {
-  if (d->section && flags)
-    printf("section \"%s\" \"%s\" ", d->section, flags);
+  const char *retain = d->attrs & ATTRRETAIN ? "R" : "";
+  /* one the linker must keep, or may leave out, has a section of its own */
+  bool own = *retain || (place == TEXT ? functionsections : datasections);
+
+  if (place == NOWHERE)
+    ;
+  else if (d->section)
+    printf("section \"%s\" \"%s%s\" ", d->section, places[place].named, retain);
+  else if (own)
+    printf(
+        "section \"%s.%s%s.%u\" \"%s%s\" ", places[place].section, d->value->id ? ".L" : "",
+        d->value->u.name ? d->value->u.name : "", d->value->id, places[place].flags, retain
+    );
+  else if (place == RODATA || place == RELRO)
+    printf("section \"%s\" \"%s\" ", places[place].section, places[place].flags);
   if (d->attrs & ATTRWEAK)
     fputs("weak ", stdout);
   if (d->attrs & ATTRHIDDEN && d->linkage == LINKEXTERN)
@@ -2930,7 +3061,7 @@ static bool
 copyable(const struct decl *d)
 {
   if (d->attrs
-      & (ATTRNOINLINE | ATTRWEAK | ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRALIAS))
+      & (ATTRNOINLINE | ATTRWEAK | ATTRUSED | ATTRRETAIN | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRALIAS))
     return false;
   return d->attrs & ATTRALWAYSINLINE || d->u.func.isinline || d->linkage == LINKINTERN;
 }
@@ -2946,7 +3077,7 @@ emitfunc(struct func *f, bool global)
   implicitreturn(f);
   if (global)
     puts("export");
-  emitlinkage(f->decl, "ax");
+  emitlinkage(f->decl, TEXT);
   if (f->decl->attrs & ATTRNOGUARD)
     fputs("noguard ", stdout);
   if (f->type->u.func.msabi)
@@ -3026,7 +3157,7 @@ static bool
 waits(const struct decl *d)
 {
   return (d->linkage == LINKINTERN || d->u.func.inlinedefn)
-         && !(d->attrs & (ATTRUSED | ATTRCONSTRUCTOR | ATTRDESTRUCTOR));
+         && !(d->attrs & (ATTRUSED | ATTRRETAIN | ATTRCONSTRUCTOR | ATTRDESTRUCTOR));
 }
 
 static void
@@ -3111,6 +3242,8 @@ dataitem(struct expr *expr, unsigned long long size)
         printf(
             "%c_%.17g", expr->type->size == 4 ? 's' : 'd', (double)expr->u.constant.f
         );
+      else if (expr->type->kind == TYPEINT128)
+        printf("%llu %llu", expr->u.constant.w.u, expr->u.constant.w.hi);
       else
         printf("%llu", expr->u.constant.u);
       break;
@@ -3155,6 +3288,38 @@ struct deferreddata {
 };
 static struct array unnamed;
 
+/* whether every byte of an initializer is zero */
+static bool
+allzero(const struct init *init)
+{
+  for (; init; init = init->next) {
+    const struct expr *e = init->expr;
+
+    if (e->kind != EXPRCONST)
+      return false;
+    if (e->type->prop & PROPFLOAT ? e->u.constant.f != 0 || signbit(e->u.constant.f) : !constzero(e))
+      return false;
+  }
+  return true;
+}
+
+/* where the object goes: what never changes is kept from being written, unless an address in it is
+ * only known once it is loaded, and what is all zero takes no room in the file */
+static enum place
+placeof(const struct decl *d, const struct init *init)
+{
+  if (d->u.obj.storage == SDTHREAD)
+    return allzero(init) ? TBSS : TDATA;
+  if (d->qual & QUALCONST && !(d->qual & QUALVOLATILE)) {
+    for (; init; init = init->next) {
+      if (init->expr->kind != EXPRCONST && init->expr->kind != EXPRSTRING)
+        return RELRO;
+    }
+    return RODATA;
+  }
+  return allzero(init) ? BSS : DATA;
+}
+
 static void
 writedata(struct decl *d, struct init *init)
 {
@@ -3169,12 +3334,19 @@ writedata(struct decl *d, struct init *init)
     fputs("thread ", stdout);
   if (d->linkage == LINKEXTERN)
     fputs("export ", stdout);
-  emitlinkage(
-      d, d->u.obj.storage == SDTHREAD ? "awT" : d->qual & QUALCONST ? "a" : "aw"
-  );
+  emitlinkage(d, placeof(d, init));
   fputs("data ", stdout);
   emitname(d->value);
   printf(" = align %d { ", align);
+  /* said as one run of zeros, so that nothing of it is written where it takes no room */
+  if (allzero(init)) {
+    for (offset = d->type->size; init; init = init->next) {
+      if (init->end > offset)
+        offset = init->end;
+    }
+    printf("z %llu }\n", offset);
+    return;
+  }
 
   while (init) {
     cur = init;
@@ -3254,8 +3426,12 @@ emitdata(struct decl *d, struct init *init)
   struct deferreddata *x;
 
   for (cur = init; cur; cur = cur->next)
-    cur->expr = eval(cur->expr);
-  if (d->linkage != LINKEXTERN && !(d->attrs & (ATTRUSED | ATTRALIAS))) {
+    cur->expr = evalstatic(cur->expr);
+  /* a scalar that nothing can write and nothing can replace at link time holds its value for good */
+  if (d->type->prop & PROPSCALAR && d->qual == QUALCONST && !(d->attrs & ATTRWEAK) && init && !init->next
+      && !init->bits.before && !init->bits.after && (d->type->kind == TYPEPOINTER || init->expr->kind == EXPRCONST))
+    d->u.obj.fixed = init->expr;
+  if (d->linkage != LINKEXTERN && !(d->attrs & (ATTRUSED | ATTRRETAIN | ATTRALIAS))) {
     x       = arrayadd(&unnamed, sizeof(*x));
     x->d    = d;
     x->init = init;
@@ -3329,7 +3505,7 @@ emitpending(void)
       continue;
     if ((*d)->linkage == LINKEXTERN)
       fputs("export ", stdout);
-    emitlinkage(*d, NULL);
+    emitlinkage(*d, NOWHERE);
     fputs("symbol ", stdout);
     emitname((*d)->value);
     if ((*d)->attrs & ATTRALIAS)

@@ -33,6 +33,7 @@
  */
 
 #include "sh_cdefs.h"
+#include "noreturn.h"
 
 /* values of cmdtype */
 #define CMDUNKNOWN  -1 /* no entry in table for command */
@@ -63,7 +64,7 @@ struct cmdentry {
 #define DO_ERR    0x01 /* prints errors */
 #define DO_NOFUNC 0x02 /* dont return shell functions, for command */
 
-void        shellexec(char **, char **, const char *, int) __dead2;
+noreturn void        shellexec(char **, char **, const char *, int);
 char       *padvance(const char **, const char **, const char *);
 void        find_command(const char *, struct cmdentry *, int, const char *);
 int         find_builtin(const char *, int *);

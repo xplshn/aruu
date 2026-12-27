@@ -29,6 +29,8 @@ static struct decl builtins[] = {
     {.name = "__builtin_c23_va_start", .kind = DECLBUILTIN, .u.builtin = BUILTINVASTART},
     {.name = "__builtin_choose_expr", .kind = DECLBUILTIN, .u.builtin = BUILTINCHOOSEEXPR},
     {.name = "__builtin_ia32_pause", .kind = DECLBUILTIN, .u.builtin = BUILTINPAUSE},
+    {.name = "__builtin_ia32_pmovmskb128", .kind = DECLBUILTIN, .u.builtin = BUILTINPMOVMSKB},
+    {.name = "__builtin_ia32_pmovmskb256", .kind = DECLBUILTIN, .u.builtin = BUILTINPMOVMSKB},
     {.name = "__atomic_signal_fence", .kind = DECLBUILTIN, .u.builtin = BUILTINSIGNALFENCE},
     {.name = "__atomic_thread_fence", .kind = DECLBUILTIN, .u.builtin = BUILTINTHREADFENCE},
     {.name = "__sync_synchronize", .kind = DECLBUILTIN, .u.builtin = BUILTINTHREADFENCE},
@@ -82,6 +84,11 @@ static struct decl builtins[] = {
     {.name = "__atomic_fetch_and", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHAND},
     {.name = "__atomic_fetch_or", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHOR},
     {.name = "__atomic_fetch_xor", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHXOR},
+    {.name = "__atomic_add_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICADDFETCH},
+    {.name = "__atomic_sub_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICSUBFETCH},
+    {.name = "__atomic_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICANDFETCH},
+    {.name = "__atomic_or_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICORFETCH},
+    {.name = "__atomic_xor_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICXORFETCH},
 };
 
 /* the functions of the library that have a __builtin_ name, with what they

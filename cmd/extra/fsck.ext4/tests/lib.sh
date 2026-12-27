@@ -68,8 +68,11 @@ repaired() {
 	cmp "$1" "$1.was" || fail "$1: fsck.ext4 -n changed the image"
 	if [ "${3-}" = either ]; then
 		# some of what is wrong -p repairs and some it leaves for -y
-		"$FSCK" -p "$1" > p.out 2>&1 || true
-		"$FSCK" -y "$1" > y.out 2>&1 || true
+		"$FSCK" -p "$1" > p.out 2>&1 && rc=0 || rc=$?
+		# -p refuses (8) what it cannot repair safely, and the -y after it does the rest
+		[ "$rc" = 1 ] || [ "$rc" = 8 ] || { cat p.out >&2; fail "$1: fsck.ext4 -p says $rc, not 1 or 8"; }
+		"$FSCK" -y "$1" > y.out 2>&1 && rc=0 || rc=$?
+		[ "$rc" = 0 ] || [ "$rc" = 1 ] || { cat y.out >&2; fail "$1: fsck.ext4 -y says $rc, not 0 or 1"; }
 		cat p.out y.out > y.all
 		mv y.all y.out
 	elif [ "${3-}" = safe ]; then

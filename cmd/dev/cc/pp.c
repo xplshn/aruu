@@ -24,6 +24,7 @@ enum macrokind {
   MPRAGMA,
   MHASINCLUDE,
   MHASINCLUDENEXT,
+  MHASEMBED,
   MHASATTRIBUTE,
   MHASCATTRIBUTE,
   MHASBUILTIN,
@@ -36,7 +37,7 @@ struct macro {
   unsigned char kind;
   bool          variadic;
   int           nparam;
-  int          *param;
+  enum tokenkind *param;
   struct token *body;
   int          *ref;
   size_t        nbody;
@@ -66,10 +67,8 @@ struct cond {
 enum ppflags ppflags;
 
 static struct array macros, frames, hsnodes, conds;
-static int          idefined, ivaopt, icounter;
+static enum tokenkind idefined, ivaopt, icounter;
 
-#define ELEM(a, type, i) ((type *)(a).val + (i))
-#define COUNT(a, type)   ((a).len / sizeof(type))
 
 /* hide sets are shared lists, 0 the empty one */
 
@@ -210,6 +209,7 @@ directivename(int kind)
     case TENDIF:
     case TINCLUDE:
     case TINCLUDE_NEXT:
+    case TEMBED:
     case TDEFINE:
     case TUNDEF:
     case TLINE:
@@ -702,11 +702,10 @@ freeargs(struct arg *args, int n)
   free(args);
 }
 
-/* the parenthesised words after a __has_ name, as one text */
-static char *
-parenthesised(const struct token *name)
+/* the tokens between the parentheses after a __has_ name */
+static void
+parentokens(const struct token *name, struct array *a)
 {
-  struct array a = {0};
   struct token t;
   int          depth = 1;
 
@@ -722,10 +721,26 @@ parenthesised(const struct token *name)
       ++depth;
     else if (t.kind == TRPAREN && !--depth)
       break;
-    if (t.space && a.len)
-      addstr(&a, " ");
-    addstr(&a, ppspell(&t));
+    arrayaddbuf(a, &t, sizeof(t));
   }
+}
+
+/* the parenthesised words after a __has_ name, as one text */
+static char *
+parenthesised(const struct token *name)
+{
+  struct array  tokens = {0}, a = {0};
+  struct token *t;
+  size_t        i;
+
+  parentokens(name, &tokens);
+  t = tokens.val;
+  for (i = 0; i < COUNT(tokens, struct token); ++i) {
+    if (t[i].space && a.len)
+      addstr(&a, " ");
+    addstr(&a, ppspell(&t[i]));
+  }
+  free(tokens.val);
   arrayaddbuf(&a, "", 1);
   return a.val;
 }
@@ -779,7 +794,7 @@ pragmaop(const struct token *name)
 {
   struct array a = {0};
   struct token t;
-  char        *s, *d, *text;
+  char        *s = NULL, *d, *text;
 
   if (!lparen())
     error(&name->loc, "expected '(' after '_Pragma'");
@@ -837,6 +852,14 @@ builtin(struct macro *m, const struct token *name)
     case MHASINCLUDENEXT:
       v = hasinclude(name, m->kind == MHASINCLUDENEXT);
       break;
+    case MHASEMBED: {
+      struct array tokens = {0};
+
+      parentokens(name, &tokens);
+      v = pphasembed(tokens.val, COUNT(tokens, struct token), &name->loc);
+      free(tokens.val);
+      break;
+    }
     case MHASATTRIBUTE:
     case MHASCATTRIBUTE:
       p = parenthesised(name);
@@ -975,7 +998,8 @@ define(struct token *t, size_t n, const struct location *loc)
   struct array  params = {0};
   struct macro *m, *old;
   size_t        i = 1, k;
-  int           name, p;
+  enum tokenkind name, p;
+  int           q;
 
   if (!n || t[0].kind < TPPIDENT)
     error(loc, "expected a name after #define");
@@ -1012,7 +1036,7 @@ define(struct token *t, size_t n, const struct location *loc)
     ++i;
   }
   m->param  = params.val;
-  m->nparam = COUNT(params, int);
+  m->nparam = COUNT(params, enum tokenkind);
   m->nbody  = i < n ? n - i : 0;
   m->body   = xreallocarray(NULL, m->nbody ? m->nbody : 1, sizeof(*m->body));
   m->ref    = xreallocarray(NULL, m->nbody ? m->nbody : 1, sizeof(*m->ref));
@@ -1022,9 +1046,9 @@ define(struct token *t, size_t n, const struct location *loc)
     m->body[k].bol   = false;
     m->body[k].touch = k && !m->body[k].space;
     m->ref[k]      = REFNONE;
-    for (p = 0; p < m->nparam; ++p) {
-      if (m->body[k].kind == m->param[p])
-        m->ref[k] = p;
+    for (q = 0; q < m->nparam; ++q) {
+      if (m->body[k].kind == m->param[q])
+        m->ref[k] = q;
     }
     if (m->body[k].kind == ivaopt && m->variadic)
       m->ref[k] = REFVAOPT;
@@ -1187,13 +1211,41 @@ lineto(const struct token *t, size_t n, const struct location *loc)
   scansetloc(to);
 }
 
+char *
+ppheadername(const struct token *t, size_t n, bool *angled, size_t *used)
+{
+  struct array joined = {0};
+  char        *name;
+  size_t       i;
+
+  if (n && t->kind == TSTRINGLIT && *t->lit == '"') {
+    name                   = copystr(t->lit + 1);
+    name[strlen(name) - 1] = '\0';
+    *angled                = false;
+    *used                  = 1;
+    return name;
+  }
+  if (!n || t->kind != TLESS)
+    return NULL;
+  for (i = 1; i < n && t[i].kind != TGREATER; ++i) {
+    if (t[i].space && joined.len)
+      addstr(&joined, " ");
+    addstr(&joined, ppspell(&t[i]));
+  }
+  if (i == n)
+    return NULL;
+  arrayaddbuf(&joined, "", 1);
+  *angled = true;
+  *used   = i + 1;
+  return joined.val;
+}
+
 static void
 include(const struct location *loc, bool next)
 {
-  struct array  line = {0}, exp = {0}, joined = {0};
-  struct token *t;
+  struct array line = {0}, exp = {0};
   char         *name;
-  size_t        i, n;
+  size_t        used;
   bool          angled = false;
 
   name = scaninclude(&angled);
@@ -1203,23 +1255,9 @@ include(const struct location *loc, bool next)
     /* the header is named by a macro */
     ppline(&line);
     ppexpandlist(line.val, COUNT(line, struct token), &exp);
-    t = exp.val;
-    n = COUNT(exp, struct token);
-    if (n && t->kind == TSTRINGLIT && *t->lit == '"') {
-      name                   = copystr(t->lit + 1);
-      name[strlen(name) - 1] = '\0';
-    } else if (n && t->kind == TLESS) {
-      angled = true;
-      for (i = 1; i < n && t[i].kind != TGREATER; ++i) {
-        if (t[i].space && joined.len)
-          addstr(&joined, " ");
-        addstr(&joined, ppspell(&t[i]));
-      }
-      arrayaddbuf(&joined, "", 1);
-      name = joined.val;
-    } else {
+    name = ppheadername(exp.val, COUNT(exp, struct token), &angled, &used);
+    if (!name)
       error(loc, "expected a file name after #include");
-    }
     free(line.val);
     free(exp.val);
   }
@@ -1330,6 +1368,9 @@ directive(const struct token *name)
     case TINCLUDE_NEXT:
       include(&name->loc, kind == TINCLUDE_NEXT);
       return;
+    case TEMBED:
+      ppembed(name);
+      return;
     case TNUMBER:
       /* a line marker, "# 12 "file" flags" */
       ppline(&line);
@@ -1436,6 +1477,7 @@ ppinit(void)
       {"_Pragma", MPRAGMA},
       {"__has_include", MHASINCLUDE},
       {"__has_include_next", MHASINCLUDENEXT},
+      {"__has_embed", MHASEMBED},
       {"__has_attribute", MHASATTRIBUTE},
       {"__has_c_attribute", MHASCATTRIBUTE},
       {"__has_builtin", MHASBUILTIN},
@@ -1454,7 +1496,7 @@ keyword(int kind)
 {
   static const struct {
     int word, kind;
-    /* the first standard that reserves it, and whether gnu c does before */
+    /* the first standard that reserves it, and whether the extensions do before */
     int  since;
     bool gnu;
   } words[] = {
@@ -1476,8 +1518,10 @@ keyword(int kind)
       {ALIAS__COMPLEX__, T_COMPLEX, 0, false},
       {ALIAS__CONST, TCONST, 0, false},
       {ALIAS__CONST__, TCONST, 0, false},
+      {ALIAS__IMAG, T__IMAG__, 0, false},
       {ALIAS__INLINE, TINLINE, 0, false},
       {ALIAS__INLINE__, TINLINE, 0, false},
+      {ALIAS__REAL, T__REAL__, 0, false},
       {ALIAS__RESTRICT, TRESTRICT, 0, false},
       {ALIAS__RESTRICT__, TRESTRICT, 0, false},
       {ALIAS__SIGNED, TSIGNED, 0, false},
@@ -1498,6 +1542,7 @@ keyword(int kind)
 
 unsigned packlimit;
 bool     pragmahidden;
+bool     defaulthidden;
 
 void
 next(void)

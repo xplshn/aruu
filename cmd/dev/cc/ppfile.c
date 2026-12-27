@@ -42,11 +42,23 @@ enum depmode { DEPNONE, DEPONLY, DEPALSO };
 
 int  ppstd = 201710;
 bool ppgnu = true;
+/* -pedantic warns of extensions and -pedantic-errors refuses them */
+static enum { LENIENT, PEDANTIC, PEDANTICERRORS } pedantry;
+
+void
+ppextension(const struct location *loc, const char *what)
+{
+  if (pedantry == LENIENT || ppsystem())
+    return;
+  if (pedantry == PEDANTICERRORS)
+    error(loc, "%s", what);
+  warnat(loc, "%s", what);
+}
 int ppincdepth;
 
 static struct array incdirs, files, deps, onces, targets, forced, prefixmaps;
 /* the gcc a program is told it is compiled by. headers ask before they use an
- * attribute, and glibc takes every one away from a compiler that says none */
+ * attribute, and the C libraries take every one away from a compiler that says none */
 static const char *gnuc = "4.2.1";
 static struct ppbuf predefs, cmdline;
 static const char  *mainfile = "<stdin>";
@@ -55,8 +67,6 @@ static enum depmode depmode;
 static bool         depsystem = true, depphony, nostdinc, noos, nomarkers, dumpmacros;
 static const char  *depfile;
 
-#define ELEM(a, type, i) ((type *)(a).val + (i))
-#define COUNT(a, type)   ((a).len / sizeof(type))
 #define MAXDEPTH         200
 
 static void
@@ -199,6 +209,13 @@ ppoption(int argc, char **argv)
     depsystem = a[2] != 'M';
   } else if (strcmp(a, "-MP") == 0) {
     depphony = true;
+  } else if (strcmp(a, "-ansi") == 0) {
+    setstd("c90");
+  } else if (strcmp(a, "-pedantic") == 0 || strcmp(a, "-Wpedantic") == 0) {
+    if (pedantry == LENIENT)
+      pedantry = PEDANTIC;
+  } else if (strcmp(a, "-pedantic-errors") == 0) {
+    pedantry = PEDANTICERRORS;
   } else if (strcmp(a, "-nostdinc") == 0) {
     nostdinc = true;
   } else if (strcmp(a, "-undef") == 0) {
@@ -287,7 +304,18 @@ standardmacros(void)
   snprintf(buf, sizeof(buf), "\"%02d:%02d:%02d\"", tm.tm_hour, tm.tm_min, tm.tm_sec);
   predefine("__TIME__", buf);
   predefine("__STDC__", "1");
+  /* what __has_embed gives, which is asked in any standard as __has_include is */
+  predefine("__STDC_EMBED_NOT_FOUND__", "0");
+  predefine("__STDC_EMBED_FOUND__", "1");
+  predefine("__STDC_EMBED_EMPTY__", "2");
   predefine("__STDC_HOSTED__", "1");
+  /* the memory orders of the __atomic builtins, numbered as gcc numbers them */
+  predefine("__ATOMIC_RELAXED", "0");
+  predefine("__ATOMIC_CONSUME", "1");
+  predefine("__ATOMIC_ACQUIRE", "2");
+  predefine("__ATOMIC_RELEASE", "3");
+  predefine("__ATOMIC_ACQ_REL", "4");
+  predefine("__ATOMIC_SEQ_CST", "5");
   if (ppstd) {
     snprintf(buf, sizeof(buf), "%dL", ppstd);
     predefine("__STDC_VERSION__", buf);
@@ -445,6 +473,20 @@ ppinclude(const char *name, bool angled, bool next, const struct location *loc)
   addfile(path, dir, system);
   scanfrom(path, f);
   return true;
+}
+
+char *
+ppfind(const char *name, bool angled, bool *system)
+{
+  int dir;
+
+  return search(name, angled, false, &dir, system);
+}
+
+void
+ppdepend(char *path, bool system)
+{
+  adddep(path, system);
 }
 
 bool
