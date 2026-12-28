@@ -350,7 +350,8 @@ enableRawMode(int fd)
   raw.c_cc[VMIN]  = 1;
   raw.c_cc[VTIME] = 0;
 
-  if (tcsetattr(fd, TCSAFLUSH, &raw) < 0)
+  /* drain, not flush: what was typed ahead of the prompt is kept */
+  if (tcsetattr(fd, TCSADRAIN, &raw) < 0)
     return -1;
 
   rawmode = 1;
@@ -368,7 +369,7 @@ static void
 disableRawMode(int fd)
 {
   if (rawmode) {
-    tcsetattr(fd, TCSAFLUSH, &orig_termios);
+    tcsetattr(fd, TCSADRAIN, &orig_termios);
     sigaction(SIGWINCH, &orig_sigwinch, NULL);
     rawmode = 0;
   }
