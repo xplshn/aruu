@@ -2501,6 +2501,24 @@ intconstexpr(struct scope *s, bool allowneg)
   return e->u.constant.u;
 }
 
+/* the value of a case label of a switch on t. the words of an __int128 are compared by themselves (funcswitch), so
+ * its labels are those a 64 bit word says whole: the range of long long, or of unsigned long long for an unsigned t */
+unsigned long long
+caseconstexpr(struct scope *s, struct type *t)
+{
+  struct expr *e;
+  bool         negative;
+
+  if (t->kind != TYPEINT128)
+    return intconstexpr(s, true);
+  e        = integerconstant(s);
+  negative = constnegative(e);
+  if (!constfits(e) ||
+      (t->u.arith.issigned ? negative != (e->u.constant.u >> 63 != 0) : negative))
+    error(&tok.loc, "a case of an __int128 switch beyond 64 bits is not supported");
+  return e->u.constant.u;
+}
+
 static struct expr *
 mkassignexpr(struct expr *l, struct expr *r)
 {

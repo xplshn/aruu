@@ -71,9 +71,9 @@ label(struct func *f, struct scope *s)
       incase(s);
       b = mkblock("switch_case");
       funclabel(f, b);
-      i = hi = intconstexpr(s, true);
+      i = hi = caseconstexpr(s, s->switchcases->type);
       if (consume(TELLIPSIS))
-        hi = intconstexpr(s, true);
+        hi = caseconstexpr(s, s->switchcases->type);
       switchcase(s->switchcases, i, hi, b);
       expect(TCOLON, "after case expression");
       break;

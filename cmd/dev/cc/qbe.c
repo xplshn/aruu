@@ -2695,6 +2695,17 @@ casesearch(
 void
 funcswitch(struct func *f, struct value *v, struct switchcases *c, struct block *defaultlabel)
 {
+  if (c->type->kind == TYPEINT128) {
+    /* v is where the value is: it is one of the labels only when its high word extends its low one */
+    struct int128parts p     = load128(f, v);
+    struct block      *whole = mkblock("switch_low");
+    struct value      *high;
+
+    high = c->type->u.arith.issigned ? funcinst(f, ISAR, 'l', p.lo, mkintconst(63)) : mkintconst(0);
+    funcjnz(f, funcinst(f, ICEQL, 'w', p.hi, high), NULL, whole, defaultlabel);
+    funclabel(f, whole);
+    v = p.lo;
+  }
   casesearch(f, qbetype(c->type).base, v, c->root, defaultlabel, 0, -1);
 }
 

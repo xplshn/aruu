@@ -642,6 +642,7 @@ struct expr       *expr(struct scope *);
 struct expr       *assignexpr(struct scope *);
 struct expr       *condexpr(struct scope *);
 unsigned long long intconstexpr(struct scope *, bool);
+unsigned long long caseconstexpr(struct scope *, struct type *);
 /* the same of an expression of which only whether it is zero is asked */
 bool truthconstexpr(struct scope *);
 void               delexpr(struct expr *);
