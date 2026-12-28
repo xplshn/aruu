@@ -10,15 +10,27 @@ int
 fgetrune(Rune *r, FILE *fp)
 {
   char buf[UTFmax];
-  int  i = 0, c;
+  int  i = 0, n = 0, c;
 
-  while (i < UTFmax && (c = fgetc(fp)) != EOF) {
+  // most text is ascii, a byte that is a rune by itself
+  if ((c = fgetc(fp)) != EOF && c < Runeself) {
+    *r = c;
+    return 1;
+  }
+  while (c != EOF) {
     buf[i++] = c;
-    if (charntorune(r, buf, i) > 0)
+    if ((n = charntorune(r, buf, i)) > 0 || i == UTFmax)
       break;
+    c = fgetc(fp);
   }
   if (ferror(fp))
     return -1;
+  // the byte that broke a sequence starts the next rune
+  if (n > 0 && n < i)
+    ungetc((unsigned char)buf[--i], fp);
+  // a sequence cut short by the end of the stream is one bad rune
+  if (i && !n)
+    *r = Runeerror;
 
   return i;
 }

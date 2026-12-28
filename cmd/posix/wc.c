@@ -9,6 +9,8 @@ static int    lflag = 0;
 static int    wflag = 0;
 static char   cmode = 0;
 static size_t tc = 0, tl = 0, tw = 0;
+// isspacerune of the ascii runes, asked once
+static char blank[Runeself];
 
 static void
 output(const char *str, size_t nc, size_t nl, size_t nw)
@@ -46,7 +48,7 @@ wc(FILE *fp, const char *str)
     nc += (cmode == 'c') ? rlen : (c != Runeerror);
     if (c == '\n')
       nl++;
-    if (!isspacerune(c))
+    if (c < Runeself ? !blank[c] : !isspacerune(c))
       word = 1;
     else if (word) {
       word = 0;
@@ -74,7 +76,7 @@ int
 main(int argc, char *argv[])
 {
   FILE *fp;
-  int   many;
+  int   i, many;
   int   ret = 0;
 
   ARGBEGIN
@@ -100,6 +102,8 @@ main(int argc, char *argv[])
   }
   ARGEND
 
+  for (i = 0; i < Runeself; i++)
+    blank[i] = isspacerune(i);
   if (!lflag && !wflag && !cmode) {
     cmode = 'c';
     lflag = 1;

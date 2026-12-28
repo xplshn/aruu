@@ -526,6 +526,14 @@
   (dep "cmd/posix/tests/tr.sh" "cmd/posix/tr")
   (exec sh cmd/posix/tests/tr.sh cmd/posix/tr))
 
+; wc and cmp take shortcuts over their input, so what they count and where they stop is checked
+(rule WC_TEST
+  (in test)
+  (phony)
+  (gate build_posix_wc)
+  (dep "cmd/posix/tests/wc.sh" "cmd/posix/wc")
+  (exec sh cmd/posix/tests/wc.sh cmd/posix/wc))
+
 ; make: ?= leaves a macro alone when it has a value, a built-in default included, as the other makes do
 (rule MAKE_TEST
   (in test)

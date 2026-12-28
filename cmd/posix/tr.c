@@ -189,15 +189,100 @@ usage(void)
   eprintf("usage: %s [-cCds] set1 [set2]\n", argv0);
 }
 
+// whether r is in a set, by a range or by one of its classes
+static int
+inset(Rune r, const struct range *set, size_t setranges, unsigned checks)
+{
+  size_t i;
+
+  for (i = 0; i < setranges; i++)
+    if (set[i].start <= r && r <= set[i].end)
+      return 1;
+  return check(r, checks);
+}
+
+// what becomes of a rune: 0 when it is deleted, else 1 with the rune to write in *r
+static int
+translate(Rune *r)
+{
+  size_t off1, off2, i, m;
+
+  for (i = 0, off1 = 0; i < set1ranges; off1 += rangelen(set1[i]), i++) {
+    if (set1[i].start <= *r && *r <= set1[i].end) {
+      if (dflag)
+        return cflag;
+      if (cflag)
+        return 1;
+
+      /* map r to set2 */
+      if (set2checks) {
+        if (set2checks == ISLOWERBIT)
+          *r = tolowerrune(*r);
+        else
+          *r = toupperrune(*r);
+      } else {
+        off1 += *r - set1[i].start;
+        if (off1 > setlen(set2, set2ranges) - 1) {
+          *r = set2[set2ranges - 1].end;
+          return 1;
+        }
+        for (m = 0, off2 = 0; m < set2ranges; m++) {
+          if (off2 + rangelen(set2[m]) > off1) {
+            m++;
+            break;
+          }
+          off2 += rangelen(set2[m]);
+        }
+        m--;
+        *r = set2[m].start + (off1 - off2) / set2[m].quant;
+      }
+      return 1;
+    }
+  }
+  if (check(*r, set1checks)) {
+    if (cflag)
+      return 1;
+    if (dflag)
+      return 0;
+  } else if (!cflag) {
+    return 1;
+  } else if (dflag) {
+    return 0;
+  }
+  if (set2checks) {
+    if (set2checks == ISLOWERBIT)
+      *r = tolowerrune(*r);
+    else
+      *r = toupperrune(*r);
+  } else {
+    *r = set2[set2ranges - 1].end;
+  }
+  return 1;
+}
+
+// whether -s makes one of a run of this rune in the output: it is in the set
+// that names what is squeezed, which is the last one given
+static int
+squeezed(Rune r, int sets)
+{
+  if (!sflag)
+    return 0;
+  return sets == 1 ? inset(r, set1, set1ranges, set1checks) : inset(r, set2, set2ranges, set2checks);
+}
+
 // ?man tr: translate characters
 // ?man arguments: set1 [set2]
 // ?man translate, squeeze, or delete characters from standard input
 int
 main(int argc, char *argv[])
 {
-  Rune   r, lastrune = 0;
-  size_t off1, off2, i, m;
-  int    ret = 0;
+  // the answers for the ascii runes, worked out once
+  struct {
+    Rune to;
+    char keep, squeeze;
+  } ascii[Runeself];
+  Rune r, lastrune = 0;
+  int  ret = 0, i, keep, squeeze, only;
 
   ARGBEGIN
   {
@@ -233,95 +318,31 @@ main(int argc, char *argv[])
       eprintf("can only map to 'lower' and 'upper' class.\n");
     }
   }
-read:
-  if (!efgetrune(&r, stdin, "<stdin>")) {
-    ret |= fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>");
-    return ret;
+  // squeezing alone writes every rune as it is
+  only = argc == 1 && sflag;
+  for (i = 0; i < Runeself; i++) {
+    r             = i;
+    ascii[i].keep = only || translate(&r);
+    ascii[i].to   = r;
+    if (ascii[i].keep)
+      ascii[i].squeeze = squeezed(r, argc);
   }
-  if (argc == 1 && sflag)
-    goto write;
-  for (i = 0, off1 = 0; i < set1ranges; off1 += rangelen(set1[i]), i++) {
-    if (set1[i].start <= r && r <= set1[i].end) {
-      if (dflag) {
-        if (cflag)
-          goto write;
-        else
-          goto read;
-      }
-      if (cflag)
-        goto write;
 
-      /* map r to set2 */
-      if (set2checks) {
-        if (set2checks == ISLOWERBIT)
-          r = tolowerrune(r);
-        else
-          r = toupperrune(r);
-      } else {
-        off1 += r - set1[i].start;
-        if (off1 > setlen(set2, set2ranges) - 1) {
-          r = set2[set2ranges - 1].end;
-          goto write;
-        }
-        for (m = 0, off2 = 0; m < set2ranges; m++) {
-          if (off2 + rangelen(set2[m]) > off1) {
-            m++;
-            break;
-          }
-          off2 += rangelen(set2[m]);
-        }
-        m--;
-        r = set2[m].start + (off1 - off2) / set2[m].quant;
-      }
-      goto write;
-    }
-  }
-  if (check(r, set1checks)) {
-    if (cflag)
-      goto write;
-    if (dflag)
-      goto read;
-    if (set2checks) {
-      if (set2checks == ISLOWERBIT)
-        r = tolowerrune(r);
-      else
-        r = toupperrune(r);
+  while (efgetrune(&r, stdin, "<stdin>")) {
+    if (r < Runeself) {
+      keep    = ascii[r].keep;
+      squeeze = keep && ascii[r].squeeze;
+      r       = ascii[r].to;
     } else {
-      r = set2[set2ranges - 1].end;
+      keep    = only || translate(&r);
+      squeeze = keep && squeezed(r, argc);
     }
-    goto write;
+    if (!keep || (squeeze && r == lastrune))
+      continue;
+    efputrune(&r, stdout, "<stdout>");
+    lastrune = r;
   }
-  if (!dflag && cflag) {
-    if (set2checks) {
-      if (set2checks == ISLOWERBIT)
-        r = tolowerrune(r);
-      else
-        r = toupperrune(r);
-    } else {
-      r = set2[set2ranges - 1].end;
-    }
-    goto write;
-  }
-  if (dflag && cflag)
-    goto read;
-write:
-  if (argc == 1 && sflag && r == lastrune) {
-    if (check(r, set1checks))
-      goto read;
-    for (i = 0; i < set1ranges; i++) {
-      if (set1[i].start <= r && r <= set1[i].end)
-        goto read;
-    }
-  }
-  if (argc == 2 && sflag && r == lastrune) {
-    if (set2checks && check(r, set2checks))
-      goto read;
-    for (i = 0; i < set2ranges; i++) {
-      if (set2[i].start <= r && r <= set2[i].end)
-        goto read;
-    }
-  }
-  efputrune(&r, stdout, "<stdout>");
-  lastrune = r;
-  goto read;
+
+  ret |= fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>");
+  return ret;
 }
