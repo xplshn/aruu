@@ -644,6 +644,13 @@ find_delim(char *s, Rune delim, int do_brackets)
       state = OUTSIDE;
     } else if (state == OUTSIDE && escape) {
       escape = 0;
+      // not every regcomp reads \t, so a regex gets its tab here. brackets keep their backslashes
+      if (do_brackets && r == 't' && delim != 't') {
+        s[-1] = '\t';
+        memmove(s, s + 1, end - s);
+        end--;
+        rlen = 0;
+      }
     } else if (state == OUTSIDE && r == '\\') {
       escape = 1;
     } else if (state == OUTSIDE && r == delim)
@@ -709,8 +716,8 @@ stol(char *s, char **endp)
  * if delim is 'n' and n_newline is 0 then "\\n" is replaced with "n" (normal)
  * if delim is 'n' and n_newline is 1 then "\\n" is replaced with "\n" (y
  * command) if delim is 0 all escaped characters represent themselves (aci text)
- * with tab set "\\t" is a tab: for the replacement and the sets of y, which no
- * regcomp reads to see it there
+ * with tab set "\\t" is a tab: for the replacement and the sets of y. a regex
+ * has its tabs from find_delim()
  * memmove rest of string (beyond end) into place
  * return the number of converted escapes (backslashes removed)
  * FIXME: this has had too many corner cases slapped on and is ugly. rewrite
