@@ -11,7 +11,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <termios.h>
 #include <unistd.h>
 #include "aruu_paths.h"
 
@@ -22,42 +21,6 @@ usage(void)
 }
 
 /* reads one line with echo off into a reusable static buffer */
-static char *
-readpass(const char *prompt)
-{
-  static char    buf[128];
-  struct termios old, raw;
-  int            have_old;
-  size_t         n;
-
-  fputs(prompt, stdout);
-  fflush(stdout);
-
-  have_old = tcgetattr(STDIN_FILENO, &old) == 0;
-  if (have_old) {
-    raw = old;
-    raw.c_lflag &= ~ECHO;
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
-  }
-
-  if (!fgets(buf, sizeof(buf), stdin)) {
-    if (have_old)
-      tcsetattr(STDIN_FILENO, TCSAFLUSH, &old);
-    return NULL;
-  }
-
-  if (have_old) {
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, &old);
-    fputc('\n', stdout);
-  }
-
-  n = strlen(buf);
-  if (n && buf[n - 1] == '\n')
-    buf[--n] = '\0';
-
-  return buf;
-}
-
 // ?man su: become another user
 // ?man arguments: [-l] [-s shell] [-c command] [name [arg ...]]
 // ?man authenticate as name (default: root) and start a shell as them
@@ -102,7 +65,7 @@ main(int argc, char *argv[])
 
   uid = getuid();
   if (uid != 0) {
-    pass = readpass("Password: ");
+    pass = pw_read("Password: ");
     if (!pass || pw_check(pw, pass) != 1)
       eprintf("su: incorrect password\n");
   }

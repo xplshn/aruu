@@ -6,6 +6,7 @@
 #endif
 #include "arg.h"
 #include "fs.h"
+#include "modname.h"
 #include "aruu_paths.h"
 #include "util.h"
 
@@ -187,31 +188,14 @@ hash(const char *s)
   return h % HASH_SIZE;
 }
 
-static void
-normalize_name(char *dst, const char *src)
-{
-  const char *base;
-  int         i;
-
-  base = strrchr(src, '/');
-  if (base)
-    base++;
-  else
-    base = src;
-
-  for (i = 0; i < 255 && base[i] && base[i] != '.'; i++)
-    dst[i] = (base[i] == '-') ? '_' : base[i];
-  dst[i] = '\0';
-}
-
 static struct Module *
 get_module(const char *path_or_name, int create)
 {
-  char           name[256];
+  char           name[MODULE_NAME_MAX];
   unsigned int   h;
   struct Module *m;
 
-  normalize_name(name, path_or_name);
+  module_name(name, path_or_name);
   h = hash(name);
 
   for (m = mod_db[h]; m; m = m->next) {
@@ -524,9 +508,9 @@ do_probe(const char *name)
 {
   struct Module  *m, *am;
   struct StrNode *alias;
-  char            norm[256];
+  char            norm[MODULE_NAME_MAX];
 
-  normalize_name(norm, name);
+  module_name(norm, name);
   m = get_module(norm, 1);
 
 #if FEATURE_MODPROBE_BLACKLIST

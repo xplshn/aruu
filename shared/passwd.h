@@ -13,6 +13,8 @@ struct pwdb_entry {
 };
 
 int pw_nocore(void);
+/* a line typed at the terminal and not echoed, in a buffer the next call writes over. null at the end of input */
+char *pw_read(const char *prompt);
 int pw_check(const struct passwd *pw, const char *pass);
 int pwdb_lookup(struct pwdb_entry *ent, const char *name);
 

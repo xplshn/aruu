@@ -1,6 +1,7 @@
 
 
 #include "fs.h"
+#include "modname.h"
 #include "util.h"
 #include "wexec.h"
 
@@ -34,23 +35,6 @@ struct ModuleNode {
 };
 
 static struct ModuleNode *modules_head = NULL;
-
-static void
-normalize_name(char *dst, const char *src)
-{
-  const char *base;
-  int         i;
-
-  base = strrchr(src, '/');
-  if (base)
-    base++;
-  else
-    base = src;
-
-  for (i = 0; i < 255 && base[i] && base[i] != '.'; i++)
-    dst[i] = (base[i] == '-') ? '_' : base[i];
-  dst[i] = '\0';
-}
 
 static struct ModuleNode *
 find_module(const char *name)
@@ -96,7 +80,7 @@ parse_ko(struct ModuleNode *m, const char *buf, size_t len)
           if (*tok) {
             m->deps           = reallocarray(m->deps, m->ndeps + 1, sizeof(char *));
             m->deps[m->ndeps] = estrdup(tok);
-            normalize_name(m->deps[m->ndeps], tok);
+            module_name(m->deps[m->ndeps], tok);
             m->ndeps++;
           }
         }
@@ -219,8 +203,8 @@ scan_cb(int fd, const char *name, struct stat *st, void *data, struct recursor *
   m->path = estrdup(r->path);
   if (strncmp(m->path, "./", 2) == 0)
     memmove(m->path, m->path + 2, strlen(m->path) - 1);
-  m->name = emalloc(256);
-  normalize_name(m->name, r->path);
+  m->name = emalloc(MODULE_NAME_MAX);
+  module_name(m->name, r->path);
 
   parse_ko(m, buf, len);
   free(buf);
