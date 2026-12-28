@@ -219,12 +219,29 @@ enum builtinkind {
   BUILTINATOMICFETCHAND,
   BUILTINATOMICFETCHOR,
   BUILTINATOMICFETCHXOR,
-  /* the same five in the same order, which give the new value: lowered to the ones above as they are read */
+  BUILTINATOMICFETCHNAND,
+  /* the same six in the same order, which give the new value: lowered to the ones above as they are read */
   BUILTINATOMICADDFETCH,
   BUILTINATOMICSUBFETCH,
   BUILTINATOMICANDFETCH,
   BUILTINATOMICORFETCH,
   BUILTINATOMICXORFETCH,
+  BUILTINATOMICNANDFETCH,
+  /* the ones below are lowered to those above as they are read. the forms that take their values by pointer */
+  BUILTINATOMICLOADP,
+  BUILTINATOMICSTOREP,
+  BUILTINATOMICEXCHANGEP,
+  BUILTINATOMICCOMPAREEXCHANGEP,
+  BUILTINATOMICTESTANDSET,
+  BUILTINATOMICCLEAR,
+  BUILTINATOMICLOCKFREE,
+  /* the fetch of c11, whose step on a pointer is in objects and not in bytes */
+  BUILTINC11FETCHADD,
+  BUILTINC11FETCHSUB,
+  BUILTINSYNCRELEASE,
+  /* the two of __sync that take the old value as a value, which are lowered with the code */
+  BUILTINSYNCBOOLCAS,
+  BUILTINSYNCVALCAS,
 };
 
 struct decl {

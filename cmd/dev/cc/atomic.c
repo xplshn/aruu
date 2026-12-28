@@ -170,6 +170,7 @@ atomicoparm64(
       [BUILTINATOMICFETCHAND - BUILTINATOMICFETCHADD] = ARM64RMW("and @w11, @w10, @w9"),
       [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]  = ARM64RMW("orr @w11, @w10, @w9"),
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] = ARM64RMW("eor @w11, @w10, @w9"),
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] = ARM64RMW("and @w11, @w10, @w9\n\tmvn @w11, @w11"),
   };
   struct value *res;
 
@@ -259,6 +260,10 @@ atomicoprv64(
           "@l t0, 0(%2)\n\tamoor.@a.aqrl t1, t0, (%1)\n\t@t t1, 0(%0)",
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] =
           "@l t0, 0(%2)\n\tamoxor.@a.aqrl t1, t0, (%1)\n\t@t t1, 0(%0)",
+      /* there is no amo of nand, so it is a load reserved and a store conditional of its own */
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] =
+          ("@l t0, 0(%2)\n1:\tlr.@a.aqrl t1, (%1)\n\tand t2, t1, t0\n\tnot t2, t2\n\t"
+           "sc.@a.aqrl t3, t2, (%1)\n\tbnez t3, 1b\n\t@t t1, 0(%0)"),
   };
   /* the bytes and halves: the same operations on the field of the word */
   static const char *const sub[] = {
@@ -267,6 +272,7 @@ atomicoprv64(
       [BUILTINATOMICFETCHAND - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("and s2, s1, t0"),
       [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]  = RV64SUBPRE RV64SUBRMW("or s2, s1, t0"),
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("xor s2, s1, t0"),
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("and s2, s1, t0\n\tnot s2, s2"),
   };
   const char *tmpl;
   bool        word = t->size == 4 || t->size == 8;
@@ -345,6 +351,9 @@ atomicop(
           "lock cmpxchg@s @c, %1\n\tjne 1b\n\tmov@s @a, %0",
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] =
           "mov@s %1, @a\n1:\tmov@s @a, @c\n\txor@s %2, @c\n\t"
+          "lock cmpxchg@s @c, %1\n\tjne 1b\n\tmov@s @a, %0",
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] =
+          "mov@s %1, @a\n1:\tmov@s @a, @c\n\tand@s %2, @c\n\tnot@s @c\n\t"
           "lock cmpxchg@s @c, %1\n\tjne 1b\n\tmov@s @a, %0",
   };
   static const char *const clobbers = "rax,rcx,cc,memory";

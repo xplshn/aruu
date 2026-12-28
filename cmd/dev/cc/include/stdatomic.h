@@ -49,10 +49,10 @@ typedef _Atomic unsigned long long atomic_ullong;
 #define atomic_compare_exchange_weak_explicit(obj, exp, val, succ, fail)                           \
   __atomic_compare_exchange_n((obj), (exp), (val), 1, (succ), (fail))
 
-#define atomic_fetch_add(obj, val) __atomic_fetch_add((obj), (val), memory_order_seq_cst)
-#define atomic_fetch_add_explicit(obj, val, order) __atomic_fetch_add((obj), (val), (order))
-#define atomic_fetch_sub(obj, val) __atomic_fetch_sub((obj), (val), memory_order_seq_cst)
-#define atomic_fetch_sub_explicit(obj, val, order) __atomic_fetch_sub((obj), (val), (order))
+#define atomic_fetch_add(obj, val) __c11_atomic_fetch_add((obj), (val), memory_order_seq_cst)
+#define atomic_fetch_add_explicit(obj, val, order) __c11_atomic_fetch_add((obj), (val), (order))
+#define atomic_fetch_sub(obj, val) __c11_atomic_fetch_sub((obj), (val), memory_order_seq_cst)
+#define atomic_fetch_sub_explicit(obj, val, order) __c11_atomic_fetch_sub((obj), (val), (order))
 #define atomic_fetch_and(obj, val) __atomic_fetch_and((obj), (val), memory_order_seq_cst)
 #define atomic_fetch_and_explicit(obj, val, order) __atomic_fetch_and((obj), (val), (order))
 #define atomic_fetch_or(obj, val) __atomic_fetch_or((obj), (val), memory_order_seq_cst)

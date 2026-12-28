@@ -2030,6 +2030,15 @@ funcatomic(struct func *f, struct expr *e)
   struct value    *obj, *val = NULL, *expected = NULL;
 
   obj = funcexpr(f, e->base);
+  if (kind == BUILTINSYNCBOOLCAS || kind == BUILTINSYNCVALCAS) {
+    /* a compare-exchange takes the old value in memory, and leaves there the one it found */
+    struct lvalue old = {.addr = funcslot(f, 8, 8)};
+
+    funcstore(f, t, QUALNONE, old, funcexpr(f, e->u.builtin.val2));
+    val = funcexpr(f, e->u.builtin.val);
+    val = atomicop(f, BUILTINATOMICCOMPAREEXCHANGE, t, obj, val, old.addr);
+    return kind == BUILTINSYNCBOOLCAS ? val : funcload(f, t, old);
+  }
   if (kind == BUILTINATOMICCOMPAREEXCHANGE)
     expected = funcexpr(f, e->u.builtin.val2);
   if (kind != BUILTINATOMICLOAD)
@@ -2507,6 +2516,9 @@ funcexpr(struct func *f, struct expr *e)
         case BUILTINATOMICFETCHAND:
         case BUILTINATOMICFETCHOR:
         case BUILTINATOMICFETCHXOR:
+        case BUILTINATOMICFETCHNAND:
+        case BUILTINSYNCBOOLCAS:
+        case BUILTINSYNCVALCAS:
           return funcatomic(f, e);
         default:
           fatal("internal error: unimplemented builtin");
