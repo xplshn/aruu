@@ -548,6 +548,22 @@
   (dep "cmd/posix/tests/cmp.sh" "cmd/posix/cmp")
   (exec sh cmd/posix/tests/cmp.sh cmd/posix/cmp))
 
+; head of lines and of bytes
+(rule HEAD_TEST
+  (in test)
+  (phony)
+  (gate build_posix_head)
+  (dep "cmd/posix/tests/head.sh" "cmd/posix/head")
+  (exec sh cmd/posix/tests/head.sh cmd/posix/head))
+
+; tar on a header other programs write
+(rule TAR_TEST
+  (in test)
+  (phony)
+  (gate build_pseudo_tar)
+  (dep "cmd/pseudo/tests/tar.sh" "cmd/pseudo/tar")
+  (exec sh cmd/pseudo/tests/tar.sh cmd/pseudo/tar))
+
 ; make: ?= leaves a macro alone when it has a value, a built-in default included, as the other makes do
 (rule MAKE_TEST
   (in test)

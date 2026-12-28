@@ -92,6 +92,26 @@ struct header {
   char padding[12];
 };
 
+// a numeric field is octal digits after any spaces, ended by a space, a nul or the field itself
+static long
+number(const char *field, size_t len, const char *name)
+{
+  char   digits[sizeof(((struct header *)0)->size) + 1], *end;
+  size_t i;
+  long   n;
+
+  for (; len && *field == ' '; field++, len--)
+    ;
+  for (i = 0; i < len && field[i] && field[i] != ' '; i++)
+    digits[i] = field[i];
+  digits[i] = '\0';
+  n         = strtol(digits, &end, 8);
+  if (n < 0 || *end)
+    eprintf("strtol %s: invalid %s\n", digits, name);
+  return n;
+}
+#define NUMBER(h, f) number((h)->f, sizeof((h)->f), #f)
+
 static struct dirtime {
   char  *name;
   time_t mtime;
@@ -503,7 +523,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
   struct header  *h = (struct header *)b;
   struct timespec times[2];
   struct stat     st;
-  char            lname[101], *tmp, *p;
+  char            lname[101], *tmp;
   long            mode, major, minor, type, mtime, uid, gid;
   int             fd = -1, lnk = h->type == SYMLINK;
 
@@ -514,8 +534,8 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
     }
   }
 
-  if (!mflag && ((mtime = strtol(h->mtime, &p, 8)) < 0 || *p != '\0'))
-    eprintf("strtol %s: invalid mtime\n", h->mtime);
+  if (!mflag)
+    mtime = NUMBER(h, mtime);
 
   if (Oflag_stdout) {
     if (h->type == REG || h->type == AREG || h->type == RESERVED) {
@@ -536,8 +556,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
       case REG:
       case AREG:
       case RESERVED:
-        if ((mode = strtol(h->mode, &p, 8)) < 0 || *p != '\0')
-          eprintf("strtol %s: invalid mode\n", h->mode);
+        mode = NUMBER(h, mode);
 #if FEATURE_TAR_NOFOLLOW
         fd = open(fname, O_WRONLY | O_TRUNC | O_CREAT | O_NOFOLLOW, 0600);
 #else
@@ -554,8 +573,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
         lnk++;
         break;
       case DIRECTORY:
-        if ((mode = strtol(h->mode, &p, 8)) < 0 || *p != '\0')
-          eprintf("strtol %s: invalid mode\n", h->mode);
+        mode = NUMBER(h, mode);
         if (mkdir(fname, (mode_t)mode) < 0 && errno != EEXIST)
           eprintf("mkdir %s:", fname);
         pushdirtime(fname, mtime);
@@ -563,12 +581,9 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
       case CHARDEV:
       case BLOCKDEV:
 #if FEATURE_MKNOD
-        if ((mode = strtol(h->mode, &p, 8)) < 0 || *p != '\0')
-          eprintf("strtol %s: invalid mode\n", h->mode);
-        if ((major = strtol(h->major, &p, 8)) < 0 || *p != '\0')
-          eprintf("strtol %s: invalid major device\n", h->major);
-        if ((minor = strtol(h->minor, &p, 8)) < 0 || *p != '\0')
-          eprintf("strtol %s: invalid minor device\n", h->minor);
+        mode = NUMBER(h, mode);
+        major = NUMBER(h, major);
+        minor = NUMBER(h, minor);
         type = (h->type == CHARDEV) ? S_IFCHR : S_IFBLK;
         if (mknod(fname, type | mode, fs_makedev(major, minor)) < 0)
           eprintf("mknod %s:", fname);
@@ -578,8 +593,7 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
         break;
       case FIFO:
 #if FEATURE_MKNOD
-        if ((mode = strtol(h->mode, &p, 8)) < 0 || *p != '\0')
-          eprintf("strtol %s: invalid mode\n", h->mode);
+        mode = NUMBER(h, mode);
         if (mknod(fname, S_IFIFO | mode, 0) < 0)
           eprintf("mknod %s:", fname);
 #else
@@ -592,10 +606,8 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
   }
 
   if (!Oflag_stdout) {
-    if ((uid = strtol(h->uid, &p, 8)) < 0 || *p != '\0')
-      eprintf("strtol %s: invalid uid\n", h->uid);
-    if ((gid = strtol(h->gid, &p, 8)) < 0 || *p != '\0')
-      eprintf("strtol %s: invalid gid\n", h->gid);
+    uid = NUMBER(h, uid);
+    gid = NUMBER(h, gid);
   }
 
   if (fd != -1) {
@@ -657,50 +669,9 @@ c(int dirfd, const char *name, struct stat *st, void *data, struct recursor *r)
 #endif
 
 static void
-sanitize(struct header *h)
-{
-  size_t i, j, l;
-  struct {
-    char  *f;
-    size_t l;
-  } fields[] = {
-      {h->mode, sizeof(h->mode)},
-      {h->uid, sizeof(h->uid)},
-      {h->gid, sizeof(h->gid)},
-      {h->size, sizeof(h->size)},
-      {h->mtime, sizeof(h->mtime)},
-      {h->chksum, sizeof(h->chksum)},
-      {h->major, sizeof(h->major)},
-      {h->minor, sizeof(h->minor)}
-  };
-
-  /* numeric fields can be terminated with spaces instead of
-   * nuls as per the ustar specification. patch all of them to
-   * use nuls so we can perform string operations on them */
-  for (i = 0; i < LEN(fields); i++) {
-    j = 0, l = fields[i].l - 1;
-    for (; j < l && fields[i].f[j] == ' '; j++)
-      ;
-    for (; j <= l; j++)
-      if (fields[i].f[j] == ' ')
-        fields[i].f[j] = '\0';
-    if (fields[i].f[l])
-      eprintf(
-          "numeric field #%d (%.*s) is not null or space "
-          "terminated\n",
-          i,
-          l + 1,
-          fields[i].f
-      );
-  }
-}
-
-static void
 chktar(struct header *h)
 {
   const char *reason;
-  char        tmp[sizeof h->chksum], *err;
-  long        sum, i;
 
   if (h->prefix[0] == '\0' && h->name[0] == '\0') {
     reason = "empty filename";
@@ -710,20 +681,11 @@ chktar(struct header *h)
     reason = "not ustar format";
     goto bad;
   }
-  memcpy(tmp, h->chksum, sizeof(tmp));
-  for (i = sizeof(tmp) - 1; i > 0 && tmp[i] == ' '; i--) {
-    tmp[i] = '\0';
-  }
-  sum = strtol(tmp, &err, 8);
-  if (sum < 0 || sum >= (long)(BLKSIZ * 256) || *err != '\0') {
-    reason = "invalid checksum";
-    goto bad;
-  }
-  if (sum != chksum(h)) {
+  // read before chksum() blanks the field to add it up
+  if (NUMBER(h, chksum) != chksum(h)) {
     reason = "incorrect checksum";
     goto bad;
   }
-  memcpy(h->chksum, tmp, sizeof(tmp));
   return;
 bad:
   eprintf("malformed tar archive: %s\n", reason);
@@ -747,10 +709,7 @@ xt(int argc, char *argv[], int mode)
 
   while (eread(tarfd, b, BLKSIZ) > 0 && (h->name[0] || h->prefix[0])) {
     chktar(h);
-    sanitize(h);
-
-    if ((size = strtol(h->size, &p, 8)) < 0 || *p != '\0')
-      eprintf("strtol %s: invalid size\n", h->size);
+    size = NUMBER(h, size);
 
     /* long file path is read directly into fname */
     if (h->type == 'L' || h->type == 'x' || h->type == 'g') {
