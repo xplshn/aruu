@@ -874,7 +874,7 @@ usage(void)
 #if FEATURE_TAR_CREATE
   eprintf(
       "usage: %s [x | t | -x | -t] [-C dir] [-J | -Z | -a | -j | -z] "
-      "[-m] [-p] "
+      "[-m] [-o] [-p] "
       "[-f file] [file ...]\n"
       "       %s [c | -c] [-C dir] [-J | -Z | -a | -j | -z] [-h] "
       "path ... "
@@ -885,7 +885,7 @@ usage(void)
 #else
   eprintf(
       "usage: %s [x | t | -x | -t] [-C dir] [-J | -Z | -a | -j | -z] "
-      "[-m] [-p] "
+      "[-m] [-o] [-p] "
       "[-f file] [file ...]\n",
       argv0
   );
@@ -961,6 +961,10 @@ main(int argc, char *argv[])
     // ?man -v: verbosely list files processed
     case 'v':
       vflag = 1;
+      break;
+    // ?man -o: give extracted files to the user, not to the owner in the archive
+    case 'o':
+      no_same_owner = 1;
       break;
     // ?man -p: preserve file attributes
     case 'p':

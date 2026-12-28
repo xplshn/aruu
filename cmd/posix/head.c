@@ -24,6 +24,20 @@ head(FILE *fp, const char *fname, size_t n)
     eprintf("getline %s:", fname);
 }
 
+static void
+head_bytes(FILE *fp, const char *fname, size_t n)
+{
+  char   buf[BUFSIZ];
+  size_t len;
+
+  while (n && (len = fread(buf, 1, MIN(n, sizeof(buf)), fp)) > 0) {
+    fwrite(buf, 1, len, stdout);
+    n -= len;
+  }
+  if (ferror(fp))
+    eprintf("fread %s:", fname);
+}
+
 #if FEATURE_HEAD_NEGATIVE
 // not posix, -n -N: everything but the last n lines. a line is held
 // back until n others came after it
@@ -57,7 +71,7 @@ head_but(FILE *fp, const char *fname, size_t n)
 static void
 usage(void)
 {
-  eprintf("usage: %s [-num | -n num] [file ...]\n", argv0);
+  eprintf("usage: %s [-num | -n num | -c num] [file ...]\n", argv0);
 }
 
 // ?man head: output first part of files
@@ -69,30 +83,42 @@ main(int argc, char *argv[])
   size_t n = 10;
   FILE  *fp;
   int    ret = 0, newline = 0, many = 0;
+  // what is printed of each file, the last of -n and -c wins
+  void (*part)(FILE *, const char *, size_t) = head;
 #if FEATURE_HEAD_NEGATIVE
   char *arg;
-  int   drop = 0;
 #endif
 
   ARGBEGIN
   {
-    // ?man -n:num: print line numbers or counts
+    // ?man -c:num: print the first num bytes
+    case 'c':
+      part = head_bytes;
+      n    = estrtonum(
+          EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
+      );
+      break;
+    // ?man -n:num: print the first num lines
     case 'n':
 #if FEATURE_HEAD_NEGATIVE
       arg  = EARGF(usage());
-      drop = arg[0] == '-' && arg[1];
+      part = arg[0] == '-' && arg[1] ? head_but : head;
       n    = estrtonum(
-          arg + drop, 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
+          arg + (part == head_but),
+          0,
+          MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
 #else
-      n = estrtonum(
+      part = head;
+      n    = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
 #endif
       break;
     // ?man ARGNUM: specify RGNUM option
     ARGNUM:
-      n = ARGNUMF();
+      part = head;
+      n    = ARGNUMF();
       break;
     default:
       usage();
@@ -101,19 +127,14 @@ main(int argc, char *argv[])
 
 #if FEATURE_HEAD_NEGATIVE
   // dropping none is printing all
-  if (drop && !n) {
-    drop = 0;
+  if (part == head_but && !n) {
+    part = head;
     n    = SIZE_MAX;
   }
 #endif
 
   if (!argc) {
-#if FEATURE_HEAD_NEGATIVE
-    if (drop)
-      head_but(stdin, "<stdin>", n);
-    else
-#endif
-      head(stdin, "<stdin>", n);
+    part(stdin, "<stdin>", n);
   } else {
     many = argc > 1;
     for (newline = 0; *argv; argc--, argv++) {
@@ -131,12 +152,7 @@ main(int argc, char *argv[])
         printf("==> %s <==\n", *argv);
       }
       newline = 1;
-#if FEATURE_HEAD_NEGATIVE
-      if (drop)
-        head_but(fp, *argv, n);
-      else
-#endif
-        head(fp, *argv, n);
+      part(fp, *argv, n);
       if (fp != stdin && fshut(fp, *argv))
         ret = 1;
     }
