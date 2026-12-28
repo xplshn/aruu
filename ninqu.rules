@@ -534,6 +534,13 @@
   (dep "cmd/posix/tests/wc.sh" "cmd/posix/wc")
   (exec sh cmd/posix/tests/wc.sh cmd/posix/wc))
 
+(rule CMP_TEST
+  (in test)
+  (phony)
+  (gate build_posix_cmp)
+  (dep "cmd/posix/tests/cmp.sh" "cmd/posix/cmp")
+  (exec sh cmd/posix/tests/cmp.sh cmd/posix/cmp))
+
 ; make: ?= leaves a macro alone when it has a value, a built-in default included, as the other makes do
 (rule MAKE_TEST
   (in test)
