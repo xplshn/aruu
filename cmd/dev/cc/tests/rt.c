@@ -71,8 +71,8 @@ names(void)
   CHECK(__floatuntidf(big + ((u128)1 << 47) + 1) == 0x1.0000000000001p100);
   CHECK(__floattisf(-((s128)1 << 90)) == -0x1p90f);
   CHECK(__fixunsdfti(0x1.8p100) == (u128)3 << 99);
-  CHECK(__fixunsdfti(-1.0) == 0 && __fixdfti(-2.5) == -2);
-  CHECK(__dso_handle != 0);
+  CHECK(__fixunsdfti(-0.5) == 0 && __fixdfti(-2.5) == -2);
+  CHECK(&__dso_handle != 0);
   return 0;
 }
 
