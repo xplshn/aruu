@@ -9,6 +9,8 @@ cat > ninqu.rules <<'R'
 R
 "$NINQU" -f ninqu.rules USE > /dev/null || { echo "first build failed" >&2; exit 1; }
 [ "$(cat use.txt)" = one ] || { echo "first build read '$(cat use.txt)', not the value it made" >&2; exit 1; }
+# the edit can fall in the clock tick of the build above, so what it made is dated back
+touch -t 200001010000 gen.set use.txt
 echo 'K=two' > src.txt
 "$NINQU" -f ninqu.rules query commands USE > /dev/null || { echo "query failed" >&2; exit 1; }
 grep -q '^K=one$' gen.set || { echo "a query rebuilt the stale gen.set" >&2; exit 1; }
