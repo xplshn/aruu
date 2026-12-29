@@ -227,9 +227,19 @@ fi
 if [ -n "$root" ]; then
 	sysincdirs=$(runpath "${root%/}${ARUU_PATH_INCLUDE:-$root_incdir}")
 else
-	sysincdirs="$host_incdirs"
-	case "$target" in
-	x86_64-*|amd64-*) sysincdirs="$sysincdirs $host_multiarch_incdir" ;;
+	# the compiler that builds this knows where the headers of its libc are.
+	# the host directories belong to it only when that is one of them
+	libcinc=$(printf '#include <stdio.h>\n' | $CC -E -xc - |
+		sed -n 's|^# *[a-z]* *[0-9][0-9]* "\(.*\)/stdio\.h".*|\1|p' | head -n 1)
+	[ -n "$libcinc" ] || fail "$CC does not say where stdio.h is"
+	case " $host_incdirs " in
+	*" $libcinc "*)
+		sysincdirs="$host_incdirs"
+		case "$target" in
+		x86_64-*|amd64-*) sysincdirs="$sysincdirs $host_multiarch_incdir" ;;
+		esac
+		;;
+	*) sysincdirs=$libcinc ;;
 	esac
 fi
 includedirs=
