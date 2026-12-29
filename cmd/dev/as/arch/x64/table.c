@@ -213,7 +213,7 @@ const struct Form x64_forms[] = {
     BARE("sysenter", F_0F, 0x34),
     BARE("sysexit", F_0F, 0x35),
     BARE("leave", F_Q | F_D64, 0xc9),
-    {"enter", {O_I16, O_U8}, 0, 0xc8, 0},
+    {"enter", {O_I16, O_U8}, F_Q | F_D64, 0xc8, 0},
 
     {"set", {O_RM8}, F_0F | F_CC, 0x90, 0},
     {"cmov", {O_RM, O_R}, WLQ | F_0F | F_CC, 0x40, EXT_R},

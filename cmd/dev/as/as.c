@@ -87,6 +87,7 @@ defsym(const char *arg)
 }
 
 int code_bits = 64;
+int code_gcc;
 int elf32;
 
 /* options of gas that change nothing here */
@@ -105,7 +106,7 @@ harmless(const char *a)
 }
 
 // ?man as: assemble a source file into an object file
-// ?man synopsis: [-o object] [-I dir] [--defsym name=value] [-f elf|macho] [--32] [--64] [-v] [--help] file...
+// ?man synopsis: [-o object] [-I dir] [--defsym name=value] [-f elf|macho] [--32] [--64] [--code16gcc] [-v] [--help] file...
 // ?man the files are read one after another as one source. with no file, or the name -, it reads standard input.
 // ?man the object is elf unless -f macho is given. the object is a.out when -o is not given.
 // ?man -o:write the object to this file
@@ -113,6 +114,7 @@ harmless(const char *a)
 // ?man -f:write the object in this format, elf or macho
 // ?man --defsym:define the symbol name with the value given
 // ?man --32:write a 32-bit elf object
+// ?man --code16gcc:start as after .code16gcc, for what -m16 compiles
 // ?man --64:accepted; the object is 64-bit unless --32 is given
 // ?man --debug-prefix-map:accepted with old=new, as clang gives it; no debug sections are written, so nothing is mapped
 // ?man -v:print the version, the same as --version
@@ -158,6 +160,9 @@ main(int argc, char *argv[])
     } else if (!strcmp(a, "--32")) {
       elf32     = 1;
       code_bits = 32;
+    } else if (!strcmp(a, "--code16gcc")) {
+      code_bits = 16;
+      code_gcc  = 1;
     } else if (strcmp(a, "--debug-prefix-map") == 0) {
       /* clang gives this with the -ffile-prefix-map of the build. this assembler writes no debug
        * sections, so there is no path in the object to map; the map is still checked, not dropped */

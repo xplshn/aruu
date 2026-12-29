@@ -150,6 +150,7 @@ struct Inst {
   uint8_t            nprefix;
   uint8_t            rexw; /* asked for by the rex64 prefix */
   uint8_t            mode; /* the bits of the code it is in */
+  uint8_t            wide; /* 16 bit code with stack and branches of 32 */
   uint8_t            mask; /* the register {%k} names, 0 for none */
   uint8_t            zero; /* {z}: what the mask leaves out becomes zero */
   uint8_t            prefix[4];

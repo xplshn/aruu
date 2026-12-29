@@ -314,6 +314,8 @@ extern const struct Arch arch;
 
 /* the bits of the code being read, as .code16, .code32 and .code64 say */
 extern int code_bits;
+/* 16 bit code whose stack and branches are of 32 bits, as -m16 writes */
+extern int code_gcc;
 /* the object is elf32, for i386 */
 extern int elf32;
 

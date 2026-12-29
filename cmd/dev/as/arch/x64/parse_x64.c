@@ -550,14 +550,15 @@ pick(struct Inst *in, const char *name)
     for (j = 0; j < nops; ++j) {
       const struct Operand *o = &in->opr[j];
 
-      if ((class[j] == O_R || class[j] == O_RM || class[j] == O_AX) && o->type == T_REG
-          && !size)
+      if ((class[j] == O_R || class[j] == O_RM || class[j] == O_AX || class[j] == O_STAR)
+          && o->type == T_REG && !size)
         size = o->size;
     }
     if (!size && sizes && !(sizes & (sizes - 1)))
       size = sizes == F_B ? 1 : sizes == F_W ? 2 : sizes == F_L ? 4 : 8;
+    /* code16gcc widens the stack and calls, and leaves jumps and iret short */
     if (!size && sizes && (f->flags & (F_DEF | F_D64)) && in->mode != 64)
-      size = native;
+      size = in->wide && f->name[0] != 'j' && strcmp(f->name, "iret") != 0 ? 4 : native;
     if (!size && (f->flags & F_DEF))
       size = 4;
     /* gas reads an integer of no stated width as 32 bits */
@@ -657,7 +658,7 @@ decorations(const char **pp, struct Inst *in)
 struct Inst *
 x64_parse(const char *text)
 {
-  struct Inst  in = {.mode = code_bits}, *out;
+  struct Inst  in = {.mode = code_bits, .wide = code_gcc}, *out;
   char         name[24];
   const char  *p, *q, **pp = &p;
 
