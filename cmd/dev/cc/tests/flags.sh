@@ -81,6 +81,17 @@ printf '%s\n' 'unsigned rotate(const unsigned *, int);' 'void call(void) {}' \
 "$@" -mno-sse -S -o rotate.s rotate.c || fail "-mno-sse"
 grep -q xmm rotate.s && fail "-mno-sse left a float register"
 "$@" -o rotated rotate.s rotated.c && ./rotated || fail "values moved between slots without sse"
+# thunks written in place, where the code can name no other: a call through a pointer still arrives
+printf '%s\n' 'static int twice(int v) { return 2 * v; }' 'int (*volatile pick)(int) = twice;' \
+	'int main(void) { return pick(21) != 42 || pick(1) != 2; }' > thunk.c
+if "$@" -mindirect-branch=thunk-inline -mindirect-branch-register -S -o thunk.s thunk.c 2>err; then
+	grep -q 'call[q]*[ 	]*\*' thunk.s && fail "an indirect call with thunks asked for"
+	grep -q 'lfence' thunk.s || fail "no thunk in place"
+	grep -q '__x86_indirect_thunk' thunk.s && fail "a thunk of another file"
+	"$@" -o thunk thunk.s && ./thunk || fail "a call through a thunk in place"
+else
+	grep -q 'no -m on the target' err || fail "thunk-inline: $(cat err)"
+fi
 # a canary where there are stack objects, unless the function says not
 printf 'void s(void *);\nvoid f(void) { char b[16]; s(b); }\n__attribute__((no_stack_protector)) void g(void) { char b[16]; s(b); }\n' > ssp.c
 "$@" -fstack-protector-strong -S -o ssp.s ssp.c || fail "-fstack-protector-strong"

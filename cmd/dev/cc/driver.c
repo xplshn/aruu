@@ -170,6 +170,7 @@ machineflag(const char *flag)
   } flags[] = {
       {"-mno-sse", "nofp"},
       {"-mindirect-branch=thunk-extern", "retpoline"},
+      {"-mindirect-branch=thunk-inline", "retpoline-inline"},
       {"-mfunction-return=thunk-extern", "retthunk"},
   };
   size_t i;
