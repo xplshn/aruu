@@ -510,6 +510,22 @@
   (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
   (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
 
+; how sh reads its command line
+(rule SH_TEST
+  (in test)
+  (phony)
+  (gate build_posix_sh)
+  (dep "cmd/posix/tests/sh.sh" "cmd/posix/sh/sh")
+  (exec sh cmd/posix/tests/sh.sh cmd/posix/sh/sh))
+
+; the sizes dd takes
+(rule DD_TEST
+  (in test)
+  (phony)
+  (gate build_posix_dd)
+  (dep "cmd/posix/tests/dd.sh" "cmd/posix/dd")
+  (exec sh cmd/posix/tests/dd.sh cmd/posix/dd))
+
 ; where xargs puts what it reads
 (rule XARGS_TEST
   (in test)
