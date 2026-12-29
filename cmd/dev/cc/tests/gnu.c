@@ -192,6 +192,47 @@ declarations(void)
 	return 0;
 }
 
+/* what a kernel without a feature is made of: a test that is constant through
+ * inline functions, one of which grows past what is copied by its size, and
+ * behind it a function that is nowhere */
+extern int nowhere(int);
+
+static inline __attribute__((always_inline)) int
+spread(const unsigned long *p, int n)
+{
+	unsigned long a = p[0] ^ n, b = p[0] + n, c = p[0] * n, d = p[0] - n;
+
+	a += b << 3, b ^= c >> 5, c += d * 7, d ^= a << 9;
+	a ^= c >> 2, b += d << 4, c ^= a * 5, d += b >> 6;
+	a += d * 3, b ^= a >> 7, c += b << 8, d ^= c * 9;
+	return (a + b + c + d) != 0;
+}
+
+static inline int
+never(const unsigned long *p)
+{
+	return 0 && spread(p, 22);
+}
+
+static inline int
+never_either(const unsigned long *p)
+{
+	return never(p + 1);
+}
+
+static int
+pruned(void)
+{
+	unsigned long words[2] = {1, 2};
+
+	/* asked twice, so that neither is copied as what one call names */
+	if (never_either(words))
+		return nowhere(1);
+	if (never_either(words) || never(words))
+		return nowhere(2);
+	return 0;
+}
+
 int
 main(void)
 {
@@ -199,7 +240,7 @@ main(void)
 
 	if ((r = empty_structs()) || (r = overflow()) || (r = bits()) || (r = other_builtins())
 	    || (r = memory_builtins())
-	    || (r = dead_references()) || (r = declarations()))
+	    || (r = dead_references()) || (r = declarations()) || (r = pruned()))
 		return r;
 	return 0;
 }
