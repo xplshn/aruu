@@ -148,4 +148,13 @@ grep -q 'data\.rel\.ro' moved.s || fail "-fpie puts a table the loader writes wi
 printf '#if 0\n\t# "one" two\n\t# three\n#endif\nend\n\t# kept\n' > skip.S
 "$@" -E -P -x assembler-with-cpp skip.S > order || fail "preprocessing assembly"
 [ "$(tr -d ' \t' < order | grep . | tr '\n' ,)" = 'end,#kept,' ] || fail "comments of a skipped group: $(cat order)"
+# a 32 bit program links with the runtime of its width, where there is a libc of it
+if said=$("$@" -m32 -o div64 "$dir"/div64.c 2>&1); then
+	./div64 || fail "64 bit division at 32 bits, line $?"
+else
+	case $said in
+	*'no i386 libc'*) ;;
+	*) fail "linking for i386: $said" ;;
+	esac
+fi
 echo "flags: ok"

@@ -66,6 +66,18 @@ static struct {
 /* the archive of what the compiler calls, beside it (shared/libccrt) */
 static char *runtime;
 
+struct words {
+  const void *word;
+  size_t      size;
+};
+#define WORDS(a) ((struct words){a, sizeof(a)})
+
+/* what configure found of the libc of the width that is compiled for */
+static struct {
+  struct words includes, linkdirs, startfiles, deflibs, endfiles;
+  bool        found;
+} libc;
+
 /* what was asked about dependencies */
 static struct {
   char       *also;
@@ -468,10 +480,12 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
   arrayaddptr(&s->cmd, "-o");
   arrayaddptr(&s->cmd, output);
   /* the directories of this system are searched after those asked for */
-  if (countof(linkcmd) > 1)
-    arrayaddbuf(&s->cmd, linkcmd + 1, sizeof(linkcmd) - sizeof(linkcmd[0]));
+  if (!libc.found && !(flags.nostartfiles && flags.nodefaultlibs))
+    fatal("no i386 libc was configured, so only -nostdlib links for it");
+  if (libc.found)
+    arrayaddbuf(&s->cmd, libc.linkdirs.word, libc.linkdirs.size);
   if (!flags.nostartfiles)
-    arrayaddbuf(&s->cmd, startfiles, sizeof(startfiles));
+    arrayaddbuf(&s->cmd, libc.startfiles.word, libc.startfiles.size);
   for (i = 0; i < ninputs; ++i) {
     if (inputs[i].lib)
       arrayaddptr(&s->cmd, "-l");
@@ -483,12 +497,12 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
     arrayaddptr(&s->cmd, "pthread");
   }
   if (!flags.nodefaultlibs) {
-    arrayaddbuf(&s->cmd, deflibs, sizeof(deflibs));
+    arrayaddbuf(&s->cmd, libc.deflibs.word, libc.deflibs.size);
     /* what this compiler calls, and what a library of another one does */
     arrayaddptr(&s->cmd, runtime);
   }
   if (!flags.nostartfiles)
-    arrayaddbuf(&s->cmd, endfiles, sizeof(endfiles));
+    arrayaddbuf(&s->cmd, libc.endfiles.word, libc.endfiles.size);
   arrayaddptr(&s->cmd, NULL);
 
   ret = spawn(&pid, &s->cmd, NULL);
@@ -560,7 +574,7 @@ hasprefix(const char *str, const char *pfx)
 // ?man each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
 // ?man with no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
 // ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
-// ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. -nodefaultlibs and -nostdlib leave it out.
+// ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. for i386 it holds the division of 64 bit integers, and is linked from the libc of i386 that configure found. -nodefaultlibs and -nostdlib leave it out.
 // ?man -c:stop after the object file of each source, and do not link
 // ?man -S:stop after the assembly source of each file
 // ?man -E:preprocess the files and write the result to standard output
@@ -608,7 +622,8 @@ main(int argc, char *argv[])
   char *qbe_path = resolvepath(argv[0], "qbe", "../../../externalRepos/qbe/qbe");
   char *as_path  = resolvepath(argv[0], "as", "../../../cmd/dev/as/as");
   char *ld_path  = resolvepath(argv[0], "ld", "../ld/ld");
-  runtime        = resolvepath(argv[0], "libccrt.a", "../lib/libccrt.a");
+  /* the arguments are walked past before the runtime of the width is looked for */
+  const char *self = argv[0];
 
   arrayaddptr(&stages[PREPROCESS].cmd, cpp_path);
 
@@ -996,9 +1011,26 @@ main(int argc, char *argv[])
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
     arrayaddptr(&stages[CODEGEN].cmd, guardflag(qbearch, guardreg, guardsym, guardoff));
   }
-  for (i = 0; !nostdinc && !nostdlibinc && i < countof(sysincdirs); ++i) {
+  if (strcmp(arch, "i386") == 0) {
+    libc.includes   = WORDS(sysincdirs32);
+    libc.linkdirs   = WORDS(linkdirs32);
+    libc.startfiles = WORDS(startfiles32);
+    libc.deflibs    = WORDS(deflibs32);
+    libc.endfiles   = WORDS(endfiles32);
+    libc.found      = HAVE_LIBC32;
+    runtime         = resolvepath(self, "i386/libccrt.a", "../lib/i386/libccrt.a");
+  } else {
+    libc.includes   = WORDS(sysincdirs);
+    libc.linkdirs   = WORDS(linkdirs);
+    libc.startfiles = WORDS(startfiles);
+    libc.deflibs    = WORDS(deflibs);
+    libc.endfiles   = WORDS(endfiles);
+    libc.found      = true;
+    runtime         = resolvepath(self, "libccrt.a", "../lib/libccrt.a");
+  }
+  for (i = 0; !nostdinc && !nostdlibinc && i < libc.includes.size / sizeof(char *); ++i) {
     arrayaddptr(&stages[PREPROCESS].cmd, "-isystem");
-    arrayaddptr(&stages[PREPROCESS].cmd, strdup(sysincdirs[i]));
+    arrayaddptr(&stages[PREPROCESS].cmd, strdup(((const char *const *)libc.includes.word)[i]));
   }
   if (deps.also) {
     /* the dependency file and its target follow the output that was asked for */

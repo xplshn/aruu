@@ -103,6 +103,18 @@ Not made yet: programs linked against shared objects, position independent
 programs that adjust their own addresses, lazy binding, tail merging of strings, relaxation on riscv and
 aarch64, unwind table search headers.
 
+The 32 bit x86
+--------------
+
+cc -m32 and -m16 compile for it through the i386 target of qbe, as --32
+assembles it and ld links it as elf_i386. a program is linked with the libc
+of i386 that configure finds by asking the compiler which builds these tools,
+and with i386/libccrt.a, which holds the division of 64 bit integers. where
+there is no such libc, -m32 compiles and only -nostdlib links, which is what
+a boot loader or a kernel asks. cc makes no position independent code for
+i386, and ld does not rewrite the general and local dynamic sequences of its
+thread locals.
+
 The linux kernel
 ----------------
 

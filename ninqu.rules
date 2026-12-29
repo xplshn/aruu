@@ -433,8 +433,15 @@
   (dep CCRT_OBJ CCRT_ASM)
   (out "cmd/dev/cc/libccrt.a")
   (use ARCHIVE))
+; the same for the 32 bit x86, where configure found its libc
+(rule CCRT32
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (dep "shared/libccrt/i386.sh" "glob:shared/libccrt/*.c")
+  (out "cmd/dev/cc/i386/libccrt.a")
+  (exec sh shared/libccrt/i386.sh cmd/dev/cc/config.h $(OUT) $(AR) $(CC) $(CFLAGS)))
 
-(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT)
+(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT CCRT32)
 
 ; man pages: mdoc and text pages from ?man-marked sources
 (rule MKMAN
@@ -775,6 +782,9 @@
       mkdir -p \"$d/lib/aruu/lib\"
       cp cmd/dev/cc/libccrt.a \"$d/lib/aruu/lib/libccrt.a\"
       chmod 644 \"$d/lib/aruu/lib/libccrt.a\"
+      mkdir -p \"$d/lib/aruu/lib/i386\"
+      cp cmd/dev/cc/i386/libccrt.a \"$d/lib/aruu/lib/i386/libccrt.a\"
+      chmod 644 \"$d/lib/aruu/lib/i386/libccrt.a\"
     fi
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
@@ -825,7 +835,7 @@
     for h in cmd/dev/cc/include/*.h; do
       rm -f \"$d/lib/aruu/include/${h##*/}\"
     done
-    rm -f \"$d/lib/aruu/lib/libccrt.a\"
+    rm -f \"$d/lib/aruu/lib/libccrt.a\" \"$d/lib/aruu/lib/i386/libccrt.a\"
     for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
       if [ -d \"$dir\" ] && [ -z \"`ls -A \"$dir\"`\" ]; then
         rmdir \"$dir\" || exit 1
