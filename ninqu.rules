@@ -518,6 +518,14 @@
   (dep "cmd/posix/tests/sh.sh" "cmd/posix/sh/sh")
   (exec sh cmd/posix/tests/sh.sh cmd/posix/sh/sh))
 
+; how touch reads a time
+(rule TOUCH_TEST
+  (in test)
+  (phony)
+  (gate build_posix_touch)
+  (dep "cmd/posix/tests/touch.sh" "cmd/posix/touch")
+  (exec sh cmd/posix/tests/touch.sh cmd/posix/touch))
+
 ; the sizes dd takes
 (rule DD_TEST
   (in test)
