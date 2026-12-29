@@ -2347,10 +2347,11 @@ unaryexpr(struct scope *s)
         } else {
           e = expr(s);
           expect(TRPAREN, "after expression");
-          if (op == TSIZEOF)
+          if (op != TALIGNOF)
             e = postfixexpr(s, e);
         }
-      } else if (op == TSIZEOF) {
+      } else if (op != TALIGNOF) {
+        /* the spelling of the extension takes an expression bare, as sizeof does */
         t = NULL;
         e = unaryexpr(s);
       } else {

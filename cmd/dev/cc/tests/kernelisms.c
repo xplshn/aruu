@@ -46,6 +46,9 @@ twice(int x)
 
 _Static_assert('\e' == 27, "the escape of a terminal");
 _Static_assert(__alignof__(((struct flex *)0)->items) == __alignof__(int), "of no length");
+_Static_assert(__alignof__ *((struct flex *)0)->items == __alignof__(int)
+                   && __alignof__((struct flex *)0)->items[0] == __alignof__(int),
+               "of an expression as sizeof takes one");
 
 _Static_assert(__builtin_strlen("ab"
                                 "c") == 3,
