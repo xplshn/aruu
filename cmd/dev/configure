@@ -26,8 +26,8 @@ host_gccdirs="/usr/lib/gcc/*/*/ /usr/local/lib/gcc/*/*/"
 host_incdirs="/usr/include /usr/local/include"
 host_multiarch_incdir=/usr/include/x86_64-linux-gnu
 host_multiarch_incdir32=/usr/include/i386-linux-gnu
-root_libdir=/lib
-root_incdir=/include
+root_libdir=${ARUU_PATH_LIB:-/lib}
+root_incdir=${ARUU_PATH_INCLUDE:-/include}
 
 devdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
@@ -259,7 +259,7 @@ esac
 linkset "$crtdir" "$gcclibdir"
 
 if [ -n "$root" ]; then
-	sysincdirs=$(runpath "${root%/}${ARUU_PATH_INCLUDE:-$root_incdir}")
+	sysincdirs=$(runpath "${root%/}$root_incdir")
 else
 	# the compiler that builds this knows where the headers of its libc are.
 	# the host directories belong to it only when that is one of them
