@@ -113,8 +113,14 @@ that the configuration knows what kind of tools these are. cc answers
 -fgnuc-version=8.1.0 and ld says it is LLD, which is what the configuration
 asks them. cmd/dev/tests/linux.sh does it and needs make and bc of the host.
 
-The default configuration and a bzImage are not there: the boot code is
-16 and 32 bit C, and qbe has no 32 bit x86 target.
+A bzImage is not there with these tools alone: the boot code is 16 and 32
+bit C, and qbe has no 32 bit x86 target. With another compiler given what
+asks for -m16 and -m32, the rest of a bzImage is made by these and boots.
+
+What the kernel asks of qbe beyond the language: what a branch on a constant
+never reaches is left out before anything is inlined, as a feature that is
+configured away is a constant behind inline functions, and without float
+registers (-mno-sse) none is used even to move a word.
 
 Order of work
 -------------
