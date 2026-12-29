@@ -230,3 +230,7 @@ Relocation section '.rela.data' contains 2 entries:
 == objcopy -j .rodata -O binary
  72 00
 == objcopy -j .note.extra -O binary
+== objcopy --dump-section
+ 72 00
+== objcopy --dump-section of a section that is not there
+failed

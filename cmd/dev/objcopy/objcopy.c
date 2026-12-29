@@ -30,7 +30,7 @@ struct Pairs {
 
 static struct {
   struct Names only, remove, strip, strip_unneeded, keep_global;
-  struct Pairs redefine, setflags;
+  struct Pairs redefine, setflags, dump;
   const char  *prefix;
   int          wildcard, strip_all, strip_debug, binary;
 } opt;
@@ -54,6 +54,7 @@ static const struct Option {
     {NULL, "--strip-unneeded-symbol", NAME, &opt.strip_unneeded},
     {NULL, "--redefine-sym", PAIR, &opt.redefine},
     {NULL, "--set-section-flags", PAIR, &opt.setflags},
+    {NULL, "--dump-section", PAIR, &opt.dump},
     {NULL, "--prefix-symbols", TEXT, &opt.prefix},
 };
 
@@ -79,6 +80,7 @@ usage(void)
   eprintf("usage: %s [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol]\n"
           "       [--prefix-symbols=prefix] [--redefine-sym old=new]\n"
           "       [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol]\n"
+          "       [--dump-section section=file]\n"
           "       input [output]\n",
           argv0);
 }
@@ -278,6 +280,28 @@ symbols(struct Elf *e)
   free(used);
 }
 
+/* the bytes each section named to --dump-section has, in its file */
+static void
+dump(const struct Elf *e)
+{
+  for (size_t k = 0; k < opt.dump.n; ++k) {
+    const struct ElfSection *s = NULL;
+    const char              *path = opt.dump.v[k].to;
+    FILE                    *f;
+
+    for (size_t i = 1; !s && i < e->nsec; ++i)
+      if (strcmp(e->sec[i]->name, opt.dump.v[k].from) == 0)
+        s = e->sec[i];
+    if (!s || s->type == SHT_NOBITS)
+      eprintf("%s: no bytes of a section %s to dump\n", argv0, opt.dump.v[k].from);
+    f = fopen(path, "wb");
+    if (!f)
+      eprintf("%s: %s:", argv0, path);
+    fwrite(s->data, 1, s->size, f);
+    efshut(f, path);
+  }
+}
+
 struct Piece {
   uint64_t                 at;
   const struct ElfSection *s;
@@ -340,7 +364,7 @@ write_binary(struct Elf *e, const char *path)
 }
 
 // ?man objcopy: copy an elf file with sections and symbols removed or renamed, or write its loaded bytes
-// ?man synopsis: [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol] [--prefix-symbols=prefix] [--redefine-sym old=new] [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol] input [output]
+// ?man synopsis: [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol] [--prefix-symbols=prefix] [--redefine-sym old=new] [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol] [--dump-section section=file] input [output]
 // ?man the output is the input when it is not given. with -O binary the output is the raw bytes of the sections
 // ?man that load, and it is the only output format.
 // ?man -S:remove the symbols and the debugging sections
@@ -362,6 +386,7 @@ write_binary(struct Elf *e, const char *path)
 // ?man --redefine-sym:rename a symbol, given as old=new
 // ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents and load; any other word is refused with an error
 // ?man --prefix-symbols:add the prefix to the name of every symbol
+// ?man --dump-section:write the bytes of a section to a file, given as section=file, before anything changes
 int
 main(int argc, char *argv[])
 {
@@ -385,6 +410,7 @@ main(int argc, char *argv[])
     out = in;
 
   e = elf_read(in);
+  dump(e);
   sections(e);
   if (opt.binary) {
     write_binary(e, out);
