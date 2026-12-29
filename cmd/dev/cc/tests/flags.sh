@@ -31,6 +31,8 @@ grep -q '^main.o: main.c' all.d || fail "-M output: $(cat all.d)"
 cmp -s mapped.o plain.o || fail "-fdebug-prefix-map changes the object, which has no debug info to map"
 "$@" -I "$dir/inc" -DVALUE=1 -UVALUE -include forced.h -E main.c > main.i || fail "-E"
 grep -q 'return 5 - 2 - VALUE(1)' main.i || fail "-E output: $(tail -2 main.i)"
+printf '#define Y 7\nint y = Y;\n' | "$@" -E - > stdin.i || fail "-E of standard input"
+grep -q 'int y = 7' stdin.i || fail "-E of standard input: $(tail -2 stdin.i)"
 "$@" -I "$dir/inc" -include forced.h '-DVALUE(x)=((x)+2)' -MD -c main.c || fail "-MD"
 [ -s main.d ] && [ -s main.o ] || fail "-MD without -o"
 printf 'struct in { int a, b; };\nstruct out { int tag; struct in; } o;\nint main(void) { o.b = 3; return o.b - 3 + (sizeof o != 12); }\n' > ms.c

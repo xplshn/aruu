@@ -676,10 +676,8 @@ main(int argc, char *argv[])
           input->stages = 1 << LINK;
           break;
         default:
-          usage(
-              "reading from standard input requires "
-              "-x"
-          );
+          /* standard input of no said language: only -E takes it, as C */
+          input->stages = 0;
       }
       continue;
     }
@@ -997,6 +995,15 @@ main(int argc, char *argv[])
   }
   arrayforeach(&inputs, input)
   {
+    if (input->filetype == NONE && !input->lib && !input->option) {
+      if (last != PREPROCESS)
+        usage(
+            "reading from standard input requires "
+            "-x"
+        );
+      input->filetype = C;
+      input->stages   = 1 << PREPROCESS;
+    }
     /* cc1 preprocesses what it compiles */
     if (input->filetype == C && last > PREPROCESS)
       input->stages &= ~(1 << PREPROCESS);
