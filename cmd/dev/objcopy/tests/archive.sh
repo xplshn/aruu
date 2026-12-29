@@ -45,9 +45,10 @@ cmp -s lib.a one/lib.a || fail "the input changed when an output was named"
 cmp -s out.a want.a || fail "the archive written is not the one of the stripped objects"
 "$objcopy" --strip-debug lib.a || fail "cannot strip in place"
 cmp -s lib.a want.a || fail "the archive stripped in place is not the one of the stripped objects"
-# a section that is there has its name in the object
-grep -q debug_info alpha.o || fail "the objects were made without debug information"
-grep -q debug_info each/alpha.o && fail "debug sections are left"
+# a section that is there has its name in the object. grep reads lines of text
+debugged() { tr '\000' '\n' <"$1" | grep -q debug_info; }
+debugged alpha.o || fail "the objects were made without debug information"
+debugged each/alpha.o && fail "debug sections are left"
 "$ar" p lib.a note.txt | cmp -s - note.txt || fail "what is no object changed"
 "$ld" -o linked main.o lib.a || fail "the index does not lead the linker to the members"
 
