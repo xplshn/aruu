@@ -12,6 +12,7 @@ enum {
   R_UNKNOWN,
   R_SKIP,       /* nothing to do */
   R_ABS,        /* S + A */
+  R_LOW,        /* S + A, of which only the bits below a page are kept */
   R_PC,         /* S + A - P */
   R_PAGE_PC,    /* page(S + A) - page(P) */
   R_GOT_PC,     /* G + A - P */

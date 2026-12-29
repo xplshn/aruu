@@ -91,6 +91,7 @@ enum { HASH_SYSV = 1, HASH_GNU = 2 };
 struct Options {
   const char  *output, *entry, *map, *soname;
   int          shared, bsymbolic, hash_style;
+  int          pie; /* put anywhere, with no address to adjust */
   int          machine; /* 0 until an input or -m says */
   int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
   int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;

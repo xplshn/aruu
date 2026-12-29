@@ -386,7 +386,7 @@ file_header(uint64_t shoff, uint32_t shstrndx)
   p[4] = wide ? ELFCLASS64 : ELFCLASS32;
   p[5] = ELFDATA2LSB;
   p[6] = EV_CURRENT;
-  wr(p + 16, opt.relocatable ? ET_REL : opt.shared ? ET_DYN : ET_EXEC, 2);
+  wr(p + 16, opt.relocatable ? ET_REL : opt.shared || opt.pie ? ET_DYN : ET_EXEC, 2);
   wr(p + 18, opt.machine, 2);
   wr(p + 20, EV_CURRENT, 4);
   if (wide) {

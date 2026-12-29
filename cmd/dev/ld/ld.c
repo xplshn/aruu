@@ -185,7 +185,7 @@ static int
 ignored(char ***argv)
 {
   static const char *const plain[] = {
-      "no-pie",          "nostdlib",
+      "nostdlib",
       "as-needed",     "no-as-needed",   "start-group", "end-group",       "(",
       ")",             "warn-common",    "fatal-warnings", "no-warn-rwx-segments",
       "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
@@ -241,8 +241,12 @@ arguments(char **argv)
       opt.static_libs = 1;
     } else if (is(a, "Bdynamic") || is(a, "dy") || is(a, "call_shared")) {
       opt.static_libs = 0;
-    } else if (is(a, "pie")) {
-      fatal("%s: position independent programs are not made yet", a);
+    } else if (is(a, "pie") || is(a, "pic-executable")) {
+      opt.pie = 1;
+    } else if (is(a, "no-pie")) {
+      opt.pie = 0;
+    } else if (is(a, "no-dynamic-linker")) {
+      /* none is named by what is made here */
     } else if (is(a, "shared") || is(a, "Bshareable")) {
       opt.shared = 1;
     } else if (is(a, "Bsymbolic")) {
@@ -374,8 +378,8 @@ contents(const char *path)
 static void
 default_layout(void)
 {
-  /* a shared object is put anywhere, so is laid out from 0 */
-  if (!opt.image_base && !opt.shared) {
+  /* a shared object and a pie are put anywhere, so are laid out from 0 */
+  if (!opt.image_base && !opt.shared && !opt.pie) {
     opt.image_base = 0x400000;
     for (size_t i = 0; i < sizeof(emulations) / sizeof(emulations[0]); ++i)
       if (emulations[i].machine == opt.machine) {
@@ -412,10 +416,12 @@ default_layout(void)
 }
 
 // ?man ld: link object files and archives into an executable or a relocatable object
-// ?man synopsis: [-r] [--static] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...
+// ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...
 // ?man the files are read in the order given. an archive gives only the members that define a name still missing.
-// ?man the output is a.out when -o is not given. a program cannot be position independent: -pie is an error.
+// ?man the output is a.out when -o is not given. with -pie a program may be put anywhere, as long as it
+// ?man holds no address that would have to be adjusted when it starts: one that does is refused.
 // ?man -r:write a relocatable object, combining the inputs without linking them
+// ?man --pie:write a program that may be put anywhere
 // ?man --static:link without shared objects (-Bstatic, -dn and -call_shared name the same modes)
 // ?man --shared:write a shared object. it needs -Bsymbolic, and is an error without it
 // ?man --soname:name the shared object name
@@ -474,6 +480,8 @@ main(int argc, char *argv[])
     fatal("nothing to link");
   if (opt.shared && !opt.bsymbolic)
     fatal("shared objects are only made with -Bsymbolic so far");
+  if (opt.pie && (opt.shared || opt.relocatable))
+    fatal("-pie makes a program, not a shared or relocatable object");
   arch = arch_find(opt.machine);
   symbols_resolve();
 
@@ -488,7 +496,7 @@ main(int argc, char *argv[])
   if (opt.shared)
     dynamic_prepare();
   layout_prepare();
-  if (opt.shared)
+  if (opt.shared || opt.pie)
     relocs_relative();
   layout();
   if (opt.map)

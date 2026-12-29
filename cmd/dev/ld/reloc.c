@@ -130,6 +130,12 @@ relocs_relative(void)
     const char    *why  = NULL;
     int            here = sym->kind == SYM_DEFINED;
 
+    if (opt.pie) {
+      if (here && (sym->script || (sym->sec && !sym->sec->discarded)))
+        error("%s: %s is held as an address, which a position independent program does not adjust yet",
+              w->in->obj->name, *sym->name ? sym->name : w->in->name);
+      continue;
+    }
     if (!here && sym->kind != SYM_SHARED && sym->binding != STB_WEAK)
       why = "is defined nowhere the loader looks";
     else if (sym->kind != SYM_SHARED && (!here || !(sym->script || (sym->sec && !sym->sec->discarded))))
@@ -161,7 +167,7 @@ need_slot(struct Symbol *sym)
   if (!slot(&got, sym, &sym->got))
     return;
   got.sec->size += arch->wordsize;
-  if (opt.shared)
+  if (opt.shared || opt.pie)
     store(got.sec, (uint64_t)(sym->got - 1) * arch->wordsize, sym, 0, arch->absolute[0]);
 }
 
@@ -213,6 +219,13 @@ relocs_scan(void)
             else
               need_stub(sym);
           }
+        }
+        if (opt.pie && kind == R_ABS)
+          store(s, s->rel[k].offset, sym, s->rel[k].addend, s->rel[k].type);
+        /* a pie adjusts nothing when it starts, so what would be adjusted is refused */
+        if (opt.pie && (sym->type == STT_GNU_IFUNC || !strcmp(sym->name, "_DYNAMIC"))) {
+          error("%s: %s is not given to a position independent program yet", o->name, sym->name);
+          continue;
         }
         if (sym->type == STT_GNU_IFUNC && sym->kind == SYM_DEFINED)
           need_iplt(sym);
@@ -335,6 +348,7 @@ value_of(int kind, struct Symbol *s, int64_t a, uint64_t p, int alloc)
 {
   switch (kind) {
     case R_ABS:
+    case R_LOW:
       return target_address(s, a);
     case R_PC:
       return (s->stub ? stub_address(s) + a : target_address(s, a)) - p;

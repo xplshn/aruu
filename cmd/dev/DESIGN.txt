@@ -94,8 +94,13 @@ at load, and a call to one jumps by a got slot (no lazy binding, and not on
 i386, whose stub cannot be moved). Thread locals, ifunc and reaching the data of
 another object without the got are refused by name.
 
+With -pie a program may be put anywhere: it is laid out from 0 and says it is
+one, and holds no dynamic section and no relocation. So an address held in data
+or a got slot, an ifunc and _DYNAMIC are refused. What the kernel unpacks
+itself with is such a program.
+
 Not made yet: programs linked against shared objects, position independent
-executables, lazy binding, tail merging of strings, relaxation on riscv and
+programs that adjust their own addresses, lazy binding, tail merging of strings, relaxation on riscv and
 aarch64, unwind table search headers.
 
 The linux kernel

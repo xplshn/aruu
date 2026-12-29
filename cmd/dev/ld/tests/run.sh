@@ -13,10 +13,12 @@ tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
 cd "$tmp" || exit 1
 status=0
+failures=0
 
 fail() {
 	echo "$1: $2"
 	status=1
+	failures=$((failures + 1))
 }
 
 # run what was linked and compare with what it has to say
@@ -41,7 +43,7 @@ machine() {
 	}
 	rm -f libx.a
 	llvm-ar rcs libx.a lib1.o lib2.o
-	before=$status
+	before=$failures
 	"$ld" -o plain main.o -L. -lx && says plain || fail "$target" "a plain link"
 	"$ld" -o mapped main.o --whole-archive libx.a --no-whole-archive -Map map &&
 		says mapped || fail "$target" "a whole archive"
@@ -54,7 +56,15 @@ machine() {
 	nm gc | grep -q lib_unused && fail "$target" "gc keeps what nothing uses"
 	$cc -fPIC -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
 	"$ld" -o pic main.o lib1.o lib2.o && says pic || fail "$target" "objects made with -fPIC"
-	[ $status = "$before" ] && echo "$target: ok"
+	$cc -fPIE -c "$src/pie.c" &&
+		"$ld" -pie --no-dynamic-linker -o pie pie.o &&
+		[ "$($runner ./pie)" = "pie 42" ] &&
+		[ "$(od -An -tx1 -j16 -N1 pie | tr -d ' ')" = 03 ] || fail "$target" "a position independent program"
+	# an address held in data is one a pie would have to adjust
+	echo 'int x; int *p = &x; void _start(void) {}' >held.c
+	$cc -fPIE -c held.c && ! "$ld" -pie -o held held.o 2>held.log && grep -q "held as an address" held.log ||
+		fail "$target" "an address held in a pie is not refused"
+	[ $failures = "$before" ] && echo "$target: ok"
 }
 
 machine x86_64 x86_64-linux-gnu "" ""
@@ -67,7 +77,7 @@ machine arm armv7-linux-gnueabi qemu-arm "-marm"
 target=shared runner=
 if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; then
 	clang -O1 -fPIC -fno-asynchronous-unwind-tables -c "$src/shared.c"
-	before=$status
+	before=$failures
 	clang -O1 -fPIC -fno-asynchronous-unwind-tables -c "$src/user.c"
 	for hash in sysv gnu both; do
 		"$ld" -shared -Bsymbolic --hash-style=$hash --version-script "$src/shared.map" \
@@ -75,7 +85,7 @@ if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; th
 			"$ld" -shared -Bsymbolic --hash-style=$hash -o user.so user.o -L. -l:shared.so &&
 			[ "$(./loads ./shared.so ./user.so)" = "6 1 42 89" ] || fail shared "with $hash hashes"
 	done
-	[ $status = "$before" ] && echo "shared: ok"
+	[ $failures = "$before" ] && echo "shared: ok"
 else
 	echo "shared: skipped"
 fi
