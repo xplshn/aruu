@@ -51,3 +51,10 @@
 	movd %mm7, (%rcx)
 	movd (%rdx), %mm1
 	emms
+	inb %dx
+	inw %dx
+	inl %dx
+	outb %dx
+	outw %dx
+	inb $0x80
+	outl $0x80

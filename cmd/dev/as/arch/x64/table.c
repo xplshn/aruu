@@ -229,6 +229,11 @@ const struct Form x64_forms[] = {
     {"in", {O_DX, O_AX}, F_B | F_W | F_L, 0xed, 0},
     {"out", {O_AX, O_U8}, F_B | F_W | F_L, 0xe7, 0},
     {"out", {O_AX, O_DX}, F_B | F_W | F_L, 0xef, 0},
+    /* the accumulator may go unsaid */
+    {"in", {O_U8}, F_B | F_W | F_L, 0xe5, 0},
+    {"in", {O_DX}, F_B | F_W | F_L, 0xed, 0},
+    {"out", {O_U8}, F_B | F_W | F_L, 0xe7, 0},
+    {"out", {O_DX}, F_B | F_W | F_L, 0xef, 0},
 
     /* the sign of the accumulator spread over it or over %dx */
     BARE("cbw", F_W | F_NOSFX, 0x98),
