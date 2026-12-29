@@ -1780,6 +1780,12 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       val2 = assignexpr(s);
       expect(TCOMMA, "after second operand");
       ptr = assignexpr(s);
+      /* a builtin that names a type takes its operands and result as that */
+      if (operand) {
+        val  = exprassign(val, operand);
+        val2 = exprassign(val2, operand);
+        ptr  = exprassign(ptr, mkpointertype(operand, QUALNONE));
+      }
       if (pred) {
         t = ptr->type;
         e = overflowexpr(op, val, val2, t, NULL);

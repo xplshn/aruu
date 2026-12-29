@@ -71,6 +71,22 @@ overflow(void)
 	signed char c;
 
 	CHECK(__builtin_add_overflow(big, 1, &i) && i == -2147483647 - 1);
+	{
+		/* those that name a type take both operands as it */
+		unsigned int w;
+		long l;
+		unsigned long long ull;
+
+		CHECK(__builtin_sadd_overflow(big, 1, &i) && i == -2147483647 - 1);
+		CHECK(__builtin_uadd_overflow(word, 1, &w) && w == 0);
+		CHECK(__builtin_uaddl_overflow(word, 1, &u) && u == 0);
+		CHECK(__builtin_uaddll_overflow(word, 1, &ull) && ull == 0);
+		CHECK(!__builtin_saddl_overflow(2, 3, &l) && l == 5);
+		CHECK(__builtin_usub_overflow(0, 1, &w) && w == -1u);
+		CHECK(__builtin_ssubll_overflow(low, 1, &ll));
+		CHECK(__builtin_smul_overflow(65536, 65536, &i) && i == 0);
+		CHECK(!__builtin_umulll_overflow(3, 4, &ull) && ull == 12);
+	}
 	CHECK(!__builtin_add_overflow(big, -1, &i) && i == 2147483646);
 	CHECK(__builtin_add_overflow(word, 1, &u) && u == 0);
 	CHECK(__builtin_sub_overflow(0u, 1u, &u) && u == -1ul);
