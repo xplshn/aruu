@@ -12,6 +12,11 @@ static struct rect rects[] = {
 static int primes[10] = { 2, 3, 5, [5] = 13 };
 static const char *names[] = { "a", "bb", "ccc" };
 
+/* an address in an integer takes a number on either side */
+static int target;
+static unsigned long before = 0 + (unsigned long)&target;
+static unsigned long after = 1 + 2 + (unsigned long)primes;
+
 static int
 counter(void)
 {
@@ -58,5 +63,6 @@ main(void)
 	q = &p;
 	CHECK(q->x == 5 && q->y == 7);
 	CHECK((&p)[0].y == 7);
+	CHECK(before == (unsigned long)&target && after == (unsigned long)primes + 3);
 	return 0;
 }

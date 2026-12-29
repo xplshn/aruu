@@ -586,8 +586,13 @@ eval(struct expr *expr)
       expr->u.binary.r = r;
       switch (expr->op) {
         case TADD:
-          if (r->kind == EXPRBINARY)
+          /* an address and a number add in either order, and the number
+           * is wanted second */
+          if (r->kind == EXPRBINARY || (l->kind == EXPRCONST && r->kind != EXPRCONST)) {
             c = l, l = r, r = c;
+            expr->u.binary.l = l;
+            expr->u.binary.r = r;
+          }
           /* fallthrough */
         case TSUB:
           if (r->kind != EXPRCONST)
