@@ -117,6 +117,13 @@ A bzImage is not there with these tools alone: the boot code is 16 and 32
 bit C, and qbe has no 32 bit x86 target. With another compiler given what
 asks for -m16 and -m32, the rest of a bzImage is made by these and boots.
 
+The configuration a distribution ships, with drivers and modules, gets the
+same way to the search for a root file system. objtool has no --ibt and no
+--orc, so they are left out of its command line and the kernel has no unwind
+tables. One static object, named only as an argument an inline function
+ignores, is still written and keeps a symbol that nothing defines, so
+modpost is told to warn.
+
 What the kernel asks of qbe beyond the language: what a branch on a constant
 never reaches is left out before anything is inlined, as a feature that is
 configured away is a constant behind inline functions, and without float
