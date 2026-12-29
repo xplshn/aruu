@@ -102,7 +102,7 @@ struct funcjump {
 };
 
 struct func {
-  struct decl  *decl, *namedecl;
+  struct decl  *decl;
   char         *name;
   struct value *paramtemps;
   struct type  *type;
@@ -1316,6 +1316,7 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
   struct func  *f;
   struct decl  *d;
   struct value *v;
+  struct expr  *e;
 
   f        = xmalloc(sizeof(*f));
   f->decl  = decl;
@@ -1350,7 +1351,11 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
   d->u.obj.storage = SDSTATIC;
   d->value         = mkglobal(d);
   scopeputdecl(s, d);
-  f->namedecl = d;
+  /* held like any static of the function, and written if code or an initializer names it */
+  e                = mkexpr(EXPRSTRING, t, NULL);
+  e->u.string.data = name;
+  e->u.string.size = strlen(name) + 1;
+  emitdata(d, mkinit(0, t->size, (struct bitfield){0}, e), NULL);
   /* the two older names of the same, which headers use once told of gcc */
   scopeputname(s, "__FUNCTION__", d);
   scopeputname(s, "__PRETTY_FUNCTION__", d);
@@ -1673,12 +1678,6 @@ funclval(struct func *f, struct expr *e)
       wholeobject(d);
       if (d->kind != DECLOBJECT && d->kind != DECLFUNC)
         error(&tok.loc, "identifier '%s' is not an object or function", d->name);
-      if (d == f->namedecl) {
-        fputs("data ", stdout);
-        emitname(d->value);
-        printf(" = { b \"%s\", b 0 }\n", f->name);
-        f->namedecl = NULL;
-      }
       lval.addr = d->value;
       break;
     case EXPRSTRING:

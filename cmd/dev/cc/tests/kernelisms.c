@@ -65,6 +65,14 @@ once(void)
 }
 extern void *__start_kept[], *__stop_kept[];
 
+/* the name of a function is an object also where only an initializer says it */
+static const char *
+named(void)
+{
+  static const char *const who = __func__;
+  return who;
+}
+
 _Static_assert(__builtin_strlen("ab"
                                 "c") == 3,
                "length of a literal");
@@ -118,6 +126,7 @@ main(void)
     CHECK(head.first == &head && head.second == &head);
   }
   once();
+  CHECK(__builtin_strcmp(named(), "named") == 0);
   CHECK(__stop_kept - __start_kept == 1 && __start_kept[0] == &somewhere);
   return 0;
 }

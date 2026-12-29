@@ -13,7 +13,7 @@
 /* above zero while what is read has to be a constant */
 static int needconstant;
 
-static struct expr *
+struct expr *
 mkexpr(enum exprkind k, struct type *t, struct expr *b)
 {
   struct expr *e;

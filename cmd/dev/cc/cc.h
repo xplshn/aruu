@@ -634,6 +634,7 @@ struct decl *mkdecl(char *name, enum declkind, struct type *, enum typequal, enu
 bool         decl(struct scope *, struct func *);
 struct type *typename(struct scope *, enum typequal *, struct expr **);
 
+struct expr *mkexpr(enum exprkind, struct type *, struct expr *);
 struct decl *stringdecl(struct expr *);
 
 void emittentativedefns(void);
