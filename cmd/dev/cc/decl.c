@@ -1890,17 +1890,21 @@ symbolattrs(struct decl *d, const struct attr *a)
 struct decl *
 stringdecl(struct expr *expr)
 {
-  static struct map strings;
+  /* one for each size of element: the same bytes of wider elements are aligned
+   * to their width, which a narrower literal is not */
+  static struct map maps[3];
+  struct map       *strings;
   struct mapkey     key;
   struct decl      *d;
   struct expr      *copy;
   size_t            i;
 
-  if (!strings.len)
-    mapinit(&strings, 64);
   assert(expr->kind == EXPRSTRING);
-  mapkey(&key, expr->u.string.data, expr->u.string.size);
-  if (mapput(&strings, &key, &i)) {
+  strings = &maps[expr->type->base->size / 2];
+  if (!strings->len)
+    mapinit(strings, 64);
+  mapkey(&key, expr->u.string.data, expr->u.string.size * expr->type->base->size);
+  if (mapput(strings, &key, &i)) {
     /* a literal is never written to, so it is kept with what is const */
     d        = mkdecl("string", DECLOBJECT, expr->type, QUALCONST, LINKNONE);
     d->value = mkglobal(d);
@@ -1908,9 +1912,9 @@ stringdecl(struct expr *expr)
     copy  = xmalloc(sizeof(*copy));
     *copy = *expr;
     emitdata(d, mkinit(0, expr->type->size, (struct bitfield){0}, copy));
-    strings.vals[i].p = d;
+    strings->vals[i].p = d;
   } else {
-    d = strings.vals[i].p;
+    d = strings->vals[i].p;
   }
   return d;
 }
