@@ -72,6 +72,33 @@ struct type typenullptr = {.kind = TYPENULLPTR, .size = 8, .align = 8, .prop = P
 
 struct type *typeadjvalist;
 
+/* what size_t and ptrdiff_t are */
+struct type *typesize = &typeulong, *typeptrdiff = &typelong;
+
+/* a machine of 32 bits: long and a pointer are a word, and the abi of i386
+ * aligns no member to more than 4 */
+void
+typeilp32(void)
+{
+  struct type *words[]  = {&typelong, &typeulong};
+  struct type *fours[]  = {&typellong, &typeullong, &typedouble, &typedoublecomplex};
+  size_t       i;
+
+  for (i = 0; i < countof(words); ++i) {
+    words[i]->size = words[i]->align = 4;
+    words[i]->u.arith.width          = 32;
+  }
+  for (i = 0; i < countof(fours); ++i)
+    fours[i]->align = 4;
+  typenullptr.size = typenullptr.align = 4;
+  typeldouble.size                     = 12;
+  typeldouble.align                    = 4;
+  typeldoublecomplex.size              = 24;
+  typeldoublecomplex.align             = 4;
+  typesize                             = &typeuint;
+  typeptrdiff                          = &typeint;
+}
+
 struct type *
 mktype(enum typekind kind, enum typeprop prop)
 {
@@ -93,8 +120,8 @@ mkpointertype(struct type *base, enum typequal qual)
   t        = mktype(TYPEPOINTER, PROPSCALAR);
   t->base  = base;
   t->qual  = qual;
-  t->size  = 8;
-  t->align = 8;
+  t->size  = targ->ilp32 ? 4 : 8;
+  t->align = t->size;
   if (base)
     t->prop |= base->prop & PROPVM;
 
@@ -186,6 +213,8 @@ mkbitinttype(int width, bool sign)
   while (t->size * 8 < (unsigned long long)width)
     t->size <<= 1;
   t->align = t->size;
+  if (t->align > typellong.align)
+    t->align = typellong.align;
 
   return t;
 }
@@ -268,6 +297,12 @@ typearraysagree(struct type *t1, struct type *t2, enum typequal *q1, enum typequ
   return typecompatible(t1, t2);
 }
 
+static int
+registerwords(const struct type *t)
+{
+  return t->u.func.regparm ? t->u.func.regparm - 1 : regwords;
+}
+
 bool
 typecompatible(struct type *t1, struct type *t2)
 {
@@ -297,6 +332,8 @@ typecompatible(struct type *t1, struct type *t2)
         return false;
       goto derived;
     case TYPEFUNC:
+      if (registerwords(t1) != registerwords(t2))
+        return false;
       if (t1->u.func.noproto || t2->u.func.noproto) {
         if ((!t1->u.func.noproto && !promoted(t1)) || (!t2->u.func.noproto && !promoted(t2)))
           return false;

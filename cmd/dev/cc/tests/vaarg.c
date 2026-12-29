@@ -12,6 +12,14 @@ union either { double d; long l; };
 
 #define ROUNDS 4
 
+/* the widest integer there is, whose halves hold 14 and 15 */
+#ifdef __SIZEOF_INT128__
+typedef __int128 widest;
+#else
+typedef long long widest;
+#endif
+#define HALF (sizeof(widest) * 4)
+
 static long
 check(int rounds, ...)
 {
@@ -28,12 +36,12 @@ check(int rounds, ...)
 		struct floats f = va_arg(ap, struct floats);
 		struct large l = va_arg(ap, struct large);
 		union either e = va_arg(ap, union either);
-		__int128 q = va_arg(ap, __int128);
+		widest q = va_arg(ap, widest);
 		double d = va_arg(ap, double);
 
 		sum += p.a + p.b + m.a + (long)m.b + w.a + w.b + (long)(r.a + r.b);
 		sum += (long)(f.v[0] + f.v[1] + f.v[2]) + l.v[0] + l.v[39] + e.l;
-		sum += (long)(q >> 64) + (long)q + (long)d + va_arg(ap, struct pair).b;
+		sum += (long)(q >> HALF) + (long)q + (long)d + va_arg(ap, struct pair).b;
 		/* what was fetched is a copy */
 		l.v[0] = 100;
 	}
@@ -51,7 +59,7 @@ main(void)
 	struct floats f = {{9, 10, 11}};
 	struct large l = {{12}};
 	union either e = {.l = 13};
-	__int128 q = ((__int128)14 << 64) + 15;
+	widest q = ((widest)14 << HALF) + 15;
 
 	l.v[39] = 16;
 #define ROUND p, m, w, r, f, l, e, q, 17.0, p

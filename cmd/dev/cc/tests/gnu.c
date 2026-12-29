@@ -64,6 +64,7 @@ overflow(void)
 {
 	volatile int big = 2147483647;
 	volatile unsigned long word = -1ul;
+	volatile unsigned long long dword = -1ull;
 	volatile long long low = -9223372036854775807LL - 1;
 	int i;
 	unsigned long u;
@@ -80,7 +81,7 @@ overflow(void)
 		CHECK(__builtin_sadd_overflow(big, 1, &i) && i == -2147483647 - 1);
 		CHECK(__builtin_uadd_overflow(word, 1, &w) && w == 0);
 		CHECK(__builtin_uaddl_overflow(word, 1, &u) && u == 0);
-		CHECK(__builtin_uaddll_overflow(word, 1, &ull) && ull == 0);
+		CHECK(__builtin_uaddll_overflow(dword, 1, &ull) && ull == 0);
 		CHECK(!__builtin_saddl_overflow(2, 3, &l) && l == 5);
 		CHECK(__builtin_usub_overflow(0, 1, &w) && w == -1u);
 		CHECK(__builtin_ssubll_overflow(low, 1, &ll));
@@ -96,7 +97,7 @@ overflow(void)
 	CHECK(__builtin_mul_overflow(big, big, &i) && i == 1);
 	CHECK(__builtin_add_overflow(100, 100, &c) && c == -56);
 	CHECK(__builtin_mul_overflow_p(big, 2, (int)0));
-	CHECK(!__builtin_mul_overflow_p(big, 2, (long)0));
+	CHECK(!__builtin_mul_overflow_p(big, 2, (long long)0));
 	return 0;
 }
 
@@ -106,15 +107,15 @@ static int
 bits(void)
 {
 	volatile unsigned x = 0x00f00000;
-	volatile unsigned long y = 1ul << 40;
+	volatile unsigned long long y = 1ull << 40;
 	volatile int minus = -1;
 
 	CHECK(sizeof(folded) == 11 * sizeof(int));
 	CHECK(__builtin_clz(x) == 8 && __builtin_ctz(x) == 20 && __builtin_ffs(x) == 21);
 	CHECK(__builtin_popcount(x) == 4 && __builtin_parity(x) == 0);
-	CHECK(__builtin_clzl(y) == 23 && __builtin_ctzll(y) == 40);
+	CHECK(__builtin_clzll(y) == 23 && __builtin_ctzll(y) == 40);
 	CHECK(__builtin_ffs(x - x) == 0 && __builtin_ffsl(minus) == 1);
-	CHECK(__builtin_clrsb(minus) == 31 && __builtin_clrsbl(y) == 22);
+	CHECK(__builtin_clrsb(minus) == 31 && __builtin_clrsbll(y) == 22);
 	CHECK(__builtin_bswap16(x >> 8) == 0x00f0);
 	CHECK(__builtin_bswap32(x) == 0x0000f000);
 	CHECK(__builtin_bswap64(y) == 0x0000000000010000);
@@ -198,13 +199,16 @@ declarations(void)
 {
 	static const int named = "lit" ? sizeof("lit") - 1 : 0, none = (void *)0 ? 7 : 3;
 	int __attribute__((unused)) a = 1, __attribute__((unused)) b = 2;
+#ifdef __SIZEOF_INT128__
 	__uint128_t wide = (__uint128_t)0xffffffffu * 0xffffffffu * 16;
+
+	CHECK((unsigned long)(wide >> 64) == 15);
+#endif
 
 	/* each object of an array type of unknown length has its own length */
 	CHECK(sizeof(two) / sizeof(two[0]) == 2 && sizeof(four) / sizeof(four[0]) == 4);
 	CHECK(sizeof((table_t){{0, 0}}) == sizeof(two[0]));
 	CHECK(named == 3 && none == 3 && a + b == 3);
-	CHECK((unsigned long)(wide >> 64) == 15);
 	return 0;
 }
 

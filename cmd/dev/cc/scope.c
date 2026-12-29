@@ -225,7 +225,7 @@ libtype(char c)
     case 'x':
       return &typellong;
     case 'n':
-      return &typeulong;
+      return typesize;
     case 'd':
       return &typedouble;
     case 'f':
@@ -302,8 +302,10 @@ scopeinit(void)
       {.name = "__uint128_t", .kind = DECLTYPE, .type = &typeuint128},
   };
 
-  for (d = int128; d < int128 + countof(int128); ++d)
-    scopeputdecl(&filescope, d);
+  /* a 32 bit target has no integer of 128 bits */
+  if (!targ->ilp32)
+    for (d = int128; d < int128 + countof(int128); ++d)
+      scopeputdecl(&filescope, d);
   valist.name = "__builtin_va_list";
   valist.kind = DECLTYPE;
   valist.type = targ->typevalist;

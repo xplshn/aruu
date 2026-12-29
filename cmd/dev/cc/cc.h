@@ -125,6 +125,8 @@ struct type {
       bool         noproto;
       /* of the convention of the other system, which is not compiled */
       bool         msabi;
+      /* one more than the words the attribute says go in registers, or 0 */
+      unsigned char regparm;
       struct decl *params;
       size_t       nparam;
     } func;
@@ -510,6 +512,8 @@ extern struct type  typechar, typeschar, typeuchar;
 extern struct type  typeshort, typeushort;
 extern struct type  typeint, typeuint;
 extern struct type  typelong, typeulong;
+extern struct type *typesize, *typeptrdiff;
+void                typeilp32(void);
 extern struct type  typellong, typeullong;
 extern struct type  typeint128, typeuint128;
 extern struct type  typefloat, typedouble, typeldouble;
@@ -526,6 +530,10 @@ struct target {
   bool         countsvec;
   /* long double is that of the x87 */
   bool         x87;
+  /* long and pointers are of 32 bits */
+  bool         ilp32;
+  /* the most words of arguments regparm can ask registers for, 0 where there is no regparm */
+  int          maxregparm;
   /* what __builtin_ia32_pause is, null where the machine is not an x86 */
   const char  *pause;
   /* what a full barrier of memory is */
@@ -538,6 +546,12 @@ struct target {
 };
 
 extern const struct target *targ;
+
+/* what a pointer is on the target */
+#define ptrclass (targ->ilp32 ? 'w' : 'l')
+#define ptrload  (targ->ilp32 ? ILOADW : ILOADL)
+#define ptrstore (targ->ilp32 ? ISTOREW : ISTOREL)
+#define ptrbytes (targ->ilp32 ? 4 : 8)
 /* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
 extern int charsign;
 /* "-fno-pie" and "-fpie": symbols are reached directly, not through the got */
@@ -548,6 +562,8 @@ extern bool fixedaddr;
 extern bool autozero;
 /* "-fshort-wchar": wchar_t is of two bytes */
 extern bool shortwchar;
+/* -mregparm: the words of arguments in registers where no attribute says */
+extern int regwords;
 /* the lines that name the system */
 extern const char *targosmacros, *targobjmacros;
 
@@ -594,6 +610,7 @@ enum attrkind {
   ATTRVISDEFAULT   = 1 << 18,
   ATTRVECTOR       = 1 << 19,
   ATTRRETAIN       = 1 << 20,
+  ATTRREGPARM      = 1 << 21,
 };
 
 /* requests about a function, which mean nothing on anything else */
@@ -608,6 +625,8 @@ struct attr {
   int vector;
   /* of a constructor or destructor, -1 for none */
   int             priority;
+  /* of regparm, one more than its words */
+  int             regparm;
   char           *section, *alias, *cleanup;
   struct location loc;
 };

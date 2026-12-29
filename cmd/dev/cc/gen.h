@@ -10,6 +10,7 @@ enum instkind {
   IARG,
   IVARARG,
   IMSABI, /* the call before is of the windows x64 convention */
+  IREGPARM, /* the call before passes so many words in registers */
 };
 
 struct value *funcinst(struct func *, int, int, struct value *, struct value *);
@@ -22,6 +23,9 @@ struct value *funcconvert(struct func *, struct type *, struct type *, struct va
 struct value *atomicop(
     struct func *, enum builtinkind, struct type *, struct value *obj, struct value *val,
     struct value *expected
+);
+struct value *funcasmblock(
+    struct func *, const char *, const char *, const char *, struct value *const *, const enum instkind *, size_t
 );
 void funcasmops(
     struct func *, const char *tmpl, const char *clobbers, struct value *const *, size_t

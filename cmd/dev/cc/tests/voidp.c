@@ -24,6 +24,8 @@ main(void)
   p--;
   CHECK(p == buf + 1);
   CHECK((void *)f + 1 != (void *)f);
+#ifdef __SIZEOF_INT128__
   CHECK(sizeof(__int128) == __SIZEOF_INT128__);
+#endif
   return 0;
 }

@@ -236,8 +236,12 @@ inttype(unsigned long long size, bool sign, const struct location *loc)
     case 4:
       return sign ? &typeint : &typeuint;
     case 8:
-      return sign ? &typelong : &typeulong;
+      if (typelong.size == 8)
+        return sign ? &typelong : &typeulong;
+      return sign ? &typellong : &typeullong;
     case 16:
+      if (targ->ilp32)
+        break;
       return sign ? &typeint128 : &typeuint128;
   }
   error(loc, "no integer of %llu bytes", size);
@@ -640,6 +644,8 @@ declspecs(
         next();
         break;
       case T_INT128:
+        if (targ->ilp32)
+          error(&tok.loc, "__int128 is not supported on this target");
         ts |= SPECINT128;
         ++ntypes;
         next();
@@ -904,6 +910,7 @@ declaratortypes(
         t->qual            = QUALNONE;
         t->u.func.isvararg = false;
         t->u.func.msabi    = false;
+        t->u.func.regparm  = 0;
         t->u.func.noproto  = tok.kind == TRPAREN && ppstd < 202311L;
         t->u.func.params   = NULL;
         t->u.func.nparam   = 0;
@@ -990,10 +997,10 @@ declaratortypes(
   }
 }
 
-/* t with the functions in it of the other convention. what a typedef names
+/* t with the functions in it of the convention asked for. what a typedef names
  * is shared, so it is copied */
 static struct type *
-msabitype(const struct type *t)
+conventiontype(const struct type *t, bool msabi, int regparm)
 {
   struct type *n;
 
@@ -1001,11 +1008,23 @@ msabitype(const struct type *t)
     return (struct type *)t;
   n  = xmalloc(sizeof(*n));
   *n = *t;
-  if (t->kind == TYPEFUNC)
-    n->u.func.msabi = true;
-  else
-    n->base = msabitype(t->base);
+  if (t->kind == TYPEFUNC) {
+    n->u.func.msabi |= msabi;
+    if (regparm)
+      n->u.func.regparm = regparm;
+  } else {
+    n->base = conventiontype(t->base, msabi, regparm);
+  }
   return n;
+}
+
+/* a redeclaration that says nothing of the registers keeps what was said */
+static struct type *
+keepconvention(struct type *t, const struct type *prior)
+{
+  if (t->kind != TYPEFUNC || prior->kind != TYPEFUNC || t->u.func.regparm)
+    return t;
+  return prior->u.func.regparm ? conventiontype(t, false, prior->u.func.regparm) : t;
 }
 
 static struct qualtype
@@ -1100,11 +1119,12 @@ declarator(
     base.qual = tq;
   }
 
-  if (a && a->kind & ATTRMSABI) {
+  if (a && a->kind & (ATTRMSABI | ATTRREGPARM)) {
     /* told apart so that a call or a definition can be refused, and a type
      * that is only declared can be taken */
-    a->kind &= ~ATTRMSABI;
-    base.type = msabitype(base.type);
+    base.type = conventiontype(base.type, a->kind & ATTRMSABI, a->regparm);
+    a->kind &= ~(ATTRMSABI | ATTRREGPARM);
+    a->regparm = 0;
   }
   return base;
 }
@@ -1458,6 +1478,7 @@ declcommon(
     linkage = getlinkage(kind, sc, prior, s == &filescope);
     if (prior->linkage != linkage)
       error(&tok.loc, "%s '%s' redeclared with different linkage", kindstr, name);
+    t = keepconvention(t, prior->type);
     if (!typecompatible(t, prior->type) || tq != prior->qual)
       error(&tok.loc, "%s '%s' redeclared with incompatible type", kindstr, name);
     /* a later declaration may name it for the assembler, as the C libraries do */
@@ -1493,6 +1514,7 @@ declcommon(
             kindstr,
             name
         );
+      t = keepconvention(t, prior->type);
       if (!typecompatible(t, prior->type) || tq != prior->qual)
         error(
             &tok.loc,
@@ -1836,6 +1858,8 @@ decl(struct scope *s, struct func *f)
           /* re-open scope from function declarator */
           assert(funcscope);
           s = funcscope;
+          /* what was declared before may have said more than the definition does */
+          t = keepconvention(t, d->type);
           f = mkfunc(d, name, t, s);
           if (peek(TRBRACE))
             d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)

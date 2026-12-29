@@ -251,6 +251,10 @@ ppoption(int argc, char **argv)
     scanasm = true;
   } else if (strncmp(a, "-fgnuc-version=", 15) == 0) {
     gnuc = a + 15;
+  } else if (strncmp(a, "-mregparm=", 10) == 0) {
+    if (a[10] < '0' || a[10] > '3' || a[11])
+      fatal("-mregparm is of 0 to 3 words");
+    regwords = a[10] - '0';
   } else if (strcmp(a, "-fshort-wchar") == 0) {
     shortwchar = true;
   } else if (strcmp(a, "-dM") == 0) {

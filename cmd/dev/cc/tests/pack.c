@@ -2,21 +2,21 @@
 #include <stddef.h>
 #include "t.h"
 
-struct plain { char c; int i; long l; };
+struct plain { char c; int i; long long l; };
 
 #pragma pack(push, 1)
-struct one { char c; int i; long l; int b : 3; int w : 20; };
+struct one { char c; int i; long long l; int b : 3; int w : 20; };
 #pragma pack(push, 4)
-struct four { char c; int i; long l; char d; };
+struct four { char c; int i; long long l; char d; };
 #pragma pack(push)
 #pragma pack(2)
-struct two { char c; long l; char d[3]; };
+struct two { char c; long long l; char d[3]; };
 #pragma pack(pop)
-struct again { char c; long l; };
+struct again { char c; long long l; };
 #pragma pack(pop)
 struct back { char c; int i; };
 #pragma pack(pop)
-struct after { char c; int i; long l; };
+struct after { char c; int i; long long l; };
 
 _Pragma("pack(2)")
 struct op { char c; int i; };

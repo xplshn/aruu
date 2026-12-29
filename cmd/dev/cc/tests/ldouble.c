@@ -93,8 +93,8 @@ conversions(void)
 {
 	volatile int i = -5;
 	volatile unsigned u = 4000000000u;
-	volatile long l = -0x7000000000000001L;
-	volatile unsigned long big = 0xfedcba9876543210ul, small = 12;
+	volatile long long l = -0x7000000000000001LL;
+	volatile unsigned long long big = 0xfedcba9876543210ull, small = 12;
 	volatile float f = 1.25f;
 	volatile double d = 0.1;
 	volatile long double x;
@@ -108,10 +108,10 @@ conversions(void)
 	CHECK(x == 4000000000.0L);
 	CHECK((unsigned)x == 4000000000u);
 	x = l;
-	CHECK((long)x == -0x7000000000000001L);
+	CHECK((long long)x == -0x7000000000000001LL);
 	x = big;
 	CHECK(x == 0xfedcba9876543210p0L);
-	CHECK((unsigned long)x == 0xfedcba9876543210ul);
+	CHECK((unsigned long long)x == 0xfedcba9876543210ull);
 	x = small;
 	CHECK((unsigned long)x == 12);
 	x = 2.9L;
@@ -149,7 +149,9 @@ passing(void)
 	CHECK(total(3, 1.0L, g, tab[2]) == -0.5L);
 	CHECK(total(9, 1.0L, 1.0L, 1.0L, 1.0L, 1.0L, 1.0L, 1.0L, 1.0L, 1.0L) == 9);
 	CHECK(mixed(0, 3L, 4.5L, 0.5));
-	CHECK(sizeof(long double) == 16 && _Alignof(long double) == 16);
+	/* the ten bytes of the x87, padded as each machine aligns them */
+	CHECK(sizeof(long double) == (sizeof(void *) == 4 ? 12 : 16));
+	CHECK(_Alignof(long double) == (sizeof(void *) == 4 ? 4 : 16));
 	return 0;
 }
 

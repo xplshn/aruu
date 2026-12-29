@@ -3,7 +3,7 @@
 struct point { int x, y; };
 struct rect { struct point a, b; char name[8]; };
 union word { unsigned u; unsigned char b[4]; };
-struct bits { unsigned a : 3; signed int b : 5; unsigned c : 20; unsigned long d : 40; _Bool e : 1; };
+struct bits { unsigned a : 3; signed int b : 5; unsigned c : 20; unsigned long long d : 40; _Bool e : 1; };
 
 static struct rect rects[] = {
 	{ {1, 2}, {3, 4}, "one" },

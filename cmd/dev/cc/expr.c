@@ -368,13 +368,13 @@ mksizeofexpr(struct type *t)
   struct expr *e;
 
   if (bytewise(t))
-    return mkconstexpr(&typeulong, 1);
+    return mkconstexpr(typesize, 1);
 
   if (isvla(t)) {
-    e              = mkexpr(EXPRSIZEOF, &typeulong, NULL);
+    e              = mkexpr(EXPRSIZEOF, typesize, NULL);
     e->u.szof.type = t;
   } else {
-    e = mkconstexpr(&typeulong, t->size);
+    e = mkconstexpr(typesize, t->size);
   }
 
   return e;
@@ -393,7 +393,7 @@ vectorint(unsigned long long size)
     case 4:
       return &typeint;
     default:
-      return &typelong;
+      return &typellong;
   }
 }
 
@@ -620,8 +620,8 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
               "to incompatible types"
           );
         op = TDIV;
-        t  = &typelong;
-        e  = mkbinaryexpr(loc, TSUB, exprconvert(l, &typelong), exprconvert(r, &typelong));
+        t  = typeptrdiff;
+        e  = mkbinaryexpr(loc, TSUB, exprconvert(l, typeptrdiff), exprconvert(r, typeptrdiff));
         r  = mksizeofexpr(l->type->base);
         l  = e;
       }
@@ -1370,7 +1370,7 @@ atomicwords(struct expr *ptr)
       t = &typeuint;
       break;
     case 8:
-      t = &typeulong;
+      t = &typeullong;
       break;
     default:
       error(&tok.loc, "atomic builtins take objects of 1, 2, 4 or 8 bytes");
@@ -1466,8 +1466,8 @@ overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, 
   a = exprpromote(a);
   b = exprpromote(b);
   if (a->type->size <= 4 && b->type->size <= 4) {
-    w = op == TMUL && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeulong
-                                                                             : &typelong;
+    w = op == TMUL && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeullong
+                                                                             : &typellong;
   } else {
     w = op != TSUB && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeuint128
                                                                              : &typeint128;
@@ -1488,7 +1488,7 @@ overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, 
         TBOR,
         lost,
         mkbinaryexpr(
-            &tok.loc, TLESS, exprconvert(x, &typelong), mkconstexpr(&typelong, 0)
+            &tok.loc, TLESS, exprconvert(x, &typellong), mkconstexpr(&typellong, 0)
         )
     );
   }
@@ -1929,7 +1929,7 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       if (!m)
         error(&tok.loc, "struct/union has no member named '%s'", name);
       val = designator(s, m->type, &offset);
-      e   = mkconstexpr(&typeulong, offset);
+      e   = mkconstexpr(typesize, offset);
       if (val)
         e = mkbinaryexpr(&tok.loc, TADD, val, e);
       break;
@@ -2370,7 +2370,7 @@ unaryexpr(struct scope *s)
         t = e->type;
       }
       if (op == TSIZEOF && bytewise(t)) {
-        e = mkconstexpr(&typeulong, 1);
+        e = mkconstexpr(typesize, 1);
         break;
       }
       /* an array of unknown length has the alignment of its elements */
@@ -2379,7 +2379,7 @@ unaryexpr(struct scope *s)
       if (t->kind == TYPEFUNC)
         error(&tok.loc, "%s operator applied to function type", tokenstr(op));
       if (isvla(t) && op == TSIZEOF) {
-        e              = mkexpr(EXPRSIZEOF, &typeulong, e);
+        e              = mkexpr(EXPRSIZEOF, typesize, e);
         e->u.szof.type = t;
       } else {
         /*
@@ -2387,7 +2387,7 @@ unaryexpr(struct scope *s)
          * archs this needs to be considered if we gain support for
          * those archs
          */
-        e = mkconstexpr(&typeulong, op == TSIZEOF ? t->size : (uint64_t)t->align);
+        e = mkconstexpr(typesize, op == TSIZEOF ? t->size : (uint64_t)t->align);
       }
       break;
     default:

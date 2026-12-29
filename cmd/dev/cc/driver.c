@@ -103,7 +103,6 @@ static const char *const ignoreflags[] = {
     "mno-red-zone",
     "mcmodel=small",
     "mcmodel=kernel",
-    "m64",
     "march=x86-64",
     "mtune=generic",
     "mno-mmx",
@@ -130,8 +129,8 @@ static const char *const ignoreflags[] = {
     /* hints about code, which nothing here has to follow */
     "foptimize-sibling-calls",
     "fno-gcse",
-    /* only a code generator of 32 bits would read these, and there is none */
-    "mregparm=3",
+    /* the code of 32 bits is for any x86 and keeps the stack aligned to 16,
+     * which is more than these ask */
     "march=i386",
     "mstack-alignment=4",
     "mpreferred-stack-boundary=2",
@@ -590,6 +589,9 @@ main(int argc, char *argv[])
   bool          guard = false, nofp = false;
   const char   *direct = NULL;
   const char   *narrow = NULL;
+  /* how registers are used on i386, as qbe takes it with -m */
+  const char   *regparm = NULL, *regstruct = NULL;
+  char         *regflag = NULL;
   const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
   struct array  inputs = {0}, *cmd;
   bool          nostdinc = false;
@@ -638,13 +640,13 @@ main(int argc, char *argv[])
   } else if (hasprefix(target, "riscv64-")) {
     arch    = "riscv64";
     qbearch = "rv64";
+  } else if (hasprefix(target, "i386-") || hasprefix(target, "i486-")
+             || hasprefix(target, "i586-") || hasprefix(target, "i686-")) {
+    arch    = "i386";
+    qbearch = "i386_sysv";
   } else {
     fatal("unsupported target '%s'", target);
   }
-  arrayaddptr(&stages[COMPILE].cmd, "-t");
-  arrayaddptr(&stages[COMPILE].cmd, arch);
-  arrayaddptr(&stages[CODEGEN].cmd, "-t");
-  arrayaddptr(&stages[CODEGEN].cmd, qbearch);
 
   for (;;) {
   ignore:
@@ -763,6 +765,15 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-m16") == 0 || strcmp(arg, "-m32") == 0) {
       narrow = arg;
+    } else if (strcmp(arg, "-m64") == 0) {
+      narrow = NULL;
+    } else if (strncmp(arg, "-mregparm=", 10) == 0) {
+      regparm = arg + 2;
+      regflag = arg;
+    } else if (strcmp(arg, "-freg-struct-return") == 0) {
+      regstruct = "reg-struct-return";
+    } else if (strcmp(arg, "-fpcc-struct-return") == 0) {
+      regstruct = NULL;
     } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strcmp(arg, "-dM") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       if (arg[1] == 'f')
@@ -946,17 +957,36 @@ main(int argc, char *argv[])
 
   if (direct)
     arrayaddptr(&stages[COMPILE].cmd, (char *)direct);
+  /* -m32 and -m16 are of the 32 bit x86 whatever the target is, and -m16
+   * runs its code in the real mode */
   if (narrow) {
-    /* assembly alone, which says itself what size its code is */
-    arrayforeach(&inputs, input)
-    {
-      if (input->filetype != ASM && input->filetype != ASMPP && input->filetype != OBJ)
-        usage("%s: only assembly is taken with %s, there is no 32 bit code generator",
-              input->name, narrow);
-    }
-    arrayaddptr(&stages[PREPROCESS].cmd, "-t");
-    arrayaddptr(&stages[PREPROCESS].cmd, "i386");
+    if (strcmp(arch, "x86_64-sysv") != 0 && strcmp(arch, "i386") != 0)
+      usage("%s: only an x86 has it", narrow);
+    arch    = "i386";
+    qbearch = "i386_sysv";
+  }
+  arrayaddptr(&stages[PREPROCESS].cmd, "-t");
+  arrayaddptr(&stages[PREPROCESS].cmd, arch);
+  arrayaddptr(&stages[COMPILE].cmd, "-t");
+  arrayaddptr(&stages[COMPILE].cmd, arch);
+  arrayaddptr(&stages[CODEGEN].cmd, "-t");
+  arrayaddptr(&stages[CODEGEN].cmd, qbearch);
+  if (strcmp(arch, "i386") == 0) {
     arrayaddptr(&stages[ASSEMBLE].cmd, "--32");
+    if (narrow && strcmp(narrow, "-m16") == 0)
+      arrayaddptr(&stages[ASSEMBLE].cmd, "--code16gcc");
+    arrayaddptr(&stages[LINK].cmd, "-m");
+    arrayaddptr(&stages[LINK].cmd, "elf_i386");
+    if (regparm) {
+      /* the compiler tells by it whether two function types agree */
+      arrayaddptr(&stages[COMPILE].cmd, regflag);
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, (char *)regparm);
+    }
+    if (regstruct) {
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, (char *)regstruct);
+    }
   }
   if (nofp) {
     arrayaddptr(&stages[CODEGEN].cmd, "-m");

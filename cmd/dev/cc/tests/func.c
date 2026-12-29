@@ -103,7 +103,7 @@ main(void)
 	CHECK(callunsaid(&unsaid, 1) == 3);
 	CHECK(unsaid(5, 6) == 11);
 	CHECK(taken(7) == 7);
-	CHECK(row("ab\0cd\0", 3, 1) == 'c' + 3 + 8);
+	CHECK(row("ab\0cd\0", 3, 1) == 'c' + 3 + (int)sizeof(void *));
 	CHECK(advised[0] == 'a');
 	return 0;
 }
