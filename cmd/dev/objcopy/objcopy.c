@@ -68,7 +68,7 @@ static const struct SectionFlag {
 } sectionflags[] = {
     {"alloc", SHF_ALLOC, 0, 0},     {"readonly", 0, SHF_WRITE, 0}, {"code", SHF_EXECINSTR, 0, 0},
     {"merge", SHF_MERGE, 0, 0},     {"strings", SHF_STRINGS, 0, 0}, {"exclude", SHF_EXCLUDE, 0, 0},
-    {"contents", 0, 0, 1},          {"load", 0, 0, 1},
+    {"contents", 0, 0, 1},          {"load", 0, 0, 1},       {"noload", 0, 0, 1},
 };
 
 /* sections that hold what only a debugger reads, and those that stripping
@@ -446,7 +446,7 @@ archive(const char *in, const char *out)
 // ?man --keep-global-symbol:keep this global symbol and remove the other globals
 // ?man --strip-unneeded-symbol:remove this symbol when nothing needs it
 // ?man --redefine-sym:rename a symbol, given as old=new
-// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents and load; any other word is refused with an error
+// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents, load and noload; any other word is refused with an error
 // ?man --prefix-symbols:add the prefix to the name of every symbol
 // ?man --dump-section:write the bytes of a section to a file, given as section=file, before anything changes
 int
