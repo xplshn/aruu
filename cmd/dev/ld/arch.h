@@ -44,6 +44,8 @@ struct Arch {
   int      iplt_absolute; /* the stub names its slot by address, so cannot be moved */
   int      got_base_at_end; /* the got symbol points past its start */
   int (*kind)(uint32_t type);
+  /* the kind as the instruction has it, whose bytes come before the place. null where the type says it all */
+  int (*coded)(int kind, const uint8_t *place);
   /* writes v into the place, 0 if it does not fit */
   int (*put)(uint8_t *at, uint32_t type, uint64_t v);
   /* the addend that a section without addends keeps in the place */

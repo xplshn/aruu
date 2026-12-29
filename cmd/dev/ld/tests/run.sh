@@ -70,6 +70,14 @@ machine() {
 	echo 'int x; int *p = &x; void _start(void) {}' >held.c
 	$cc -fPIE -c held.c && ! "$ld" -pie -o held held.o 2>held.log && grep -q "held as an address" held.log ||
 		fail "$target" "an address held in a pie is not refused"
+	# the start files of another compiler load from the got with no register that holds its address
+	if [ "$target" = i386 ]; then
+		printf '%s\n' '.globl _start' '_start: movl held@GOT, %ecx' 'movl (%ecx), %ebx' 'movl $1, %eax' 'int $0x80' \
+			'.data' 'held: .long 42' >got.s
+		clang --target="$triple" -c got.s && "$ld" -o got got.o || fail "$target" "a got load does not link"
+		./got
+		[ $? = 42 ] || fail "$target" "a load from the got that names no base"
+	fi
 	[ $failures = "$before" ] && echo "$target: ok"
 }
 

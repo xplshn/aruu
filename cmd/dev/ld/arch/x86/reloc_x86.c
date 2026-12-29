@@ -48,6 +48,14 @@ kind(uint32_t type)
   }
 }
 
+/* a load from the got that names no register to hold its address takes the address of the slot itself. the byte
+ * before the displacement says so: mode 0 with rm 5 */
+static int
+coded(int kind, const uint8_t *place)
+{
+  return kind == R_GOT_OFF && (place[-1] & 0xc7) == 0x05 ? R_GOT_ABS : kind;
+}
+
 static int
 size_of(uint32_t type)
 {
@@ -112,6 +120,7 @@ const struct Arch arch_x86 = {
     .iplt_absolute   = 1,
     .got_base_at_end = 0,
     .kind            = kind,
+    .coded           = coded,
     .put             = put,
     .addend          = addend,
     .iplt            = iplt,

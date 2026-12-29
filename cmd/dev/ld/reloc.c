@@ -429,6 +429,8 @@ relocate_section(struct InSec *s, uint8_t *at)
 
     if (kind == R_SKIP || kind == R_UNKNOWN)
       continue;
+    if (arch->coded && (s->flags & SHF_EXECINSTR) && r->offset)
+      kind = arch->coded(kind, at + r->offset);
     if ((sym->kind == SYM_UNDEF || sym->kind == SYM_LAZY) && sym->binding != STB_WEAK
         && r->sym >= s->obj->first_global) {
       undefined(sym, s);
