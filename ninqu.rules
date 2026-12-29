@@ -547,6 +547,14 @@
   (dep "cmd/posix/tests/touch.sh" "cmd/posix/touch")
   (exec sh cmd/posix/tests/touch.sh cmd/posix/touch))
 
+; the numbers id writes for a user with no name
+(rule ID_TEST
+  (in test)
+  (phony)
+  (gate build_posix_id)
+  (dep "cmd/posix/tests/id.sh" "cmd/posix/id")
+  (exec sh cmd/posix/tests/id.sh cmd/posix/id))
+
 ; the sizes dd takes
 (rule DD_TEST
   (in test)

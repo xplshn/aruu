@@ -184,7 +184,11 @@ main(int argc, char *argv[])
 
   switch (argc) {
     case 0:
-      userid(getuid());
+      /* a number alone needs no entry in the user database */
+      if ((uflag || gflag) && !nflag)
+        printf("%u\n", (unsigned)(uflag ? geteuid() : getegid()));
+      else
+        userid(getuid());
       break;
     case 1:
       /* user names cant begin [0-9] */
