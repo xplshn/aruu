@@ -35,9 +35,10 @@ objcopied() {
 	objcopied -N wd
 	objcopied -g
 	objcopied -R .note.extra
+	# the spaces between the bytes differ from one od to another
 	for s in .data .rodata .note.extra; do
 		echo "== objcopy -j $s -O binary"
-		"$objcopy" -j "$s" -O binary "$o" "$work/bytes" && od -An -v -tx1 "$work/bytes"
+		"$objcopy" -j "$s" -O binary "$o" "$work/bytes" && od -An -v -tx1 "$work/bytes" | tr -s ' '
 	done
 } >"$work/got" 2>&1
 

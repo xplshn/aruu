@@ -30,9 +30,10 @@ try() {
 		"$objcopy" -j "$s" -O binary "$o" "$work/bytes" || { status=1; return; }
 		echo "$s $(od -An -v -tx1 "$work/bytes" | tr -d ' \n')"
 	done >"$work/got"
-	# the order of relocations is nothing to the linker
-	"$readelf" -r "$o" | awk '/^Relocation/ { s = $3; next } /^[0-9a-f]/ { print s, $0 }' |
-		grep -v _NONE | sort >>"$work/got"
+	# the order of relocations is nothing to the linker, and only the offset, the
+	# type, the symbol and the addend are what every readelf agrees on
+	"$readelf" -r -W "$o" | awk '/^Relocation/ { s = $3; next } /^[0-9a-f]/ { print s, $1, $3 (NF > 6 && $5 != "<null>" ? " " $5 : ""), $(NF - 1) $NF }' |
+		grep -v _NONE | LC_ALL=C sort >>"$work/got"
 	if [ "$write" = -w ]; then
 		cp "$work/got" "$dir/sites_$name.want"
 	elif cmp -s "$work/got" "$dir/sites_$name.want"; then
