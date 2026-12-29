@@ -2,10 +2,15 @@
 #define _FLOAT_H_
 
 #define FLT_RADIX 2
+/* every operation is done in the precision of its type */
+#define FLT_EVAL_METHOD __FLT_EVAL_METHOD__
 
 /* IEEE float */
 #define FLT_MANT_DIG   24
 #define FLT_DIG        6
+#define FLT_DECIMAL_DIG 9
+#define FLT_HAS_SUBNORM 1
+#define FLT_TRUE_MIN   1.40129846e-45F
 #define FLT_ROUNDS     1
 #define FLT_EPSILON    1.19209290e-07F
 #define FLT_MIN_EXP    (-125)
@@ -18,6 +23,9 @@
 /* IEEE double */
 #define DBL_MANT_DIG   53
 #define DBL_DIG        15
+#define DBL_DECIMAL_DIG 17
+#define DBL_HAS_SUBNORM 1
+#define DBL_TRUE_MIN   4.9406564584124654e-324
 #define DBL_EPSILON    2.2204460492503131e-16
 #define DBL_MIN_EXP    (-1021)
 #define DBL_MIN        2.2250738585072014e-308
@@ -31,6 +39,9 @@
 
 #define LDBL_MANT_DIG   64
 #define LDBL_DIG        18
+#define LDBL_DECIMAL_DIG 21
+#define LDBL_HAS_SUBNORM 1
+#define LDBL_TRUE_MIN   3.64519953188247460253e-4951L
 #define LDBL_EPSILON    1.08420217248550443401e-19L
 #define LDBL_MIN_EXP    (-16381)
 #define LDBL_MIN        3.36210314311209350626e-4932L
@@ -47,6 +58,9 @@
  */
 #define LDBL_MANT_DIG   113
 #define LDBL_DIG        33
+#define LDBL_DECIMAL_DIG 36
+#define LDBL_HAS_SUBNORM 1
+#define LDBL_TRUE_MIN   6.47517511943802511092443895822764655e-4966L
 #define LDBL_EPSILON    1.92592994438723585305597794258492732e-34L
 #define LDBL_MIN_EXP    (-16381)
 #define LDBL_MIN        3.36210314311209350626267781732175260e-4932L
@@ -61,6 +75,9 @@
 /* same as IEEE double */
 #define LDBL_MANT_DIG   53
 #define LDBL_DIG        15
+#define LDBL_DECIMAL_DIG 17
+#define LDBL_HAS_SUBNORM 1
+#define LDBL_TRUE_MIN   4.9406564584124654e-324L
 #define LDBL_EPSILON    2.2204460492503131e-16L
 #define LDBL_MIN_EXP    (-1021)
 #define LDBL_MIN        2.2250738585072014e-308L

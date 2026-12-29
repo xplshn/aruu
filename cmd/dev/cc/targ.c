@@ -32,7 +32,7 @@ const char          *targosmacros, *targobjmacros;
   "#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__\n"                   \
   "#define __STDC_ENDIAN_LITTLE__ 1234\n#define __STDC_ENDIAN_BIG__ 4321\n" \
   "#define __STDC_ENDIAN_NATIVE__ __STDC_ENDIAN_LITTLE__\n"            \
-  "#define __FLT_EVAL_METHOD__ 1\n#define __BITINT_MAXWIDTH__ 64\n"    \
+  "#define __FLT_EVAL_METHOD__ 0\n#define __BITINT_MAXWIDTH__ 64\n"    \
   "#define __INT8_TYPE__ signed char\n#define __UINT8_TYPE__ unsigned char\n" \
   "#define __INT16_TYPE__ short\n#define __UINT16_TYPE__ unsigned short\n" \
   "#define __INT32_TYPE__ int\n#define __UINT32_TYPE__ unsigned int\n" \
@@ -55,7 +55,8 @@ const char          *targosmacros, *targobjmacros;
   "#define __SIZEOF_LONG__ 4\n#define __SIZEOF_LONG_LONG__ 8\n"          \
   "#define __SIZEOF_POINTER__ 4\n#define __SIZEOF_SIZE_T__ 4\n"          \
   "#define __ORDER_LITTLE_ENDIAN__ 1234\n#define __ORDER_BIG_ENDIAN__ 4321\n" \
-  "#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__\n"
+  "#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__\n"                  \
+  "#define __FLT_EVAL_METHOD__ 2\n"
 
 static const struct target alltargs[] = {
     {

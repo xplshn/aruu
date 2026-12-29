@@ -1,3 +1,5 @@
+#include <float.h>
+#include <math.h>
 #include "t.h"
 
 int
@@ -20,5 +22,10 @@ main(void)
 	CHECK(!(nan < 1) && !(nan >= 1));
 	CHECK(0x1p4 == 16.0);
 	CHECK(1.0 / 3 < 0.34 && -d < d);
+	CHECK(FLT_EVAL_METHOD == 0 && FLT_DECIMAL_DIG == 9 && DBL_DECIMAL_DIG == 17 && LDBL_DECIMAL_DIG >= 17);
+	CHECK(FLT_TRUE_MIN > 0 && FLT_TRUE_MIN < FLT_MIN && DBL_TRUE_MIN > 0 && DBL_TRUE_MIN < DBL_MIN);
+	/* what math.h makes of it */
+	CHECK(sizeof(float_t) == sizeof(float) && sizeof(double_t) == sizeof(double));
+	CHECK(LDBL_TRUE_MIN > 0 && LDBL_TRUE_MIN < LDBL_MIN && FLT_HAS_SUBNORM + DBL_HAS_SUBNORM + LDBL_HAS_SUBNORM == 3);
 	return 0;
 }
