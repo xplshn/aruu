@@ -191,6 +191,7 @@ unread(const struct token *t, size_t n)
 }
 
 static void directive(const struct token *);
+static void skipline(void);
 
 /* whether a word after # begins a directive */
 static bool
@@ -248,9 +249,11 @@ fromfile(struct token *t)
       scan(&name);
       /* assembly has comments that begin like directives: they pass through */
       if (scanasm && !directivename(name.kind)) {
-        unread(&name, 1);
-        if (skipping())
+        if (skipping()) {
+          skipline();
           continue;
+        }
+        unread(&name, 1);
         *t = hash;
         return;
       }

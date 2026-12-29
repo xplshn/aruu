@@ -144,4 +144,8 @@ printf 'static int x;\nint *const table[] = {&x};\nconst int list[] = {1, 2};\nc
 grep -q '^\.data\|data\.rel\.ro' fixed.s && fail "-fno-pie leaves a const table to be written"
 grep -q '^\.data' moved.s && fail "a const array is writable"
 grep -q 'data\.rel\.ro' moved.s || fail "-fpie puts a table the loader writes with what is read only"
+# a comment of assembly may begin like a directive, and goes with the group it is skipped in
+printf '#if 0\n\t# "one" two\n\t# three\n#endif\nend\n\t# kept\n' > skip.S
+"$@" -E -P -x assembler-with-cpp skip.S > order || fail "preprocessing assembly"
+[ "$(tr -d ' \t' < order | grep . | tr '\n' ,)" = 'end,#kept,' ] || fail "comments of a skipped group: $(cat order)"
 echo "flags: ok"
