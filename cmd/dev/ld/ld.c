@@ -418,6 +418,7 @@ default_layout(void)
 // ?man ld: link object files and archives into an executable or a relocatable object
 // ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...
 // ?man the files are read in the order given. an archive gives only the members that define a name still missing.
+// ?man an argument @name stands for the words of the file name.
 // ?man the output is a.out when -o is not given. with -pie a program may be put anywhere, as long as it
 // ?man holds no address that would have to be adjusted when it starts: one that does is refused.
 // ?man -r:write a relocatable object, combining the inputs without linking them
@@ -455,17 +456,86 @@ default_layout(void)
 // ?man --version:print the version
 // ?man the flags that other linkers take and this one does not need, such as -as-needed, -start-group, -rpath and -dynamic-linker, are accepted and change nothing.
 // ?man any other option is an error.
+struct Words {
+  char **v;
+  size_t n, cap;
+};
+
+static void
+word(struct Words *w, char *s)
+{
+  if (w->n == w->cap) {
+    w->cap = w->cap ? 2 * w->cap : 64;
+    w->v   = ereallocarray(w->v, w->cap, sizeof(*w->v));
+  }
+  w->v[w->n++] = s;
+}
+
+/* an argument, or for @name the words of that file in its place, which may
+ * name more. quotes and backslashes keep what would end a word */
+static void
+expand(struct Words *w, char *arg, int depth)
+{
+  FILE *f = arg && arg[0] == '@' ? fopen(arg + 1, "r") : NULL;
+
+  if (!f) {
+    word(w, arg);
+    return;
+  }
+  if (depth > 16)
+    fatal("%s: too many files of arguments inside one another", arg);
+  for (;;) {
+    char  *s = NULL;
+    size_t n = 0, cap = 0;
+    int    c, quote = 0, any = 0;
+
+    while ((c = getc(f)) != EOF && strchr(" \t\r\n", c))
+      ;
+    for (; c != EOF && (quote || !strchr(" \t\r\n", c)); c = getc(f)) {
+      any = 1;
+      if (c == quote) {
+        quote = 0;
+        continue;
+      }
+      if (!quote && (c == '"' || c == '\'')) {
+        quote = c;
+        continue;
+      }
+      if (c == '\\' && (c = getc(f)) == EOF)
+        break;
+      if (n + 2 > cap) {
+        cap = cap ? 2 * cap : 64;
+        s   = erealloc(s, cap);
+      }
+      s[n++] = c;
+    }
+    if (!any)
+      break;
+    if (!s)
+      s = ecalloc(1, 1);
+    s[n] = '\0';
+    expand(w, s, depth + 1);
+  }
+  if (ferror(f))
+    fatal("cannot read %s:", arg + 1);
+  fclose(f);
+}
+
 int
 main(int argc, char *argv[])
 {
   (void)argc;
-  static char name[] = "ld";
+  static char  name[] = "ld";
+  struct Words words  = {0};
 
   argv0 = name;
   if (!argv[1])
     usage();
   opt.hash_style = HASH_SYSV | HASH_GNU;
-  arguments(argv + 1);
+  for (char **a = argv + 1; *a; ++a)
+    expand(&words, *a, 0);
+  word(&words, NULL);
+  arguments(words.v);
   for (size_t i = 0; i < ninputs; ++i) {
     opt.whole_archive = inputs[i].whole;
     opt.static_libs   = inputs[i].statically;

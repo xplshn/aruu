@@ -47,6 +47,9 @@ machine() {
 	"$ld" -o plain main.o -L. -lx && says plain || fail "$target" "a plain link"
 	"$ld" -o mapped main.o --whole-archive libx.a --no-whole-archive -Map map &&
 		says mapped || fail "$target" "a whole archive"
+	printf '%s\n' 'main.o "lib1.o"' ' lib2\.o' >words
+	echo @words >more
+	"$ld" -o response @more && says response || fail "$target" "arguments from a file"
 	llvm-ar rcsT libthin.a lib1.o lib2.o
 	"$ld" -o thin main.o libthin.a && says thin || fail "$target" "a thin archive"
 	"$ld" -r -o part.o main.o lib1.o && "$ld" -o partial part.o lib2.o && says partial ||
