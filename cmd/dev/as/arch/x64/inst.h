@@ -20,6 +20,7 @@ enum OperandType {
   T_REG,
   T_XMM,
   T_MM, /* of mmx */
+  T_K,  /* a mask of avx-512 */
   T_SEG,
   T_CR,
   T_DR,
@@ -59,6 +60,8 @@ enum OperandClass {
   O_RM64,
   O_R32,
   O_R64,
+  O_G32, /* a general register in the rm field */
+  O_G64,
   O_I,   /* an immediate of the operand size, at most 32 bits */
   O_I8,  /* a byte that is sign extended */
   O_U8,  /* a byte */
@@ -70,6 +73,9 @@ enum OperandClass {
   O_DX,
   O_MM,  /* mm in the reg field */
   O_MMM, /* mm or memory in the rm field */
+  O_K,   /* a mask in the reg field */
+  O_KM,  /* a mask or memory in the rm field */
+  O_KR,  /* a mask in the rm field */
   O_X,   /* xmm in the reg field */
   O_XR,  /* xmm in the rm field */
   O_XM,  /* xmm or memory */
@@ -143,6 +149,8 @@ struct Inst {
   uint8_t            nprefix;
   uint8_t            rexw; /* asked for by the rex64 prefix */
   uint8_t            mode; /* the bits of the code it is in */
+  uint8_t            mask; /* the register {%k} names, 0 for none */
+  uint8_t            zero; /* {z}: what the mask leaves out becomes zero */
   uint8_t            prefix[4];
   struct Operand     opr[MAX_OPERANDS];
 };

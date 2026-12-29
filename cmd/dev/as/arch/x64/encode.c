@@ -79,14 +79,14 @@ vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operan
     high |= o->reg >= 16;
   }
   /* a form of both takes the evex encoding only where the operands need it */
-  if ((flags & F_EVEX) && (!(flags & F_VEX) || wide == 2 || high)) {
+  if ((flags & F_EVEX) && (!(flags & F_VEX) || wide == 2 || high || in->mask)) {
     int rx = r ? r->reg >> 4 & 1 : 0;
     int bx = m && m->type != T_MEM ? m->reg >> 4 & 1 : 0;
 
     put(b, 0x62);
     put(b, ((~rex & 7) ^ bx << 1) << 5 | !rx << 4 | map);
     put(b, w << 7 | (~vvvv & 15) << 3 | 4 | pp);
-    put(b, wide << 5 | !(vvvv >> 4 & 1) << 3);
+    put(b, in->zero << 7 | wide << 5 | !(vvvv >> 4 & 1) << 3 | in->mask);
     /* what the byte of a displacement counts in */
     if (flags & F_N16)
       return 16;
@@ -109,13 +109,13 @@ vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operan
 static int
 in_reg_field(int class)
 {
-  return class == O_R || class == O_X || class == O_MM || class == O_R32 || class == O_R64;
+  return class == O_R || class == O_X || class == O_MM || class == O_K || class == O_R32 || class == O_R64;
 }
 
 static int
 in_rm_field(int class)
 {
-  return (class >= O_M && class <= O_RM64) || class == O_XM || class == O_XR || class == O_MMM || class == O_STAR;
+  return (class >= O_M && class <= O_RM64) || class == O_XM || class == O_XR || class == O_MMM || class == O_KM || class == O_KR || class == O_G32 || class == O_G64 || class == O_STAR;
 }
 
 /* the operands that go in modrm.reg and modrm.rm, -1 for none */

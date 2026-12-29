@@ -157,6 +157,8 @@ reg(const char **pp, struct Operand *o)
     o->size = 16 << (s[0] - 'x');
   } else if (strncmp(s, "mm", 2) == 0 && (n = number(s + 2, 7)) >= 0) {
     o->type = T_MM;
+  } else if (s[0] == 'k' && (n = number(s + 1, 7)) >= 0) {
+    o->type = T_K;
   } else if (strncmp(s, "cr", 2) == 0 && (n = number(s + 2, 15)) >= 0) {
     o->type = T_CR;
   } else if ((strncmp(s, "dr", 2) == 0 || strncmp(s, "db", 2) == 0)
@@ -375,9 +377,12 @@ matches(int class, const struct Operand *o, int size, int ptr)
     case O_RM64:
       return mem || (gpr && o->size == 8);
     case O_R32:
+    case O_G32:
       return gpr && o->size == 4;
     case O_R64:
       return gpr && o->size == ptr;
+    case O_G64:
+      return gpr && o->size == 8;
     case O_I:
       return o->type == T_IMM && (!known || fits(v, size));
     case O_I8:
@@ -396,6 +401,12 @@ matches(int class, const struct Operand *o, int size, int ptr)
       return gpr && o->size == size && o->reg == 0;
     case O_DX:
       return gpr && o->size == 2 && o->reg == 2;
+    case O_K:
+      return o->type == T_K && !o->star;
+    case O_KM:
+      return mem || (o->type == T_K && !o->star);
+    case O_KR:
+      return o->type == T_K && !o->star;
     case O_MM:
       return o->type == T_MM && !o->star;
     case O_MMM:
@@ -565,7 +576,7 @@ pick(struct Inst *in, const char *name)
           && ((in->opr[j].size == 32 && !(f->flags & (F_VEX | F_EVEX)))
               || ((in->opr[j].size == 64 || in->opr[j].reg >= 16) && !(f->flags & F_EVEX))))
         break;
-    if (j < nops)
+    if (j < nops || ((in->mask || in->zero) && !(f->flags & F_EVEX)))
       continue;
     /* 90 with rax twice is nop, which leaves the upper half alone */
     if (f->opcode == 0x90 && (f->flags & F_PLUS) && size == 4 && !in->opr[0].reg
@@ -617,6 +628,32 @@ sse_predicate(struct Inst *in, char *name)
   return 1;
 }
 
+/* the {%k} and {z} that may follow the operand written to */
+static int
+decorations(const char **pp, struct Inst *in)
+{
+  const char *p = *pp;
+
+  while (*p == '{') {
+    p = skip_space(p + 1);
+    if (*p == 'z') {
+      ++p;
+      in->zero = 1;
+    } else if (p[0] == '%' && p[1] == 'k' && p[2] >= '1' && p[2] <= '7' && !in->mask) {
+      in->mask = p[2] - '0';
+      p += 3;
+    } else {
+      return 0;
+    }
+    p = skip_space(p);
+    if (*p != '}')
+      return 0;
+    p = skip_space(p + 1);
+  }
+  *pp = p;
+  return 1;
+}
+
 struct Inst *
 x64_parse(const char *text)
 {
@@ -663,6 +700,10 @@ x64_parse(const char *text)
     if (*p != ',')
       break;
     p = skip_space(p + 1);
+  }
+  if (!decorations(&p, &in)) {
+    as_error("%s: a mask is {%%k1} to {%%k7}, then {z} at most", name);
+    return NULL;
   }
   if (*p) {
     as_error("%s: text after the operands", name);
