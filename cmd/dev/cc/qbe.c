@@ -116,6 +116,14 @@ struct func {
   /* the stack of the temporaries (struct temp), and how many statements are open */
   struct array temps;
   unsigned     depth;
+  /* what it keeps whatever names it, a struct deferreddata, written where the function is */
+  struct array kept;
+};
+
+/* a static object held until it is known to be wanted */
+struct deferreddata {
+  struct decl *d;
+  struct init *init;
 };
 
 /* the stack of a temporary. held is the depth of the statement that took it, and 0 when it is free */
@@ -1316,6 +1324,7 @@ mkfunc(struct decl *decl, char *name, struct type *t, struct scope *s)
   f->start = f->end = mkblock("start");
   f->lastid         = 0;
   f->temps          = (struct array){0};
+  f->kept           = (struct array){0};
   /* a slot taken outside every statement is held to the end */
   f->depth = 1;
   mapinit(&f->gotos, 8);
@@ -1362,6 +1371,7 @@ delfunc(struct func *f)
   struct inst **inst;
 
   free(f->temps.val);
+  free(f->kept.val);
   while ((b = f->start)) {
     f->start = b->next;
     arrayforeach(&b->insts, inst) free(*inst);
@@ -3304,11 +3314,7 @@ dataitem(struct expr *expr, unsigned long long size)
   }
 }
 
-/* a static object nothing may ever name, held until the end */
-struct deferreddata {
-  struct decl *d;
-  struct init *init;
-};
+/* the static objects nothing may ever name */
 static struct array unnamed;
 
 /* whether every byte of an initializer is zero */
@@ -3442,11 +3448,19 @@ writedata(struct decl *d, struct init *init)
   puts("}");
 }
 
-void
-emitdata(struct decl *d, struct init *init)
+static void
+hold(struct array *held, struct decl *d, struct init *init)
 {
-  struct init         *cur;
-  struct deferreddata *x;
+  struct deferreddata *x = arrayadd(held, sizeof(*x));
+
+  x->d    = d;
+  x->init = init;
+}
+
+void
+emitdata(struct decl *d, struct init *init, struct func *f)
+{
+  struct init *cur;
 
   for (cur = init; cur; cur = cur->next)
     cur->expr = evalstatic(cur->expr);
@@ -3454,13 +3468,12 @@ emitdata(struct decl *d, struct init *init)
   if (d->type->prop & PROPSCALAR && d->qual == QUALCONST && !(d->attrs & ATTRWEAK) && init && !init->next
       && !init->bits.before && !init->bits.after && (d->type->kind == TYPEPOINTER || init->expr->kind == EXPRCONST))
     d->u.obj.fixed = init->expr;
-  if (d->linkage != LINKEXTERN && !(d->attrs & (ATTRUSED | ATTRRETAIN | ATTRALIAS))) {
-    x       = arrayadd(&unnamed, sizeof(*x));
-    x->d    = d;
-    x->init = init;
-    return;
-  }
-  writedata(d, init);
+  if (d->linkage != LINKEXTERN && !(d->attrs & (ATTRUSED | ATTRRETAIN | ATTRALIAS)))
+    hold(&unnamed, d, init);
+  else if (f && d->linkage != LINKEXTERN && waits(f->decl))
+    hold(&f->kept, d, init);
+  else
+    writedata(d, init);
 }
 
 void
@@ -3494,6 +3507,7 @@ emitpending(void)
         continue;
       if (!waits(fd) || isreferenced(fd->value->u.name)) {
         funcuses(def->f);
+        arrayforeach(&def->f->kept, x) writedata(x->d, x->init);
         def->live = true;
         again     = true;
       }

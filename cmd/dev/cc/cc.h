@@ -805,4 +805,4 @@ void defunc(struct func *);
 void addsymbol(struct decl *);
 /* writes what waited for the end of the input */
 void emitpending(void);
-void emitdata(struct decl *, struct init *);
+void emitdata(struct decl *, struct init *, struct func *);

@@ -1548,7 +1548,7 @@ defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
   if (d->u.obj.storage == SDAUTO)
     funcinit(f, d, init, hasinit);
   else
-    emitdata(d, init);
+    emitdata(d, init, f);
   d->defined = true;
 }
 
@@ -1911,7 +1911,7 @@ stringdecl(struct expr *expr)
     /* the data may be written after the expression it came from is freed */
     copy  = xmalloc(sizeof(*copy));
     *copy = *expr;
-    emitdata(d, mkinit(0, expr->type->size, (struct bitfield){0}, copy));
+    emitdata(d, mkinit(0, expr->type->size, (struct bitfield){0}, copy), NULL);
     strings->vals[i].p = d;
   } else {
     d = strings->vals[i].p;

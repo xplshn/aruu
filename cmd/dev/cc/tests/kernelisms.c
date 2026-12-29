@@ -50,6 +50,21 @@ _Static_assert(__alignof__ *((struct flex *)0)->items == __alignof__(int)
                    && __alignof__((struct flex *)0)->items[0] == __alignof__(int),
                "of an expression as sizeof takes one");
 
+/* what a used object of a function names is wanted only where the function is */
+extern int defined_nowhere, somewhere;
+int        somewhere;
+static inline void
+never(void)
+{
+  static void *keep __attribute__((__used__, __section__("kept"))) = &defined_nowhere;
+}
+static inline void
+once(void)
+{
+  static void *keep __attribute__((__used__, __section__("kept"))) = &somewhere;
+}
+extern void *__start_kept[], *__stop_kept[];
+
 _Static_assert(__builtin_strlen("ab"
                                 "c") == 3,
                "length of a literal");
@@ -102,5 +117,7 @@ main(void)
 
     CHECK(head.first == &head && head.second == &head);
   }
+  once();
+  CHECK(__stop_kept - __start_kept == 1 && __start_kept[0] == &somewhere);
   return 0;
 }
