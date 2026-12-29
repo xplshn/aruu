@@ -81,6 +81,9 @@ printf '%s\n' 'unsigned rotate(const unsigned *, int);' 'void call(void) {}' \
 "$@" -mno-sse -S -o rotate.s rotate.c || fail "-mno-sse"
 grep -q xmm rotate.s && fail "-mno-sse left a float register"
 "$@" -o rotated rotate.s rotated.c && ./rotated || fail "values moved between slots without sse"
+# code with floats among code without takes them back
+printf '%s\n' 'double scale(double x) { return x * 1.5; }' > scale.c
+"$@" -mno-sse -msse -msse2 -S -o scale.s scale.c && grep -q xmm scale.s || fail "-msse does not take -mno-sse back"
 # thunks written in place, where the code can name no other: a call through a pointer still arrives
 printf '%s\n' 'static int twice(int v) { return 2 * v; }' 'int (*volatile pick)(int) = twice;' \
 	'int main(void) { return pick(21) != 42 || pick(1) != 2; }' > thunk.c

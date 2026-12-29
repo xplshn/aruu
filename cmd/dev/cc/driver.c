@@ -115,6 +115,8 @@ static const char *const ignoreflags[] = {
     "mno-fp-ret-in-387",
     "mskip-rax-setup",
     "mstack-alignment=8",
+    "mstack-alignment=16",
+    "mpreferred-stack-boundary=4",
     "mpreferred-stack-boundary=3",
     "mindirect-branch-register",
     "fcf-protection=none",
@@ -168,7 +170,6 @@ machineflag(const char *flag)
   static const struct {
     const char *flag, *machine;
   } flags[] = {
-      {"-mno-sse", "nofp"},
       {"-mindirect-branch=thunk-extern", "retpoline"},
       {"-mindirect-branch=thunk-inline", "retpoline-inline"},
       {"-mfunction-return=thunk-extern", "retthunk"},
@@ -586,7 +587,7 @@ main(int argc, char *argv[])
   enum filetype filetype = 0;
   char         *arg, *end, *output = NULL, *arch = NULL, *qbearch = NULL;
   const char   *machine;
-  bool          guard = false;
+  bool          guard = false, nofp = false;
   const char   *direct = NULL;
   const char   *narrow = NULL;
   const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
@@ -799,6 +800,12 @@ main(int argc, char *argv[])
       guardsym = arg + 31;
     } else if (strncmp(arg, "-mstack-protector-guard-offset=", 31) == 0) {
       guardoff = arg + 31;
+    } else if (strcmp(arg, "-mno-sse") == 0) {
+      nofp = true;
+    } else if (strcmp(arg, "-msse") == 0 || strcmp(arg, "-msse2") == 0
+               || strcmp(arg, "-mhard-float") == 0) {
+      /* x86-64 itself has these, so they take -mno-sse back and ask nothing more */
+      nofp = false;
     } else if ((machine = machineflag(arg))) {
       arrayaddptr(&stages[CODEGEN].cmd, "-m");
       arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
@@ -950,6 +957,10 @@ main(int argc, char *argv[])
     arrayaddptr(&stages[PREPROCESS].cmd, "-t");
     arrayaddptr(&stages[PREPROCESS].cmd, "i386");
     arrayaddptr(&stages[ASSEMBLE].cmd, "--32");
+  }
+  if (nofp) {
+    arrayaddptr(&stages[CODEGEN].cmd, "-m");
+    arrayaddptr(&stages[CODEGEN].cmd, "nofp");
   }
   if (guard) {
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
