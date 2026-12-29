@@ -231,6 +231,7 @@ emit_align(uint64_t align, uint64_t value, int has_value, uint64_t max)
   f->align     = align;
   f->value     = value;
   f->has_value = has_value;
+  f->bits      = code_bits;
   f->max       = max;
 }
 
@@ -546,7 +547,7 @@ fill(struct Section *s, struct Frag *f)
       break;
     case FRAG_ALIGN:
       if (!f->has_value && (s->flags & SEC_EXEC))
-        arch.nops(p, f->len);
+        arch.nops(p, f->len, f->bits);
       else
         memset(p, f->value, f->len);
       break;

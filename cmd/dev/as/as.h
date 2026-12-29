@@ -222,6 +222,7 @@ struct Frag {
   uint64_t      align, max;
   uint64_t      value; /* what pads or repeats */
   int           has_value;
+  int           bits; /* FRAG_ALIGN: of the code it pads */
   uint32_t      unit;
   struct Loc    loc;
   struct Frag  *next;
@@ -307,7 +308,7 @@ struct Arch {
   int (*width)(int type);
   /* whether the addend may move from a local symbol to its section */
   int (*sectionable)(int type);
-  void (*nops)(uint8_t *, size_t);
+  void (*nops)(uint8_t *, size_t, int bits);
 };
 
 extern const struct Arch arch;

@@ -112,7 +112,7 @@ sectionable(int type)
 
 /* the no operation of each length that gas pads code with */
 static void
-nops(uint8_t *p, size_t n)
+nops(uint8_t *p, size_t n, int bits)
 {
   static const uint8_t nop[][11] = {
       {0x90},
@@ -127,12 +127,38 @@ nops(uint8_t *p, size_t n)
       {0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00},
       {0x66, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00},
   };
+  /* in 16 bit code those would be other instructions */
+  static const uint8_t nop16[][11] = {
+      {0x90},
+      {0x89, 0xf6},
+      {0x8d, 0x74, 0x00},
+      {0x8d, 0xb4, 0x00, 0x00},
+      {0x2e, 0x8d, 0xb4, 0x00, 0x00},
+  };
+  const uint8_t(*table)[11] = bits == 16 ? nop16 : nop;
+  size_t max                = bits == 16 ? ARRAY_SIZE(nop16) : ARRAY_SIZE(nop);
 
+  /* a long gap of 16 bit code is jumped over, by a near jump when a short one does not reach */
+  if (bits == 16 && n > 14) {
+    size_t skip = n - 2 <= 127 ? 2 : 6;
+
+    if (skip == 2) {
+      p[0] = 0xeb;
+      p[1] = n - skip;
+    } else {
+      p[0] = 0x66;
+      p[1] = 0xe9;
+      for (int i = 0; i < 4; ++i)
+        p[2 + i] = (n - skip) >> (8 * i);
+    }
+    p += skip;
+    n -= skip;
+  }
   /* what is left over goes first, as gas does */
   while (n) {
-    size_t k = n % ARRAY_SIZE(nop) ? n % ARRAY_SIZE(nop) : ARRAY_SIZE(nop);
+    size_t k = n % max ? n % max : max;
 
-    memcpy(p, nop[k - 1], k);
+    memcpy(p, table[k - 1], k);
     p += k;
     n -= k;
   }
