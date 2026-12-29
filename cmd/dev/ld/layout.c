@@ -1184,10 +1184,19 @@ layout(void)
   }
   if (pass == PASSES)
     error("the layout does not settle");
-  /* a symbol of a section that is left out stands on its own */
-  for (struct Symbol *s = symbols; s; s = s->next)
-    if (s->osec && !kept(s->osec))
-      s->osec = NULL;
+  /* a symbol of a section that is left out stays with the one before it, so that it still moves
+   * with what is linked */
+  for (struct Symbol *s = symbols; s; s = s->next) {
+    struct OutSec *before = NULL;
+
+    if (!s->osec || kept(s->osec))
+      continue;
+    if (s->osec->flags & SHF_ALLOC)
+      for (struct OutSec *o = outputs; o && o != s->osec; o = o->next)
+        if ((o->flags & SHF_ALLOC) && kept(o))
+          before = o;
+    s->osec = before;
+  }
 }
 
 uint64_t

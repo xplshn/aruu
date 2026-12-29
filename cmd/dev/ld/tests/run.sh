@@ -127,6 +127,7 @@ if "$ld" -T "$src/script.lds" -o ours main.o lib1.o lib2.o && says ours; then
 		done
 		diff ref.nm ours.nm || fail script "symbols differ from lld"
 		diff ref.load ours.load || fail script "segments differ from lld"
+		nm ours | grep -qi ' a __st[a-z]*_none$' && fail script "a symbol of an empty section is absolute"
 		objcopy -O binary ref ref.bin && objcopy -O binary ours ours.bin
 		[ "$(wc -c <ref.bin)" = "$(wc -c <ours.bin)" ] || fail script "the flat images differ in size"
 	fi
