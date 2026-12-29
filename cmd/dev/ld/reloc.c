@@ -130,6 +130,9 @@ relocs_relative(void)
     const char    *why  = NULL;
     int            here = sym->kind == SYM_DEFINED;
 
+    /* a script may throw away a section after what it holds was noted */
+    if (w->in->discarded)
+      continue;
     if (opt.pie) {
       if (here && (sym->script || (sym->sec && !sym->sec->discarded)))
         error("%s: %s is held as an address, which a position independent program does not adjust yet",

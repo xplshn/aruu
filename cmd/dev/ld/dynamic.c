@@ -426,7 +426,8 @@ dynamic_fill(void)
   entry(&p, DT_SYMENT, dynsym->entsize);
   entry(&p, DT_STRTAB, layout_address(dynstr));
   entry(&p, DT_STRSZ, nnames);
-  if ((rel = relative_section())) {
+  /* one with no entries is not named: a kernel takes its vdso to hold none */
+  if ((rel = relative_section()) && rel->size) {
     entry(&p, ws == 8 ? DT_RELA : DT_REL, layout_address(rel));
     entry(&p, ws == 8 ? DT_RELASZ : DT_RELSZ, rel->size);
     entry(&p, ws == 8 ? DT_RELAENT : DT_RELENT, rel->entsize);
@@ -443,7 +444,7 @@ dynamic_fill(void)
   entry(&p, DT_NULL, 0);
 
   link_to(dynsym, dynstr, 1);
-  link_to(rel, dynsym, 0);
+  link_to(relative_section(), dynsym, 0);
   link_to(dynamic, dynstr, 0);
   link_to(sysv, dynsym, 0);
   link_to(gnu, dynsym, 0);

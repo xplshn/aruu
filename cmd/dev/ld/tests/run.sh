@@ -88,6 +88,15 @@ if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; th
 			"$ld" -shared -Bsymbolic --hash-style=$hash -o user.so user.o -L. -l:shared.so &&
 			[ "$(./loads ./shared.so ./user.so)" = "6 1 42 89" ] || fail shared "with $hash hashes"
 	done
+	# what only a discarded section names is not looked for, and with nothing left to adjust no
+	# table of it is named, which a kernel wants of its vdso
+	printf '%s\n' '.section .discard.addressable,"aw"' '.quad only_discarded' >named.s
+	printf '%s\n' 'SECTIONS { . = SIZEOF_HEADERS; .text : { *(.text*) } /DISCARD/ : { *(.discard.*) } }' >drop.lds
+	echo 'int one(void) { return 1; }' >bare.c
+	clang -c named.s && clang -O1 -fPIC -fno-asynchronous-unwind-tables -c bare.c &&
+		"$ld" -shared -Bsymbolic -T drop.lds -o bare.so bare.o named.o ||
+		fail shared "a discarded section names what is nowhere"
+	readelf -d bare.so | grep -q 'RELA\|(REL' && fail shared "an empty table of relocations is named"
 	[ $failures = "$before" ] && echo "shared: ok"
 else
 	echo "shared: skipped"
