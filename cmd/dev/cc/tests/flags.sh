@@ -97,4 +97,7 @@ printf '#include <which.h>\n' > which.c
 echo 'int main(void) { return nothing; }' > bad.c
 "$@" -c bad.c -o bad.o 2> order && fail "an undeclared name"
 grep -q signaled order && fail "a stopped stage is reported: $(cat order)"
+# what is read from standard input is no dependency
+echo '#include <stddef.h>' | "$@" -Wp,-MD,stdin.d -E -x c - -o stdin.i || fail "-MD of standard input"
+grep -q stddef stdin.d && ! grep -q '<stdin>' stdin.d || fail "standard input as a dependency: $(cat stdin.d)"
 echo "flags: ok"

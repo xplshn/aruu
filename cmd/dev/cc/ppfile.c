@@ -640,7 +640,9 @@ ppopen(const char *input)
   }
   addfile(mainfile, -1, false);
   scanfrom(mainfile, f);
-  adddep(mainfile, false);
+  /* standard input is no file for a rule to wait on */
+  if (f != stdin)
+    adddep(mainfile, false);
 
   for (i = COUNT(forced, char *); i-- > 0;) {
     name = *ELEM(forced, char *, i);
