@@ -53,10 +53,13 @@ append(struct Buffer *b, uint64_t v, int n)
 static uint32_t
 string(const char *s)
 {
-  uint32_t at = strtab.n;
+  uint32_t at;
 
+  if (!strtab.n)
+    append(&strtab, 0, 1);
   if (!*s)
     return 0;
+  at = strtab.n;
   memcpy(reserve(&strtab, at, strlen(s) + 1), s, strlen(s) + 1);
   return at;
 }

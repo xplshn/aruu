@@ -54,6 +54,9 @@ machine() {
 	"$ld" -o thin main.o libthin.a && says thin || fail "$target" "a thin archive"
 	"$ld" -r -o part.o main.o lib1.o && "$ld" -o partial part.o lib2.o && says partial ||
 		fail "$target" "a partial link"
+	# a symbol with no name is one only if the strings begin with an empty one
+	readelf -x .strtab part.o | awk '/0x00000000/ { print substr($2, 1, 2); exit }' | grep -qx 00 ||
+		fail "$target" "the strings of the symbols do not begin with an empty one"
 	$cc -ffunction-sections -fdata-sections -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
 	"$ld" --gc-sections -o gc main.o lib1.o lib2.o && says gc || fail "$target" "gc"
 	nm gc | grep -q lib_unused && fail "$target" "gc keeps what nothing uses"
