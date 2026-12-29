@@ -36,6 +36,8 @@ fixup(struct Buf *b, struct Expr *e, int size, struct Fixup f)
   f.at                          = b->n;
   f.size                        = size;
   f.expr                        = e;
+  if (f.suffix == SYM_GOTPC)
+    f.skew = b->n;
   b->code->fix[b->code->nfix++] = f;
 }
 

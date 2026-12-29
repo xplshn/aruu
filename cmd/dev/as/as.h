@@ -190,6 +190,7 @@ struct Fixup {
   uint8_t      branch;
   uint8_t      zero; /* four bytes that are zero extended */
   uint8_t      suffix;
+  uint8_t      skew; /* bytes the addend counts beside what is written */
   struct Expr *expr;
   struct Loc   loc;
 };

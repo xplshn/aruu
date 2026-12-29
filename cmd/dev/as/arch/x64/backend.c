@@ -23,10 +23,22 @@ enum {
 static int
 reloc32(const struct Fixup *f)
 {
-  if (f->suffix == SYM_PLT)
-    return f->size == 4 ? R_386_PLT32 : -1;
-  if (f->suffix)
-    return -1;
+  /* what each suffix asks for, all of four bytes */
+  static const int suffixes[] = {
+      [SYM_TPOFF] = R_386_TLS_LE_32,       [SYM_GOTTPOFF] = R_386_TLS_IE_32, [SYM_PLT] = R_386_PLT32,
+      [SYM_GOTOFF] = R_386_GOTOFF,         [SYM_NTPOFF] = R_386_TLS_LE,      [SYM_INDNTPOFF] = R_386_TLS_IE,
+      [SYM_GOTNTPOFF] = R_386_TLS_GOTIE,   [SYM_DTPOFF] = R_386_TLS_LDO_32,  [SYM_TLSGD] = R_386_TLS_GD,
+      [SYM_TLSLDM] = R_386_TLS_LDM,        [SYM_GOTPC] = R_386_GOTPC,
+  };
+
+  if (f->suffix) {
+    if (f->size != 4)
+      return -1;
+    /* an instruction that loads from the got is one a linker may rewrite */
+    if (f->suffix == SYM_GOT)
+      return f->end ? R_386_GOT32X : R_386_GOT32;
+    return f->suffix < ARRAY_SIZE(suffixes) && suffixes[f->suffix] ? suffixes[f->suffix] : -1;
+  }
   switch (f->size) {
     case 1:
       return f->pcrel ? R_386_PC8 : R_386_8;
@@ -52,6 +64,8 @@ reloc(const struct Fixup *f)
   if (elf32)
     return reloc32(f);
   switch (f->suffix) {
+    case SYM_PLAIN:
+      break;
     case SYM_GOTPCREL:
       return f->pcrel && f->size == 4 ? R_GOTPCREL : -1;
     case SYM_GOTTPOFF:
@@ -63,7 +77,7 @@ reloc(const struct Fixup *f)
     case SYM_TLVP:
       return f->pcrel && f->size == 4 ? R_TLVP : -1;
     default:
-      break;
+      return -1;
   }
   if (f->pcrel)
     switch (f->size) {
@@ -92,7 +106,10 @@ static int
 tls_reloc(int type)
 {
   /* the numbers of i386 mean other things */
-  return !elf32 && (type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF);
+  if (elf32)
+    return (type >= R_386_TLS_IE && type <= R_386_TLS_LDM) || type == R_386_TLS_LDO_32 || type == R_386_TLS_IE_32
+           || type == R_386_TLS_LE_32;
+  return type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF;
 }
 
 static int
@@ -107,6 +124,8 @@ width(int type)
 static int
 sectionable(int type)
 {
+  if (elf32)
+    return type != R_386_PLT32 && type != R_386_GOT32 && type != R_386_GOT32X && !tls_reloc(type);
   return type != R_PLT32 && type != R_GOTPCREL && type != R_TLVP && !tls_reloc(type);
 }
 

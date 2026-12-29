@@ -529,7 +529,7 @@ apply(struct Section *s, struct Frag *f, const struct Fixup *x)
     as_error_at(x->loc, "no relocation of this width");
     return;
   }
-  relocate(s, at, v.add, num - (use.pcrel ? use.end : 0), type,
+  relocate(s, at, v.add, num + use.skew - (use.pcrel ? use.end : 0), type,
            use.pcrel ? use.end - use.size : 0);
 }
 

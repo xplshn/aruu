@@ -182,10 +182,15 @@ reg(const char **pp, struct Operand *o)
 static int
 expression(const char **pp, struct Operand *o)
 {
-  static const char *const names[] = {"gotpcrel", "tpoff", "gottpoff", "plt", "tlvp"};
+  static const char *const names[] = {"gotpcrel", "tpoff",     "gottpoff",  "plt",    "tlvp",  "got",   "gotoff",
+                                      "ntpoff",   "indntpoff", "gotntpoff", "dtpoff", "tlsgd", "tlsldm"};
+  static const char        table[] = "_GLOBAL_OFFSET_TABLE_";
   char                     s[12];
   int                      n;
 
+  /* i386 code adds the distance to the got to the address of the instruction */
+  if (elf32 && strncmp(skip_space(*pp), table, sizeof(table) - 1) == 0)
+    o->suffix = SYM_GOTPC;
   if (!(o->expr = expr_read(pp)))
     return 0;
   if (**pp == '@') {
@@ -424,7 +429,8 @@ matches(int class, const struct Operand *o, int size, int ptr)
     case O_SEG:
       return o->type == T_SEG && o->reg < 4;
     case O_MOFF:
-      return mem && o->base == REG_NONE && o->index == REG_NONE && !o->rip;
+      /* a load from the got keeps the byte a linker reads to see that it names no base */
+      return mem && o->base == REG_NONE && o->index == REG_NONE && !o->rip && o->suffix != SYM_GOT;
     case O_XM:
       return mem || (o->type == T_XMM && !o->star);
     case O_REL:

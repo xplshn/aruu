@@ -13,6 +13,16 @@ enum SymbolSuffix {
   SYM_GOTTPOFF,
   SYM_PLT,
   SYM_TLVP, /* mach-o thread local variables */
+  /* of i386 alone */
+  SYM_GOT,
+  SYM_GOTOFF,
+  SYM_NTPOFF,
+  SYM_INDNTPOFF,
+  SYM_GOTNTPOFF,
+  SYM_DTPOFF,
+  SYM_TLSGD,
+  SYM_TLSLDM,
+  SYM_GOTPC, /* no suffix: the name of the table says it */
 };
 
 enum OperandType {
