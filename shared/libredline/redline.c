@@ -444,6 +444,12 @@ getColumns(int ifd, int ofd)
   if (!isatty(ifd) || !isatty(ofd))
     return 80;
 
+  /* the answer is read from where the typing is: with something typed ahead it would be taken for the answer and lost */
+  struct pollfd ahead = {ifd, POLLIN, 0};
+
+  if (poll(&ahead, 1, 0) != 0)
+    return 80;
+
   start = getCursorPosition(ifd, ofd);
   if (start == -1)
     return 80;
