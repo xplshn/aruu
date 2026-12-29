@@ -46,6 +46,16 @@ try() {
 }
 
 try x64 "$as_x64" --hacks=jump_label,noinstr --static-call --retpoline --rethunk --no-unreachable
+
+# asked for a trial, the object stays as it was
+if $as_x64 -o "$work/dry.o" "$dir/sites_x64.s" && cp "$work/dry.o" "$work/was.o" &&
+	"$objtool" --hacks=jump_label,noinstr --retpoline --dry-run "$work/dry.o" &&
+	cmp -s "$work/dry.o" "$work/was.o"; then
+	echo "objtool dry-run: ok"
+else
+	echo "objtool dry-run: the object is not as it was"
+	status=1
+fi
 for arch in aarch64 riscv64; do
 	eval "as=\$as_$arch"
 	try "$arch" "$as" --hacks=jump_label,noinstr --static-call

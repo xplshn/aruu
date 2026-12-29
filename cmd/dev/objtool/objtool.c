@@ -329,6 +329,7 @@ static const struct {
     {"--backtrace", NULL},
     {"--stats", NULL},
     {"--verbose", NULL},
+    {"--dry-run", NULL},
 };
 
 #define HACKS "--hacks="
@@ -337,7 +338,7 @@ static void
 usage(void)
 {
   eprintf("usage: %s [%snoinstr,jump_label] [--static-call] [--retpoline] [--rethunk]\n"
-          "       [--module] [checks that change nothing] object\n",
+          "       [--module] [--dry-run] [checks that change nothing] object\n",
           argv0, HACKS);
 }
 
@@ -371,7 +372,7 @@ ask_hacks(const char *list, int *asked)
 }
 
 // ?man objtool: change an object for the linux kernel, as the kernel's objtool does before linking
-// ?man synopsis: [--hacks=noinstr,jump_label] [--static-call] [--retpoline] [--rethunk] [--module] [checks that change nothing] object
+// ?man synopsis: [--hacks=noinstr,jump_label] [--static-call] [--retpoline] [--rethunk] [--module] [--dry-run] [checks that change nothing] object
 // ?man objtool rewrites the object in place. the object is an elf relocatable file with symbols, of x86-64, aarch64 or riscv64,
 // ?man and it is written back under the same name with every change the options ask for.
 // ?man the stack of each function is not checked, as the kernel's objtool checks it, and nothing is changed that was not asked for.
@@ -383,6 +384,7 @@ ask_hacks(const char *list, int *asked)
 // ?man --retpoline:write the table .retpoline_sites of the calls to indirect thunks
 // ?man --rethunk:write the table .return_sites of the jumps to the return thunk
 // ?man --module:the object is a module, so a static call whose key is not in it is allowed; the trampoline stands where the key would
+// ?man --dry-run:do what is asked and do not write the object
 // ?man ## Checks that change nothing
 // ?man --uaccess, --stackval, --noabs, --noinstr, --sls, --werror, --Werror, --no-unreachable, --link, --backtrace, --stats
 // ?man and --verbose are accepted and change nothing. --noinstr is one of them and is not --hacks=noinstr, which makes the change.
@@ -428,6 +430,7 @@ main(int argc, char *argv[])
     if (asked[i] && actions[i].run)
       actions[i].run(&o);
   free(o.sites);
-  elf_write(o.elf, path);
+  if (!asked[action("--dry-run")])
+    elf_write(o.elf, path);
   return 0;
 }
