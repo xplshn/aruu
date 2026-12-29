@@ -62,11 +62,12 @@ if [ ! -f "$out/.config" ]; then
 	cat "$dev/tests/linux.config" >> "$out/.config"
 	kmake olddefconfig
 fi
-kmake -j"${JOBS:-$(getconf _NPROCESSORS_ONLN)}" "$@" vmlinux
+# the compressed image starts in the 16 and 32 bit code of the boot, which vmlinux has none of
+kmake -j"${JOBS:-$(getconf _NPROCESSORS_ONLN)}" "$@" bzImage
 
 # a panic reboots, and -no-reboot ends qemu there
 status=0
-timeout 60 $qemu -m 256 -kernel "$out/vmlinux" ${INITRD:+-initrd "$INITRD"} \
+timeout 60 $qemu -m 256 -kernel "$out/arch/x86/boot/bzImage" ${INITRD:+-initrd "$INITRD"} \
 	-append "console=$console earlyprintk=serial panic=-1" \
 	-display none -serial stdio -monitor none -no-reboot </dev/null >"$out/boot.log" || status=$?
 if grep -q "$expect" "$out/boot.log"; then

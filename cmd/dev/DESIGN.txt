@@ -113,10 +113,6 @@ that the configuration knows what kind of tools these are. cc answers
 -fgnuc-version=8.1.0 and ld says it is LLD, which is what the configuration
 asks them. cmd/dev/tests/linux.sh does it and needs make and bc of the host.
 
-A bzImage is not there with these tools alone: the boot code is 16 and 32
-bit C, and qbe has no 32 bit x86 target. With another compiler given what
-asks for -m16 and -m32, the rest of a bzImage is made by these and boots.
-
 The configuration a distribution ships, with drivers and modules, gets the
 same way to the search for a root file system. objtool has no --ibt and no
 --orc, so they are left out of its command line and the kernel has no unwind
