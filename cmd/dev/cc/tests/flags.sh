@@ -58,6 +58,29 @@ if "$@" -fno-pie -mno-sse -mindirect-branch=thunk-extern -mfunction-return=thunk
 else
 	grep -q 'no -m on the target' err || fail "kernel flags: $(cat err)"
 fi
+# without sse no float register is touched, also when values move between stack slots
+cat > rotate.c <<'END'
+void call(void);
+unsigned
+rotate(const unsigned *p, int n)
+{
+	unsigned v0 = p[0]; unsigned v1 = p[1]; unsigned v2 = p[2]; unsigned v3 = p[3]; unsigned v4 = p[4]; unsigned v5 = p[5]; unsigned v6 = p[6]; unsigned v7 = p[7]; unsigned v8 = p[8]; unsigned v9 = p[9]; unsigned v10 = p[10]; unsigned v11 = p[11]; unsigned v12 = p[12]; unsigned v13 = p[13]; unsigned v14 = p[14]; unsigned v15 = p[15]; unsigned v16 = p[16]; unsigned v17 = p[17]; unsigned v18 = p[18]; unsigned v19 = p[19]; 
+
+	while (n--) {
+		unsigned first = v0;
+
+		v0 = v1; v1 = v2; v2 = v3; v3 = v4; v4 = v5; v5 = v6; v6 = v7; v7 = v8; v8 = v9; v9 = v10; v10 = v11; v11 = v12; v12 = v13; v13 = v14; v14 = v15; v15 = v16; v16 = v17; v17 = v18; v18 = v19; v19 = first;
+		call();
+	}
+	return v0 * 1u ^ v1 * 2u ^ v2 * 3u ^ v3 * 4u ^ v4 * 5u ^ v5 * 6u ^ v6 * 7u ^ v7 * 8u ^ v8 * 9u ^ v9 * 10u ^ v10 * 11u ^ v11 * 12u ^ v12 * 13u ^ v13 * 14u ^ v14 * 15u ^ v15 * 16u ^ v16 * 17u ^ v17 * 18u ^ v18 * 19u ^ v19 * 20u;
+}
+END
+printf '%s\n' 'unsigned rotate(const unsigned *, int);' 'void call(void) {}' \
+	'int main(void) { unsigned p[20], i, want = 0; for (i = 0; i < 20; ++i) p[i] = i * 7 + 1;' \
+	'for (i = 0; i < 20; ++i) want ^= p[(i + 7) % 20] * (i + 1); return rotate(p, 7) != want; }' > rotated.c
+"$@" -mno-sse -S -o rotate.s rotate.c || fail "-mno-sse"
+grep -q xmm rotate.s && fail "-mno-sse left a float register"
+"$@" -o rotated rotate.s rotated.c && ./rotated || fail "values moved between slots without sse"
 # a canary where there are stack objects, unless the function says not
 printf 'void s(void *);\nvoid f(void) { char b[16]; s(b); }\n__attribute__((no_stack_protector)) void g(void) { char b[16]; s(b); }\n' > ssp.c
 "$@" -fstack-protector-strong -S -o ssp.s ssp.c || fail "-fstack-protector-strong"
