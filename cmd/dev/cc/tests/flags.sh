@@ -93,4 +93,8 @@ echo 'int of_second;' > second/which.h
 printf '#include <which.h>\n' > which.c
 "$@" -I first -I second -isystem first -E which.c > order && grep -q of_second order ||
 	fail "-I of a system directory: $(cat order)"
+# a failure is said by the stage that had it, not by the ones stopped for it
+echo 'int main(void) { return nothing; }' > bad.c
+"$@" -c bad.c -o bad.o 2> order && fail "an undeclared name"
+grep -q signaled order && fail "a stopped stage is reported: $(cat order)"
 echo "flags: ok"

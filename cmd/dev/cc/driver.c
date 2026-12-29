@@ -435,6 +435,9 @@ buildobj(struct input *input, char *output)
     }
     if (i == countof(stages))
       continue;
+    /* the end of a stage that was stopped after another failed is no news */
+    if (!success && WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM)
+      continue;
     if (!succeeded(phase, pid, status)) {
     kill:
       if (success && npids > 0) {
