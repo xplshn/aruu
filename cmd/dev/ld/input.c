@@ -491,7 +491,7 @@ read_object(struct Object *o)
           o->sec[field(g + k, 4)].discarded = 1;
       continue;
     }
-    if (!opt.relocatable)
+    if (!opt.relocatable || opt.force_groups)
       continue;
     link = &o->sec[i].group;
     o->sec[i].group_sig = h[i].info;

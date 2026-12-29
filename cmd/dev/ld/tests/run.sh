@@ -91,6 +91,14 @@ if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; th
 			"$ld" -shared -Bsymbolic --hash-style=$hash -o user.so user.o -L. -l:shared.so &&
 			[ "$(./loads ./shared.so ./user.so)" = "6 1 42 89" ] || fail shared "with $hash hashes"
 	done
+	# what a kernel asks of the link of a module and of its image
+	printf '%s\n' '.text' '.Ltemp:' '.byte 0' '.section .text.sig,"axG",@progbits,sig,comdat' '.globl sig' 'sig: .byte 0' >group.s
+	clang -c -Wa,-L group.s && "$ld" -r -o kept.o group.o && readelf -SW kept.o | grep -q GROUP ||
+		fail shared "a partial link does not keep its groups"
+	"$ld" -r --force-group-allocation -o forced.o group.o && ! readelf -SW forced.o | grep -q 'GROUP\| AXG ' ||
+		fail shared "--force-group-allocation"
+	"$ld" -e sig -o labels group.o && ! nm labels | grep -q Ltemp || fail shared "a temporary label is kept unasked"
+	"$ld" -e sig --discard-none -o labels group.o && nm labels | grep -q Ltemp || fail shared "--discard-none"
 	# what only a discarded section names is not looked for, and with nothing left to adjust no
 	# table of it is named, which a kernel wants of its vdso
 	printf '%s\n' '.section .discard.addressable,"aw"' '.quad only_discarded' >named.s

@@ -156,7 +156,7 @@ build_symbols(void)
       struct Symbol *s = o->sym[i];
 
       if (s->type == STT_SECTION || !*s->name || s->kind == SYM_UNDEF
-          || (!keep_labels && !strncmp(s->name, ".L", 2)))
+          || (!keep_labels && !opt.discard_none && !strncmp(s->name, ".L", 2)))
         continue;
       add_symbol(s, STB_LOCAL);
     }

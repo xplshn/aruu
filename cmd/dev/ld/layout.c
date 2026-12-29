@@ -342,7 +342,7 @@ place_orphans(void)
     if (!available(s))
       continue;
     /* sections of a group of a partial link keep to themselves */
-    if (!(opt.relocatable && (s->flags & SHF_GROUP)) && s->type != SHT_GROUP)
+    if (!(opt.relocatable && !opt.force_groups && (s->flags & SHF_GROUP)) && s->type != SHT_GROUP)
       for (struct Stmt *st = script.stmts; st && !home; st = st->next)
         if (st->kind == ST_OUTPUT && !strcmp(st->out->name, s->name))
           home = st;
@@ -380,6 +380,8 @@ describe(struct OutSec *o)
 
       if (!opt.relocatable)
         flags &= ~(uint64_t)(SHF_GROUP | SHF_EXCLUDE | SHF_GNU_RETAIN);
+      else if (opt.force_groups)
+        flags &= ~(uint64_t)SHF_GROUP;
       if (!inputs++) {
         o->type    = s->type;
         o->entsize = s->entsize;

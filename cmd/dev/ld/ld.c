@@ -81,7 +81,8 @@ usage(void)
   fputs("usage: ld [-r] [-static] [-o file] [-e entry] [-T script] [-L dir] [-l library]\n"
         "          [-shared -Bsymbolic] [-soname name] [--version-script file]\n"
         "          [-m emulation] [-Ttext addr] [-Map file] [-s] [-S] [--gc-sections]\n"
-        "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...\n",
+        "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value]\n"
+        "          [--force-group-allocation] [--discard-none] file...\n",
         stderr);
   exit(1);
 }
@@ -267,6 +268,10 @@ arguments(char **argv)
       opt.strip_debug = 1;
     } else if (is(a, "q") || is(a, "emit-relocs")) {
       opt.emit_relocs = 1;
+    } else if (is(a, "force-group-allocation")) {
+      opt.force_groups = 1;
+    } else if (is(a, "discard-none")) {
+      opt.discard_none = 1;
     } else if (is(a, "gc-sections")) {
       opt.gc = 1;
     } else if (is(a, "no-gc-sections")) {
@@ -416,7 +421,7 @@ default_layout(void)
 }
 
 // ?man ld: link object files and archives into an executable or a relocatable object
-// ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...
+// ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] [--force-group-allocation] [--discard-none] file...
 // ?man the files are read in the order given. an archive gives only the members that define a name still missing.
 // ?man an argument @name stands for the words of the file name.
 // ?man the output is a.out when -o is not given. with -pie a program may be put anywhere, as long as it
@@ -447,6 +452,8 @@ default_layout(void)
 // ?man --strip-debug:leave out the debugging sections
 // ?man -q:keep the relocations in the output
 // ?man --emit-relocs:keep the relocations in the output
+// ?man --force-group-allocation:with -r, place the members of section groups as any other section
+// ?man --discard-none:keep the temporary labels in the symbol table
 // ?man --gc-sections:leave out the sections nothing refers to
 // ?man --whole-archive:take every member of the archives that follow
 // ?man --build-id:write a build id note; --build-id=none writes none

@@ -95,6 +95,8 @@ struct Options {
   int          machine; /* 0 until an input or -m says */
   int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
   int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;
+  /* a partial link puts the members of its groups with the rest, and temporary labels stay */
+  int          force_groups, discard_none;
   int          static_libs; /* -l takes no shared object */
   uint32_t     eflags;
   uint64_t     maxpage, commonpage, image_base;
