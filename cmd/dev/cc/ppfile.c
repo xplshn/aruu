@@ -90,6 +90,31 @@ adddir(const char *path, enum incclass class)
   all[i] = (struct incdir){path, class};
 }
 
+/* a -I directory that is a system one too is searched only in its place
+ * among those, so that it hides no header of a later -I */
+static void
+dropsystemuser(void)
+{
+  struct incdir *d = incdirs.val;
+  struct stat    a, b;
+  size_t         i, j, n;
+
+  n = COUNT(incdirs, struct incdir);
+  for (i = 0; i < n; ++i) {
+    if (d[i].class != INCUSER || stat(d[i].path, &a) != 0)
+      continue;
+    for (j = i + 1; j < n; ++j)
+      if (d[j].class >= INCSYSTEM && stat(d[j].path, &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino)
+        break;
+    if (j == n)
+      continue;
+    memmove(d + i, d + i + 1, (n - i - 1) * sizeof(*d));
+    incdirs.len -= sizeof(*d);
+    --n;
+    --i;
+  }
+}
+
 /* -D name, -D name=value and -D "name(x)=value" */
 static void
 define(const char *s)
@@ -591,6 +616,7 @@ ppopen(const char *input)
   ppinit();
   if (!nostdinc)
     compilerdirs();
+  dropsystemuser();
   standardmacros();
   gnumacros();
   if (!noos)

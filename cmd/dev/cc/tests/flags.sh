@@ -86,4 +86,11 @@ printf 'int x;\n' > m.c
 "$@" --version | grep -q aruu || fail "--version"
 printf 'void f(void){__builtin_ia32_pause();}\n' > p.c
 "$@" -S p.c -o p.s && grep -qw pause p.s || fail "__builtin_ia32_pause"
+# a -I directory that is a system one keeps its place among those
+mkdir first second || fail "mkdir"
+echo 'int of_first;' > first/which.h
+echo 'int of_second;' > second/which.h
+printf '#include <which.h>\n' > which.c
+"$@" -I first -I second -isystem first -E which.c > order && grep -q of_second order ||
+	fail "-I of a system directory: $(cat order)"
 echo "flags: ok"
