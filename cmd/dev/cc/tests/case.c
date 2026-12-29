@@ -24,13 +24,25 @@ kind(int c)
 }
 
 static int
-wide(unsigned long x)
+wide(unsigned long long x)
 {
   switch (x) {
     case 0 ... 9:
       return 1;
-    case 0x100000000ul ... 0xfffffffffffffffful:
+    case 0x100000000ull ... 0xffffffffffffffffull:
       return 2;
+    default:
+      return 0;
+  }
+}
+
+/* a case is converted to the type of what is switched on */
+static int
+cut(unsigned x)
+{
+  switch (x) {
+    case 0x100000005ull:
+      return 1;
     default:
       return 0;
   }
@@ -90,7 +102,8 @@ main(void)
   CHECK(kind(-5) == 4 && kind(0) == 4 && kind(5) == 4 && kind(6) == 0 && kind(-6) == 0);
   CHECK(kind(-100) == 5 && kind(1000) == 6 && kind(0x7fffffff) == 6 && kind(999) == 0);
   CHECK(wide(0) == 1 && wide(9) == 1 && wide(10) == 0);
-  CHECK(wide(0x100000000ul) == 2 && wide(-1ul) == 2 && wide(0xfffffffful) == 0);
+  CHECK(cut(5) == 1);
+  CHECK(wide(0x100000000ull) == 2 && wide(-1ull) == 2 && wide(0xffffffffull) == 0);
   for (i = -128; i < 128; i++)
     CHECK(low(i) == (i < 0 ? -1 : i > 0));
 #ifdef __SIZEOF_INT128__

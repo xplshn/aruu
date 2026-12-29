@@ -2643,8 +2643,9 @@ caseconstexpr(struct scope *s, struct type *t)
   struct expr *e;
   bool         negative;
 
+  /* a case is converted to the type of what is switched on */
   if (t->kind != TYPEINT128)
-    return intconstexpr(s, true);
+    return converted(intconstexpr(s, true), t);
   e        = integerconstant(s);
   negative = constnegative(e);
   if (!constfits(e) ||

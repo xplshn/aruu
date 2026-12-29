@@ -678,6 +678,8 @@ struct expr *eval(struct expr *);
 bool constzero(const struct expr *);
 bool constnegative(const struct expr *);
 bool constfits(const struct expr *);
+/* v as an object of the integer type t holds it */
+unsigned long long converted(unsigned long long v, const struct type *t);
 /* eval() of a static initializer */
 struct expr *evalstatic(struct expr *);
 

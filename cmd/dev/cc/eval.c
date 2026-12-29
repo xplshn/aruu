@@ -145,11 +145,19 @@ constfits(const struct expr *e)
   return e->type->kind != TYPEINT128 || e->u.constant.w.hi == (constnegative(e) ? -1ull : 0);
 }
 
+unsigned long long
+converted(unsigned long long v, const struct type *t)
+{
+  unsigned long long m = 1ull << (t->u.arith.width - 1);
+
+  v &= m | (m - 1);
+  return t->u.arith.issigned ? (v ^ m) - m : v;
+}
+
 static void
 cast(struct expr *expr)
 {
-  struct type       *t;
-  unsigned long long m;
+  struct type *t;
 
   t = expr->type;
   if (t->prop & PROPFLOAT) {
@@ -160,10 +168,7 @@ cast(struct expr *expr)
   } else if (t->kind == TYPEINT128) {
     /* both words are the value: nothing to cut off */
   } else if (t->prop & PROPINT) {
-    m = 1ull << (t->u.arith.width - 1);
-    expr->u.constant.u &= m | (m - 1);
-    if (t->u.arith.issigned)
-      expr->u.constant.u = (expr->u.constant.u ^ m) - m;
+    expr->u.constant.u = converted(expr->u.constant.u, t);
   }
 }
 
