@@ -3337,11 +3337,17 @@ allzero(const struct init *init)
 static enum place
 placeof(const struct decl *d, const struct init *init)
 {
+  enum typequal qual = d->qual;
+  struct type  *t;
+
   if (d->u.obj.storage == SDTHREAD)
     return allzero(init) ? TBSS : TDATA;
-  if (d->qual & QUALCONST && !(d->qual & QUALVOLATILE)) {
+  /* what qualifies an array qualifies its elements and is kept with its type */
+  for (t = d->type; t->kind == TYPEARRAY; t = t->base)
+    qual |= t->qual;
+  if (qual & QUALCONST && !(qual & QUALVOLATILE)) {
     for (; init; init = init->next) {
-      if (init->expr->kind != EXPRCONST && init->expr->kind != EXPRSTRING)
+      if (!fixedaddr && init->expr->kind != EXPRCONST && init->expr->kind != EXPRSTRING)
         return RELRO;
     }
     return RODATA;

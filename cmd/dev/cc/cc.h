@@ -542,6 +542,8 @@ extern const struct target *targ;
 extern int charsign;
 /* "-fno-pie" and "-fpie": symbols are reached directly, not through the got */
 extern bool direct;
+/* "-fno-pie" and "-fno-pic": no address is left for a loader to write */
+extern bool fixedaddr;
 /* "-ftrivial-auto-var-init=zero": what has no initializer is zeroed */
 extern bool autozero;
 /* "-fshort-wchar": wchar_t is of two bytes */

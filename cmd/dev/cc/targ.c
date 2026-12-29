@@ -8,6 +8,7 @@
 const struct target *targ;
 int                  charsign = -1;
 bool                 direct;
+bool                 fixedaddr;
 bool                 autozero;
 bool                 shortwchar;
 const char          *targosmacros, *targobjmacros;

@@ -262,6 +262,8 @@ ppoption(int argc, char **argv)
              || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0
              || strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0) {
     direct = true;
+    /* -fno-pie and -fno-pic: nothing moves what is linked */
+    fixedaddr = a[2] == 'n';
   } else if (strcmp(a, "-ftrivial-auto-var-init=zero") == 0) {
     autozero = true;
   } else if (strcmp(a, "-fsigned-char") == 0) {

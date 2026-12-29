@@ -137,4 +137,11 @@ grep -q signaled order && fail "a stopped stage is reported: $(cat order)"
 # what is read from standard input is no dependency
 echo '#include <stddef.h>' | "$@" -Wp,-MD,stdin.d -E -x c - -o stdin.i || fail "-MD of standard input"
 grep -q stddef stdin.d && ! grep -q '<stdin>' stdin.d || fail "standard input as a dependency: $(cat stdin.d)"
+# a table of what is const is not writable. one of addresses is written by the loader of what moves,
+# and by none of what is linked in place
+printf 'static int x;\nint *const table[] = {&x};\nconst int list[] = {1, 2};\nconst int *const rows[][1] = {{list}};\n' > table.c
+"$@" -fno-pie -S -o fixed.s table.c && "$@" -fpie -S -o moved.s table.c || fail "-fno-pie"
+grep -q '^\.data\|data\.rel\.ro' fixed.s && fail "-fno-pie leaves a const table to be written"
+grep -q '^\.data' moved.s && fail "a const array is writable"
+grep -q 'data\.rel\.ro' moved.s || fail "-fpie puts a table the loader writes with what is read only"
 echo "flags: ok"
