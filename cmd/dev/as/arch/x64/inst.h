@@ -125,6 +125,7 @@ enum OperandClass {
 #define F_N16  (1u << 24) /* an evex memory operand of 16 bytes, not of the vector */
 #define F_N4   (1u << 25) /* an evex memory operand of 4 bytes, a broadcast of one dword */
 #define F_N8   (1u << 26) /* an evex memory operand of 8 bytes, a broadcast of one qword */
+#define F_N1   (1u << 27) /* an evex memory operand of one byte */
 
 #define EXT_R 8 /* modrm.reg holds a register operand */
 

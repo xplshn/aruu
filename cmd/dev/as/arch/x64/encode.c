@@ -88,6 +88,8 @@ vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operan
     put(b, w << 7 | (~vvvv & 15) << 3 | 4 | pp);
     put(b, in->zero << 7 | wide << 5 | !(vvvv >> 4 & 1) << 3 | in->mask);
     /* what the byte of a displacement counts in */
+    if (flags & F_N1)
+      return 1;
     if (flags & F_N16)
       return 16;
     if (flags & (F_N4 | F_N8))

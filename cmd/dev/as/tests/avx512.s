@@ -44,6 +44,12 @@
 	vmovdqu8 %xmm2, %xmm3 {%k7}
 	vpmovzxbq 8(%rip), %zmm4
 	vpbroadcastb %eax, %zmm9
+	vpbroadcastb %xmm2, %zmm9
+	vpbroadcastb 3(%rsi), %zmm7
+	vpsraw $7, %zmm1, %zmm20
+	vpsraw %xmm3, %zmm1, %zmm2
+	vmovapd 64(%rax), %zmm1
+	vmovapd %zmm1, 128(%rax)
 	vpbroadcastq %rcx, %zmm9
 	vbroadcasti64x2 16(%rsi), %zmm7
 	vextracti32x4 $1, %zmm10, %xmm4
