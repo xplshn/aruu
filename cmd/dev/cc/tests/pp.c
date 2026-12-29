@@ -17,6 +17,10 @@
 #define VAOPT(a, ...) a __VA_OPT__(+) __VA_ARGS__
 #define SVAOPT(...) STR_(__VA_OPT__(yes)) "no"
 #define EMPTY
+/* what follows ", ##" is pasted as it was written, not expanded first */
+#define JOIN_(x, a, b) a##_##b
+#define JOIN(args...) JOIN_(0, ##args)
+#define PAREN (1)
 #define PASTE3(a, b, c) a##b##c
 #define NOTHING(x) x##_
 /* declared before the macro of the same name */
@@ -70,6 +74,11 @@ main(void)
 	CHECK(ANSWER == 42);
 	CHECK(__STDC__ == 1 && __LINE__ == __LINE__);
 	CHECK(count(OPT(0)) == 0 && count(OPT(2, 1, 2)) == 2);
+	{
+		int name_PAREN = 5;
+
+		CHECK(JOIN(name, PAREN) == 5);
+	}
 	CHECK(NAMED(add, 1, 2) == 3 && NAMED(one) == 1);
 	CHECK(VAOPT(1) == 1 && VAOPT(1, 2) == 3);
 	CHECK(same(SVAOPT(), "no") && same(SVAOPT(1), "yesno"));

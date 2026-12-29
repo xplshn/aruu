@@ -545,7 +545,9 @@ substitute(struct macro *m, struct arg *args, bool omitted, size_t i, size_t end
           if (out->len)
             out->len -= sizeof(struct token);
         } else {
-          a = expanded(&args[ref]);
+          /* as beside any ##, the argument stays as written: it may be
+           * an operand of ## in what it is passed on to */
+          a = &args[ref].raw;
           append(out, a->val, a->len / sizeof(struct token), m->body[i].space);
         }
         continue;
