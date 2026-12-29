@@ -1079,7 +1079,7 @@ declarator(
                   "array length must be "
                   "non-negative"
               );
-            if (!constfits(e) || e->u.constant.u > ULLONG_MAX / base.type->size)
+            if (!constfits(e) || (base.type->size && e->u.constant.u > ULLONG_MAX / base.type->size))
               error(
                   &tok.loc,
                   "array length "

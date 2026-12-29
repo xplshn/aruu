@@ -45,6 +45,17 @@ empty_structs(void)
 	a = pass(a);
 	CHECK(sizeof(struct none) == 0);
 	CHECK(sizeof(struct between) == 2 * sizeof(int));
+	{
+		/* an array of them has no size either */
+		struct none many[4];
+		struct {
+			struct none nothing[8];
+			int after[3][0];
+			int x;
+		} in;
+
+		CHECK(sizeof(many) == 0 && sizeof(in.nothing) == 0 && sizeof(in) == sizeof(int));
+	}
 	return 0;
 }
 
