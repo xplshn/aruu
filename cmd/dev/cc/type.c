@@ -212,7 +212,8 @@ typerank(struct type *t)
     case TYPEINT:
       return 0x201;
     case TYPELONG:
-      return t->size << (3 + 4) | 0x1;
+      /* above int where it is as wide */
+      return t->size << (3 + 4) | (t->size == typeint.size ? 0x2 : 0x1);
     case TYPELLONG:
       return 0x402;
     case TYPEBITINT:
@@ -395,7 +396,7 @@ typecommonreal(struct type *t1, unsigned w1, struct type *t2, unsigned w2)
     case TYPELONG:
       return &typeulong;
     case TYPELLONG:
-      return &typellong;
+      return &typeullong;
     default:
       break;
   }

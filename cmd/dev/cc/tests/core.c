@@ -43,6 +43,11 @@ main(void)
 	CHECK(-1LL < 0u);
 	CHECK(sizeof(long long) == 8);
 	CHECK(1ULL << 63 >> 63 == 1);
+	/* long ranks above int though as wide, and a signed type that cant hold the other gives its unsigned one */
+	CHECK(_Generic(0ul + 0, unsigned long: 1, default: 0));
+	CHECK(_Generic(0ul << 2, unsigned long: 1, default: 0));
+	CHECK(_Generic(0l + 0u, long: 8, unsigned long: 4, default: 0) == sizeof(long));
+	CHECK(_Generic(0ul + 0ll, unsigned long long: 8, long long: 4, default: 0) == sizeof(long));
 	r = div_tests();
 	if (r)
 		return r;
