@@ -1654,13 +1654,6 @@ funcgoto(struct func *f, char *name)
   return f->gotos.vals[idx].p;
 }
 
-static bool
-stackpointer(const char *reg)
-{
-  reg += *reg == '%';
-  return strcmp(reg, "rsp") == 0 || strcmp(reg, "sp") == 0;
-}
-
 static void
 wholeobject(const struct decl *d)
 {

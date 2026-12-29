@@ -1642,7 +1642,7 @@ decl(struct scope *s, struct func *f)
     }
     if (!f && sc & SCREGISTER) {
       /* the one register that is the same in every function */
-      if (!asmname || strcmp(asmname + (*asmname == '%'), "rsp") != 0)
+      if (!asmname || !stackpointer(asmname))
         error(&tok.loc, "a 'register' outside a function is the stack pointer");
     }
     attributes(s, &a);

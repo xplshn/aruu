@@ -538,6 +538,8 @@ struct target {
   const char  *pause;
   /* what a full barrier of memory is */
   const char  *fence;
+  /* the register an assembler name of which is the stack */
+  const char  *stackpointer;
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;
@@ -546,6 +548,9 @@ struct target {
 };
 
 extern const struct target *targ;
+
+/* whether an assembler name of a register is that of the stack pointer */
+bool stackpointer(const char *);
 
 /* what a pointer is on the target */
 #define ptrclass (targ->ilp32 ? 'w' : 'l')

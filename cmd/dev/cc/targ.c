@@ -90,13 +90,14 @@ const char          *targosmacros, *targobjmacros;
 
 static const struct target alltargs[] = {
     {
-        .name      = "x86_64-sysv",
-        .countsvec = true,
-        .x87       = true,
-        .pause     = "pause",
-        .fence     = "mfence",
-        .typewchar = &typeint,
-        .typevalist =
+        .name         = "x86_64-sysv",
+        .stackpointer = "rsp",
+        .countsvec    = true,
+        .x87          = true,
+        .pause        = "pause",
+        .fence        = "mfence",
+        .typewchar    = &typeint,
+        .typevalist   =
             &(struct type){
                 .kind  = TYPEARRAY,
                 .align = 8,
@@ -108,45 +109,48 @@ static const struct target alltargs[] = {
                         .size  = 24,
                     },
             },
-        .signedchar = 1,
-        .macros     = LP64MACROS "#define __x86_64__ 1\n#define __x86_64 1\n"
+        .signedchar   = 1,
+        .macros       = LP64MACROS "#define __x86_64__ 1\n#define __x86_64 1\n"
                                  "#define __amd64__ 1\n#define __amd64 1\n",
     },
     {
-        .name       = "i386",
-        .x87        = true,
-        .ilp32      = true,
-        .maxregparm = 3,
-        .pause      = "pause",
-        .fence      = "lock addl $0, (%%esp)",
-        .typewchar  = &typeint,
-        .typevalist = &(struct type){
+        .name         = "i386",
+        .stackpointer = "esp",
+        .x87          = true,
+        .ilp32        = true,
+        .maxregparm   = 3,
+        .pause        = "pause",
+        .fence        = "lock addl $0, (%%esp)",
+        .typewchar    = &typeint,
+        .typevalist   = &(struct type){
             .kind  = TYPEPOINTER,
             .prop  = PROPSCALAR,
             .align = 4,
             .size  = 4,
             .base  = &typevoid,
         },
-        .signedchar = 1,
-        .macros     = I386MACROS,
+        .signedchar   = 1,
+        .macros       = I386MACROS,
     },
     {
-        .name = "aarch64",
-        .fence = "dmb ish",
-        .typevalist =
+        .name         = "aarch64",
+        .stackpointer = "sp",
+        .fence        = "dmb ish",
+        .typevalist   =
             &(struct type){
                 .kind              = TYPESTRUCT,
                 .align             = 8,
                 .size              = 32,
                 .u.structunion.tag = "va_list",
             },
-        .typewchar = &typeuint,
-        .macros    = LP64MACROS "#define __aarch64__ 1\n",
+        .typewchar    = &typeuint,
+        .macros       = LP64MACROS "#define __aarch64__ 1\n",
     },
     {
-        .name = "riscv64",
-        .fence = "fence",
-        .typevalist =
+        .name         = "riscv64",
+        .stackpointer = "sp",
+        .fence        = "fence",
+        .typevalist   =
             &(struct type){
                 .kind  = TYPEPOINTER,
                 .prop  = PROPSCALAR,
@@ -154,8 +158,8 @@ static const struct target alltargs[] = {
                 .size  = 8,
                 .base  = &typevoid,
             },
-        .typewchar = &typeint,
-        .macros    = LP64MACROS
+        .typewchar    = &typeint,
+        .macros       = LP64MACROS
         "#define __riscv 1\n#define __riscv_i 2001000\n#define __riscv_m 2000000\n"
         "#define __riscv_a 2001000\n#define __riscv_f 2002000\n#define __riscv_d 2002000\n"
         "#define __riscv_c 2000000\n#define __riscv_xlen 64\n#define __riscv_flen 64\n"
@@ -177,6 +181,12 @@ static const struct {
     /* a system with no line of its own is taken for some unix */
     {"", "#define __unix__ 1\n"},
 };
+
+bool
+stackpointer(const char *reg)
+{
+  return strcmp(reg + (*reg == '%'), targ->stackpointer) == 0;
+}
 
 /* the target named, or with no name the one of the configured triplet */
 void
