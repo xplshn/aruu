@@ -127,6 +127,22 @@ addends(struct Section *s)
   }
 }
 
+/* a retained section and an indirect function are of an extension to the format, which a linker
+ * honours only where the header names the system that has it, and drops without a word elsewhere */
+static int
+osabi(void)
+{
+  int extended = 0;
+
+  for (struct Section *s = sections; s; s = s->next)
+    extended |= (s->flags & SEC_RETAIN) != 0;
+  for (struct Symbol *s = symbols; s; s = s->next)
+    extended |= s->type == TYPE_IFUNC;
+  if (!extended)
+    return ELFOSABI_NONE;
+  return TC_ELF_OSABI != ELFOSABI_NONE ? TC_ELF_OSABI : ELFOSABI_GNU;
+}
+
 int
 write_elf(FILE *f)
 {
@@ -263,7 +279,8 @@ write_elf(FILE *f)
     struct Out e = {0};
 
     out(&e, elf32 ? "\177ELF\1\1\1" : "\177ELF\2\1\1", 7);
-    out(&e, NULL, 9);
+    out_le(&e, osabi(), 1);
+    out(&e, NULL, 8);
     out_le(&e, 1, 2); /* relocatable */
     out_le(&e, elf32 ? EM_386 : arch.machine, 2);
     out_le(&e, 1, 4);
