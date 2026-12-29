@@ -307,13 +307,19 @@
     (out $(OUTP))
     (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS))))
 
+;; the archive read and written, which ar and objcopy share
+(rule ARCHIVE_OBJ
+  (glob "cmd/dev/ar/archive.c")
+  (gate (or build_dev_ar build_dev_cc))
+  (after DEVCONF)
+  (use OBJ))
 (rule AR_OBJ
   (glob "cmd/dev/ar/*.c")
   (gate build_dev_ar)
-  (skip "tinyar.c")
+  (skip "tinyar.c" "archive.c")
   (after DEVCONF)
   (use OBJ -Icmd/dev/ar))
-(use STATIC AR build_dev_ar cmd/dev/ar/ar (AR_OBJ LIBUTIL LIBUTF))
+(use STATIC AR build_dev_ar cmd/dev/ar/ar (AR_OBJ ARCHIVE_OBJ LIBUTIL LIBUTF))
 
 ;; what reads and rewrites elf files: nm, readelf and objcopy share one reader
 (rule ELFOBJ_OBJ
@@ -338,7 +344,7 @@
   (gate build_dev_cc)
   (after DEVCONF)
   (use OBJ))
-(use STATIC OBJCOPY build_dev_cc cmd/dev/objcopy/objcopy (OBJCOPY_OBJ ELFOBJ_OBJ LIBUTIL LIBUTF))
+(use STATIC OBJCOPY build_dev_cc cmd/dev/objcopy/objcopy (OBJCOPY_OBJ ELFOBJ_OBJ ARCHIVE_OBJ LIBUTIL LIBUTF))
 
 (rule OBJTOOL_OBJ
   (glob "cmd/dev/objtool/*.c" "cmd/dev/objtool/arch/*/*.c")
@@ -494,6 +500,14 @@
   (phony)
   (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe" "cmd/dev/nm/nm" "cmd/dev/cc/libccrt.a")
   (exec sh cmd/dev/cc/tests/run.sh cmd/dev/cc/cc))
+
+; objcopy on an archive, against the archive ar makes of the objects changed one by one
+(rule OBJCOPY_TEST
+  (in test)
+  (phony)
+  (gate (and build_dev_cc build_dev_ar))
+  (dep "cmd/dev/objcopy/tests/archive.sh" "cmd/dev/objcopy/objcopy" "cmd/dev/ar/ar" "cmd/dev/as/as" "cmd/dev/ld/ld")
+  (exec sh cmd/dev/objcopy/tests/archive.sh cmd/dev/objcopy/objcopy cmd/dev/ar/ar cmd/dev/as/as cmd/dev/ld/ld))
 
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST

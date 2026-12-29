@@ -159,5 +159,10 @@ of each, obj/arch/NAME/relocs.def, which as and ld take their numbers from
 too. objtool knows instructions in one file per architecture, objtool/arch,
 and finds what it wants by relocations, so it decodes no section.
 
+ar and objcopy share one reader and writer of archives (ar/archive). objcopy
+changes each elf member as it would the object alone and lets the writer make
+the index again, so an archive stripped in place is the archive of the
+stripped objects.
+
 The reference for nm and objcopy is what llvm writes for the same input, and
 for objtool what the one of a kernel tree does (tests of each).

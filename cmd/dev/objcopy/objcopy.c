@@ -1,9 +1,11 @@
 /* see LICENSE file for copyright and license details */
 
 /* an elf file written again with sections and symbols removed or changed, or
- * the bytes it loads alone. options mean what they do to the other objcopy and to llvm
- * objcopy, and only those the builds here give are taken */
+ * the bytes it loads alone. an archive has each of its objects written again.
+ * options mean what they do to the other objcopy and to llvm objcopy, and only
+ * those the builds here give are taken */
 
+#include "../ar/archive.h"
 #include "../obj/elfobj.h"
 #include "../strs.h"
 #include "util.h"
@@ -363,10 +365,70 @@ write_binary(struct Elf *e, const char *path)
   free(v);
 }
 
+static void
+edit(struct Elf *e)
+{
+  sections(e);
+  symbols(e);
+}
+
+static int
+archived(const char *path)
+{
+  char  magic[MAGIC_LEN];
+  FILE *f = fopen(path, "rb");
+  int   is;
+
+  if (!f)
+    return 0; /* reading it says why */
+  is = fread(magic, 1, MAGIC_LEN, f) == MAGIC_LEN
+       && (!memcmp(magic, MAGIC, MAGIC_LEN) || !memcmp(magic, THIN, MAGIC_LEN));
+  fclose(f);
+  return is;
+}
+
+/* every object of the archive changed, what is not one kept, and the index of
+ * what they then define */
+static void
+archive(const char *in, const char *out)
+{
+  struct Archive a = {0};
+
+  if (opt.binary)
+    eprintf("%s: -O binary makes one file of one object, not of an archive\n", in);
+  if (opt.dump.n)
+    eprintf("%s: --dump-section reads one object, not an archive\n", in);
+  if (opt.only.n)
+    eprintf("-j is for -O binary alone\n");
+  ar_load(&a, in);
+  if (a.thin)
+    eprintf("%s: a thin archive holds no objects, change the files it names\n", in);
+  for (size_t i = 0; i < a.n; ++i) {
+    struct Member *m = &a.v[i];
+    struct Elf    *e;
+    size_t         n, size;
+    char          *name;
+
+    if (m->size < 4 || memcmp(m->data, "\177ELF", 4))
+      continue;
+    n    = strlen(in) + strlen(m->name) + 3;
+    name = emalloc(n);
+    snprintf(name, n, "%s(%s)", in, m->name);
+    e = elf_parse(name, m->data, m->size);
+    edit(e);
+    m->data = elf_pack(e, &size);
+    m->size = size;
+  }
+  ar_save(&a, out, 1);
+}
+
 // ?man objcopy: copy an elf file with sections and symbols removed or renamed, or write its loaded bytes
 // ?man synopsis: [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol] [--prefix-symbols=prefix] [--redefine-sym old=new] [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol] [--dump-section section=file] input [output]
 // ?man the output is the input when it is not given. with -O binary the output is the raw bytes of the sections
 // ?man that load, and it is the only output format.
+// ?man an input that is an archive has the changes made to each object in it. its other members stay as they are,
+// ?man and its symbol index is written for what the objects then define. -O binary, -j and --dump-section are
+// ?man refused for an archive, and so is a thin archive, which holds no objects of its own.
 // ?man -S:remove the symbols and the debugging sections
 // ?man --strip-all:remove the symbols and the debugging sections
 // ?man -g:remove the debugging sections
@@ -409,6 +471,10 @@ main(int argc, char *argv[])
   if (!out)
     out = in;
 
+  if (archived(in)) {
+    archive(in, out);
+    return 0;
+  }
   e = elf_read(in);
   dump(e);
   sections(e);
