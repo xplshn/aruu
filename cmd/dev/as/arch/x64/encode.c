@@ -109,13 +109,13 @@ vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operan
 static int
 in_reg_field(int class)
 {
-  return class == O_R || class == O_X || class == O_R32 || class == O_R64;
+  return class == O_R || class == O_X || class == O_MM || class == O_R32 || class == O_R64;
 }
 
 static int
 in_rm_field(int class)
 {
-  return (class >= O_M && class <= O_RM64) || class == O_XM || class == O_XR || class == O_STAR;
+  return (class >= O_M && class <= O_RM64) || class == O_XM || class == O_XR || class == O_MMM || class == O_STAR;
 }
 
 /* the operands that go in modrm.reg and modrm.rm, -1 for none */

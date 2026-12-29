@@ -155,6 +155,8 @@ reg(const char **pp, struct Operand *o)
              && (n = number(s + 3, 31)) >= 0) {
     o->type = T_XMM;
     o->size = 16 << (s[0] - 'x');
+  } else if (strncmp(s, "mm", 2) == 0 && (n = number(s + 2, 7)) >= 0) {
+    o->type = T_MM;
   } else if (strncmp(s, "cr", 2) == 0 && (n = number(s + 2, 15)) >= 0) {
     o->type = T_CR;
   } else if ((strncmp(s, "dr", 2) == 0 || strncmp(s, "db", 2) == 0)
@@ -394,6 +396,10 @@ matches(int class, const struct Operand *o, int size, int ptr)
       return gpr && o->size == size && o->reg == 0;
     case O_DX:
       return gpr && o->size == 2 && o->reg == 2;
+    case O_MM:
+      return o->type == T_MM && !o->star;
+    case O_MMM:
+      return mem || (o->type == T_MM && !o->star);
     case O_XMM0:
       return o->type == T_XMM && o->reg == 0 && !o->star;
     case O_X:

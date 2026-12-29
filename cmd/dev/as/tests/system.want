@@ -1,0 +1,14 @@
+ f3 0f c7 30 f3 43 0f c7 74 ac 08 0f 01 c4 66 0f
+ c7 37 0f c7 75 f0 41 0f c7 39 0f 01 c2 0f 01 c3
+ 0f 78 c3 44 0f 78 26 41 0f 78 d7 0f 79 d8 41 0f
+ 79 0e 45 0f 79 d1 66 0f 38 80 08 66 44 0f 38 81
+ 5c 24 20 0f 01 d8 0f 01 d8 0f 01 da 0f 01 db 0f
+ 01 db 0f 01 dc 0f 01 dd 0f 01 df 0f 01 df 66 0f
+ 38 f6 d8 66 4d 0f 38 f6 c8 66 48 0f 38 f6 0e f3
+ 44 0f 38 f6 d2 f3 48 0f 38 f6 47 08 c4 e2 e3 f6
+ c8 c4 62 bb f6 4e 08 c4 c2 23 f6 c2 c4 e2 f8 f5
+ cb c4 62 38 f5 0f c4 e2 f9 f7 cb c4 e2 73 f7 f2
+ c4 42 9a f7 75 00 c4 e2 e3 f5 c8 c4 62 b2 f5 50
+ 08 c4 e2 78 f7 cb 0f 6f 00 0f 7f 0b 43 0f 6f 7c
+ 48 08 0f 6f da 48 0f 6e e0 49 0f 7e eb 0f 6e f0
+ 0f 7e 39 0f 6e 0a 0f 77

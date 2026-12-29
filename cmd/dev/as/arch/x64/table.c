@@ -444,6 +444,41 @@ const struct Form x64_forms[] = {
     LIT("vmcall", F_0F, 0x01, 0xc1),
     LIT("vmmcall", F_0F, 0x01, 0xd9),
 
+    /* virtual machines, of intel and of amd, whose rax may be written */
+    MEMORY("vmxon", F_PF3 | F_0F, 0xc7, 6),
+    MEMORY("vmclear", F_P66 | F_0F, 0xc7, 6),
+    MEMORY("vmptrld", F_0F, 0xc7, 6),
+    MEMORY("vmptrst", F_0F, 0xc7, 7),
+    LIT("vmlaunch", F_0F, 0x01, 0xc2),
+    LIT("vmresume", F_0F, 0x01, 0xc3),
+    LIT("vmxoff", F_0F, 0x01, 0xc4),
+    {"vmread", {O_R64, O_RM64}, F_Q | F_D64 | F_0F, 0x78, EXT_R},
+    {"vmwrite", {O_RM64, O_R64}, F_Q | F_D64 | F_0F, 0x79, EXT_R},
+    {"invept", {O_M, O_R64}, F_Q | F_D64 | F_P66 | F_0F | F_38, 0x80, EXT_R},
+    {"invvpid", {O_M, O_R64}, F_Q | F_D64 | F_P66 | F_0F | F_38, 0x81, EXT_R},
+    LIT("vmrun", F_0F, 0x01, 0xd8),
+    LIT("vmload", F_0F, 0x01, 0xda),
+    LIT("vmsave", F_0F, 0x01, 0xdb),
+    LIT("stgi", F_0F, 0x01, 0xdc),
+    LIT("clgi", F_0F, 0x01, 0xdd),
+    LIT("invlpga", F_0F, 0x01, 0xdf),
+    {"vmrun", {O_AX}, F_Q | F_D64 | F_0F | F_LIT, 0x01, 0xd8},
+    {"vmload", {O_AX}, F_Q | F_D64 | F_0F | F_LIT, 0x01, 0xda},
+    {"vmsave", {O_AX}, F_Q | F_D64 | F_0F | F_LIT, 0x01, 0xdb},
+    {"invlpga", {O_AX, O_R32}, F_Q | F_D64 | F_0F | F_LIT, 0x01, 0xdf},
+
+    /* carry chains of their own */
+    {"adcx", {O_RM, O_R}, LQ | F_P66 | F_0F | F_38, 0xf6, EXT_R},
+    {"adox", {O_RM, O_R}, LQ | F_PF3 | F_0F | F_38, 0xf6, EXT_R},
+
+    /* mmx, as far as a kernel moves its registers */
+    {"movq", {O_MMM, O_MM}, F_0F, 0x6f, EXT_R},
+    {"movq", {O_MM, O_M}, F_0F, 0x7f, EXT_R},
+    {"movq", {O_RM64, O_MM}, F_0F | F_W64, 0x6e, EXT_R},
+    {"movq", {O_MM, O_RM64}, F_0F | F_W64, 0x7e, EXT_R},
+    {"movd", {O_RM32, O_MM}, F_0F, 0x6e, EXT_R},
+    {"movd", {O_MM, O_RM32}, F_0F, 0x7e, EXT_R},
+
     /* far, to a selector and an offset, or through a pointer to them */
     {"lcall", {O_I16, O_I}, F_W | F_L | F_I64 | F_DEF | F_FAR, 0x9a, 0},
     {"ljmp", {O_I16, O_I}, F_W | F_L | F_I64 | F_DEF | F_FAR, 0xea, 0},
@@ -872,6 +907,14 @@ const struct Form x64_forms[] = {
     /* bmi2, general registers in the vex encoding */
     {"rorx", {O_U8, O_RM, O_R}, LQ | F_PF2 | F_VEX | F_0F | F_3A, 0xf0, EXT_R},
     {"andn", {O_RM, O_VR, O_R}, LQ | F_VEX | F_0F | F_38, 0xf2, EXT_R},
+    {"mulx", {O_RM, O_VR, O_R}, LQ | F_PF2 | F_VEX | F_0F | F_38, 0xf6, EXT_R},
+    {"bzhi", {O_VR, O_RM, O_R}, LQ | F_VEX | F_0F | F_38, 0xf5, EXT_R},
+    {"pext", {O_RM, O_VR, O_R}, LQ | F_PF3 | F_VEX | F_0F | F_38, 0xf5, EXT_R},
+    {"pdep", {O_RM, O_VR, O_R}, LQ | F_PF2 | F_VEX | F_0F | F_38, 0xf5, EXT_R},
+    {"bextr", {O_VR, O_RM, O_R}, LQ | F_VEX | F_0F | F_38, 0xf7, EXT_R},
+    {"shlx", {O_VR, O_RM, O_R}, LQ | F_P66 | F_VEX | F_0F | F_38, 0xf7, EXT_R},
+    {"sarx", {O_VR, O_RM, O_R}, LQ | F_PF3 | F_VEX | F_0F | F_38, 0xf7, EXT_R},
+    {"shrx", {O_VR, O_RM, O_R}, LQ | F_PF2 | F_VEX | F_0F | F_38, 0xf7, EXT_R},
 };
 
 const int x64_nforms = (int)(sizeof(x64_forms) / sizeof(x64_forms[0]));

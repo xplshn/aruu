@@ -19,6 +19,7 @@ enum OperandType {
   T_NONE,
   T_REG,
   T_XMM,
+  T_MM, /* of mmx */
   T_SEG,
   T_CR,
   T_DR,
@@ -67,6 +68,8 @@ enum OperandClass {
   O_CL,
   O_AX, /* al, ax, eax or rax */
   O_DX,
+  O_MM,  /* mm in the reg field */
+  O_MMM, /* mm or memory in the rm field */
   O_X,   /* xmm in the reg field */
   O_XR,  /* xmm in the rm field */
   O_XM,  /* xmm or memory */
