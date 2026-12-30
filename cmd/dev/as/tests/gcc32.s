@@ -22,6 +22,8 @@ f:
 	jmp 1f
 1:	je 1b
 	loop 1b
+	jecxz 1b
+	jcxz 1b
 	enter $16, $0
 	leave
 	iret

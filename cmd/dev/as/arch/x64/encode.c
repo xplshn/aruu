@@ -295,7 +295,8 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
 
   if (mem && mem->segment)
     put(&b, mem->segment);
-  if (mem && address_size(in, mem) != in->mode / 8)
+  /* a branch on the counter names its width as an address does */
+  if ((mem && address_size(in, mem) != in->mode / 8) || (f->flags & F_CNT && f->ext != in->mode / 8))
     put(&b, 0x67);
   for (int i = 0; i < in->nprefix; ++i)
     put(&b, in->prefix[i]);

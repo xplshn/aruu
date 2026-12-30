@@ -537,6 +537,9 @@ pick(struct Inst *in, const char *name)
 
     if (in->mode == 64 ? f->flags & F_I64 : sizes == F_Q && !(f->flags & F_D64))
       continue;
+    /* 64 bit code cannot count in cx, and no other can in rcx */
+    if (f->flags & F_CNT && f->ext == (in->mode == 64 ? 2 : 8))
+      continue;
     /* the stack and branches work in the size of the code */
     if (in->mode != 64 && sizes)
       sizes = (sizes & ~(unsigned)F_Q) | (f->flags & F_D64 ? F_W | F_L : 0);
