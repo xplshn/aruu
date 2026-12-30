@@ -85,7 +85,8 @@ main(int argc, char *argv[])
     case 'u':
       uflag = 1;
       break;
-    // ?man --tmpdir[=dir]: the template is relative to dir, $TMPDIR or the temporary directory
+    // ?man --tmpdir: the template is relative to $TMPDIR or the temporary directory
+    // ?man --tmpdir=dir: the template is relative to dir
     case '-':
       if (strncmp(argv[0], "-tmpdir", 7) || (argv[0][7] && argv[0][7] != '='))
         usage();
