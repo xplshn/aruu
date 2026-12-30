@@ -129,9 +129,18 @@ there is no such libc, -m32 compiles and only -nostdlib links, which is what
 a boot loader, a kernel or the build of that libc asks. libccrt.a holds the
 division there too. -fpic and -fpie hand qbe "-m pic", which
 reaches data from the address of the got, held in an ordinary register, and
-calls another object by its got slot, so no plt and no reserved register. ld
-turns the general and local dynamic sequences other compilers write for thread
-locals into reads of the thread pointer.
+calls another object by its got slot, so no plt and no reserved register.
+-fpic also hands it "-m shared", as on x86_64, so that a shared object asks the
+loader for its thread locals. in a program ld turns the general and local
+dynamic sequences into reads of the thread pointer.
+
+vectors are passed as clang passes them without avx, which the abi test holds
+cc to: one of 32 or 64 bytes as the vectors of 16 it is made of, and a struct
+that holds a vector at the alignment of a word.
+
+the tools build for an i386 host too: configure takes its libc as that of
+-m32, and what the runtime of cc makes of __int128 is left out, by the int128
+feature of build.cfg.
 
 The linux kernel
 ----------------

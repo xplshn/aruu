@@ -87,10 +87,19 @@ printf 'host:   %s\n' "$host"
 printf 'target: %s\n' "$target"
 
 # map target to architecture constants used by as, ld, libtcutil
+ptrsize=8
+x86_32=0
 case "$target" in
 x86_64-*|amd64-*)
 	tc_arch=1
 	machine=EM_X86_64
+	;;
+i[3-6]86-*)
+	# the as and ld of x86, which the compiler asks for 32 bits
+	tc_arch=1
+	machine=EM_386
+	ptrsize=4
+	x86_32=1
 	;;
 aarch64-*)
 	tc_arch=2
@@ -279,6 +288,7 @@ else
 		sysincdirs="$host_incdirs"
 		case "$target" in
 		x86_64-*|amd64-*) sysincdirs="$sysincdirs $host_multiarch_incdir" ;;
+		i[3-6]86-*) sysincdirs="$sysincdirs $host_multiarch_incdir32" ;;
 		esac
 		;;
 	*) sysincdirs=$libcinc ;;
@@ -307,6 +317,17 @@ if [ "$have32" = 1 ] && [ -z "$root" ]; then
 	for dir in $incs32; do
 		includedirs32=$includedirs32' "'$dir'",'
 	done
+fi
+
+# the libc of a 32 bit x86 target is the one -m32 links with
+if [ "$x86_32" = 1 ]; then
+	have32=1
+	linkflags32=$linkflags
+	loader32=$(loader)
+	startfiles32=$startfiles
+	deflibs32=$deflibs
+	endfiles32=$endfiles
+	includedirs32=$includedirs
 fi
 
 DEFAULT_CPP=$(printf '"%s", ' cpp)
@@ -340,7 +361,7 @@ cat >"$devdir/config.h.new" <<EOF
 
 #define TC_TARGET_PLATFORM  $tc_platform
 
-#define TARGET_POINTER_SIZE  8
+#define TARGET_POINTER_SIZE  $ptrsize
 
 #define MACHINE_TYPE  $machine
 

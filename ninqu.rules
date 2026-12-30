@@ -505,7 +505,7 @@
 (rule CC_TEST
   (in test)
   (phony)
-  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe" "cmd/dev/nm/nm" "cmd/dev/cc/libccrt.a")
+  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe" "cmd/dev/nm/nm" "cmd/dev/cc/libccrt.a" "cmd/dev/cc/i386/libccrt.a")
   (exec sh cmd/dev/cc/tests/run.sh cmd/dev/cc/cc))
 
 ; objcopy on an archive, against the archive ar makes of the objects changed one by one
