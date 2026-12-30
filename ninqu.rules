@@ -579,6 +579,14 @@
   (dep "cmd/posix/tests/realpath.sh" "cmd/posix/realpath")
   (exec sh cmd/posix/tests/realpath.sh cmd/posix/realpath))
 
+; the blocks ls writes
+(rule LS_TEST
+  (in test)
+  (phony)
+  (gate build_posix_ls)
+  (dep "cmd/posix/tests/ls.sh" "cmd/posix/ls")
+  (exec sh cmd/posix/tests/ls.sh cmd/posix/ls))
+
 ; the numbers id writes for a user with no name
 (rule ID_TEST
   (in test)

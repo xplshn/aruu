@@ -26,6 +26,7 @@ struct entry {
   uid_t           uid;
   gid_t           gid;
   off_t           size;
+  blkcnt_t        blocks;
   struct timespec t;
   dev_t           dev;
   dev_t           rdev;
@@ -52,6 +53,7 @@ static int  nflag = 0;
 static int  pflag = 0;
 static int  qflag = 0;
 static int  Rflag = 0;
+static int  sflag = 0;
 static int  rflag = 0;
 static int  Uflag = 0;
 static int  uflag = 0;
@@ -63,6 +65,8 @@ static int gflag = 0;
 static int oflag = 0;
 
 static int Cflag     = 0;
+/* the bytes of a block of -s and of the total, 1024 with -k */
+static unsigned blockunit = 512;
 static int termwidth = 80;
 
 #if FEATURE_LS_COLOR
@@ -103,6 +107,7 @@ mkent(struct entry *ent, char *path, int dostat, int follow)
   ent->uid   = st.st_uid;
   ent->gid   = st.st_gid;
   ent->size  = st.st_size;
+  ent->blocks = st.st_blocks;
   if (cflag)
     ent->t = st.st_ctim;
   else if (uflag)
@@ -143,6 +148,16 @@ indicator(mode_t mode)
   }
 
   return "";
+}
+
+/* the number -s writes for st_blocks, which count 512 bytes, into buf */
+static const char *
+blocktext(blkcnt_t blocks, char *buf, size_t n)
+{
+  if (hflag)
+    return humansize((size_t)blocks * 512);
+  snprintf(buf, n, "%llu", (512ULL * blocks + blockunit - 1) / blockunit);
+  return buf;
 }
 
 static void
@@ -228,8 +243,22 @@ entrywidth(const struct entry *ent)
     snprintf(buf, sizeof(buf), "%lu ", (unsigned long)ent->ino);
     w += strlen(buf);
   }
+  if (sflag)
+    w += strlen(blocktext(ent->blocks, buf, sizeof(buf))) + 1;
   w += strlen(indicator(ent->mode));
   return w;
+}
+
+/* what goes before a name: the inode of -i and the blocks of -s */
+static void
+printprefix(const struct entry *ent)
+{
+  char buf[32];
+
+  if (iflag)
+    printf("%lu ", (unsigned long)ent->ino);
+  if (sflag)
+    printf("%s ", blocktext(ent->blocks, buf, sizeof(buf)));
 }
 
 static void
@@ -287,8 +316,7 @@ printcols(const struct entry *ents, size_t n)
       int idx = c * nrows + r;
       if (idx < (int)n) {
         int w = entrywidth(&ents[idx]);
-        if (iflag)
-          printf("%lu ", (unsigned long)ents[idx].ino);
+        printprefix(&ents[idx]);
         printname_colored(ents[idx].name, ents[idx].mode);
         fputs(indicator(ents[idx].mode), stdout);
 
@@ -315,8 +343,7 @@ output(const struct entry *ent)
   char          *fmt, buf[BUFSIZ], pwname[LOGIN_NAME_ROOM], grname[LOGIN_NAME_ROOM],
       mode[] = "----------";
 
-  if (iflag)
-    printf("%lu ", (unsigned long)ent->ino);
+  printprefix(ent);
   if (!lflag) {
     printname_colored(ent->name, ent->mode);
     puts(indicator(ent->mode));
@@ -461,7 +488,7 @@ lsdir(const char *path, const struct entry *dir)
     if (mkent(
             &ents[n - 1],
             estrdup(d->d_name),
-            Fflag || iflag || lflag || pflag || Rflag || sort || should_color(),
+            Fflag || iflag || lflag || pflag || Rflag || sflag || sort || should_color(),
             Lflag
         )
         < 0)
@@ -477,6 +504,14 @@ lsdir(const char *path, const struct entry *dir)
     fputs(path, stdout);
     printname(dir->name);
     puts(":");
+  }
+  if (lflag || sflag) {
+    blkcnt_t sum = 0;
+    char     buf[32];
+
+    for (i = 0; i < n; i++)
+      sum += ents[i].blocks;
+    printf("total %s\n", blocktext(sum, buf, sizeof(buf)));
   }
   if (!lflag && Cflag) {
     printcols(ents, n);
@@ -561,7 +596,7 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-1ACacdFfGghiLlnopqRrtUu] "
+      "usage: %s [-1ACacdFfGghikLlnopqRrSstUu] "
       "[--color[=always|never|auto]] [file ...]\n",
       argv0
   );
@@ -697,6 +732,14 @@ main(int argc, char *argv[])
     // ?man -r: reverse sort order
     case 'r':
       rflag = 1;
+      break;
+    // ?man -k: the blocks of -s and of the total are of 1024 bytes, not 512
+    case 'k':
+      blockunit = 1024;
+      break;
+    // ?man -s: the blocks each file takes before its name
+    case 's':
+      sflag = 1;
       break;
     // ?man -S: sort by file size
     case 'S':
