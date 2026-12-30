@@ -8,8 +8,9 @@
 #define ELFCLASS64      2
 #define ELFDATA2LSB     1
 #define EV_CURRENT      1
-#define ELFOSABI_NONE   0
-#define ELFOSABI_GNU    3
+#define ELFOSABI_NONE    0
+#define ELFOSABI_GNU     3
+#define ELFOSABI_FREEBSD 9
 
 #define ET_REL          1
 #define ET_EXEC         2
