@@ -8,7 +8,7 @@
 static void
 usage(void)
 {
-  eprintf("usage: %s [-afipv] [-R [-H | -L | -P]] source ... dest\n", argv0);
+  eprintf("usage: %s [-afipTv] [-R [-H | -L | -P]] source ... dest\n", argv0);
 }
 
 // ?man cp: copy files and directories
@@ -18,6 +18,7 @@ int
 main(int argc, char *argv[])
 {
   struct stat st;
+  int         asfile = 0;
 
   ARGBEGIN
   {
@@ -44,6 +45,10 @@ main(int argc, char *argv[])
     case 'R':
       cp_rflag = 1;
       break;
+    // ?man -T: dest is the file to write, even where a directory has its name
+    case 'T':
+      asfile = 1;
+      break;
     // ?man -v: verbose mode; show progress
     case 'v':
       cp_vflag = 1;
@@ -61,7 +66,7 @@ main(int argc, char *argv[])
   }
   ARGEND
 
-  if (argc < 2)
+  if (argc < 2 || (asfile && argc > 2))
     usage();
 
   if (!cp_follow)
@@ -73,7 +78,10 @@ main(int argc, char *argv[])
     if (!S_ISDIR(st.st_mode))
       eprintf("%s: not a directory\n", argv[argc - 1]);
   }
-  enmasse(argc, argv, cp);
+  if (asfile)
+    fnck(argv[0], argv[1], cp, 0);
+  else
+    enmasse(argc, argv, cp);
 
   return fshut(stdout, "<stdout>") || cp_status;
 }
