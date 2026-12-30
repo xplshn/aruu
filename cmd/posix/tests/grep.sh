@@ -46,6 +46,16 @@ tree/sub/b.h:EXPORT_SYMBOL" "two --include globs keep a file that matches either
 printf 'hit\n' > -x
 "$g" -- hit -x > got; want "hit" "-- ends the options, so -x is a file"
 
+printf 'a\0vmlinux b\nc\n' > nul
+"$g" -c vmlinux nul > got; want "1" "the text after a nul is searched"
+"$g" -c -F vmlinux nul > got; want "1" "and by a fixed string"
+"$g" -c -x vmlinux nul > got; want "0" "-x takes the whole line, nul and all"
+"$g" -c '^vml' nul > got; want "0" "a nul starts no line"
+"$g" -c 'a$' nul > got; want "0" "and ends none"
+"$g" vml nul > got; printf 'a\0vmlinux b\n' | cmp -s - got || { echo "grep test: a line with a nul is not written whole" >&2; failed=1; }
+"$g" -o 'vml.n' nul > got; want "vmlin" "-o finds a match after a nul"
+"$g" -B1 c nul > got; printf 'a\0vmlinux b\nc\n' | cmp -s - got || { echo "grep test: context loses the text after a nul" >&2; failed=1; }
+
 "$g" --frob k groups.txt > /dev/null 2>&1 && { echo "grep test: an unknown long option was accepted" >&2; failed=1; }
 "$g" --include= k groups.txt > /dev/null 2>&1 && { echo "grep test: an empty --include was accepted" >&2; failed=1; }
 

@@ -114,73 +114,120 @@ addpatternfile(FILE *fp)
     enprintf(Error, "read error:");
 }
 
+
+/* a nul ends the string strstr and regexec see, so each run of a line between two is matched on its own, and only
+ * the first and the last have the start and the end of the line */
+static int
+run_flags(size_t from, size_t end, size_t n)
+{
+  return (from ? REG_NOTBOL : 0) | (end < n ? REG_NOTEOL : 0);
+}
+
+/* whether pnode matches the run s, and where when pm is given */
+static int
+runmatch(const struct pattern *pnode, const char *s, int flags, regmatch_t *pm)
+{
+  const char *hit;
+
+  if (!pnode->fixed)
+    return !regexec(&pnode->preg, s, pm ? 1 : 0, pm, flags);
+  if (!(hit = (iflag ? strcasestr : strstr)(s, pnode->pattern)))
+    return 0;
+  /* -x: the run is the whole line and the string is all of it */
+  if (xflag && (flags || hit != s || s[strlen(pnode->pattern)]))
+    return 0;
+  if (pm) {
+    pm->rm_so = hit - s;
+    pm->rm_eo = pm->rm_so + strlen(pnode->pattern);
+  }
+  return 1;
+}
+
+/* whether the line of n bytes matches any pattern */
+static int
+linematch(const char *line, size_t n)
+{
+  struct pattern *pnode;
+  size_t          from, end;
+
+  for (from = 0;; from = end + 1) {
+    end = from + strlen(line + from);
+    SLIST_FOREACH(pnode, &phead, entry)
+    {
+      if (runmatch(pnode, line + from, run_flags(from, end, n), NULL))
+        return 1;
+    }
+    if (end >= n)
+      return 0;
+  }
+}
+
+// the leftmost longest match of any pattern in the line at or after from, its
+// offset and length
+static int
+firstmatch(const char *line, size_t n, size_t from, size_t *at, size_t *len)
+{
+  struct pattern *pnode;
+  regmatch_t      pm;
+  size_t          end, o, l;
+  int             found = 0;
+
+  for (;; from = end + 1) {
+    end = from + strlen(line + from);
+    SLIST_FOREACH(pnode, &phead, entry)
+    {
+      if (!runmatch(pnode, line + from, run_flags(from, end, n), &pm))
+        continue;
+      o = from + pm.rm_so;
+      l = pm.rm_eo - pm.rm_so;
+      if (!found || o < *at || (o == *at && l > *len)) {
+        *at   = o;
+        *len  = l;
+        found = 1;
+      }
+    }
+    if (found || end >= n)
+      return found;
+  }
+}
+
+static void
+put_line(const char *line, size_t n)
+{
+  fwrite(line, 1, n, stdout);
+  putchar('\n');
+}
+
 #if FEATURE_GREP_CONTEXT
 static void
-print_line(const char *str, const char *line, long line_no, char sep)
+print_line(const char *str, const char *line, size_t n, long line_no, char sep)
 {
   if (!hflag && (many || Hflag))
     printf("%s%c", str, sep);
   if (mode == 'n')
     printf("%ld%c", line_no, sep);
-  puts(line);
+  put_line(line, n);
 }
 #endif
 
-// the leftmost longest match of any pattern in text, its offset and length.
-// notbol is set once part of the line is behind us, so ^ matches nothing
-// in the middle of it
-static int
-firstmatch(const char *text, int notbol, size_t *at, size_t *len)
-{
-  struct pattern *pnode;
-  regmatch_t      pm;
-  const char     *hit;
-  size_t          o, l;
-  int             found = 0;
-
-  SLIST_FOREACH(pnode, &phead, entry)
-  {
-    if (pnode->fixed) {
-      if (!(hit = (iflag ? strcasestr : strstr)(text, pnode->pattern)))
-        continue;
-      o = hit - text;
-      l = strlen(pnode->pattern);
-    } else {
-      if (regexec(&pnode->preg, text, 1, &pm, notbol ? REG_NOTBOL : 0))
-        continue;
-      o = pm.rm_so;
-      l = pm.rm_eo - pm.rm_so;
-    }
-    if (!found || o < *at || (o == *at && l > *len)) {
-      *at   = o;
-      *len  = l;
-      found = 1;
-    }
-  }
-  return found;
-}
-
 // -o: each match on a line of its own, with the prefix a whole line has
 static void
-print_matches(const char *str, const char *line, long line_no)
+print_matches(const char *str, const char *line, size_t n, long line_no)
 {
-  size_t at, len;
-  int    notbol = 0;
+  size_t from = 0, at, len;
 
-  while (*line && firstmatch(line, notbol, &at, &len)) {
+  while (from < n && firstmatch(line, n, from, &at, &len)) {
     if (!len) {
       // an empty match says nothing, step over a character
-      line++;
-      notbol = 1;
+      from++;
       continue;
     }
     if (!hflag && (many || Hflag))
       printf("%s:", str);
     if (mode == 'n')
       printf("%ld:", line_no);
-    printf("%.*s\n", (int)len, line + at);
-    line += at + len;
-    notbol = 1;
+    put_line(line + at, len);
+    from = at + len;
   }
 }
 
@@ -191,15 +238,15 @@ grep(FILE *fp, const char *str)
   static size_t   size = 0;
   ssize_t         len  = 0;
   long            c    = 0, n;
-  struct pattern *pnode;
   int             match, result = NoMatch;
 #if FEATURE_GREP_MAX_COUNT
   long matches = 0;
 #endif
 #if FEATURE_GREP_CONTEXT
   struct context_line {
-    char *str;
-    long  line_no;
+    char  *str;
+    size_t len;
+    long   line_no;
   }     *before_buf  = NULL;
   size_t before_head = 0, before_count = 0, i = 0, idx = 0;
   long   after_left        = 0;
@@ -212,29 +259,8 @@ grep(FILE *fp, const char *str)
   for (n = 1; (len = getline(&buf, &size, fp)) > 0; n++) {
     /* remove the trailing newline if one is present */
     if (buf[len - 1] == '\n')
-      buf[len - 1] = '\0';
-    match = 0;
-    SLIST_FOREACH(pnode, &phead, entry)
-    {
-      if (pnode->fixed) {
-        if (xflag) {
-          if (!(iflag ? strcasecmp : strcmp)(buf, pnode->pattern)) {
-            match = 1;
-            break;
-          }
-        } else {
-          if ((iflag ? strcasestr : strstr)(buf, pnode->pattern)) {
-            match = 1;
-            break;
-          }
-        }
-      } else {
-        if (regexec(&pnode->preg, buf, 0, NULL, 0) == 0) {
-          match = 1;
-          break;
-        }
-      }
-    }
+      buf[--len] = '\0';
+    match = linematch(buf, len);
     if (match != vflag) {
       result = Match;
 #if FEATURE_GREP_MAX_COUNT
@@ -256,26 +282,26 @@ grep(FILE *fp, const char *str)
               puts(group_sep);
             for (i = 0; i < before_count; i++) {
               idx = (before_head - before_count + i + Bflag) % Bflag;
-              print_line(str, before_buf[idx].str, before_buf[idx].line_no, '-');
+              print_line(str, before_buf[idx].str, before_buf[idx].len, before_buf[idx].line_no, '-');
               free(before_buf[idx].str);
               before_buf[idx].str = NULL;
             }
             before_count = 0;
             before_head  = 0;
-            print_line(str, buf, n, ':');
+            print_line(str, buf, len, n, ':');
             after_left        = Aflag;
             last_printed_line = n;
           } else {
 #endif
             if (oflag && !vflag) {
-              print_matches(str, buf, n);
+              print_matches(str, buf, len, n);
               break;
             }
             if (!hflag && (many || Hflag))
               printf("%s:", str);
             if (mode == 'n')
               printf("%ld:", n);
-            puts(buf);
+            put_line(buf, len);
 #if FEATURE_GREP_CONTEXT
           }
 #endif
@@ -290,15 +316,17 @@ grep(FILE *fp, const char *str)
     else if (cflag) {
       if (mode != 'c' && mode != 'l' && mode != 'q') {
         if (after_left > 0) {
-          print_line(str, buf, n, '-');
+          print_line(str, buf, len, n, '-');
           after_left--;
           last_printed_line = n;
         }
         if (Bflag > 0) {
           if (before_count == (size_t)Bflag)
             free(before_buf[before_head].str);
-          before_buf[before_head].str     = estrdup(buf);
+          before_buf[before_head].str     = emalloc(len + 1);
+          before_buf[before_head].len     = len;
           before_buf[before_head].line_no = n;
+          memcpy(before_buf[before_head].str, buf, len + 1);
           before_head                     = (before_head + 1) % Bflag;
           if (before_count < (size_t)Bflag)
             before_count++;
