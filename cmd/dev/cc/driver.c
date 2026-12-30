@@ -59,6 +59,8 @@ struct input {
 static struct {
   bool nostartfiles;
   bool nodefaultlibs;
+  bool pie;
+  bool fixed; /* -static or -shared, which make no program that uses a loader */
   bool pthread;
   bool verbose;
 } flags;
@@ -75,7 +77,8 @@ struct words {
 /* what configure found of the libc of the width that is compiled for */
 static struct {
   struct words includes, linkdirs, startfiles, deflibs, endfiles;
-  bool        found;
+  const char  *loader; /* of a program that uses shared objects, "" where there is none */
+  bool         found;
 } libc;
 
 /* what was asked about dependencies */
@@ -213,7 +216,7 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pie] [-rdynamic] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -469,6 +472,34 @@ buildobj(struct input *input, char *output)
   }
 }
 
+/* a program that may be put anywhere starts and ends with other files */
+static const char *
+movable(const char *file)
+{
+  static const char *const other[][2] = {
+      {":crt1.o", ":Scrt1.o"},
+      {":crtbeginT.o", ":crtbeginS.o"},
+      {":crtend.o", ":crtendS.o"},
+  };
+  size_t i;
+
+  for (i = 0; i < countof(other); ++i) {
+    if (strcmp(file, other[i][0]) == 0)
+      return other[i][1];
+  }
+  return file;
+}
+
+static void
+addfiles(struct array *cmd, struct words files, bool pie)
+{
+  const char *const *word = files.word;
+  size_t             i;
+
+  for (i = 0; i < files.size / sizeof(*word); ++i)
+    arrayaddptr(cmd, (void *)(pie ? movable(word[i]) : word[i]));
+}
+
 static void
 buildexe(struct input *inputs, size_t ninputs, char *output)
 {
@@ -476,7 +507,15 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
   size_t            i;
   int               ret, status;
   pid_t             pid;
+  bool              pie = flags.pie && !flags.fixed;
 
+  if (pie) {
+    arrayaddptr(&s->cmd, "-pie");
+    if (*libc.loader) {
+      arrayaddptr(&s->cmd, "-dynamic-linker");
+      arrayaddptr(&s->cmd, (void *)libc.loader);
+    }
+  }
   arrayaddptr(&s->cmd, "-o");
   arrayaddptr(&s->cmd, output);
   /* the directories of this system are searched after those asked for */
@@ -485,7 +524,7 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
   if (libc.found)
     arrayaddbuf(&s->cmd, libc.linkdirs.word, libc.linkdirs.size);
   if (!flags.nostartfiles)
-    arrayaddbuf(&s->cmd, libc.startfiles.word, libc.startfiles.size);
+    addfiles(&s->cmd, libc.startfiles, pie);
   for (i = 0; i < ninputs; ++i) {
     if (inputs[i].lib)
       arrayaddptr(&s->cmd, "-l");
@@ -502,7 +541,7 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
     arrayaddptr(&s->cmd, runtime);
   }
   if (!flags.nostartfiles)
-    arrayaddbuf(&s->cmd, libc.endfiles.word, libc.endfiles.size);
+    addfiles(&s->cmd, libc.endfiles, pie);
   arrayaddptr(&s->cmd, NULL);
 
   ret = spawn(&pid, &s->cmd, NULL);
@@ -573,7 +612,7 @@ hasprefix(const char *str, const char *pfx)
 // ?man synopsis: [-c] [-S] [-E] [-s] [-o file] [-I dir] [-D macro] [-U macro] [-L dir] [-l lib] [-P] [-x lang] [-M] [-std=standard] [-ansi] [-pedantic] file ...
 // ?man each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
 // ?man with no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
-// ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
+// ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pie, -rdynamic, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
 // ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. for i386 it holds the division of 64 bit integers, and is linked from the libc of i386 that configure found. -nodefaultlibs and -nostdlib leave it out.
 // ?man -c:stop after the object file of each source, and do not link
 // ?man -S:stop after the assembly source of each file
@@ -730,9 +769,12 @@ main(int argc, char *argv[])
       nostdinc = true;
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-static") == 0 || strcmp(arg, "-shared") == 0) {
+      flags.fixed = true;
       arrayaddptr(&stages[LINK].cmd, arg);
-    } else if (strcmp(arg, "-no-pie") == 0) {
-      /* no program of ours is position independent */
+    } else if (strcmp(arg, "-pie") == 0 || strcmp(arg, "-no-pie") == 0) {
+      flags.pie = arg[1] == 'p';
+    } else if (strcmp(arg, "-rdynamic") == 0) {
+      arrayaddptr(&stages[LINK].cmd, "--export-dynamic");
     } else if (strcmp(arg, "-emit-qbe") == 0) {
       if (last > COMPILE)
         last = COMPILE;
@@ -1024,6 +1066,7 @@ main(int argc, char *argv[])
     libc.startfiles = WORDS(startfiles32);
     libc.deflibs    = WORDS(deflibs32);
     libc.endfiles   = WORDS(endfiles32);
+    libc.loader     = loader32;
     libc.found      = HAVE_LIBC32;
     runtime         = resolvepath(self, "i386/libccrt.a", "../lib/i386/libccrt.a");
   } else {
@@ -1032,6 +1075,7 @@ main(int argc, char *argv[])
     libc.startfiles = WORDS(startfiles);
     libc.deflibs    = WORDS(deflibs);
     libc.endfiles   = WORDS(endfiles);
+    libc.loader     = loader;
     libc.found      = true;
     runtime         = resolvepath(self, "libccrt.a", "../lib/libccrt.a");
   }

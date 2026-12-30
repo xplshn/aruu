@@ -263,17 +263,19 @@ ppoption(int argc, char **argv)
     a += 19;
     arrayaddbuf(&prefixmaps, &a, sizeof(a));
   } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
-             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0
-             || strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0) {
-    direct = true;
-    /* -fno-pie and -fno-pic: nothing moves what is linked */
-    fixedaddr = a[2] == 'n';
-    pieflag   = !fixedaddr;
-    piclevel  = fixedaddr ? 0 : a[2] == 'P' ? 2 : 1;
-  } else if (strcmp(a, "-fpic") == 0 || strcmp(a, "-fPIC") == 0) {
+             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
+    /* nothing moves what is linked */
+    direct    = true;
+    fixedaddr = true;
+    pieflag   = false;
+    piclevel  = 0;
+  } else if (strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0
+             || strcmp(a, "-fpic") == 0 || strcmp(a, "-fPIC") == 0) {
+    /* a name this unit does not define may be in a shared object, which is
+     * reached through the got */
     direct    = false;
     fixedaddr = false;
-    pieflag   = false;
+    pieflag   = a[4] == 'e' || a[4] == 'E';
     piclevel  = a[2] == 'P' ? 2 : 1;
   } else if (strcmp(a, "-ftrivial-auto-var-init=zero") == 0) {
     autozero = true;

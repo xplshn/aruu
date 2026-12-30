@@ -14,11 +14,12 @@ static struct type typeauto = {.kind = TYPEVOID, .incomplete = true};
 
 static struct decl *tentativedefns, **tentativedefnsend = &tentativedefns;
 
-/* a weak symbol this unit defines is somewhere, so needs no got */
+/* what a program that may be anywhere defines is its own, and a weak symbol
+ * this unit defines is somewhere, so neither needs the got */
 static void
 definedhere(struct decl *d)
 {
-  if (direct && d->linkage == LINKEXTERN && d->attrs & ATTRWEAK)
+  if (d->linkage == LINKEXTERN && (pieflag || (direct && d->attrs & ATTRWEAK)))
     valueextern(d->value, false);
 }
 
@@ -1863,7 +1864,7 @@ decl(struct scope *s, struct func *f)
           f = mkfunc(d, name, t, s);
           if (peek(TRBRACE))
             d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)
-                                && (d->linkage == LINKINTERN || direct
+                                && (d->linkage == LINKINTERN || direct || pieflag
                                     || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
           else
             stmt(f, s);

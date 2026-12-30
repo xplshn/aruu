@@ -221,6 +221,12 @@ linkset() {
 	fi
 }
 
+# loader [FLAG]: the loader that what the compiler links names, none where it links static only
+loader() {
+	printf 'int main(void){return 0;}\n' | $CC "$@" -### -xc - 2>&1 |
+		sed -n 's|.*-dynamic-linker"\{0,1\} "\{0,1\}\([^" ]*\).*|\1|p' | head -n 1
+}
+
 # file32 NAME: where the compiler says the 32 bit x86 has NAME, a path below the sysroot, or nothing
 file32() {
 	found=$($CC -m32 -print-file-name="$1" 2>/dev/null) || return 0
@@ -233,6 +239,7 @@ file32() {
 # its crt1.o is an object of 32 bits, the fifth byte of which is 1
 have32=0
 linkflags32=
+loader32=
 startfiles32=0
 deflibs32=0
 endfiles32=0
@@ -246,6 +253,7 @@ x86_64-*|amd64-*)
 		[ -z "$begin32" ] || gccdir32=$(normpath "$(dirname "$begin32")")
 		linkset "$(normpath "$(dirname "$crt32")")" "$gccdir32"
 		linkflags32=$linkflags
+		loader32=$(loader -m32)
 		startfiles32=$startfiles
 		deflibs32=$deflibs
 		endfiles32=$endfiles
@@ -356,6 +364,7 @@ static const char *const codegencmd[]    = {$DEFAULT_QBE};
 static const char *const assemblecmd[]   = {$DEFAULT_AS};
 static const char *const linkcmd[]       = {$DEFAULT_LD};
 static const char *const linkdirs[]      = {$linkflags};
+static const char loader[]               = "$(loader)";
 
 /* the 32 bit x86. where there is no libc of it nothing is linked, and the headers are the native ones */
 #define HAVE_LIBC32 $have32
@@ -364,6 +373,7 @@ static const char *const deflibs32[]     = {$deflibs32};
 static const char *const endfiles32[]    = {$endfiles32};
 static const char *const sysincdirs32[]  = {$includedirs32};
 static const char *const linkdirs32[]    = {${linkflags32:-0}};
+static const char loader32[]             = "$loader32";
 EOF
 publish "$devdir/cc/config.h.new" "$devdir/cc/config.h"
 echo done
