@@ -643,6 +643,7 @@ main(int argc, char *argv[])
   bool          guard = false, nofp = false;
   /* the last of the flags of position independent code */
   const char   *picflag = NULL;
+  bool          dumpmachine = false;
   const char   *narrow = NULL;
   /* how registers are used on i386, as qbe takes it with -m */
   const char   *regparm = NULL, *regstruct = NULL;
@@ -896,8 +897,7 @@ main(int argc, char *argv[])
       puts("cc (aruu)");
       return 0;
     } else if (strcmp(arg, "-dumpmachine") == 0) {
-      puts(target);
-      return 0;
+      dumpmachine = true;
     } else {
       if (arg[2] != '\0' && strchr("cESsv", arg[1]))
         usage(NULL);
@@ -1012,6 +1012,14 @@ main(int argc, char *argv[])
     }
   }
 
+  if (dumpmachine) {
+    /* build scripts ask what -m32 makes, so it is named */
+    if (narrow && (hasprefix(target, "x86_64-") || hasprefix(target, "amd64-")))
+      printf("i386%s\n", strchr(target, '-'));
+    else
+      puts(target);
+    return 0;
+  }
   if (picflag) {
     arrayaddptr(&stages[PREPROCESS].cmd, (char *)picflag);
     arrayaddptr(&stages[COMPILE].cmd, (char *)picflag);

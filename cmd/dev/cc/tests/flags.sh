@@ -14,6 +14,9 @@ work=$(mktemp -d) || exit 2
 trap 'rm -rf "${work:?}"' EXIT
 cd "$work" || exit 2
 fail() { echo "flags: $*"; exit 1; }
+case $("$@" -dumpmachine) in
+x86_64-*) [ "$("$@" -m32 -dumpmachine | cut -d- -f1)" = i386 ] || fail "-m32 -dumpmachine names another machine" ;;
+esac
 printf '#include <first.h>\nint main(void) { return FORCED - SECOND - VALUE(1); }\n' > main.c
 printf '#define FORCED 5\n' > forced.h
 "$@" -I "$dir/inc" -include forced.h '-DVALUE(x)=((x)+2)' -MMD -MF main.d -MP -c main.c -o main.o || fail "compile"
