@@ -11,7 +11,7 @@
 #include "cc.h"
 
 /* what a constraint may be satisfied by */
-#define ANYREG "rqQRlgabcdSDxX{"
+#define ANYREG "rqQRlgabcdSDxXA{"
 #define ANYMEM "moV"
 /* the two at the top of the x87 stack, which are reached through memory */
 #define ANYX87 "tu"
