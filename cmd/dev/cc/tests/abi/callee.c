@@ -21,3 +21,27 @@ int stack8(int k, v8i a, v8i b, double d, v8i c, v8i e)
 {
 	return k + a[0] + b[7] + (int)d + c[3] + e[5];
 }
+
+v16i rv16i(v16i a) { return a * 3; }
+int straddle(v4i a, v4i b, v8i c, v4i d)
+{
+	return a[0] + b[1] + c[2] + c[6] + d[3];
+}
+int held(int k, struct held4 a, int m, struct held8 b, int z)
+{
+	return k + a.v[3] + m + b.v[7] + z;
+}
+struct held4 rheld4(struct held4 a)
+{
+	a.v = a.v + 1;
+	return a;
+}
+int unions(union word a, union quads b, union longs c, struct pairs d, int k)
+{
+	return a.v[3] + (int)b.f[3] + c.v[3] + d.y[1] + k;
+}
+struct held8 rheld(struct held8 a)
+{
+	a.v = a.v + 1;
+	return a;
+}
