@@ -481,7 +481,7 @@ cmp128(struct func *f, struct int128parts a, struct int128parts b, int issigned)
 }
 
 /* __int128 multiply and divide both lower to a call into
- * shared/libccrt/int128_amd64.s: qbe has neither a widening multiply
+ * shared/libccrt/wide_amd64.s: qbe has neither a widening multiply
  * nor any divide wider than 64 bits, and a real division needs a bit
  * serial long-division loop no ir-level codegen could express, so
  * both are out of line */

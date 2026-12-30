@@ -1,4 +1,4 @@
-/* int128_amd64.s: x86-64 __int128 multiply/divide/remainder, called from cc1-emitted
+/* wide_amd64.s: x86-64 __int128 multiply/divide/remainder, called from cc1-emitted
  * code (see cmd/dev/cc/qbe.c's funcdiv128). qbe has no widening
  * multiply and no divide wider than 64 bits, and division needs a bit
  * serial long-division loop no ir-level codegen could express, so both
