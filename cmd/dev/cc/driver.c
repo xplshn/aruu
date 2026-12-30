@@ -588,6 +588,7 @@ hasprefix(const char *str, const char *pfx)
 // ?man -x:read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp
 // ?man -M:write the make dependencies of each source to standard output, and do not compile
 // ?man -s:strip the output
+// ?man -fpic:write code that runs at whatever address it is put, for a shared object. -fPIC is the same, -fpie and -fPIE are for a program that may be loaded anywhere, and -fno-pic and -fno-pie say nothing moves what is linked
 // ?man -std=standard:the c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on
 // ?man -ansi:the same as -std=c89
 // ?man -pedantic:say what the standard in use does not allow. -pedantic-errors makes each an error
@@ -601,7 +602,8 @@ main(int argc, char *argv[])
   char         *arg, *end, *output = NULL, *arch = NULL, *qbearch = NULL;
   const char   *machine;
   bool          guard = false, nofp = false;
-  const char   *direct = NULL;
+  /* the last of the flags of position independent code */
+  const char   *picflag = NULL;
   const char   *narrow = NULL;
   /* how registers are used on i386, as qbe takes it with -m */
   const char   *regparm = NULL, *regstruct = NULL;
@@ -804,11 +806,9 @@ main(int argc, char *argv[])
       return 0;
     } else if (strcmp(arg, "-fno-pie") == 0 || strcmp(arg, "-fno-PIE") == 0
                || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0
-               || strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0) {
-      /* an executable reaches what it names directly, wherever it is put */
-      direct = arg;
-    } else if (strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
-      direct = NULL;
+               || strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0
+               || strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
+      picflag = arg;
     } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fvisibility=hidden") == 0 || strcmp(arg, "-fvisibility=default") == 0) {
@@ -970,8 +970,10 @@ main(int argc, char *argv[])
     }
   }
 
-  if (direct)
-    arrayaddptr(&stages[COMPILE].cmd, (char *)direct);
+  if (picflag) {
+    arrayaddptr(&stages[PREPROCESS].cmd, (char *)picflag);
+    arrayaddptr(&stages[COMPILE].cmd, (char *)picflag);
+  }
   /* -m32 and -m16 are of the 32 bit x86 whatever the target is, and -m16
    * runs its code in the real mode */
   if (narrow) {
@@ -1001,6 +1003,11 @@ main(int argc, char *argv[])
     if (regstruct) {
       arrayaddptr(&stages[CODEGEN].cmd, "-m");
       arrayaddptr(&stages[CODEGEN].cmd, (char *)regstruct);
+    }
+    /* x86_64 code is relative to where it runs as it is written */
+    if (picflag && picflag[2] != 'n') {
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, "pic");
     }
   }
   if (nofp) {

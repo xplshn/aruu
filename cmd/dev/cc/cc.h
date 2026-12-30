@@ -563,6 +563,10 @@ extern int charsign;
 extern bool direct;
 /* "-fno-pie" and "-fno-pic": no address is left for a loader to write */
 extern bool fixedaddr;
+/* what __PIC__ says: 0 without "-fpic" or "-fpie", 2 with their capital forms */
+extern int piclevel;
+/* "-fpie" rather than "-fpic": what is compiled goes into a program */
+extern bool pieflag;
 /* "-ftrivial-auto-var-init=zero": what has no initializer is zeroed */
 extern bool autozero;
 /* "-fshort-wchar": wchar_t is of two bytes */

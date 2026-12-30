@@ -9,6 +9,8 @@ const struct target *targ;
 int                  charsign = -1;
 bool                 direct;
 bool                 fixedaddr;
+int                  piclevel;
+bool                 pieflag;
 bool                 autozero;
 bool                 shortwchar;
 int                  regwords;

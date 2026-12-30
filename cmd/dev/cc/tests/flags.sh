@@ -144,6 +144,14 @@ printf 'static int x;\nint *const table[] = {&x};\nconst int list[] = {1, 2};\nc
 grep -q '^\.data\|data\.rel\.ro' fixed.s && fail "-fno-pie leaves a const table to be written"
 grep -q '^\.data' moved.s && fail "a const array is writable"
 grep -q 'data\.rel\.ro' moved.s || fail "-fpie puts a table the loader writes with what is read only"
+# __PIC__ and __PIE__ say which flag of position independent code is in force
+printf '__PIC__ __PIE__\n' > pic.c
+[ "$("$@" -fPIC -E -P pic.c)" = '2 __PIE__' ] || fail "the macros of -fPIC"
+[ "$("$@" -fpie -E -P pic.c)" = '1 1' ] || fail "the macros of -fpie"
+[ "$("$@" -fpie -fno-pic -E -P pic.c)" = '__PIC__ __PIE__' ] || fail "-fno-pic takes back -fpie"
+# 32 bit x86 reaches its own data from the table of addresses
+printf 'static int x;\nint f(void) { return x; }\n' > got.c
+"$@" -m32 -fpic -S -o got.s got.c && grep -q '@GOTOFF' got.s || fail "-m32 -fpic"
 # a comment of assembly may begin like a directive, and goes with the group it is skipped in
 printf '#if 0\n\t# "one" two\n\t# three\n#endif\nend\n\t# kept\n' > skip.S
 "$@" -E -P -x assembler-with-cpp skip.S > order || fail "preprocessing assembly"

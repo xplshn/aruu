@@ -268,6 +268,13 @@ ppoption(int argc, char **argv)
     direct = true;
     /* -fno-pie and -fno-pic: nothing moves what is linked */
     fixedaddr = a[2] == 'n';
+    pieflag   = !fixedaddr;
+    piclevel  = fixedaddr ? 0 : a[2] == 'P' ? 2 : 1;
+  } else if (strcmp(a, "-fpic") == 0 || strcmp(a, "-fPIC") == 0) {
+    direct    = false;
+    fixedaddr = false;
+    pieflag   = false;
+    piclevel  = a[2] == 'P' ? 2 : 1;
   } else if (strcmp(a, "-ftrivial-auto-var-init=zero") == 0) {
     autozero = true;
   } else if (strcmp(a, "-fsigned-char") == 0) {
@@ -635,6 +642,14 @@ ppopen(const char *input)
                               : targ->typewchar == &typeuint ? "unsigned int"
                                                              : "unsigned short");
   predefine("__SIZEOF_WCHAR_T__", shortwchar ? "2" : "4");
+  if (piclevel) {
+    predefine("__PIC__", piclevel == 2 ? "2" : "1");
+    predefine("__pic__", piclevel == 2 ? "2" : "1");
+  }
+  if (pieflag) {
+    predefine("__PIE__", piclevel == 2 ? "2" : "1");
+    predefine("__pie__", piclevel == 2 ? "2" : "1");
+  }
 
   if (input && strcmp(input, "-") != 0) {
     f = fopen(input, "r");
