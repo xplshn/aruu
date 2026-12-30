@@ -265,6 +265,7 @@ const struct Form x64_forms[] = {
     BARE("lahf", 0, 0x9f),
     BARE("fwait", 0, 0x9b),
     BARE("ud2", F_0F, 0x0b),
+    BARE("ud2a", F_0F, 0x0b),
     BARE("cpuid", F_0F, 0xa2),
     BARE("wrmsr", F_0F, 0x30),
     BARE("rdtsc", F_0F, 0x31),

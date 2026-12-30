@@ -192,6 +192,10 @@ main(void)
   CHECK(wide == 0x100000000ull);
   __asm__("movl %%eax, %0; movl %%edx, %1" : "=&rm"(low), "=&rm"(high) : "A"(0x200000001ull));
   CHECK(low == 1 && high == 2);
+  /* two words that may be in memory stay there */
+  __asm__("" : "+rm"(wide));
+  __asm__("addl $1, %0" : "+rm"(low) : "g"(wide));
+  CHECK(wide == 0x100000000ull && low == 2);
   return 0;
 }
 

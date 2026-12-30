@@ -58,3 +58,4 @@
 	outw %dx
 	inb $0x80
 	outl $0x80
+	ud2a
