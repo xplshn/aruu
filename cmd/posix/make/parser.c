@@ -253,9 +253,9 @@ pop(void)
 static void
 push(int type, ...)
 {
-  int           line, len, pos;
+  int           line = 0, len = 0, pos = 0;
   FILE         *fp = NULL;
-  char         *buf, *s, *fname = NULL;
+  char         *buf = NULL, *s, *fname = NULL;
   va_list       va;
   struct input *ip;
 
@@ -276,7 +276,6 @@ push(int type, ...)
       len        = strlen(s);
       break;
     default:
-      /* line and len have no value for any other kind of input */
       error("push of an unknown kind of input %d", type);
   }
   va_end(va);

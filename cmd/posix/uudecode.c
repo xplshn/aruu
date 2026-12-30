@@ -10,7 +10,6 @@
 #include "util.h"
 #include "aruu_paths.h"
 
-static int mflag = 0;
 static int oflag = 0;
 
 static FILE *
@@ -258,7 +257,7 @@ main(int argc, char *argv[])
   {
     // ?man -m: specify mode or limit
     case 'm':
-      mflag = 1; /* accepted but unused (autodetect file type) */
+      /* the header says which encoding it is */
       break;
     // ?man -o:str: specify output file
     case 'o':

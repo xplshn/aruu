@@ -2695,7 +2695,7 @@ static struct expr *
 atomicassign(struct expr *l, enum tokenkind op, struct expr *r)
 {
   struct expr      *ti, *tv, *first, *last;
-  enum builtinkind  kind;
+  enum builtinkind  kind = 0;
   bool              ptr = l->type->kind == TYPEPOINTER;
 
   switch (op) {

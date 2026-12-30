@@ -111,7 +111,7 @@ compare(struct func *f, const char *set, struct value *under, struct value *top)
 struct value *
 x87binary(struct func *f, enum tokenkind op, struct value *a, struct value *b)
 {
-  const char   *insn;
+  const char   *insn = NULL;
   struct value *r;
   char         *tmpl;
   size_t        n;

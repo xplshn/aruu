@@ -43,7 +43,6 @@ static int  aflag = 0;
 static int  cflag = 0;
 static int  dflag = 0;
 static int  Fflag = 0;
-static int  fflag = 0;
 static int  Hflag = 0;
 static int  hflag = 0;
 static int  iflag = 0;
@@ -64,7 +63,6 @@ static int gflag = 0;
 static int oflag = 0;
 
 static int Cflag     = 0;
-static int one_flag  = 0;
 static int termwidth = 80;
 
 #if FEATURE_LS_COLOR
@@ -584,7 +582,6 @@ main(int argc, char *argv[])
   if (isatty(STDOUT_FILENO))
     Cflag = 1;
   else
-    one_flag = 1;
 
 #if FEATURE_LS_COLOR
   if ((val = getenv("CLICOLOR_FORCE"))) {
@@ -606,7 +603,6 @@ main(int argc, char *argv[])
   {
     // ?man -1: list one file per line
     case '1':
-      one_flag = 1;
       Cflag    = 0;
       lflag    = 0;
       break;
@@ -626,7 +622,6 @@ main(int argc, char *argv[])
     // ?man -C: list entries in columns sorted vertically
     case 'C':
       Cflag    = 1;
-      one_flag = 0;
       lflag    = 0;
       break;
     // ?man -d: list directory entries instead of their contents
@@ -636,7 +631,6 @@ main(int argc, char *argv[])
     // ?man -f: do not sort and enable a and U
     case 'f':
       aflag = 1;
-      fflag = 1;
       Uflag = 1;
       break;
     // ?man -F: append type indicators
@@ -654,7 +648,6 @@ main(int argc, char *argv[])
       gflag    = 1;
       lflag    = 1;
       Cflag    = 0;
-      one_flag = 0;
       break;
     // ?man -H: follow symlinks on the command line
     case 'H':
@@ -676,21 +669,18 @@ main(int argc, char *argv[])
     case 'l':
       lflag    = 1;
       Cflag    = 0;
-      one_flag = 0;
       break;
     // ?man -n: list numeric uids and gids
     case 'n':
       lflag    = 1;
       nflag    = 1;
       Cflag    = 0;
-      one_flag = 0;
       break;
     // ?man -o: list in long format without group name
     case 'o':
       oflag    = 1;
       lflag    = 1;
       Cflag    = 0;
-      one_flag = 0;
       break;
     // ?man -p: append slash indicator to directories
     case 'p':

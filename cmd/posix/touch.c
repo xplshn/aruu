@@ -46,7 +46,7 @@ parsetime(const char *str)
 {
   time_t     now;
   struct tm *cur, t = {0};
-  const char *format, *end;
+  const char *format = NULL, *end;
 
   if ((now = time(NULL)) == -1)
     eprintf("time:");
