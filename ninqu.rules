@@ -555,6 +555,22 @@
   (dep "cmd/pseudo/tests/mktemp.sh" "cmd/pseudo/mktemp")
   (exec sh cmd/pseudo/tests/mktemp.sh cmd/pseudo/mktemp))
 
+; where cp writes with -T and --parents
+(rule CP_TEST
+  (in test)
+  (phony)
+  (gate build_posix_cp)
+  (dep "cmd/posix/tests/cp.sh" "cmd/posix/cp")
+  (exec sh cmd/posix/tests/cp.sh cmd/posix/cp))
+
+; the paths realpath writes
+(rule REALPATH_TEST
+  (in test)
+  (phony)
+  (gate build_posix_realpath)
+  (dep "cmd/posix/tests/realpath.sh" "cmd/posix/realpath")
+  (exec sh cmd/posix/tests/realpath.sh cmd/posix/realpath))
+
 ; the numbers id writes for a user with no name
 (rule ID_TEST
   (in test)
