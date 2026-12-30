@@ -214,8 +214,9 @@ put(uint8_t *at, uint32_t type, uint64_t v)
 }
 
 static void
-iplt(uint8_t *code, uint64_t address, uint64_t slot)
+iplt(uint8_t *code, uint64_t address, uint64_t slot, uint64_t got)
 {
+  (void)got;
   uint64_t off = slot - address;
 
   wr(code, 0x00000e17, 4); /* auipc t3, hi */

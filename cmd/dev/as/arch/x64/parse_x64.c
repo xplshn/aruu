@@ -183,7 +183,7 @@ static int
 expression(const char **pp, struct Operand *o)
 {
   static const char *const names[] = {"gotpcrel", "tpoff",     "gottpoff",  "plt",    "tlvp",  "got",   "gotoff",
-                                      "ntpoff",   "indntpoff", "gotntpoff", "dtpoff", "tlsgd", "tlsldm"};
+                                      "ntpoff",   "indntpoff", "gotntpoff", "dtpoff", "tlsgd", "tlsldm",   "tlsld"};
   static const char        table[] = "_GLOBAL_OFFSET_TABLE_";
   char                     s[12];
   int                      n;

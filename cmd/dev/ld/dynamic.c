@@ -230,7 +230,7 @@ entries(void)
 
   if (!opt.soname)
     --n;
-  if (!opt.bsymbolic)
+  if (!opt.bsymbolic && !relocs_static_tls())
     --n;
   n += !!sysv + !!gnu;
   /* the table of what moves, its size and that of an entry. ends if it has none */
@@ -498,6 +498,7 @@ dynamic_fill(void)
 {
   struct InSec *rel;
   uint8_t      *p;
+  uint32_t      flags;
 
   if (!dynamic)
     return;
@@ -516,8 +517,9 @@ dynamic_fill(void)
     entry(&p, DT_SONAME, soname_at);
   if (opt.rpath)
     entry(&p, DT_RUNPATH, rpath_at);
-  if (opt.bsymbolic)
-    entry(&p, DT_FLAGS, DF_SYMBOLIC);
+  flags = (opt.bsymbolic ? DF_SYMBOLIC : 0) | (relocs_static_tls() ? DF_STATIC_TLS : 0);
+  if (flags)
+    entry(&p, DT_FLAGS, flags);
   entry(&p, DT_SYMTAB, layout_address(dynsym));
   entry(&p, DT_SYMENT, dynsym->entsize);
   entry(&p, DT_STRTAB, layout_address(dynstr));

@@ -78,6 +78,7 @@ struct Symbol {
   uint8_t        kind, binding, type, visibility;
   uint8_t        strong_ref, ref, script, used;
   uint32_t       got, gottp, iplt; /* index + 1 */
+  uint32_t       tlsgd;            /* index + 1, of a got pair */
   uint32_t       stub;             /* index + 1, to call what a shared object has */
   uint32_t       dynindex;         /* in the dynamic symbols, of an import */
   uint32_t       out;              /* index in the output symbol table */
@@ -168,6 +169,7 @@ void     merge_properties(void);
 void     allocate_common(void);
 void     synthetic_fill(void);
 uint64_t target_address(const struct Symbol *, int64_t addend);
+int      relocs_static_tls(void);
 uint64_t tls_start(void);
 uint64_t tls_size(void);
 uint64_t tls_align(void);

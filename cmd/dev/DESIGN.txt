@@ -90,10 +90,19 @@ the versions a script gives: the vdso of the kernel and libc.so. It binds its
 own names, so a load moves the addresses it holds, each a relative relocation,
 whether in data or in the got. Other shared objects may be linked against: only
 their names and what to ask the loader for are read. Their addresses are bound
-at load, and a call to one jumps by a got slot (no lazy binding, and not on
-i386, whose stub cannot be moved). A name it refers to and does not define is
-left to the program that loads it, unless -z defs. Thread locals, ifunc and
-reaching the data of another object without the got are refused by name.
+at load, and a call to one jumps by a got slot (no lazy binding, and on i386 the
+stub finds the slot by ebx, so only a call that keeps the got there takes it). A
+name it refers to and does not define is left to the program that loads it, unless
+-z defs. ifunc and reaching the data of another object without the got are
+refused by name.
+
+A thread local of a shared object is asked for: cc -fpic hands qbe "-m shared",
+which calls __tls_get_addr with a got pair naming the module and the offset in it,
+and a linker that makes a program rewrites the sequence to a fixed offset when the
+name is the program's. A program reaches one of a shared object, and a shared
+object one it was compiled for with a fixed offset, by a got slot the loader
+fills (the latter marks the object DF_STATIC_TLS, which musl refuses to dlopen).
+Machines other than x86 refuse thread locals in shared objects by name.
 
 With -pie a program may be put anywhere. One that has shared objects, names its
 loader or refers to _DYNAMIC is dynamic: it holds what a shared object holds, is
@@ -105,8 +114,7 @@ of these, as what the kernel unpacks itself with, holds no dynamic section and n
 relocation, and an address held in data or a got slot is refused. A program that
 is not position independent uses no shared object.
 
-Not made yet: thread locals of shared objects (the compiler has only the models
-with a fixed offset), --as-needed, symbol versions taken of a library, lazy
+Not made yet: thread local descriptors, --as-needed, symbol versions taken of a library, lazy
 binding, tail merging of strings, relaxation on riscv and aarch64, unwind table
 search headers.
 

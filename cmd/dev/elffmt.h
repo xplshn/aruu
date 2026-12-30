@@ -126,6 +126,7 @@
 #define DT_VERDEF     0x6ffffffc
 #define DT_VERDEFNUM  0x6ffffffd
 #define DF_SYMBOLIC   2
+#define DF_STATIC_TLS 0x10
 
 #define PF_X 1
 #define PF_W 2

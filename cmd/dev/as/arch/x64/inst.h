@@ -22,6 +22,7 @@ enum SymbolSuffix {
   SYM_DTPOFF,
   SYM_TLSGD,
   SYM_TLSLDM,
+  SYM_TLSLD,
   SYM_GOTPC, /* no suffix: the name of the table says it */
 };
 

@@ -74,6 +74,12 @@ reloc(const struct Fixup *f)
       return f->size == 4 ? R_TPOFF32 : f->size == 8 ? R_TPOFF64 : -1;
     case SYM_PLT:
       return f->size == 4 ? R_PLT32 : -1;
+    case SYM_TLSGD:
+      return f->pcrel && f->size == 4 ? R_TLSGD : -1;
+    case SYM_TLSLD:
+      return f->pcrel && f->size == 4 ? R_TLSLD : -1;
+    case SYM_DTPOFF:
+      return f->size == 4 ? R_DTPOFF32 : f->size == 8 ? R_DTPOFF64 : -1;
     case SYM_TLVP:
       return f->pcrel && f->size == 4 ? R_TLVP : -1;
     default:
@@ -109,7 +115,8 @@ tls_reloc(int type)
   if (elf32)
     return (type >= R_386_TLS_IE && type <= R_386_TLS_LDM) || type == R_386_TLS_LDO_32 || type == R_386_TLS_IE_32
            || type == R_386_TLS_LE_32;
-  return type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF;
+  return type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF || type == R_TLSGD || type == R_TLSLD
+         || type == R_DTPOFF32 || type == R_DTPOFF64;
 }
 
 static int

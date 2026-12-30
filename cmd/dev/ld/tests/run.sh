@@ -136,21 +136,31 @@ if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; th
 	readelf -d bare.so | grep -q 'RELA\|(REL' && fail shared "an empty table of relocations is named"
 	[ $failures = "$before" ] && echo "shared: ok"
 
-	# a position independent program that uses a shared object, which leaves it a name to define
-	target=dynamic
-	before=$failures
-	clang -O1 -fPIC -c "$src/dynlib.c" && "$ld" -shared -Bsymbolic -o libdyn.so dynlib.o &&
-		clang -O1 -fPIE -c "$src/dyn.c" &&
-		clang -pie --ld-path="$ld" -o dyn dyn.o -L. -ldyn -Wl,-rpath,'$ORIGIN' &&
-		[ "$(./dyn)" = "30 42 1 1" ] || fail dynamic "the program"
-	nm -D dyn | grep -q ' D program_value$' || fail dynamic "what the object asks for is not offered"
-	nm -D dyn | grep -q kept_to_itself && fail dynamic "a name nothing asks for is offered"
-	"$ld" -shared -Bsymbolic -z defs -o libdyn.so dynlib.o 2>/dev/null &&
-		fail dynamic "-z defs takes a name defined nowhere"
-	[ $failures = "$before" ] && echo "dynamic: ok"
 else
 	echo "shared: skipped"
 fi
+
+# a position independent program that uses a shared object, which leaves it names
+# to define, thread locals among them
+runner=
+for bits in 64 32; do
+	target=dynamic$bits
+	echo 'int main(void) { return 0; }' >probe.c
+	if [ "$(uname -m)" != x86_64 ] || ! clang -m$bits -pie -fPIE -o probe probe.c 2>cc.log || ! ./probe; then
+		echo "$target: skipped, no c library to run with"
+		continue
+	fi
+	before=$failures
+	clang -m$bits -O1 -fPIC -c "$src/dynlib.c" && "$ld" -shared -Bsymbolic -o libdyn.so dynlib.o &&
+		clang -m$bits -O1 -fPIE -c "$src/dyn.c" &&
+		clang -m$bits -pie -pthread --ld-path="$ld" -o dyn dyn.o -L. -ldyn -Wl,-rpath,'$ORIGIN' &&
+		[ "$(./dyn | tr '\n' ' ')" = "112 114 1107 6 100 30 42 1 1 " ] || fail $target "the program"
+	nm -D dyn | grep -q ' D program_value$' || fail $target "what the object asks for is not offered"
+	nm -D dyn | grep -q kept_to_itself && fail $target "a name nothing asks for is offered"
+	"$ld" -shared -Bsymbolic -z defs -o libdyn.so dynlib.o 2>/dev/null &&
+		fail $target "-z defs takes a name defined nowhere"
+	[ $failures = "$before" ] && echo "$target: ok"
+done
 
 # the script, against lld when there is one. GNU ld also shares the tails of
 # strings, which moves what follows them

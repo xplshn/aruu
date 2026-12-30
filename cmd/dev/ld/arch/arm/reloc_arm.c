@@ -180,8 +180,9 @@ addend(const uint8_t *at, uint32_t type)
 }
 
 static void
-iplt(uint8_t *code, uint64_t address, uint64_t slot)
+iplt(uint8_t *code, uint64_t address, uint64_t slot, uint64_t got)
 {
+  (void)got;
   /* ldr ip, [pc, #4]; add ip, ip, pc; ldr pc, [ip]; .word slot - . */
   wr(code, 0xe59fc004, 4);
   wr(code + 4, 0xe08cc00f, 4);

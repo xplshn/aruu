@@ -99,13 +99,13 @@ addend(const uint8_t *at, uint32_t type)
 }
 
 static void
-iplt(uint8_t *code, uint64_t address, uint64_t slot)
+iplt(uint8_t *code, uint64_t address, uint64_t slot, uint64_t got)
 {
   (void)address;
   memset(code, 0xcc, 16);
-  code[0] = 0xff; /* jmp *slot */
-  code[1] = 0x25;
-  wr(code + 2, slot, 4);
+  code[0] = 0xff; /* jmp *slot, or jmp *(slot - got)(%ebx) */
+  code[1] = got ? 0xa3 : 0x25;
+  wr(code + 2, slot - got, 4);
 }
 
 static int64_t
@@ -154,8 +154,11 @@ const struct Arch arch_x86 = {
     .irelative       = I_IRELATIVE,
     .relative = I_RELATIVE,
     .absolute = {I_32},
+    .dtpmod          = I_TLS_DTPMOD32,
+    .dtpoff          = I_TLS_DTPOFF32,
+    .tpoff           = I_TLS_TPOFF,
     .iplt_size       = 16,
-    .iplt_absolute   = 1,
+    .stub_call       = I_PLT32,
     .got_base_at_end = 0,
     .kind            = kind,
     .coded           = coded,

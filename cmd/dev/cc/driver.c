@@ -1052,6 +1052,13 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[CODEGEN].cmd, "pic");
     }
   }
+  /* what -fpic makes may go in a shared object, where the loader says where a
+   * thread local is. -fpie makes a program, which knows */
+  if (picflag && (picflag[4] == 'c' || picflag[4] == 'C') && picflag[2] != 'n'
+      && (strcmp(qbearch, "i386_sysv") == 0 || strcmp(qbearch, "amd64_sysv") == 0)) {
+    arrayaddptr(&stages[CODEGEN].cmd, "-m");
+    arrayaddptr(&stages[CODEGEN].cmd, "shared");
+  }
   if (nofp) {
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
     arrayaddptr(&stages[CODEGEN].cmd, "nofp");
