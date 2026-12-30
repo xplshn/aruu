@@ -125,6 +125,9 @@ host are compiled by cc too. kbuild is told CC, LD and AR, and LLVM=1 only so
 that the configuration knows what kind of tools these are. cc answers
 -fgnuc-version=8.1.0 and ld says it is LLD, which is what the configuration
 asks them. cmd/dev/tests/linux.sh does it and needs make and bc of the host.
+With CONFIG_IA32_EMULATION the 32 bit vdso is built too: compiled with
+-m32 -fpic, linked -shared -Bsymbolic, without relocations, and a 32 bit
+program reads the time through it.
 
 The configuration a distribution ships, with drivers and modules, gets the
 same way to the search for a root file system. objtool has no --ibt and no
