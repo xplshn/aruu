@@ -319,6 +319,16 @@ static const char *const instname[] = {
 #undef OP
 };
 
+/* the block that goes on to what follows. after a call that never returns that
+ * is a new one, which nothing reaches: a phi may name only what jumps to it */
+static struct block *
+funcopen(struct func *f)
+{
+  if (f->end->jump.kind)
+    funclabel(f, mkblock("dead"));
+  return f->end;
+}
+
 static struct inst *
 mkinst(struct func *f, int op, int class, struct value *arg0, struct value *arg1)
 {
@@ -341,13 +351,9 @@ mkinst(struct func *f, int op, int class, struct value *arg0, struct value *arg1
 struct value *
 funcinst(struct func *f, int op, int class, struct value *arg0, struct value *arg1)
 {
-  struct inst  *inst;
-  struct block *b;
+  struct inst *inst;
 
-  if (f->end->jump.kind) {
-    b = mkblock("dead");
-    funclabel(f, b);
-  }
+  funcopen(f);
   inst = mkinst(f, op, class, arg0, arg1);
   arrayaddptr(&f->end->insts, inst);
   return &inst->res;
@@ -2461,13 +2467,13 @@ funcexpr(struct func *f, struct expr *e)
       if (e->u.cond.t != e->base)
         v = funcexpr(f, e->u.cond.t);
       b[2]->phi.val[0] = funcconvert(f, e->type, e->u.cond.t->type, v);
-      b[2]->phi.blk[0] = f->end;
+      b[2]->phi.blk[0] = funcopen(f);
       funcjmp(f, b[2]);
 
       funclabel(f, b[1]);
       v                = funcexpr(f, e->u.cond.f);
       b[2]->phi.val[1] = funcconvert(f, e->type, e->u.cond.f->type, v);
-      b[2]->phi.blk[1] = f->end;
+      b[2]->phi.blk[1] = funcopen(f);
 
       funclabel(f, b[2]);
       if (e->type == &typevoid)
