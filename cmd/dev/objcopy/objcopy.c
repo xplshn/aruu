@@ -1,9 +1,11 @@
 /* see LICENSE file for copyright and license details */
 
 /* an elf file written again with sections and symbols removed or changed, or
- * the bytes it loads alone. options mean what they do to the other objcopy and to llvm
- * objcopy, and only those the builds here give are taken */
+ * the bytes it loads alone. an archive has each of its objects written again.
+ * options mean what they do to the other objcopy and to llvm objcopy, and only
+ * those the builds here give are taken */
 
+#include "../ar/archive.h"
 #include "../obj/elfobj.h"
 #include "../strs.h"
 #include "util.h"
@@ -30,7 +32,7 @@ struct Pairs {
 
 static struct {
   struct Names only, remove, strip, strip_unneeded, keep_global;
-  struct Pairs redefine, setflags;
+  struct Pairs redefine, setflags, dump;
   const char  *prefix;
   int          wildcard, strip_all, strip_debug, binary;
 } opt;
@@ -54,6 +56,7 @@ static const struct Option {
     {NULL, "--strip-unneeded-symbol", NAME, &opt.strip_unneeded},
     {NULL, "--redefine-sym", PAIR, &opt.redefine},
     {NULL, "--set-section-flags", PAIR, &opt.setflags},
+    {NULL, "--dump-section", PAIR, &opt.dump},
     {NULL, "--prefix-symbols", TEXT, &opt.prefix},
 };
 
@@ -65,7 +68,7 @@ static const struct SectionFlag {
 } sectionflags[] = {
     {"alloc", SHF_ALLOC, 0, 0},     {"readonly", 0, SHF_WRITE, 0}, {"code", SHF_EXECINSTR, 0, 0},
     {"merge", SHF_MERGE, 0, 0},     {"strings", SHF_STRINGS, 0, 0}, {"exclude", SHF_EXCLUDE, 0, 0},
-    {"contents", 0, 0, 1},          {"load", 0, 0, 1},
+    {"contents", 0, 0, 1},          {"load", 0, 0, 1},       {"noload", 0, 0, 1},
 };
 
 /* sections that hold what only a debugger reads, and those that stripping
@@ -79,6 +82,7 @@ usage(void)
   eprintf("usage: %s [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol]\n"
           "       [--prefix-symbols=prefix] [--redefine-sym old=new]\n"
           "       [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol]\n"
+          "       [--dump-section section=file]\n"
           "       input [output]\n",
           argv0);
 }
@@ -278,6 +282,28 @@ symbols(struct Elf *e)
   free(used);
 }
 
+/* the bytes each section named to --dump-section has, in its file */
+static void
+dump(const struct Elf *e)
+{
+  for (size_t k = 0; k < opt.dump.n; ++k) {
+    const struct ElfSection *s = NULL;
+    const char              *path = opt.dump.v[k].to;
+    FILE                    *f;
+
+    for (size_t i = 1; !s && i < e->nsec; ++i)
+      if (strcmp(e->sec[i]->name, opt.dump.v[k].from) == 0)
+        s = e->sec[i];
+    if (!s || s->type == SHT_NOBITS)
+      eprintf("%s: no bytes of a section %s to dump\n", argv0, opt.dump.v[k].from);
+    f = fopen(path, "wb");
+    if (!f)
+      eprintf("%s: %s:", argv0, path);
+    fwrite(s->data, 1, s->size, f);
+    efshut(f, path);
+  }
+}
+
 struct Piece {
   uint64_t                 at;
   const struct ElfSection *s;
@@ -339,10 +365,70 @@ write_binary(struct Elf *e, const char *path)
   free(v);
 }
 
+static void
+edit(struct Elf *e)
+{
+  sections(e);
+  symbols(e);
+}
+
+static int
+archived(const char *path)
+{
+  char  magic[MAGIC_LEN];
+  FILE *f = fopen(path, "rb");
+  int   is;
+
+  if (!f)
+    return 0; /* reading it says why */
+  is = fread(magic, 1, MAGIC_LEN, f) == MAGIC_LEN
+       && (!memcmp(magic, MAGIC, MAGIC_LEN) || !memcmp(magic, THIN, MAGIC_LEN));
+  fclose(f);
+  return is;
+}
+
+/* every object of the archive changed, what is not one kept, and the index of
+ * what they then define */
+static void
+archive(const char *in, const char *out)
+{
+  struct Archive a = {0};
+
+  if (opt.binary)
+    eprintf("%s: -O binary makes one file of one object, not of an archive\n", in);
+  if (opt.dump.n)
+    eprintf("%s: --dump-section reads one object, not an archive\n", in);
+  if (opt.only.n)
+    eprintf("-j is for -O binary alone\n");
+  ar_load(&a, in);
+  if (a.thin)
+    eprintf("%s: a thin archive holds no objects, change the files it names\n", in);
+  for (size_t i = 0; i < a.n; ++i) {
+    struct Member *m = &a.v[i];
+    struct Elf    *e;
+    size_t         n, size;
+    char          *name;
+
+    if (m->size < 4 || memcmp(m->data, "\177ELF", 4))
+      continue;
+    n    = strlen(in) + strlen(m->name) + 3;
+    name = emalloc(n);
+    snprintf(name, n, "%s(%s)", in, m->name);
+    e = elf_parse(name, m->data, m->size);
+    edit(e);
+    m->data = elf_pack(e, &size);
+    m->size = size;
+  }
+  ar_save(&a, out, 1);
+}
+
 // ?man objcopy: copy an elf file with sections and symbols removed or renamed, or write its loaded bytes
-// ?man synopsis: [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol] [--prefix-symbols=prefix] [--redefine-sym old=new] [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol] input [output]
+// ?man synopsis: [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol] [--prefix-symbols=prefix] [--redefine-sym old=new] [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol] [--dump-section section=file] input [output]
 // ?man the output is the input when it is not given. with -O binary the output is the raw bytes of the sections
 // ?man that load, and it is the only output format.
+// ?man an input that is an archive has the changes made to each object in it. its other members stay as they are,
+// ?man and its symbol index is written for what the objects then define. -O binary, -j and --dump-section are
+// ?man refused for an archive, and so is a thin archive, which holds no objects of its own.
 // ?man -S:remove the symbols and the debugging sections
 // ?man --strip-all:remove the symbols and the debugging sections
 // ?man -g:remove the debugging sections
@@ -360,8 +446,9 @@ write_binary(struct Elf *e, const char *path)
 // ?man --keep-global-symbol:keep this global symbol and remove the other globals
 // ?man --strip-unneeded-symbol:remove this symbol when nothing needs it
 // ?man --redefine-sym:rename a symbol, given as old=new
-// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents and load; any other word is refused with an error
+// ?man --set-section-flags:set the flags of a section, given as section=flags, from alloc, readonly, code, merge, strings, exclude, contents, load and noload; any other word is refused with an error
 // ?man --prefix-symbols:add the prefix to the name of every symbol
+// ?man --dump-section:write the bytes of a section to a file, given as section=file, before anything changes
 int
 main(int argc, char *argv[])
 {
@@ -384,7 +471,12 @@ main(int argc, char *argv[])
   if (!out)
     out = in;
 
+  if (archived(in)) {
+    archive(in, out);
+    return 0;
+  }
   e = elf_read(in);
+  dump(e);
   sections(e);
   if (opt.binary) {
     write_binary(e, out);

@@ -23,10 +23,22 @@ enum {
 static int
 reloc32(const struct Fixup *f)
 {
-  if (f->suffix == SYM_PLT)
-    return f->size == 4 ? R_386_PLT32 : -1;
-  if (f->suffix)
-    return -1;
+  /* what each suffix asks for, all of four bytes */
+  static const int suffixes[] = {
+      [SYM_TPOFF] = R_386_TLS_LE_32,       [SYM_GOTTPOFF] = R_386_TLS_IE_32, [SYM_PLT] = R_386_PLT32,
+      [SYM_GOTOFF] = R_386_GOTOFF,         [SYM_NTPOFF] = R_386_TLS_LE,      [SYM_INDNTPOFF] = R_386_TLS_IE,
+      [SYM_GOTNTPOFF] = R_386_TLS_GOTIE,   [SYM_DTPOFF] = R_386_TLS_LDO_32,  [SYM_TLSGD] = R_386_TLS_GD,
+      [SYM_TLSLDM] = R_386_TLS_LDM,        [SYM_GOTPC] = R_386_GOTPC,
+  };
+
+  if (f->suffix) {
+    if (f->size != 4)
+      return -1;
+    /* an instruction that loads from the got is one a linker may rewrite */
+    if (f->suffix == SYM_GOT)
+      return f->end ? R_386_GOT32X : R_386_GOT32;
+    return f->suffix < ARRAY_SIZE(suffixes) && suffixes[f->suffix] ? suffixes[f->suffix] : -1;
+  }
   switch (f->size) {
     case 1:
       return f->pcrel ? R_386_PC8 : R_386_8;
@@ -52,6 +64,8 @@ reloc(const struct Fixup *f)
   if (elf32)
     return reloc32(f);
   switch (f->suffix) {
+    case SYM_PLAIN:
+      break;
     case SYM_GOTPCREL:
       return f->pcrel && f->size == 4 ? R_GOTPCREL : -1;
     case SYM_GOTTPOFF:
@@ -60,10 +74,16 @@ reloc(const struct Fixup *f)
       return f->size == 4 ? R_TPOFF32 : f->size == 8 ? R_TPOFF64 : -1;
     case SYM_PLT:
       return f->size == 4 ? R_PLT32 : -1;
+    case SYM_TLSGD:
+      return f->pcrel && f->size == 4 ? R_TLSGD : -1;
+    case SYM_TLSLD:
+      return f->pcrel && f->size == 4 ? R_TLSLD : -1;
+    case SYM_DTPOFF:
+      return f->size == 4 ? R_DTPOFF32 : f->size == 8 ? R_DTPOFF64 : -1;
     case SYM_TLVP:
       return f->pcrel && f->size == 4 ? R_TLVP : -1;
     default:
-      break;
+      return -1;
   }
   if (f->pcrel)
     switch (f->size) {
@@ -92,7 +112,11 @@ static int
 tls_reloc(int type)
 {
   /* the numbers of i386 mean other things */
-  return !elf32 && (type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF);
+  if (elf32)
+    return (type >= R_386_TLS_IE && type <= R_386_TLS_LDM) || type == R_386_TLS_LDO_32 || type == R_386_TLS_IE_32
+           || type == R_386_TLS_LE_32;
+  return type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF || type == R_TLSGD || type == R_TLSLD
+         || type == R_DTPOFF32 || type == R_DTPOFF64;
 }
 
 static int
@@ -107,12 +131,14 @@ width(int type)
 static int
 sectionable(int type)
 {
+  if (elf32)
+    return type != R_386_PLT32 && type != R_386_GOT32 && type != R_386_GOT32X && !tls_reloc(type);
   return type != R_PLT32 && type != R_GOTPCREL && type != R_TLVP && !tls_reloc(type);
 }
 
 /* the no operation of each length that gas pads code with */
 static void
-nops(uint8_t *p, size_t n)
+nops(uint8_t *p, size_t n, int bits)
 {
   static const uint8_t nop[][11] = {
       {0x90},
@@ -127,12 +153,38 @@ nops(uint8_t *p, size_t n)
       {0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00},
       {0x66, 0x66, 0x2e, 0x0f, 0x1f, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00},
   };
+  /* in 16 bit code those would be other instructions */
+  static const uint8_t nop16[][11] = {
+      {0x90},
+      {0x89, 0xf6},
+      {0x8d, 0x74, 0x00},
+      {0x8d, 0xb4, 0x00, 0x00},
+      {0x2e, 0x8d, 0xb4, 0x00, 0x00},
+  };
+  const uint8_t(*table)[11] = bits == 16 ? nop16 : nop;
+  size_t max                = bits == 16 ? ARRAY_SIZE(nop16) : ARRAY_SIZE(nop);
 
+  /* a long gap of 16 bit code is jumped over, by a near jump when a short one does not reach */
+  if (bits == 16 && n > 14) {
+    size_t skip = n - 2 <= 127 ? 2 : 6;
+
+    if (skip == 2) {
+      p[0] = 0xeb;
+      p[1] = n - skip;
+    } else {
+      p[0] = 0x66;
+      p[1] = 0xe9;
+      for (int i = 0; i < 4; ++i)
+        p[2 + i] = (n - skip) >> (8 * i);
+    }
+    p += skip;
+    n -= skip;
+  }
   /* what is left over goes first, as gas does */
   while (n) {
-    size_t k = n % ARRAY_SIZE(nop) ? n % ARRAY_SIZE(nop) : ARRAY_SIZE(nop);
+    size_t k = n % max ? n % max : max;
 
-    memcpy(p, nop[k - 1], k);
+    memcpy(p, table[k - 1], k);
     p += k;
     n -= k;
   }

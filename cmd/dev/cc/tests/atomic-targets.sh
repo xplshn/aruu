@@ -42,6 +42,9 @@ int k(_Atomic char *x) {
 int ke(_Atomic int *x) {
 	return __atomic_exchange_n(x, 7, 5);
 }
+int na(_Atomic char *x, _Atomic int *y) {
+	return __atomic_fetch_nand(x, 3, 5) + __atomic_fetch_nand(y, 3, 5);
+}
 int cl(_Atomic long *x) {
 	long e = 0;
 	return __atomic_compare_exchange_n(x, &e, 1, 0, 5, 5);
@@ -77,6 +80,7 @@ has aarch64 'ldaxr x'
 has aarch64 'stlxr w'
 has aarch64 'ldar'
 has aarch64 'clrex'
+has aarch64 'mvn w'
 
 # rv64: the lr and sc pair for words and doubles, the amos of the operations, and the fences of
 # the plain accesses
@@ -86,5 +90,7 @@ has riscv64 'amoswap.w.aqrl'
 has riscv64 'amoadd.w.aqrl'
 has riscv64 'fence rw,rw'
 has riscv64 'lr.d.aqrl'
+has riscv64 'not t2'
+has riscv64 'not s2'
 
 echo "atomic-targets: ok"

@@ -35,6 +35,12 @@ SECTIONS
     KEEP(*(.init_array))
     __init_array_end = .;
   }
+  /* empty, and what is said in it still moves with the image */
+  .none : AT(ADDR(.none) - BASE) {
+    __start_none = .;
+    KEEP(*(nothing))
+    __stop_none = .;
+  }
   . = ALIGN((1 << 12));
   .data : AT(ADDR(.data) - BASE) {
     *(.data .data.*)

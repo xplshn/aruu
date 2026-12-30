@@ -1,8 +1,11 @@
-/* ti.c: what a compiler calls 128 bit division and the conversions between 128 bit integers and floating point, by the
+/* ti_int128.c: what a compiler calls 128 bit division and the conversions between 128 bit integers and floating point, by the
  * names that the libraries it did not build call. none is written with the operator or the cast it implements */
 #include <float.h>
 #include <math.h>
 #include <stdint.h>
+
+/* each program and library links its own copy, so none is exported for another to call */
+#pragma GCC visibility push(hidden)
 
 typedef unsigned __int128 u128;
 typedef __int128          s128;

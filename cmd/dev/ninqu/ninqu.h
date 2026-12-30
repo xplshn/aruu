@@ -242,6 +242,7 @@ struct Inst {
   int           *dep_inst;
   int            n_dep, cap_dep;
   int            will_build;
+  int            input_written; /* a step of this run wrote a file it reads */
 };
 
 int  inst_new(int rule_idx);

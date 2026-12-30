@@ -46,6 +46,32 @@ twice(int x)
 
 _Static_assert('\e' == 27, "the escape of a terminal");
 _Static_assert(__alignof__(((struct flex *)0)->items) == __alignof__(int), "of no length");
+_Static_assert(__alignof__ *((struct flex *)0)->items == __alignof__(int)
+                   && __alignof__((struct flex *)0)->items[0] == __alignof__(int),
+               "of an expression as sizeof takes one");
+
+/* what a used object of a function names is wanted only where the function is */
+extern int defined_nowhere, somewhere;
+int        somewhere;
+static inline void
+never(void)
+{
+  static void *keep __attribute__((__used__, __section__("kept"))) = &defined_nowhere;
+}
+static inline void
+once(void)
+{
+  static void *keep __attribute__((__used__, __section__("kept"))) = &somewhere;
+}
+extern void *__start_kept[], *__stop_kept[];
+
+/* the name of a function is an object also where only an initializer says it */
+static const char *
+named(void)
+{
+  static const char *const who = __func__;
+  return who;
+}
 
 _Static_assert(__builtin_strlen("ab"
                                 "c") == 3,
@@ -99,5 +125,8 @@ main(void)
 
     CHECK(head.first == &head && head.second == &head);
   }
+  once();
+  CHECK(__builtin_strcmp(named(), "named") == 0);
+  CHECK(__stop_kept - __start_kept == 1 && __start_kept[0] == &somewhere);
   return 0;
 }

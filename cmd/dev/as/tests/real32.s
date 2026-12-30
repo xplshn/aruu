@@ -31,6 +31,149 @@ local:
 	.long start, elsewhere + 8, local - .
 	.word local, elsewhere
 	.byte 1
+	# code is padded with no operations of 16 bits
+	.code16
+	.text
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	ret
+	.p2align 4
+	ret
+	ret
+	.p2align 4
+	ret
+	.p2align 4
+	ret
+	.p2align 8
+	ret
 	.data
 data:
 	.long local, start - .

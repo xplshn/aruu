@@ -190,6 +190,7 @@ struct Fixup {
   uint8_t      branch;
   uint8_t      zero; /* four bytes that are zero extended */
   uint8_t      suffix;
+  uint8_t      skew; /* bytes the addend counts beside what is written */
   struct Expr *expr;
   struct Loc   loc;
 };
@@ -222,6 +223,7 @@ struct Frag {
   uint64_t      align, max;
   uint64_t      value; /* what pads or repeats */
   int           has_value;
+  int           bits; /* FRAG_ALIGN: of the code it pads */
   uint32_t      unit;
   struct Loc    loc;
   struct Frag  *next;
@@ -307,13 +309,15 @@ struct Arch {
   int (*width)(int type);
   /* whether the addend may move from a local symbol to its section */
   int (*sectionable)(int type);
-  void (*nops)(uint8_t *, size_t);
+  void (*nops)(uint8_t *, size_t, int bits);
 };
 
 extern const struct Arch arch;
 
 /* the bits of the code being read, as .code16, .code32 and .code64 say */
 extern int code_bits;
+/* 16 bit code whose stack and branches are of 32 bits, as -m16 writes */
+extern int code_gcc;
 /* the object is elf32, for i386 */
 extern int elf32;
 

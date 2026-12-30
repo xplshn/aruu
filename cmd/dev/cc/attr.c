@@ -13,6 +13,7 @@ enum attrarg {
   ARGMODE,
   ARGVISIBILITY,
   ARGVECTOR,
+  ARGREGPARM,
 };
 
 /* the ones that change what is made */
@@ -34,6 +35,7 @@ static const struct attrinfo {
     {"noinline", ATTRNOINLINE, ARGNONE},
     {"noreturn", ATTRNORETURN, ARGNONE},
     {"packed", ATTRPACKED, ARGNONE},
+    {"regparm", ATTRREGPARM, ARGREGPARM},
     {"retain", ATTRRETAIN, ARGNONE},
     {"section", ATTRSECTION, ARGSTRING},
     {"transparent_union", ATTRTRANSPARENT, ARGNONE},
@@ -64,7 +66,7 @@ static const char *const advisory[] = {
 static const char *const unsupported[] = {
     "dllexport", "dllimport", "fastcall", "force_align_arg_pointer", "function_return",
     "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_struct", "naked",
-    "no_caller_saved_registers", "regparm", "scalar_storage_order", "shared", "sseregparm",
+    "no_caller_saved_registers", "scalar_storage_order", "shared", "sseregparm",
     "stdcall", "symver", "target", "target_clones", "thiscall",
     "weakref",
 };
@@ -198,6 +200,18 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
       if ((int)n > a->align)
         a->align = n;
       break;
+    case ARGREGPARM:
+      expect(TLPAREN, "after regparm");
+      n = intconstexpr(s, false);
+      expect(TRPAREN, "after the number of words");
+      if (!targ->maxregparm) {
+        warnat(&tok.loc, "regparm means nothing on this target");
+        return;
+      }
+      if (n > (unsigned)targ->maxregparm)
+        error(&tok.loc, "regparm is of 0 to %d words", targ->maxregparm);
+      a->regparm = n + 1;
+      break;
     case ARGPRIORITY:
       a->priority = -1;
       if (consume(TLPAREN)) {
@@ -242,7 +256,9 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
     case ARGVISIBILITY:
       str = stringarg(info->name);
       if (strcmp(str, "default") == 0)
-        a->kind = (a->kind & ~ATTRHIDDEN) | ATTRVISDEFAULT;
+        a->kind = (a->kind & ~(ATTRHIDDEN | ATTRPROTECTED)) | ATTRVISDEFAULT;
+      else if (strcmp(str, "protected") == 0)
+        a->kind |= ATTRPROTECTED;
       else if (strcmp(str, "hidden") != 0 && strcmp(str, "internal") != 0)
         error(&tok.loc, "unsupported visibility '%s'", str);
       else
@@ -355,6 +371,8 @@ attrmerge(struct attr *a, const struct attr *b)
     a->mode = b->mode;
   if (b->vector)
     a->vector = b->vector;
+  if (b->regparm)
+    a->regparm = b->regparm;
   if (b->kind & (ATTRCONSTRUCTOR | ATTRDESTRUCTOR))
     a->priority = b->priority;
   if (b->section)

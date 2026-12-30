@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <termios.h>
 #include <unistd.h>
 
 static void
@@ -18,42 +17,6 @@ usage(void)
 }
 
 /* reads one line with echo off into a reusable static buffer */
-static char *
-readpass(const char *prompt)
-{
-  static char    buf[128];
-  struct termios old, raw;
-  int            have_old;
-  size_t         n;
-
-  fputs(prompt, stdout);
-  fflush(stdout);
-
-  have_old = tcgetattr(STDIN_FILENO, &old) == 0;
-  if (have_old) {
-    raw = old;
-    raw.c_lflag &= ~ECHO;
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
-  }
-
-  if (!fgets(buf, sizeof(buf), stdin)) {
-    if (have_old)
-      tcsetattr(STDIN_FILENO, TCSAFLUSH, &old);
-    return NULL;
-  }
-
-  if (have_old) {
-    tcsetattr(STDIN_FILENO, TCSAFLUSH, &old);
-    fputc('\n', stdout);
-  }
-
-  n = strlen(buf);
-  if (n && buf[n - 1] == '\n')
-    buf[--n] = '\0';
-
-  return buf;
-}
-
 // ?man passwd: change a user's password
 // ?man arguments: [-l | -u | -d] [name]
 // ?man change name's password (default: the caller's own), or with -l/-u/-d
@@ -137,19 +100,19 @@ main(int argc, char *argv[])
   }
 
   if (uid != 0) {
-    cur = readpass("Current password: ");
+    cur = pw_read("Current password: ");
     /* target, not self: the lookup above wrote over self. for anyone but
      * root they are the same person, as checked above */
     if (!cur || pw_check(target, cur) != 1)
       eprintf("passwd: authentication failed\n");
   }
 
-  new1 = readpass("New password: ");
+  new1 = pw_read("New password: ");
   if (!new1)
     exit(1);
   new1 = estrdup(new1);
 
-  new2 = readpass("Retype new password: ");
+  new2 = pw_read("Retype new password: ");
   if (!new2 || strcmp(new1, new2) != 0) {
     free(new1);
     eprintf("passwd: passwords do not match\n");

@@ -19,8 +19,10 @@ struct keydef {
   TAILQ_ENTRY(keydef) entry;
 };
 
+// the key of a line: a part of the line itself, and a buffer for the orders that need it terminated
 struct column {
   struct line line;
+  char       *buf;
   size_t      cap;
 };
 
@@ -128,14 +130,21 @@ columns(struct line *line, const struct keydef *kd, struct column *col)
     end.data += end.len - 1;
     end.len = 1;
   }
-  col->line.len = MAX(0, end.data - start.data);
-  if (!(col->line.data) || col->cap < col->line.len + 1) {
-    free(col->line.data);
-    col->line.data = emalloc(col->line.len + 1);
-    col->cap       = col->line.len + 1;
+  col->line.data = start.data;
+  col->line.len  = MAX(0, end.data - start.data);
+}
+
+static void
+terminate(struct column *col)
+{
+  if (col->cap < col->line.len + 1) {
+    free(col->buf);
+    col->cap = col->line.len + 1;
+    col->buf = emalloc(col->cap);
   }
-  memcpy(col->line.data, start.data, col->line.len);
-  col->line.data[col->line.len] = '\0';
+  memcpy(col->buf, col->line.data, col->line.len);
+  col->buf[col->line.len] = '\0';
+  col->line.data          = col->buf;
 }
 
 static int
@@ -218,10 +227,14 @@ slinecmp(struct line *a, struct line *b)
         && TAILQ_LAST(&kdhead, kdhead) != TAILQ_FIRST(&kdhead)) {
       res = 0;
     } else if (kd->flags & MOD_N) {
+      terminate(&col1);
+      terminate(&col2);
       x   = strtod(col1.line.data, NULL);
       y   = strtod(col2.line.data, NULL);
       res = (x < y) ? -1 : (x > y);
     } else if (kd->flags & (MOD_D | MOD_F | MOD_I)) {
+      terminate(&col1);
+      terminate(&col2);
       res = skipmodcmp(&col1.line, &col2.line, kd->flags);
     } else {
       res = linecmp(&col1.line, &col2.line);

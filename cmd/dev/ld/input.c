@@ -349,8 +349,8 @@ read_shared(struct Object *o, const char *called)
   uint32_t       shstrndx;
   int            wide;
 
-  if (!opt.shared)
-    fatal("%s: a program is not linked against a shared object yet", o->name);
+  if (!opt.shared && !opt.pie)
+    fatal("%s: a program that uses shared objects is linked with -pie", o->name);
   if (!(h = headers(o, &wide, &shstrndx)))
     fatal("%s: a shared object without sections", o->name);
   for (uint32_t i = 0; i < o->nsec; ++i) {
@@ -376,7 +376,11 @@ read_shared(struct Object *o, const char *called)
       uint32_t       name = field(e, 4), shndx = field(e + (wide ? 6 : 14), 2);
       int            type = e[wide ? 4 : 12] & 15, visibility = e[wide ? 5 : 13] & 3;
 
-      if (shndx != SHN_UNDEF && name < nstr && visibility != STV_HIDDEN && visibility != STV_INTERNAL)
+      if (name >= nstr)
+        continue;
+      if (shndx == SHN_UNDEF)
+        dynamic_asked(str + name);
+      else if (visibility != STV_HIDDEN && visibility != STV_INTERNAL)
         symbol_shared(str + name, type);
     }
   }
@@ -491,7 +495,7 @@ read_object(struct Object *o)
           o->sec[field(g + k, 4)].discarded = 1;
       continue;
     }
-    if (!opt.relocatable)
+    if (!opt.relocatable || opt.force_groups)
       continue;
     link = &o->sec[i].group;
     o->sec[i].group_sig = h[i].info;
@@ -775,7 +779,7 @@ input_library(const char *name)
       path = in_dir(opt.libdir[i], "%s", name + 1);
       continue;
     }
-    if (opt.shared && !opt.static_libs)
+    if ((opt.shared || opt.pie) && !opt.static_libs)
       path = in_dir(opt.libdir[i], "lib%s.so", name);
     if (!path)
       path = in_dir(opt.libdir[i], "lib%s.a", name);

@@ -1,5 +1,5 @@
 #!/bin/sh
-# visibility.sh CC: which external symbols the assembly hides. the pragma hides what it says, -fvisibility=hidden
+# visibility.sh CC: which external symbols the assembly hides or protects. the pragma hides what it says, -fvisibility=hidden
 # hides every external symbol that does not say default, and an explicit default is kept by both
 set -u
 [ $# -gt 0 ] || { echo "visibility: a compiler is wanted" >&2; exit 2; }
@@ -22,7 +22,9 @@ __attribute__((visibility("default"))) int dflt(void) { return 2; }
 int prag(void) { return 3; }
 __attribute__((visibility("default"))) int pragdflt(void) { return 4; }
 #pragma GCC visibility pop
-int use(void) { return plain() + dflt() + prag() + pragdflt(); }
+__attribute__((visibility("protected"))) int prot(void) { return 5; }
+__attribute__((visibility("protected"))) int protdata = 6;
+int use(void) { return plain() + dflt() + prag() + pragdflt() + prot() + protdata; }
 EOF
 
 # hidden NAME: the assembly of the object says NAME is hidden
@@ -47,5 +49,11 @@ hidden prag hidden.s || fail "-fvisibility=hidden lost the pragma's hidden prag"
 
 hidden plain default.s && fail "-fvisibility=default hid plain"
 hidden prag default.s || fail "-fvisibility=default lost the pragma's hidden prag"
+
+for f in plain.s hidden.s; do
+	grep -q '^[[:space:]]*\.protected[[:space:]]*prot$' $f || fail "$f does not protect prot"
+	grep -q '^[[:space:]]*\.protected[[:space:]]*protdata$' $f || fail "$f does not protect protdata"
+	hidden prot $f && fail "$f hides what says protected"
+done
 
 echo "visibility: ok"

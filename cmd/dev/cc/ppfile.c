@@ -90,6 +90,31 @@ adddir(const char *path, enum incclass class)
   all[i] = (struct incdir){path, class};
 }
 
+/* a -I directory that is a system one too is searched only in its place
+ * among those, so that it hides no header of a later -I */
+static void
+dropsystemuser(void)
+{
+  struct incdir *d = incdirs.val;
+  struct stat    a, b;
+  size_t         i, j, n;
+
+  n = COUNT(incdirs, struct incdir);
+  for (i = 0; i < n; ++i) {
+    if (d[i].class != INCUSER || stat(d[i].path, &a) != 0)
+      continue;
+    for (j = i + 1; j < n; ++j)
+      if (d[j].class >= INCSYSTEM && stat(d[j].path, &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino)
+        break;
+    if (j == n)
+      continue;
+    memmove(d + i, d + i + 1, (n - i - 1) * sizeof(*d));
+    incdirs.len -= sizeof(*d);
+    --n;
+    --i;
+  }
+}
+
 /* -D name, -D name=value and -D "name(x)=value" */
 static void
 define(const char *s)
@@ -226,6 +251,10 @@ ppoption(int argc, char **argv)
     scanasm = true;
   } else if (strncmp(a, "-fgnuc-version=", 15) == 0) {
     gnuc = a + 15;
+  } else if (strncmp(a, "-mregparm=", 10) == 0) {
+    if (a[10] < '0' || a[10] > '3' || a[11])
+      fatal("-mregparm is of 0 to 3 words");
+    regwords = a[10] - '0';
   } else if (strcmp(a, "-fshort-wchar") == 0) {
     shortwchar = true;
   } else if (strcmp(a, "-dM") == 0) {
@@ -234,9 +263,20 @@ ppoption(int argc, char **argv)
     a += 19;
     arrayaddbuf(&prefixmaps, &a, sizeof(a));
   } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
-             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0
-             || strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0) {
-    direct = true;
+             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
+    /* nothing moves what is linked */
+    direct    = true;
+    fixedaddr = true;
+    pieflag   = false;
+    piclevel  = 0;
+  } else if (strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0
+             || strcmp(a, "-fpic") == 0 || strcmp(a, "-fPIC") == 0) {
+    /* a name this unit does not define may be in a shared object, which is
+     * reached through the got */
+    direct    = false;
+    fixedaddr = false;
+    pieflag   = a[4] == 'e' || a[4] == 'E';
+    piclevel  = a[2] == 'P' ? 2 : 1;
   } else if (strcmp(a, "-ftrivial-auto-var-init=zero") == 0) {
     autozero = true;
   } else if (strcmp(a, "-fsigned-char") == 0) {
@@ -591,6 +631,7 @@ ppopen(const char *input)
   ppinit();
   if (!nostdinc)
     compilerdirs();
+  dropsystemuser();
   standardmacros();
   gnumacros();
   if (!noos)
@@ -603,6 +644,14 @@ ppopen(const char *input)
                               : targ->typewchar == &typeuint ? "unsigned int"
                                                              : "unsigned short");
   predefine("__SIZEOF_WCHAR_T__", shortwchar ? "2" : "4");
+  if (piclevel) {
+    predefine("__PIC__", piclevel == 2 ? "2" : "1");
+    predefine("__pic__", piclevel == 2 ? "2" : "1");
+  }
+  if (pieflag) {
+    predefine("__PIE__", piclevel == 2 ? "2" : "1");
+    predefine("__pie__", piclevel == 2 ? "2" : "1");
+  }
 
   if (input && strcmp(input, "-") != 0) {
     f = fopen(input, "r");
@@ -614,7 +663,9 @@ ppopen(const char *input)
   }
   addfile(mainfile, -1, false);
   scanfrom(mainfile, f);
-  adddep(mainfile, false);
+  /* standard input is no file for a rule to wait on */
+  if (f != stdin)
+    adddep(mainfile, false);
 
   for (i = COUNT(forced, char *); i-- > 0;) {
     name = *ELEM(forced, char *, i);

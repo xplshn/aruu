@@ -16,13 +16,19 @@ int folded(void);
 int
 main(void)
 {
-  unsigned __int128    n = (unsigned __int128)high << 64 | 3;
+#ifdef __SIZEOF_INT128__
+  unsigned __int128    n   = (unsigned __int128)high << 64 | 3;
+  int                  rem = 6;
+#else
+  unsigned long long   n   = (unsigned long long)high << 32 | 3;
+  int                  rem = 2;
+#endif
   double _Complex      z;
   float _Complex       f;
   long double _Complex l;
   double               inf = __builtin_inf();
 
-  CHECK(n / divisor * divisor + n % divisor == n && n % divisor == 6);
+  CHECK(n / divisor * divisor + n % divisor == n && n % divisor == rem);
   z = __muldc3(1, 2, 3, 4);
   CHECK(__real__ z == -5 && __imag__ z == 10);
   z = __divdc3(-5, 10, 3, 4);
@@ -40,11 +46,35 @@ main(void)
   CHECK(__real__ l == 1 && __imag__ l == 2);
   int r;
 
+#ifndef __SIZEOF_INT128__
+  return parts();
+#else
   if ((r = names()) || (r = parts()))
     return r;
   return folded();
+#endif
 }
 
+/* the parts of a complex number, which are objects where the number is one. a real number has them too */
+int
+parts(void)
+{
+  double _Complex z = 0, w;
+  double          d = 3, *p;
+
+  __real__ z = 1;
+  __imag__ z = 2;
+  p          = &__imag__ z;
+  *p += 4;
+  CHECK(__real__ z == 1 && __imag__ z == 6 && __imag z == 6);
+  w = z;
+  CHECK(__real__(z + w) == 2 && __imag__(z + w) == 12);
+  CHECK(__real__ __muldc3(1, 2, 3, 4) == -5);
+  CHECK(__real__ d == 3 && __imag__ d == 0 && sizeof __imag__ d == sizeof(double));
+  return 0;
+}
+
+#ifdef __SIZEOF_INT128__
 /* the rest of the names, which other code calls */
 typedef unsigned __int128 u128;
 typedef __int128          s128;
@@ -71,27 +101,8 @@ names(void)
   CHECK(__floatuntidf(big + ((u128)1 << 47) + 1) == 0x1.0000000000001p100);
   CHECK(__floattisf(-((s128)1 << 90)) == -0x1p90f);
   CHECK(__fixunsdfti(0x1.8p100) == (u128)3 << 99);
-  CHECK(__fixunsdfti(-1.0) == 0 && __fixdfti(-2.5) == -2);
-  CHECK(__dso_handle != 0);
-  return 0;
-}
-
-/* the parts of a complex number, which are objects where the number is one. a real number has them too */
-int
-parts(void)
-{
-  double _Complex z = 0, w;
-  double          d = 3, *p;
-
-  __real__ z = 1;
-  __imag__ z = 2;
-  p          = &__imag__ z;
-  *p += 4;
-  CHECK(__real__ z == 1 && __imag__ z == 6 && __imag z == 6);
-  w = z;
-  CHECK(__real__(z + w) == 2 && __imag__(z + w) == 12);
-  CHECK(__real__ __muldc3(1, 2, 3, 4) == -5);
-  CHECK(__real__ d == 3 && __imag__ d == 0 && sizeof __imag__ d == sizeof(double));
+  CHECK(__fixunsdfti(-0.5) == 0 && __fixdfti(-2.5) == -2);
+  CHECK(&__dso_handle != 0);
   return 0;
 }
 
@@ -124,3 +135,4 @@ folded(void)
   CHECK(shifted != (u128)1 << 64 && ((u128)1 << 64 ? 1 : 0) == 1);
   return 0;
 }
+#endif

@@ -342,7 +342,7 @@ place_orphans(void)
     if (!available(s))
       continue;
     /* sections of a group of a partial link keep to themselves */
-    if (!(opt.relocatable && (s->flags & SHF_GROUP)) && s->type != SHT_GROUP)
+    if (!(opt.relocatable && !opt.force_groups && (s->flags & SHF_GROUP)) && s->type != SHT_GROUP)
       for (struct Stmt *st = script.stmts; st && !home; st = st->next)
         if (st->kind == ST_OUTPUT && !strcmp(st->out->name, s->name))
           home = st;
@@ -380,6 +380,8 @@ describe(struct OutSec *o)
 
       if (!opt.relocatable)
         flags &= ~(uint64_t)(SHF_GROUP | SHF_EXCLUDE | SHF_GNU_RETAIN);
+      else if (opt.force_groups)
+        flags &= ~(uint64_t)SHF_GROUP;
       if (!inputs++) {
         o->type    = s->type;
         o->entsize = s->entsize;
@@ -542,7 +544,7 @@ layout_prepare(void)
   declare_bounds();
 }
 
-static struct OutSec *
+struct OutSec *
 output_named(const char *name)
 {
   for (struct OutSec *o = outputs; o; o = o->next)
@@ -975,12 +977,19 @@ segments_named(void)
 static uint64_t
 segments_made(void)
 {
-  struct Segment *load = NULL, *s;
+  struct Segment *load = NULL, *s, *path = NULL;
   uint64_t        pos, end = 0;
   int             empty = 1, nobits = 0, count = 0;
   struct OutSec  *note;
 
   pos = headers_size;
+
+  /* a loader reads where it was put from the first of the two, and wants both
+   * ahead of what is loaded */
+  if (interp_section() && interp_section()->out) {
+    new_segment(PT_PHDR, PF_R, arch->wordsize);
+    path = new_segment(PT_INTERP, PF_R, 1);
+  }
 
   /* a script that leaves room for the headers, and then starts on a later
    * page, still wants them loaded */
@@ -1073,6 +1082,10 @@ segments_made(void)
     }
     note = o;
     cover(s, o, &empty);
+  }
+  if (path) {
+    empty = 1;
+    cover(path, interp_section()->out, &empty);
   }
   if (dynamic_section() && dynamic_section()->out) {
     s     = new_segment(PT_DYNAMIC, PF_R | PF_W, arch->wordsize);
@@ -1182,10 +1195,19 @@ layout(void)
   }
   if (pass == PASSES)
     error("the layout does not settle");
-  /* a symbol of a section that is left out stands on its own */
-  for (struct Symbol *s = symbols; s; s = s->next)
-    if (s->osec && !kept(s->osec))
-      s->osec = NULL;
+  /* a symbol of a section that is left out stays with the one before it, so that it still moves
+   * with what is linked */
+  for (struct Symbol *s = symbols; s; s = s->next) {
+    struct OutSec *before = NULL;
+
+    if (!s->osec || kept(s->osec))
+      continue;
+    if (s->osec->flags & SHF_ALLOC)
+      for (struct OutSec *o = outputs; o && o != s->osec; o = o->next)
+        if ((o->flags & SHF_ALLOC) && kept(o))
+          before = o;
+    s->osec = before;
+  }
 }
 
 uint64_t

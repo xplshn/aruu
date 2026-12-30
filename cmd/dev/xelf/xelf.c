@@ -582,12 +582,35 @@ unused(const struct elf *e, uint64_t at, uint64_t end)
   return 1;
 }
 
+/* the load of entry i ends at end or past it. the first one may end at the table, and grows over the padding after it
+ * unless another segment is there in the file or in memory */
+static int
+load_reaches(struct elf *e, int i, uint64_t end)
+{
+  struct ph p = ph_read(e, i);
+  int       j;
+
+  if (p.filesz >= end)
+    return 1;
+  if (p.filesz != p.memsz)
+    return 0;
+  for (j = 0; j < phnum(e); j++) {
+    struct ph q = ph_read(e, j);
+
+    if (j != i && q.type == PT_LOAD && (q.offset < end || q.vaddr < p.vaddr + end))
+      return 0;
+  }
+  p.filesz = p.memsz = end;
+  ph_write(e, e->b + phoff(e) + (size_t)i * phentsize(e), &p);
+  return 1;
+}
+
 /* the entry of the program header table the note segment takes, made if there is room, or -1. an unused one first, then
  * PT_PHDR where no loader is named (nothing reads it there), then room after the table */
 static int
 spare_entry(struct elf *e)
 {
-  int      i, n = phnum(e), phdr = -1, interp = 0, loaded = 0;
+  int      i, n = phnum(e), phdr = -1, interp = 0, first = -1;
   uint64_t tbl = phoff(e), end = tbl + (uint64_t)(n + 1) * phentsize(e);
 
   for (i = 0; i < n; i++) {
@@ -599,12 +622,12 @@ spare_entry(struct elf *e)
       phdr = i;
     if (p.type == PT_INTERP)
       interp = 1;
-    if (p.type == PT_LOAD && !p.offset && p.filesz >= end)
-      loaded = 1;
+    if (p.type == PT_LOAD && !p.offset)
+      first = i;
   }
   if (phdr >= 0 && !interp)
     return phdr;
-  if (!loaded || end > PAGE_MIN || !unused(e, end - phentsize(e), end))
+  if (first < 0 || end > PAGE_MIN || !unused(e, end - phentsize(e), end) || !load_reaches(e, first, end))
     return -1;
   put(e, e->b + (e->wide ? 56 : 44), n + 1, 2);
   if (phdr >= 0) {

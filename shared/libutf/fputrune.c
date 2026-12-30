@@ -11,6 +11,8 @@ fputrune(const Rune *r, FILE *fp)
 {
   char buf[UTFmax];
 
+  if (*r >= 0 && *r < Runeself)
+    return fputc(*r, fp) != EOF;
   return fwrite(buf, runetochar(buf, r), 1, fp);
 }
 

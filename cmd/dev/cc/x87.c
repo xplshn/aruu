@@ -52,7 +52,7 @@ slot(struct func *f)
 static struct value *
 offset(struct func *f, struct value *addr, int n)
 {
-  return funcinst(f, IADD, 'l', addr, mkintconst(n));
+  return funcinst(f, IADD, ptrclass, addr, mkintconst(n));
 }
 
 struct value *
@@ -75,7 +75,7 @@ x87data(long double v)
   unsigned           se;
 
   split(v, &mant, &se);
-  printf("l %llu, h %u, z 6", mant, se);
+  printf("l %llu, h %u, z %llu", mant, se, typeldouble.size - 10);
 }
 
 /* tmpl reads from %1 and leaves a long double in %0 */
@@ -164,7 +164,7 @@ tointeger(struct func *f, struct value *v)
       f,
       "fnstcw %2\n\tmovzwl %2, %%eax\n\torl $" TRUNCATE ", %%eax\n\tmovw %%ax, %3\n\t"
       "fldcw %3\n\tfldt %1\n\tfistpll %0\n\tfldcw %2",
-      "rax,cc",
+      "ax,cc",
       (struct value *[]){out, v, was, now},
       4
   );
@@ -193,7 +193,7 @@ x87convert(struct func *f, struct type *dst, struct type *src, struct value *v)
       return unary(f, src->size == 4 ? "flds %1\n\tfstpt %0" : "fldl %1\n\tfstpt %0", tmp);
     }
     if (src->size < 8)
-      v = funcconvert(f, src->u.arith.issigned ? &typelong : &typeulong, src, v);
+      v = funcconvert(f, src->u.arith.issigned ? &typellong : &typeullong, src, v);
     funcinst(f, ISTOREL, 0, v, tmp);
     if (src->u.arith.issigned || src->size < 8)
       return unary(f, "fildll %1\n\tfstpt %0", tmp);
@@ -221,7 +221,7 @@ x87convert(struct func *f, struct type *dst, struct type *src, struct value *v)
     );
   }
   if (dst->u.arith.issigned || dst->size < 8)
-    return funcconvert(f, dst, &typelong, tointeger(f, v));
+    return funcconvert(f, dst, &typellong, tointeger(f, v));
   /* from 2^63 up it is converted that much lower and the top bit put back */
   big = funcinst(
       f, IEXTUW, 'l', x87binary(f, TGEQ, v, x87constant(f, 0x1p63L)), NULL

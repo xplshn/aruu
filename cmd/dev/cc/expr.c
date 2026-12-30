@@ -13,7 +13,7 @@
 /* above zero while what is read has to be a constant */
 static int needconstant;
 
-static struct expr *
+struct expr *
 mkexpr(enum exprkind k, struct type *t, struct expr *b)
 {
   struct expr *e;
@@ -368,13 +368,13 @@ mksizeofexpr(struct type *t)
   struct expr *e;
 
   if (bytewise(t))
-    return mkconstexpr(&typeulong, 1);
+    return mkconstexpr(typesize, 1);
 
   if (isvla(t)) {
-    e              = mkexpr(EXPRSIZEOF, &typeulong, NULL);
+    e              = mkexpr(EXPRSIZEOF, typesize, NULL);
     e->u.szof.type = t;
   } else {
-    e = mkconstexpr(&typeulong, t->size);
+    e = mkconstexpr(typesize, t->size);
   }
 
   return e;
@@ -393,7 +393,7 @@ vectorint(unsigned long long size)
     case 4:
       return &typeint;
     default:
-      return &typelong;
+      return &typellong;
   }
 }
 
@@ -620,8 +620,8 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
               "to incompatible types"
           );
         op = TDIV;
-        t  = &typelong;
-        e  = mkbinaryexpr(loc, TSUB, exprconvert(l, &typelong), exprconvert(r, &typelong));
+        t  = typeptrdiff;
+        e  = mkbinaryexpr(loc, TSUB, exprconvert(l, typeptrdiff), exprconvert(r, typeptrdiff));
         r  = mksizeofexpr(l->type->base);
         l  = e;
       }
@@ -1336,6 +1336,59 @@ atomicptrarg(struct scope *s, const char *msg)
   return ptr;
 }
 
+/* every access is sequentially consistent, so the n memory orders of an __atomic call are read and dropped. a __sync
+ * call takes none, and ignores whatever follows its operands */
+static void
+atomicorders(struct scope *s, int n, bool sync)
+{
+  if (sync) {
+    while (consume(TCOMMA))
+      delexpr(assignexpr(s));
+    return;
+  }
+  while (n--) {
+    expect(TCOMMA, "before a memory order");
+    delexpr(assignexpr(s));
+  }
+}
+
+/* the object of ptr as the unsigned integer of its size, which is how the forms that take their values by pointer move
+ * one, a struct as well */
+static struct expr *
+atomicwords(struct expr *ptr)
+{
+  struct type *t = NULL;
+
+  switch (ptr->type->base->size) {
+    case 1:
+      t = &typeuchar;
+      break;
+    case 2:
+      t = &typeushort;
+      break;
+    case 4:
+      t = &typeuint;
+      break;
+    case 8:
+      t = &typeullong;
+      break;
+    default:
+      error(&tok.loc, "atomic builtins take objects of 1, 2, 4 or 8 bytes");
+  }
+  return exprconvert(ptr, mkpointertype(t, QUALNONE));
+}
+
+static struct expr *
+atomicnode(enum builtinkind kind, struct expr *ptr, struct expr *val, struct type *t)
+{
+  struct expr *e;
+
+  e                 = mkexpr(EXPRBUILTIN, t, ptr);
+  e->u.builtin.kind = kind;
+  e->u.builtin.val  = val;
+  return e;
+}
+
 /* a value computed once and named where it is needed */
 static struct expr *
 tempexpr(struct type *t)
@@ -1413,8 +1466,8 @@ overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, 
   a = exprpromote(a);
   b = exprpromote(b);
   if (a->type->size <= 4 && b->type->size <= 4) {
-    w = op == TMUL && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeulong
-                                                                             : &typelong;
+    w = op == TMUL && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeullong
+                                                                             : &typellong;
   } else {
     w = op != TSUB && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeuint128
                                                                              : &typeint128;
@@ -1435,7 +1488,7 @@ overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, 
         TBOR,
         lost,
         mkbinaryexpr(
-            &tok.loc, TLESS, exprconvert(x, &typelong), mkconstexpr(&typelong, 0)
+            &tok.loc, TLESS, exprconvert(x, &typellong), mkconstexpr(&typellong, 0)
         )
     );
   }
@@ -1506,7 +1559,7 @@ membuiltin(struct scope *s, enum builtinkind kind)
 }
 
 static struct expr *
-builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
+builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool sync)
 {
   struct expr       *e = NULL, *toeval;
   struct expr       *ptr, *val, *val2;
@@ -1514,6 +1567,7 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
   struct member     *m;
   char              *name;
   unsigned long long offset;
+  int                which;
 
   switch (kind) {
     case BUILTINMEMCPY:
@@ -1531,44 +1585,30 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
     case BUILTINATOMICLOAD:
       ptr     = atomicptrarg(s, "first argument to __atomic_load_n");
       pointee = ptr->type->base;
-      delexpr(assignexpr(s)); /* memorder: every access is treated as seq_cst */
-      e                 = mkexpr(EXPRBUILTIN, pointee, ptr);
-      e->u.builtin.kind = BUILTINATOMICLOAD;
+      delexpr(assignexpr(s)); /* memorder */
+      e = atomicnode(kind, ptr, NULL, pointee);
       break;
     case BUILTINATOMICSTORE:
       ptr     = atomicptrarg(s, "first argument to __atomic_store_n");
       pointee = ptr->type->base;
       val     = exprassign(assignexpr(s), pointee);
-      expect(TCOMMA, "after value argument");
-      delexpr(assignexpr(s)); /* memorder */
-      e                 = mkexpr(EXPRBUILTIN, &typevoid, ptr);
-      e->u.builtin.kind = BUILTINATOMICSTORE;
-      e->u.builtin.val  = val;
+      atomicorders(s, 1, sync);
+      e = atomicnode(kind, ptr, val, &typevoid);
       break;
     case BUILTINATOMICEXCHANGE:
       ptr     = atomicptrarg(s, "first argument to __atomic_exchange_n");
       pointee = ptr->type->base;
       val     = exprassign(assignexpr(s), pointee);
-      expect(TCOMMA, "after value argument");
-      delexpr(assignexpr(s)); /* memorder */
-      e                 = mkexpr(EXPRBUILTIN, pointee, ptr);
-      e->u.builtin.kind = BUILTINATOMICEXCHANGE;
-      e->u.builtin.val  = val;
+      atomicorders(s, 1, sync);
+      e = atomicnode(kind, ptr, val, pointee);
       break;
     case BUILTINATOMICCOMPAREEXCHANGE:
       ptr     = atomicptrarg(s, "first argument to __atomic_compare_exchange_n");
       pointee = ptr->type->base;
       val2    = atomicptrarg(s, "second argument to __atomic_compare_exchange_n"); /* &expected */
       val     = exprassign(assignexpr(s), pointee);                                /* desired */
-      expect(TCOMMA, "after desired-value argument");
-      delexpr(assignexpr(s)); /* weak */
-      expect(TCOMMA, "after weak argument");
-      delexpr(assignexpr(s)); /* success memorder */
-      expect(TCOMMA, "after success memorder argument");
-      delexpr(assignexpr(s)); /* failure memorder */
-      e                 = mkexpr(EXPRBUILTIN, &typebool, ptr);
-      e->u.builtin.kind = BUILTINATOMICCOMPAREEXCHANGE;
-      e->u.builtin.val  = val;
+      atomicorders(s, 3, sync); /* weak and the two orders */
+      e                 = atomicnode(kind, ptr, val, &typebool);
       e->u.builtin.val2 = val2;
       break;
     case BUILTINATOMICFETCHADD:
@@ -1576,33 +1616,117 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
     case BUILTINATOMICFETCHAND:
     case BUILTINATOMICFETCHOR:
     case BUILTINATOMICFETCHXOR:
-      ptr     = atomicptrarg(s, "first argument to atomic fetch builtin");
-      pointee = ptr->type->base;
-      val     = exprassign(assignexpr(s), pointee);
-      expect(TCOMMA, "after value argument");
-      delexpr(assignexpr(s)); /* memorder */
-      e                 = mkexpr(EXPRBUILTIN, pointee, ptr);
-      e->u.builtin.kind = kind;
-      e->u.builtin.val  = val;
-      break;
+    case BUILTINATOMICFETCHNAND:
+    case BUILTINC11FETCHADD:
+    case BUILTINC11FETCHSUB:
     case BUILTINATOMICADDFETCH:
     case BUILTINATOMICSUBFETCH:
     case BUILTINATOMICANDFETCH:
     case BUILTINATOMICORFETCH:
-    case BUILTINATOMICXORFETCH: {
-      static const enum tokenkind ops[]  = {TADD, TSUB, TBAND, TBOR, TXOR};
-      int                         which = kind - BUILTINATOMICADDFETCH;
+    case BUILTINATOMICXORFETCH:
+    case BUILTINATOMICNANDFETCH: {
+      static const enum tokenkind ops[] = {TADD, TSUB, TBAND, TBOR, TXOR, TBAND};
+      bool                        c11   = kind == BUILTINC11FETCHADD || kind == BUILTINC11FETCHSUB;
+      bool                        after = kind >= BUILTINATOMICADDFETCH && kind <= BUILTINATOMICNANDFETCH;
       struct expr                *by;
 
+      if (c11)
+        kind = BUILTINATOMICFETCHADD + (kind - BUILTINC11FETCHADD);
       ptr     = atomicptrarg(s, "first argument to atomic fetch builtin");
       pointee = ptr->type->base;
-      by      = tempexpr(pointee);
-      val     = mkassignexpr(by, assignexpr(s));
-      expect(TCOMMA, "after value argument");
-      delexpr(assignexpr(s)); /* memorder */
-      e = fetchthen(val, val, ptr, BUILTINATOMICFETCHADD + which, by, ops[which], by, pointee);
+      /* a pointer is worked on as the integer of its address: in bytes, but for c11, which steps by objects */
+      t = pointee->kind == TYPEPOINTER ? pointee : NULL;
+      if (t) {
+        ptr     = exprconvert(ptr, mkpointertype(&typeulong, QUALNONE));
+        pointee = &typeulong;
+      }
+      val = exprassign(assignexpr(s), pointee);
+      if (t && c11)
+        val = exprassign(mkbinaryexpr(&tok.loc, TMUL, val, mkconstexpr(&typeulong, t->base->size)), pointee);
+      atomicorders(s, 1, sync);
+      if (after) {
+        which = kind - BUILTINATOMICADDFETCH;
+        by    = tempexpr(pointee);
+        val   = mkassignexpr(by, val);
+        e     = fetchthen(val, val, ptr, BUILTINATOMICFETCHADD + which, by, ops[which], by, pointee);
+      } else {
+        e = atomicnode(kind, ptr, val, pointee);
+      }
+      if (t)
+        e = exprconvert(e, t);
       break;
     }
+    case BUILTINATOMICLOADP:
+      ptr  = atomicwords(atomicptrarg(s, "first argument to __atomic_load"));
+      val2 = atomicwords(atomicptrarg(s, "second argument to __atomic_load"));
+      delexpr(assignexpr(s)); /* memorder */
+      val = atomicnode(BUILTINATOMICLOAD, ptr, NULL, ptr->type->base);
+      e   = exprconvert(mkassignexpr(mkunaryexpr(TMUL, val2), val), &typevoid);
+      break;
+    case BUILTINATOMICSTOREP:
+      ptr = atomicwords(atomicptrarg(s, "first argument to __atomic_store"));
+      val = atomicwords(atomicptrarg(s, "second argument to __atomic_store"));
+      delexpr(assignexpr(s)); /* memorder */
+      e = atomicnode(BUILTINATOMICSTORE, ptr, mkunaryexpr(TMUL, val), &typevoid);
+      break;
+    case BUILTINATOMICEXCHANGEP:
+      ptr  = atomicwords(atomicptrarg(s, "first argument to __atomic_exchange"));
+      val  = atomicwords(atomicptrarg(s, "second argument to __atomic_exchange"));
+      val2 = atomicwords(atomicptrarg(s, "third argument to __atomic_exchange"));
+      delexpr(assignexpr(s)); /* memorder */
+      val = atomicnode(BUILTINATOMICEXCHANGE, ptr, mkunaryexpr(TMUL, val), ptr->type->base);
+      e   = exprconvert(mkassignexpr(mkunaryexpr(TMUL, val2), val), &typevoid);
+      break;
+    case BUILTINATOMICCOMPAREEXCHANGEP:
+      ptr  = atomicwords(atomicptrarg(s, "first argument to __atomic_compare_exchange"));
+      val2 = atomicwords(atomicptrarg(s, "second argument to __atomic_compare_exchange"));
+      val  = atomicwords(atomicptrarg(s, "third argument to __atomic_compare_exchange"));
+      delexpr(assignexpr(s)); /* weak */
+      atomicorders(s, 2, sync);
+      e = atomicnode(BUILTINATOMICCOMPAREEXCHANGE, ptr, mkunaryexpr(TMUL, val), &typebool);
+      e->u.builtin.val2 = val2;
+      break;
+    case BUILTINATOMICTESTANDSET:
+      ptr = atomicptrarg(s, "first argument to __atomic_test_and_set");
+      ptr = exprconvert(ptr, mkpointertype(&typeuchar, QUALNONE));
+      delexpr(assignexpr(s)); /* memorder */
+      e = exprconvert(atomicnode(BUILTINATOMICEXCHANGE, ptr, mkconstexpr(&typeuchar, 1), &typeuchar), &typebool);
+      break;
+    case BUILTINATOMICCLEAR:
+      ptr = atomicptrarg(s, "first argument to __atomic_clear");
+      ptr = exprconvert(ptr, mkpointertype(&typeuchar, QUALNONE));
+      delexpr(assignexpr(s)); /* memorder */
+      e = atomicnode(BUILTINATOMICSTORE, ptr, mkconstexpr(&typeuchar, 0), &typevoid);
+      break;
+    case BUILTINATOMICLOCKFREE:
+      offset = intconstexpr(s, false);
+      expect(TCOMMA, "after the size");
+      delexpr(assignexpr(s)); /* the object, whose alignment is that of its type */
+      e = mkconstexpr(&typebool, offset == 1 || offset == 2 || offset == 4 || offset == 8);
+      break;
+    case BUILTINSYNCBOOLCAS:
+    case BUILTINSYNCVALCAS: {
+      struct expr *old;
+
+      ptr     = atomicptrarg(s, "first argument to __sync compare and swap");
+      pointee = ptr->type->base;
+      old     = exprassign(assignexpr(s), pointee);
+      expect(TCOMMA, "after the old value");
+      val = exprassign(assignexpr(s), pointee);
+      atomicorders(s, 0, sync);
+      /* the old one stays a value: it has no address until it is lowered */
+      e                 = atomicnode(kind, ptr, val, kind == BUILTINSYNCBOOLCAS ? &typebool : pointee);
+      e->u.builtin.val2 = old;
+      break;
+    }
+    case BUILTINSYNCRELEASE:
+      ptr = assignexpr(s);
+      if (ptr->type->kind != TYPEPOINTER)
+        error(&tok.loc, "first argument to __sync_lock_release must be a pointer");
+      atomicorders(s, 0, sync);
+      ptr = atomicwords(ptr);
+      e   = atomicnode(BUILTINATOMICSTORE, ptr, mkconstexpr(ptr->type->base, 0), &typevoid);
+      break;
     case BUILTINALLOCA:
       e                 = exprassign(assignexpr(s), &typeulong);
       e                 = mkexpr(EXPRBUILTIN, mkpointertype(&typevoid, QUALNONE), e);
@@ -1656,6 +1780,12 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       val2 = assignexpr(s);
       expect(TCOMMA, "after second operand");
       ptr = assignexpr(s);
+      /* a builtin that names a type takes its operands and result as that */
+      if (operand) {
+        val  = exprassign(val, operand);
+        val2 = exprassign(val2, operand);
+        ptr  = exprassign(ptr, mkpointertype(operand, QUALNONE));
+      }
       if (pred) {
         t = ptr->type;
         e = overflowexpr(op, val, val2, t, NULL);
@@ -1799,7 +1929,7 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand)
       if (!m)
         error(&tok.loc, "struct/union has no member named '%s'", name);
       val = designator(s, m->type, &offset);
-      e   = mkconstexpr(&typeulong, offset);
+      e   = mkconstexpr(typesize, offset);
       if (val)
         e = mkbinaryexpr(&tok.loc, TADD, val, e);
       break;
@@ -1976,7 +2106,10 @@ postfixexpr(struct scope *s, struct expr *r)
       case TLPAREN: /* function call */
         next();
         if (r->kind == EXPRIDENT && r->u.ident.decl->kind == DECLBUILTIN) {
-          e = builtinfunc(s, r->u.ident.decl->u.builtin, r->u.ident.decl->type);
+          e = builtinfunc(
+              s, r->u.ident.decl->u.builtin, r->u.ident.decl->type,
+              strncmp(r->u.ident.decl->name, "__sync_", 7) == 0
+          );
           expect(TRPAREN, "after builtin parameters");
           break;
         }
@@ -2214,10 +2347,11 @@ unaryexpr(struct scope *s)
         } else {
           e = expr(s);
           expect(TRPAREN, "after expression");
-          if (op == TSIZEOF)
+          if (op != TALIGNOF)
             e = postfixexpr(s, e);
         }
-      } else if (op == TSIZEOF) {
+      } else if (op != TALIGNOF) {
+        /* the spelling of the extension takes an expression bare, as sizeof does */
         t = NULL;
         e = unaryexpr(s);
       } else {
@@ -2236,7 +2370,7 @@ unaryexpr(struct scope *s)
         t = e->type;
       }
       if (op == TSIZEOF && bytewise(t)) {
-        e = mkconstexpr(&typeulong, 1);
+        e = mkconstexpr(typesize, 1);
         break;
       }
       /* an array of unknown length has the alignment of its elements */
@@ -2245,7 +2379,7 @@ unaryexpr(struct scope *s)
       if (t->kind == TYPEFUNC)
         error(&tok.loc, "%s operator applied to function type", tokenstr(op));
       if (isvla(t) && op == TSIZEOF) {
-        e              = mkexpr(EXPRSIZEOF, &typeulong, e);
+        e              = mkexpr(EXPRSIZEOF, typesize, e);
         e->u.szof.type = t;
       } else {
         /*
@@ -2253,7 +2387,7 @@ unaryexpr(struct scope *s)
          * archs this needs to be considered if we gain support for
          * those archs
          */
-        e = mkconstexpr(&typeulong, op == TSIZEOF ? t->size : (uint64_t)t->align);
+        e = mkconstexpr(typesize, op == TSIZEOF ? t->size : (uint64_t)t->align);
       }
       break;
     default:
@@ -2501,6 +2635,25 @@ intconstexpr(struct scope *s, bool allowneg)
   return e->u.constant.u;
 }
 
+/* the value of a case label of a switch on t. the words of an __int128 are compared by themselves (funcswitch), so
+ * its labels are those a 64 bit word says whole: the range of long long, or of unsigned long long for an unsigned t */
+unsigned long long
+caseconstexpr(struct scope *s, struct type *t)
+{
+  struct expr *e;
+  bool         negative;
+
+  /* a case is converted to the type of what is switched on */
+  if (t->kind != TYPEINT128)
+    return converted(intconstexpr(s, true), t);
+  e        = integerconstant(s);
+  negative = constnegative(e);
+  if (!constfits(e) ||
+      (t->u.arith.issigned ? negative != (e->u.constant.u >> 63 != 0) : negative))
+    error(&tok.loc, "a case of an __int128 switch beyond 64 bits is not supported");
+  return e->u.constant.u;
+}
+
 static struct expr *
 mkassignexpr(struct expr *l, struct expr *r)
 {
@@ -2520,14 +2673,17 @@ fetchthen(
     enum tokenkind op, struct expr *by, struct type *t
 )
 {
-  struct expr *old, *fetch;
+  struct expr *old, *fetch, *now;
 
   old                   = tempexpr(t);
   fetch                 = mkexpr(EXPRBUILTIN, t, ptr);
   fetch->u.builtin.kind = kind;
   fetch->u.builtin.val  = val;
   last->next            = mkassignexpr(old, fetch);
-  last->next->next      = exprassign(mkbinaryexpr(&tok.loc, op, old, by), t);
+  now                   = mkbinaryexpr(&tok.loc, op, old, by);
+  if (kind == BUILTINATOMICFETCHNAND)
+    now = mkbinaryexpr(&tok.loc, TXOR, now, mkconstexpr(t, -1));
+  last->next->next = exprassign(now, t);
   return mkexpr(EXPRCOMMA, t, first);
 }
 

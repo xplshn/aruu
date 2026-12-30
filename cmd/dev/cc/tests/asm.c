@@ -169,6 +169,36 @@ main(void)
   return 0;
 }
 
+#elif defined __i386__
+
+static unsigned long long
+product(unsigned a, unsigned b)
+{
+  unsigned long long wide;
+
+  /* "A" is a value of 64 bits in edx and eax */
+  __asm__("mull %2" : "=A"(wide) : "a"(a), "rm"(b));
+  return wide;
+}
+
+int
+main(void)
+{
+  unsigned long long wide = 0xffffffffull;
+  unsigned           low, high;
+
+  CHECK(product(0x10000u, 0x30000u) == 0x300000000ull);
+  __asm__("addl $1, %%eax; adcl $0, %%edx" : "=A"(wide) : "0"(wide));
+  CHECK(wide == 0x100000000ull);
+  __asm__("movl %%eax, %0; movl %%edx, %1" : "=&rm"(low), "=&rm"(high) : "A"(0x200000001ull));
+  CHECK(low == 1 && high == 2);
+  /* two words that may be in memory stay there */
+  __asm__("" : "+rm"(wide));
+  __asm__("addl $1, %0" : "+rm"(low) : "g"(wide));
+  CHECK(wide == 0x100000000ull && low == 2);
+  return 0;
+}
+
 #else
 
 int

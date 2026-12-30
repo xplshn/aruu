@@ -59,12 +59,27 @@ struct input {
 static struct {
   bool nostartfiles;
   bool nodefaultlibs;
+  bool pie;
+  bool fixed; /* -static or -shared, which make no program that uses a loader */
   bool pthread;
   bool verbose;
 } flags;
 
 /* the archive of what the compiler calls, beside it (shared/libccrt) */
 static char *runtime;
+
+struct words {
+  const void *word;
+  size_t      size;
+};
+#define WORDS(a) ((struct words){a, sizeof(a)})
+
+/* what configure found of the libc of the width that is compiled for */
+static struct {
+  struct words includes, linkdirs, startfiles, deflibs, endfiles;
+  const char  *loader; /* of a program that uses shared objects, "" where there is none */
+  bool         found;
+} libc;
 
 /* what was asked about dependencies */
 static struct {
@@ -103,7 +118,6 @@ static const char *const ignoreflags[] = {
     "mno-red-zone",
     "mcmodel=small",
     "mcmodel=kernel",
-    "m64",
     "march=x86-64",
     "mtune=generic",
     "mno-mmx",
@@ -115,6 +129,8 @@ static const char *const ignoreflags[] = {
     "mno-fp-ret-in-387",
     "mskip-rax-setup",
     "mstack-alignment=8",
+    "mstack-alignment=16",
+    "mpreferred-stack-boundary=4",
     "mpreferred-stack-boundary=3",
     "mindirect-branch-register",
     "fcf-protection=none",
@@ -128,8 +144,8 @@ static const char *const ignoreflags[] = {
     /* hints about code, which nothing here has to follow */
     "foptimize-sibling-calls",
     "fno-gcse",
-    /* only a code generator of 32 bits would read these, and there is none */
-    "mregparm=3",
+    /* the code of 32 bits is for any x86 and keeps the stack aligned to 16,
+     * which is more than these ask */
     "march=i386",
     "mstack-alignment=4",
     "mpreferred-stack-boundary=2",
@@ -168,8 +184,8 @@ machineflag(const char *flag)
   static const struct {
     const char *flag, *machine;
   } flags[] = {
-      {"-mno-sse", "nofp"},
       {"-mindirect-branch=thunk-extern", "retpoline"},
+      {"-mindirect-branch=thunk-inline", "retpoline-inline"},
       {"-mfunction-return=thunk-extern", "retthunk"},
   };
   size_t i;
@@ -200,7 +216,7 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pie] [-rdynamic] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -435,6 +451,9 @@ buildobj(struct input *input, char *output)
     }
     if (i == countof(stages))
       continue;
+    /* the end of a stage that was stopped after another failed is no news */
+    if (!success && WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM)
+      continue;
     if (!succeeded(phase, pid, status)) {
     kill:
       if (success && npids > 0) {
@@ -453,6 +472,34 @@ buildobj(struct input *input, char *output)
   }
 }
 
+/* a program that may be put anywhere starts and ends with other files */
+static const char *
+movable(const char *file)
+{
+  static const char *const other[][2] = {
+      {":crt1.o", ":Scrt1.o"},
+      {":crtbeginT.o", ":crtbeginS.o"},
+      {":crtend.o", ":crtendS.o"},
+  };
+  size_t i;
+
+  for (i = 0; i < countof(other); ++i) {
+    if (strcmp(file, other[i][0]) == 0)
+      return other[i][1];
+  }
+  return file;
+}
+
+static void
+addfiles(struct array *cmd, struct words files, bool pie)
+{
+  const char *const *word = files.word;
+  size_t             i;
+
+  for (i = 0; i < files.size / sizeof(*word); ++i)
+    arrayaddptr(cmd, (void *)(pie ? movable(word[i]) : word[i]));
+}
+
 static void
 buildexe(struct input *inputs, size_t ninputs, char *output)
 {
@@ -460,14 +507,24 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
   size_t            i;
   int               ret, status;
   pid_t             pid;
+  bool              pie = flags.pie && !flags.fixed;
 
+  if (pie) {
+    arrayaddptr(&s->cmd, "-pie");
+    if (*libc.loader) {
+      arrayaddptr(&s->cmd, "-dynamic-linker");
+      arrayaddptr(&s->cmd, (void *)libc.loader);
+    }
+  }
   arrayaddptr(&s->cmd, "-o");
   arrayaddptr(&s->cmd, output);
   /* the directories of this system are searched after those asked for */
-  if (countof(linkcmd) > 1)
-    arrayaddbuf(&s->cmd, linkcmd + 1, sizeof(linkcmd) - sizeof(linkcmd[0]));
+  if (!libc.found && !(flags.nostartfiles && flags.nodefaultlibs))
+    fatal("no i386 libc was configured, so only -nostdlib links for it");
+  if (libc.found)
+    arrayaddbuf(&s->cmd, libc.linkdirs.word, libc.linkdirs.size);
   if (!flags.nostartfiles)
-    arrayaddbuf(&s->cmd, startfiles, sizeof(startfiles));
+    addfiles(&s->cmd, libc.startfiles, pie);
   for (i = 0; i < ninputs; ++i) {
     if (inputs[i].lib)
       arrayaddptr(&s->cmd, "-l");
@@ -479,12 +536,12 @@ buildexe(struct input *inputs, size_t ninputs, char *output)
     arrayaddptr(&s->cmd, "pthread");
   }
   if (!flags.nodefaultlibs) {
-    arrayaddbuf(&s->cmd, deflibs, sizeof(deflibs));
+    arrayaddbuf(&s->cmd, libc.deflibs.word, libc.deflibs.size);
     /* what this compiler calls, and what a library of another one does */
     arrayaddptr(&s->cmd, runtime);
   }
   if (!flags.nostartfiles)
-    arrayaddbuf(&s->cmd, endfiles, sizeof(endfiles));
+    addfiles(&s->cmd, libc.endfiles, pie);
   arrayaddptr(&s->cmd, NULL);
 
   ret = spawn(&pid, &s->cmd, NULL);
@@ -555,8 +612,8 @@ hasprefix(const char *str, const char *pfx)
 // ?man synopsis: [-c] [-S] [-E] [-s] [-o file] [-I dir] [-D macro] [-U macro] [-L dir] [-l lib] [-P] [-x lang] [-M] [-std=standard] [-ansi] [-pedantic] file ...
 // ?man each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
 // ?man with no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
-// ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
-// ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. -nodefaultlibs and -nostdlib leave it out.
+// ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pie, -rdynamic, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
+// ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. for i386 it holds the division of 64 bit integers, and is linked from the libc of i386 that configure found. -nodefaultlibs and -nostdlib leave it out.
 // ?man -c:stop after the object file of each source, and do not link
 // ?man -S:stop after the assembly source of each file
 // ?man -E:preprocess the files and write the result to standard output
@@ -570,6 +627,7 @@ hasprefix(const char *str, const char *pfx)
 // ?man -x:read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp
 // ?man -M:write the make dependencies of each source to standard output, and do not compile
 // ?man -s:strip the output
+// ?man -fpic:write code that runs at whatever address it is put, for a shared object. -fPIC is the same, -fpie and -fPIE are for a program that may be loaded anywhere, and -fno-pic and -fno-pie say nothing moves what is linked
 // ?man -std=standard:the c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on
 // ?man -ansi:the same as -std=c89
 // ?man -pedantic:say what the standard in use does not allow. -pedantic-errors makes each an error
@@ -582,9 +640,14 @@ main(int argc, char *argv[])
   enum filetype filetype = 0;
   char         *arg, *end, *output = NULL, *arch = NULL, *qbearch = NULL;
   const char   *machine;
-  bool          guard = false;
-  const char   *direct = NULL;
+  bool          guard = false, nofp = false;
+  /* the last of the flags of position independent code */
+  const char   *picflag = NULL;
+  bool          dumpmachine = false;
   const char   *narrow = NULL;
+  /* how registers are used on i386, as qbe takes it with -m */
+  const char   *regparm = NULL, *regstruct = NULL;
+  char         *regflag = NULL;
   const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
   struct array  inputs = {0}, *cmd;
   bool          nostdinc = false;
@@ -601,7 +664,8 @@ main(int argc, char *argv[])
   char *qbe_path = resolvepath(argv[0], "qbe", "../../../externalRepos/qbe/qbe");
   char *as_path  = resolvepath(argv[0], "as", "../../../cmd/dev/as/as");
   char *ld_path  = resolvepath(argv[0], "ld", "../ld/ld");
-  runtime        = resolvepath(argv[0], "libccrt.a", "../lib/libccrt.a");
+  /* the arguments are walked past before the runtime of the width is looked for */
+  const char *self = argv[0];
 
   arrayaddptr(&stages[PREPROCESS].cmd, cpp_path);
 
@@ -633,13 +697,13 @@ main(int argc, char *argv[])
   } else if (hasprefix(target, "riscv64-")) {
     arch    = "riscv64";
     qbearch = "rv64";
+  } else if (hasprefix(target, "i386-") || hasprefix(target, "i486-")
+             || hasprefix(target, "i586-") || hasprefix(target, "i686-")) {
+    arch    = "i386";
+    qbearch = "i386_sysv";
   } else {
     fatal("unsupported target '%s'", target);
   }
-  arrayaddptr(&stages[COMPILE].cmd, "-t");
-  arrayaddptr(&stages[COMPILE].cmd, arch);
-  arrayaddptr(&stages[CODEGEN].cmd, "-t");
-  arrayaddptr(&stages[CODEGEN].cmd, qbearch);
 
   for (;;) {
   ignore:
@@ -676,10 +740,8 @@ main(int argc, char *argv[])
           input->stages = 1 << LINK;
           break;
         default:
-          usage(
-              "reading from standard input requires "
-              "-x"
-          );
+          /* standard input of no said language: only -E takes it, as C */
+          input->stages = 0;
       }
       continue;
     }
@@ -708,9 +770,12 @@ main(int argc, char *argv[])
       nostdinc = true;
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-static") == 0 || strcmp(arg, "-shared") == 0) {
+      flags.fixed = true;
       arrayaddptr(&stages[LINK].cmd, arg);
-    } else if (strcmp(arg, "-no-pie") == 0) {
-      /* no program of ours is position independent */
+    } else if (strcmp(arg, "-pie") == 0 || strcmp(arg, "-no-pie") == 0) {
+      flags.pie = arg[1] == 'p';
+    } else if (strcmp(arg, "-rdynamic") == 0) {
+      arrayaddptr(&stages[LINK].cmd, "--export-dynamic");
     } else if (strcmp(arg, "-emit-qbe") == 0) {
       if (last > COMPILE)
         last = COMPILE;
@@ -760,6 +825,15 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-m16") == 0 || strcmp(arg, "-m32") == 0) {
       narrow = arg;
+    } else if (strcmp(arg, "-m64") == 0) {
+      narrow = NULL;
+    } else if (strncmp(arg, "-mregparm=", 10) == 0) {
+      regparm = arg + 2;
+      regflag = arg;
+    } else if (strcmp(arg, "-freg-struct-return") == 0) {
+      regstruct = "reg-struct-return";
+    } else if (strcmp(arg, "-fpcc-struct-return") == 0) {
+      regstruct = NULL;
     } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strcmp(arg, "-dM") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       if (arg[1] == 'f')
@@ -775,11 +849,9 @@ main(int argc, char *argv[])
       return 0;
     } else if (strcmp(arg, "-fno-pie") == 0 || strcmp(arg, "-fno-PIE") == 0
                || strcmp(arg, "-fno-pic") == 0 || strcmp(arg, "-fno-PIC") == 0
-               || strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0) {
-      /* an executable reaches what it names directly, wherever it is put */
-      direct = arg;
-    } else if (strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
-      direct = NULL;
+               || strcmp(arg, "-fpie") == 0 || strcmp(arg, "-fPIE") == 0
+               || strcmp(arg, "-fpic") == 0 || strcmp(arg, "-fPIC") == 0) {
+      picflag = arg;
     } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fvisibility=hidden") == 0 || strcmp(arg, "-fvisibility=default") == 0) {
@@ -797,6 +869,12 @@ main(int argc, char *argv[])
       guardsym = arg + 31;
     } else if (strncmp(arg, "-mstack-protector-guard-offset=", 31) == 0) {
       guardoff = arg + 31;
+    } else if (strcmp(arg, "-mno-sse") == 0) {
+      nofp = true;
+    } else if (strcmp(arg, "-msse") == 0 || strcmp(arg, "-msse2") == 0
+               || strcmp(arg, "-mhard-float") == 0) {
+      /* x86-64 itself has these, so they take -mno-sse back and ask nothing more */
+      nofp = false;
     } else if ((machine = machineflag(arg))) {
       arrayaddptr(&stages[CODEGEN].cmd, "-m");
       arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
@@ -819,8 +897,7 @@ main(int argc, char *argv[])
       puts("cc (aruu)");
       return 0;
     } else if (strcmp(arg, "-dumpmachine") == 0) {
-      puts(target);
-      return 0;
+      dumpmachine = true;
     } else {
       if (arg[2] != '\0' && strchr("cESsv", arg[1]))
         usage(NULL);
@@ -935,27 +1012,91 @@ main(int argc, char *argv[])
     }
   }
 
-  if (direct)
-    arrayaddptr(&stages[COMPILE].cmd, (char *)direct);
+  if (dumpmachine) {
+    /* build scripts ask what -m32 makes, so it is named */
+    if (narrow && (hasprefix(target, "x86_64-") || hasprefix(target, "amd64-")))
+      printf("i386%s\n", strchr(target, '-'));
+    else
+      puts(target);
+    return 0;
+  }
+  if (picflag) {
+    arrayaddptr(&stages[PREPROCESS].cmd, (char *)picflag);
+    arrayaddptr(&stages[COMPILE].cmd, (char *)picflag);
+  }
+  /* -m32 and -m16 are of the 32 bit x86 whatever the target is, and -m16
+   * runs its code in the real mode */
   if (narrow) {
-    /* assembly alone, which says itself what size its code is */
-    arrayforeach(&inputs, input)
-    {
-      if (input->filetype != ASM && input->filetype != ASMPP && input->filetype != OBJ)
-        usage("%s: only assembly is taken with %s, there is no 32 bit code generator",
-              input->name, narrow);
-    }
-    arrayaddptr(&stages[PREPROCESS].cmd, "-t");
-    arrayaddptr(&stages[PREPROCESS].cmd, "i386");
+    if (strcmp(arch, "x86_64-sysv") != 0 && strcmp(arch, "i386") != 0)
+      usage("%s: only an x86 has it", narrow);
+    arch    = "i386";
+    qbearch = "i386_sysv";
+  }
+  arrayaddptr(&stages[PREPROCESS].cmd, "-t");
+  arrayaddptr(&stages[PREPROCESS].cmd, arch);
+  arrayaddptr(&stages[COMPILE].cmd, "-t");
+  arrayaddptr(&stages[COMPILE].cmd, arch);
+  arrayaddptr(&stages[CODEGEN].cmd, "-t");
+  arrayaddptr(&stages[CODEGEN].cmd, qbearch);
+  if (strcmp(arch, "i386") == 0) {
     arrayaddptr(&stages[ASSEMBLE].cmd, "--32");
+    if (narrow && strcmp(narrow, "-m16") == 0)
+      arrayaddptr(&stages[ASSEMBLE].cmd, "--code16gcc");
+    arrayaddptr(&stages[LINK].cmd, "-m");
+    arrayaddptr(&stages[LINK].cmd, "elf_i386");
+    if (regparm) {
+      /* the compiler tells by it whether two function types agree */
+      arrayaddptr(&stages[COMPILE].cmd, regflag);
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, (char *)regparm);
+    }
+    if (regstruct) {
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, (char *)regstruct);
+    }
+    /* x86_64 code is relative to where it runs as it is written */
+    if (picflag && picflag[2] != 'n') {
+      arrayaddptr(&stages[CODEGEN].cmd, "-m");
+      arrayaddptr(&stages[CODEGEN].cmd, "pic");
+    }
+  }
+  /* what -fpic makes may go in a shared object, where the loader says where a
+   * thread local is. -fpie makes a program, which knows */
+  if (picflag && (picflag[4] == 'c' || picflag[4] == 'C') && picflag[2] != 'n'
+      && (strcmp(qbearch, "i386_sysv") == 0 || strcmp(qbearch, "amd64_sysv") == 0)) {
+    arrayaddptr(&stages[CODEGEN].cmd, "-m");
+    arrayaddptr(&stages[CODEGEN].cmd, "shared");
+  }
+  if (nofp) {
+    arrayaddptr(&stages[CODEGEN].cmd, "-m");
+    arrayaddptr(&stages[CODEGEN].cmd, "nofp");
   }
   if (guard) {
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
     arrayaddptr(&stages[CODEGEN].cmd, guardflag(qbearch, guardreg, guardsym, guardoff));
   }
-  for (i = 0; !nostdinc && !nostdlibinc && i < countof(sysincdirs); ++i) {
+  if (strcmp(arch, "i386") == 0) {
+    libc.includes   = WORDS(sysincdirs32);
+    libc.linkdirs   = WORDS(linkdirs32);
+    libc.startfiles = WORDS(startfiles32);
+    libc.deflibs    = WORDS(deflibs32);
+    libc.endfiles   = WORDS(endfiles32);
+    libc.loader     = loader32;
+    libc.found      = HAVE_LIBC32;
+    runtime         = resolvepath(self, "i386/libccrt.a", "../lib/i386/libccrt.a");
+  } else {
+    libc.includes   = WORDS(sysincdirs);
+    libc.linkdirs   = WORDS(linkdirs);
+    libc.startfiles = WORDS(startfiles);
+    libc.deflibs    = WORDS(deflibs);
+    libc.endfiles   = WORDS(endfiles);
+    libc.loader     = loader;
+    libc.found      = true;
+    runtime         = resolvepath(self, "libccrt.a", "../lib/libccrt.a");
+  }
+  for (i = 0; !nostdinc && !nostdlibinc && i < libc.includes.size / sizeof(char *); ++i) {
     arrayaddptr(&stages[PREPROCESS].cmd, "-isystem");
-    arrayaddptr(&stages[PREPROCESS].cmd, strdup(sysincdirs[i]));
+    arrayaddptr(&stages[PREPROCESS].cmd, strdup(((const char *const *)libc.includes.word)[i]));
   }
   if (deps.also) {
     /* the dependency file and its target follow the output that was asked for */
@@ -997,6 +1138,15 @@ main(int argc, char *argv[])
   }
   arrayforeach(&inputs, input)
   {
+    if (input->filetype == NONE && !input->lib && !input->option) {
+      if (last != PREPROCESS)
+        usage(
+            "reading from standard input requires "
+            "-x"
+        );
+      input->filetype = C;
+      input->stages   = 1 << PREPROCESS;
+    }
     /* cc1 preprocesses what it compiles */
     if (input->filetype == C && last > PREPROCESS)
       input->stages &= ~(1 << PREPROCESS);

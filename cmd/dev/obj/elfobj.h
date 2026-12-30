@@ -58,8 +58,8 @@ struct Elf {
   size_t             nseg;
   struct ElfSection *symtab; /* or null */
 
-  unsigned char *image;
-  size_t         size;
+  const unsigned char *image; /* the file as it was read */
+  size_t               size;
 };
 
 /* the section of the section names */
@@ -80,9 +80,13 @@ elf_is_reloc(const struct ElfSection *s)
 /* the segment whose bytes in the file hold those of the section, or null */
 const struct ElfSegment *elf_segment_of(const struct Elf *, const struct ElfSection *);
 
-/* both say what is wrong and end the program */
-struct Elf *elf_read(const char *path);
-void        elf_write(struct Elf *, const char *path);
+/* all say what is wrong and end the program. the image given to elf_parse stays
+ * with the object, and path is what an error names it by */
+struct Elf    *elf_read(const char *path);
+struct Elf    *elf_parse(const char *path, const unsigned char *image, size_t size);
+void           elf_write(struct Elf *, const char *path);
+/* the bytes of the object as a file */
+unsigned char *elf_pack(struct Elf *, size_t *size);
 
 struct ElfSection *elf_section(const struct Elf *, const char *name);
 struct ElfSection *elf_add_section(struct Elf *, const char *name, uint32_t type, uint64_t flags,

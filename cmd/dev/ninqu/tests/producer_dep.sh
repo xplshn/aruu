@@ -11,6 +11,8 @@ for form in '(dep gen.h)' '(after gen.h)'; do
 (rule USE (out use.o) $form (shell "echo run >> uses; cp gen.h use.o"))
 R
 	"$NINQU" -f ninqu.rules USE > /dev/null || { echo "$form: first build failed" >&2; exit 1; }
+	# as if use.o were written in the same clock tick as the next gen.h: the times say it is not out of date
+	touch -t 210001010000 use.o
 	echo two > src.txt
 	"$NINQU" -f ninqu.rules USE > /dev/null || { echo "$form: second build failed" >&2; exit 1; }
 	[ "$(lines runs)" = 2 ] || { echo "$form: src.txt changed, the producer did not run again" >&2; exit 1; }

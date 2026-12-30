@@ -34,6 +34,34 @@ static struct decl builtins[] = {
     {.name = "__atomic_signal_fence", .kind = DECLBUILTIN, .u.builtin = BUILTINSIGNALFENCE},
     {.name = "__atomic_thread_fence", .kind = DECLBUILTIN, .u.builtin = BUILTINTHREADFENCE},
     {.name = "__sync_synchronize", .kind = DECLBUILTIN, .u.builtin = BUILTINTHREADFENCE},
+    {.name = "__atomic_fetch_nand", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHNAND},
+    {.name = "__atomic_nand_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICNANDFETCH},
+    {.name = "__atomic_load", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICLOADP},
+    {.name = "__atomic_store", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICSTOREP},
+    {.name = "__atomic_exchange", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICEXCHANGEP},
+    {.name = "__atomic_compare_exchange", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICCOMPAREEXCHANGEP},
+    {.name = "__atomic_test_and_set", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICTESTANDSET},
+    {.name = "__atomic_clear", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICCLEAR},
+    {.name = "__atomic_is_lock_free", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICLOCKFREE},
+    {.name = "__atomic_always_lock_free", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICLOCKFREE},
+    {.name = "__c11_atomic_fetch_add", .kind = DECLBUILTIN, .u.builtin = BUILTINC11FETCHADD},
+    {.name = "__c11_atomic_fetch_sub", .kind = DECLBUILTIN, .u.builtin = BUILTINC11FETCHSUB},
+    {.name = "__sync_fetch_and_add", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHADD},
+    {.name = "__sync_fetch_and_sub", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHSUB},
+    {.name = "__sync_fetch_and_and", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHAND},
+    {.name = "__sync_fetch_and_or", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHOR},
+    {.name = "__sync_fetch_and_xor", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHXOR},
+    {.name = "__sync_fetch_and_nand", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICFETCHNAND},
+    {.name = "__sync_add_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICADDFETCH},
+    {.name = "__sync_sub_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICSUBFETCH},
+    {.name = "__sync_and_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICANDFETCH},
+    {.name = "__sync_or_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICORFETCH},
+    {.name = "__sync_xor_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICXORFETCH},
+    {.name = "__sync_nand_and_fetch", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICNANDFETCH},
+    {.name = "__sync_bool_compare_and_swap", .kind = DECLBUILTIN, .u.builtin = BUILTINSYNCBOOLCAS},
+    {.name = "__sync_val_compare_and_swap", .kind = DECLBUILTIN, .u.builtin = BUILTINSYNCVALCAS},
+    {.name = "__sync_lock_test_and_set", .kind = DECLBUILTIN, .u.builtin = BUILTINATOMICEXCHANGE},
+    {.name = "__sync_lock_release", .kind = DECLBUILTIN, .u.builtin = BUILTINSYNCRELEASE},
     {.name = "__builtin_prefetch", .kind = DECLBUILTIN, .u.builtin = BUILTINPREFETCH},
     {.name = "__builtin_object_size", .kind = DECLBUILTIN, .u.builtin = BUILTINOBJECTSIZE},
     {.name = "__builtin_dynamic_object_size", .kind = DECLBUILTIN, .u.builtin = BUILTINOBJECTSIZE},
@@ -54,6 +82,24 @@ static struct decl builtins[] = {
     {.name = "__builtin_sub_overflow_p", .kind = DECLBUILTIN, .u.builtin = BUILTINSUBOVERFLOWP},
     {.name = "__builtin_mul_overflow", .kind = DECLBUILTIN, .u.builtin = BUILTINMULOVERFLOW},
     {.name = "__builtin_mul_overflow_p", .kind = DECLBUILTIN, .u.builtin = BUILTINMULOVERFLOWP},
+    {.name = "__builtin_sadd_overflow", .kind = DECLBUILTIN, .type = &typeint, .u.builtin = BUILTINADDOVERFLOW},
+    {.name = "__builtin_saddl_overflow", .kind = DECLBUILTIN, .type = &typelong, .u.builtin = BUILTINADDOVERFLOW},
+    {.name = "__builtin_saddll_overflow", .kind = DECLBUILTIN, .type = &typellong, .u.builtin = BUILTINADDOVERFLOW},
+    {.name = "__builtin_uadd_overflow", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINADDOVERFLOW},
+    {.name = "__builtin_uaddl_overflow", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINADDOVERFLOW},
+    {.name = "__builtin_uaddll_overflow", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINADDOVERFLOW},
+    {.name = "__builtin_ssub_overflow", .kind = DECLBUILTIN, .type = &typeint, .u.builtin = BUILTINSUBOVERFLOW},
+    {.name = "__builtin_ssubl_overflow", .kind = DECLBUILTIN, .type = &typelong, .u.builtin = BUILTINSUBOVERFLOW},
+    {.name = "__builtin_ssubll_overflow", .kind = DECLBUILTIN, .type = &typellong, .u.builtin = BUILTINSUBOVERFLOW},
+    {.name = "__builtin_usub_overflow", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINSUBOVERFLOW},
+    {.name = "__builtin_usubl_overflow", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINSUBOVERFLOW},
+    {.name = "__builtin_usubll_overflow", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINSUBOVERFLOW},
+    {.name = "__builtin_smul_overflow", .kind = DECLBUILTIN, .type = &typeint, .u.builtin = BUILTINMULOVERFLOW},
+    {.name = "__builtin_smull_overflow", .kind = DECLBUILTIN, .type = &typelong, .u.builtin = BUILTINMULOVERFLOW},
+    {.name = "__builtin_smulll_overflow", .kind = DECLBUILTIN, .type = &typellong, .u.builtin = BUILTINMULOVERFLOW},
+    {.name = "__builtin_umul_overflow", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINMULOVERFLOW},
+    {.name = "__builtin_umull_overflow", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINMULOVERFLOW},
+    {.name = "__builtin_umulll_overflow", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINMULOVERFLOW},
     {.name = "__builtin_clz", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINCLZ},
     {.name = "__builtin_clzl", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINCLZ},
     {.name = "__builtin_clzll", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINCLZ},
@@ -93,22 +139,72 @@ static struct decl builtins[] = {
 
 /* the functions of the library that have a __builtin_ name, with what they
  * return and take: v void, p pointer, s string, i int, l long, x long long,
- * n size_t, d double, f float and . for more. P and S point at what is const */
-static const struct {
+ * n size_t, d double, f float, e long double and . for more. P and S point at
+ * what is const */
+struct libfunc {
   const char *name, *type;
-} library[] = {
-    {"abort", "v:"}, {"abs", "i:i"}, {"calloc", "p:nn"}, {"ceil", "d:d"}, {"ceilf", "f:f"},
-    {"copysign", "d:dd"}, {"copysignf", "f:ff"}, {"exit", "v:i"}, {"fabs", "d:d"},
-    {"fabsf", "f:f"}, {"floor", "d:d"}, {"floorf", "f:f"}, {"fma", "d:ddd"}, {"fmaf", "f:fff"},
-    {"free", "v:p"}, {"labs", "l:l"}, {"llabs", "x:x"}, {"malloc", "p:n"}, {"memchr", "p:Pin"},
-    {"memcmp", "i:PPn"}, {"memcpy", "p:pPn"}, {"memmove", "p:pPn"}, {"memset", "p:pin"},
-    {"printf", "i:S."}, {"realloc", "p:pn"}, {"round", "d:d"}, {"roundf", "f:f"},
-    {"snprintf", "i:snS."}, {"sprintf", "i:sS."}, {"sqrt", "d:d"}, {"sqrtf", "f:f"},
-    {"strcat", "s:sS"}, {"strchr", "s:Si"}, {"strcmp", "i:SS"}, {"strcpy", "s:sS"},
-    {"strlen", "n:S"}, {"strncat", "s:sSn"}, {"strncmp", "i:SSn"}, {"strncpy", "s:sSn"},
-    {"strnlen", "n:Sn"}, {"strrchr", "s:Si"}, {"strstr", "s:SS"}, {"trunc", "d:d"},
-    {"truncf", "f:f"},
 };
+
+static const struct libfunc library[] = {
+    {"abort", "v:"}, {"abs", "i:i"}, {"calloc", "p:nn"}, {"exit", "v:i"}, {"free", "v:p"},
+    {"labs", "l:l"}, {"llabs", "x:x"}, {"malloc", "p:n"}, {"memchr", "p:Pin"},
+    {"memcmp", "i:PPn"}, {"memcpy", "p:pPn"}, {"memmove", "p:pPn"}, {"memset", "p:pin"},
+    {"printf", "i:S."}, {"putchar", "i:i"}, {"puts", "i:S"}, {"realloc", "p:pn"},
+    {"snprintf", "i:snS."}, {"sprintf", "i:sS."}, {"stpcpy", "s:sS"}, {"strcat", "s:sS"},
+    {"strchr", "s:Si"}, {"strcmp", "i:SS"}, {"strcpy", "s:sS"}, {"strcspn", "n:SS"},
+    {"strdup", "s:S"}, {"strlen", "n:S"}, {"strncat", "s:sSn"}, {"strncmp", "i:SSn"},
+    {"strncpy", "s:sSn"}, {"strndup", "s:Sn"}, {"strnlen", "n:Sn"}, {"strpbrk", "s:SS"},
+    {"strrchr", "s:Si"}, {"strspn", "n:SS"}, {"strstr", "s:SS"},
+};
+
+/* those of math.h that also come as float and long double, with f or l after
+ * the name: each is written once, for double */
+static const struct libfunc mathlib[] = {
+    {"acos", "d:d"}, {"asin", "d:d"}, {"atan", "d:d"}, {"atan2", "d:dd"}, {"cbrt", "d:d"},
+    {"ceil", "d:d"}, {"copysign", "d:dd"}, {"cos", "d:d"}, {"cosh", "d:d"}, {"exp", "d:d"},
+    {"exp2", "d:d"}, {"expm1", "d:d"}, {"fabs", "d:d"}, {"floor", "d:d"}, {"fma", "d:ddd"},
+    {"fmax", "d:dd"}, {"fmin", "d:dd"}, {"fmod", "d:dd"}, {"hypot", "d:dd"}, {"ilogb", "i:d"},
+    {"ldexp", "d:di"}, {"llrint", "x:d"}, {"llround", "x:d"}, {"log", "d:d"}, {"log10", "d:d"},
+    {"log1p", "d:d"}, {"log2", "d:d"}, {"logb", "d:d"}, {"lrint", "l:d"}, {"lround", "l:d"},
+    {"nearbyint", "d:d"}, {"pow", "d:dd"}, {"remainder", "d:dd"}, {"rint", "d:d"},
+    {"round", "d:d"}, {"roundeven", "d:d"}, {"scalbn", "d:di"}, {"sin", "d:d"}, {"sinh", "d:d"},
+    {"sqrt", "d:d"}, {"tan", "d:d"}, {"tanh", "d:d"}, {"trunc", "d:d"},
+};
+
+/* the entry of name, the part after __builtin_. *real is set to the letter that
+ * stands where its double does, and i counts library first and mathlib after */
+static bool
+libfind(const char *name, size_t *i, const struct libfunc **f, char *real)
+{
+  size_t j, n = strlen(name);
+
+  *real = 'd';
+  for (j = 0; j < countof(library); ++j) {
+    if (strcmp(library[j].name, name) == 0) {
+      *i = j;
+      *f = &library[j];
+      return true;
+    }
+  }
+  for (j = 0; j < countof(mathlib); ++j) {
+    if (strcmp(mathlib[j].name, name) == 0) {
+      *i = countof(library) + 3 * j;
+      *f = &mathlib[j];
+      return true;
+    }
+  }
+  if (n == 0 || (name[n - 1] != 'f' && name[n - 1] != 'l'))
+    return false;
+  for (j = 0; j < countof(mathlib); ++j) {
+    if (strncmp(mathlib[j].name, name, n - 1) == 0 && !mathlib[j].name[n - 1]) {
+      *real = name[n - 1] == 'f' ? 'f' : 'e';
+      *i    = countof(library) + 3 * j + (*real == 'f' ? 1 : 2);
+      *f    = &mathlib[j];
+      return true;
+    }
+  }
+  return false;
+}
 
 static struct type *
 libtype(char c)
@@ -129,11 +225,13 @@ libtype(char c)
     case 'x':
       return &typellong;
     case 'n':
-      return &typeulong;
+      return typesize;
     case 'd':
       return &typedouble;
     case 'f':
       return &typefloat;
+    case 'e':
+      return &typeldouble;
   }
   return &typevoid;
 }
@@ -141,39 +239,38 @@ libtype(char c)
 struct decl *
 libbuiltin(const char *name)
 {
-  static struct decl *made[countof(library)];
-  struct type        *t;
-  struct decl        *d, *p, **end;
-  const char         *s;
-  size_t              i;
+  static struct decl   *made[countof(library) + 3 * countof(mathlib)];
+  const struct libfunc *f;
+  struct type          *t;
+  struct decl          *d, *p, **end;
+  const char           *s;
+  size_t                i;
+  char                  real;
 
-  if (strncmp(name, "__builtin_", 10) != 0)
-    return NULL;
-  for (i = 0; i < countof(library) && strcmp(library[i].name, name + 10) != 0; ++i)
-    ;
-  if (i == countof(library))
+  if (strncmp(name, "__builtin_", 10) != 0 || !libfind(name + 10, &i, &f, &real))
     return NULL;
   /* the program's own declaration of it wins */
-  d = scopegetdecl(&filescope, library[i].name, false);
+  d = scopegetdecl(&filescope, name + 10, false);
   if (d && d->kind == DECLFUNC)
     return d;
   if (made[i])
     return made[i];
-  s       = library[i].type;
+  s       = f->type;
   t       = mktype(TYPEFUNC, 0);
-  t->base = libtype(*s);
+  t->base = libtype(*s == 'd' ? real : *s);
   end     = &t->u.func.params;
   for (s += 2; *s; ++s) {
     if (*s == '.') {
       t->u.func.isvararg = true;
       break;
     }
-    p    = mkdecl(NULL, DECLOBJECT, libtype(*s), QUALNONE, LINKNONE);
+    p    = mkdecl(NULL, DECLOBJECT, libtype(*s == 'd' ? real : *s), QUALNONE, LINKNONE);
     *end = p;
     end  = &p->next;
     ++t->u.func.nparam;
   }
-  made[i]        = mkdecl((char *)library[i].name, DECLFUNC, t, QUALNONE, LINKEXTERN);
+  /* the name outlives the source it was read from */
+  made[i] = mkdecl(strcpy(xmalloc(strlen(name + 10) + 1), name + 10), DECLFUNC, t, QUALNONE, LINKEXTERN);
   made[i]->value = mkglobal(made[i]);
   return made[i];
 }
@@ -181,17 +278,15 @@ libbuiltin(const char *name)
 bool
 builtinknown(const char *name)
 {
-  size_t i;
+  const struct libfunc *f;
+  size_t                i;
+  char                  real;
 
   for (i = 0; i < countof(builtins); ++i) {
     if (strcmp(builtins[i].name, name) == 0)
       return true;
   }
-  for (i = 0; i < countof(library); ++i) {
-    if (strncmp(name, "__builtin_", 10) == 0 && strcmp(name + 10, library[i].name) == 0)
-      return true;
-  }
-  return false;
+  return strncmp(name, "__builtin_", 10) == 0 && libfind(name + 10, &i, &f, &real);
 }
 
 void
@@ -207,8 +302,10 @@ scopeinit(void)
       {.name = "__uint128_t", .kind = DECLTYPE, .type = &typeuint128},
   };
 
-  for (d = int128; d < int128 + countof(int128); ++d)
-    scopeputdecl(&filescope, d);
+  /* a 32 bit target has no integer of 128 bits */
+  if (!targ->ilp32)
+    for (d = int128; d < int128 + countof(int128); ++d)
+      scopeputdecl(&filescope, d);
   valist.name = "__builtin_va_list";
   valist.kind = DECLTYPE;
   valist.type = targ->typevalist;

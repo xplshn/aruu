@@ -25,9 +25,21 @@ parsesize(char *expr)
 
   for (;;) {
     n *= strtoumax(s, &s, 10);
+    // POSIX has k and b; M and G, either case, are what every other dd also takes
     switch (*s) {
       case 'k':
+      case 'K':
         n <<= 10;
+        s++;
+        break;
+      case 'm':
+      case 'M':
+        n <<= 20;
+        s++;
+        break;
+      case 'g':
+      case 'G':
+        n <<= 30;
         s++;
         break;
       case 'b':

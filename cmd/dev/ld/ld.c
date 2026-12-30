@@ -75,13 +75,29 @@ input(const char *name, int library)
   inputs[ninputs++].whole    = opt.whole_archive;
 }
 
+/* the directories of -rpath, as the loader takes them: one after another */
+static void
+runpath(const char *dir)
+{
+  size_t had = opt.rpath ? strlen(opt.rpath) + 1 : 0, n = strlen(dir) + 1;
+  char  *all = emalloc(had + n);
+
+  if (had) {
+    memcpy(all, opt.rpath, had - 1);
+    all[had - 1] = ':';
+  }
+  memcpy(all + had, dir, n);
+  opt.rpath = all;
+}
+
 static void
 usage(void)
 {
   fputs("usage: ld [-r] [-static] [-o file] [-e entry] [-T script] [-L dir] [-l library]\n"
         "          [-shared -Bsymbolic] [-soname name] [--version-script file]\n"
         "          [-m emulation] [-Ttext addr] [-Map file] [-s] [-S] [--gc-sections]\n"
-        "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...\n",
+        "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value]\n"
+        "          [--force-group-allocation] [--discard-none] file...\n",
         stderr);
   exit(1);
 }
@@ -185,17 +201,17 @@ static int
 ignored(char ***argv)
 {
   static const char *const plain[] = {
-      "no-pie",          "nostdlib",
+      "nostdlib",
       "as-needed",     "no-as-needed",   "start-group", "end-group",       "(",
       ")",             "warn-common",    "fatal-warnings", "no-warn-rwx-segments",
       "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
       "nostdlib",      "X",              "x",           "d",               "dc",
-      "dp",            "relax",          "no-relax",    "no-undefined",    "add-needed",
+      "dp",            "relax",          "no-relax",    "add-needed",
       "no-add-needed", "enable-new-dtags", "warn-shared-textrel", "be8",   "no-warn-mismatch",
       "O1",            "O2",             "O0",          "sort-common",     "no-gc-sections-keep",
   };
   static const char *const valued[] = {
-      "plugin", "plugin-opt", "rpath", "rpath-link", "dynamic-linker", "orphan-handling",
+      "plugin", "plugin-opt", "rpath-link", "orphan-handling",
       "sysroot",
   };
   const char *a = **argv;
@@ -222,7 +238,8 @@ keyword(const char *z)
     opt.exec_stack = -1;
   else if (!strcmp(z, "muldefs"))
     opt.allow_multiple = 1;
-  /* the rest is about shared objects, which are not made */
+  else if (!strcmp(z, "defs"))
+    opt.no_undefined = 1;
 }
 
 static void
@@ -241,8 +258,22 @@ arguments(char **argv)
       opt.static_libs = 1;
     } else if (is(a, "Bdynamic") || is(a, "dy") || is(a, "call_shared")) {
       opt.static_libs = 0;
-    } else if (is(a, "pie")) {
-      fatal("%s: position independent programs are not made yet", a);
+    } else if (is(a, "pie") || is(a, "pic-executable")) {
+      opt.pie = 1;
+    } else if (is(a, "no-pie")) {
+      opt.pie = 0;
+    } else if (is(a, "no-dynamic-linker")) {
+      opt.interp = NULL;
+    } else if ((v = value(&argv, "dynamic-linker"))) {
+      opt.interp = v;
+    } else if ((v = value(&argv, "rpath")) || (v = value(&argv, "R"))) {
+      runpath(v);
+    } else if (is(a, "no-undefined")) {
+      opt.no_undefined = 1;
+    } else if (is(a, "E") || is(a, "export-dynamic")) {
+      opt.export_dynamic = 1;
+    } else if (is(a, "no-export-dynamic")) {
+      opt.export_dynamic = 0;
     } else if (is(a, "shared") || is(a, "Bshareable")) {
       opt.shared = 1;
     } else if (is(a, "Bsymbolic")) {
@@ -263,6 +294,10 @@ arguments(char **argv)
       opt.strip_debug = 1;
     } else if (is(a, "q") || is(a, "emit-relocs")) {
       opt.emit_relocs = 1;
+    } else if (is(a, "force-group-allocation")) {
+      opt.force_groups = 1;
+    } else if (is(a, "discard-none")) {
+      opt.discard_none = 1;
     } else if (is(a, "gc-sections")) {
       opt.gc = 1;
     } else if (is(a, "no-gc-sections")) {
@@ -374,8 +409,8 @@ contents(const char *path)
 static void
 default_layout(void)
 {
-  /* a shared object is put anywhere, so is laid out from 0 */
-  if (!opt.image_base && !opt.shared) {
+  /* a shared object and a pie are put anywhere, so are laid out from 0 */
+  if (!opt.image_base && !opt.shared && !opt.pie) {
     opt.image_base = 0x400000;
     for (size_t i = 0; i < sizeof(emulations) / sizeof(emulations[0]); ++i)
       if (emulations[i].machine == opt.machine) {
@@ -412,10 +447,18 @@ default_layout(void)
 }
 
 // ?man ld: link object files and archives into an executable or a relocatable object
-// ?man synopsis: [-r] [--static] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] file...
+// ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] [--force-group-allocation] [--discard-none] file...
 // ?man the files are read in the order given. an archive gives only the members that define a name still missing.
-// ?man the output is a.out when -o is not given. a program cannot be position independent: -pie is an error.
+// ?man an argument @name stands for the words of the file name.
+// ?man the output is a.out when -o is not given. with -pie a program may be put anywhere. one that uses shared objects,
+// ?man names its loader or refers to _DYNAMIC is adjusted and bound when it starts. any other holds no address that
+// ?man would have to be adjusted: one that does is refused.
 // ?man -r:write a relocatable object, combining the inputs without linking them
+// ?man --pie:write a program that may be put anywhere
+// ?man --dynamic-linker:name the loader of the program
+// ?man --no-undefined:refuse a shared object that leaves a name to whatever loads it (-z defs)
+// ?man -rpath:search dir for the shared objects the output asks for (-R). each use adds one
+// ?man --export-dynamic:offer every name of the program to the shared objects, not only what they ask for (-E)
 // ?man --static:link without shared objects (-Bstatic, -dn and -call_shared name the same modes)
 // ?man --shared:write a shared object. it needs -Bsymbolic, and is an error without it
 // ?man --soname:name the shared object name
@@ -440,6 +483,8 @@ default_layout(void)
 // ?man --strip-debug:leave out the debugging sections
 // ?man -q:keep the relocations in the output
 // ?man --emit-relocs:keep the relocations in the output
+// ?man --force-group-allocation:with -r, place the members of section groups as any other section
+// ?man --discard-none:keep the temporary labels in the symbol table
 // ?man --gc-sections:leave out the sections nothing refers to
 // ?man --whole-archive:take every member of the archives that follow
 // ?man --build-id:write a build id note; --build-id=none writes none
@@ -447,19 +492,89 @@ default_layout(void)
 // ?man -z:a linker option, such as noexecstack or common-page-size=
 // ?man -v:print the version
 // ?man --version:print the version
-// ?man the flags that other linkers take and this one does not need, such as -as-needed, -start-group, -rpath and -dynamic-linker, are accepted and change nothing.
+// ?man the flags that other linkers take and this one does not need, such as -as-needed and -start-group, are accepted and change nothing.
 // ?man any other option is an error.
+struct Words {
+  char **v;
+  size_t n, cap;
+};
+
+static void
+word(struct Words *w, char *s)
+{
+  if (w->n == w->cap) {
+    w->cap = w->cap ? 2 * w->cap : 64;
+    w->v   = ereallocarray(w->v, w->cap, sizeof(*w->v));
+  }
+  w->v[w->n++] = s;
+}
+
+/* an argument, or for @name the words of that file in its place, which may
+ * name more. quotes and backslashes keep what would end a word */
+static void
+expand(struct Words *w, char *arg, int depth)
+{
+  FILE *f = arg && arg[0] == '@' ? fopen(arg + 1, "r") : NULL;
+
+  if (!f) {
+    word(w, arg);
+    return;
+  }
+  if (depth > 16)
+    fatal("%s: too many files of arguments inside one another", arg);
+  for (;;) {
+    char  *s = NULL;
+    size_t n = 0, cap = 0;
+    int    c, quote = 0, any = 0;
+
+    while ((c = getc(f)) != EOF && strchr(" \t\r\n", c))
+      ;
+    for (; c != EOF && (quote || !strchr(" \t\r\n", c)); c = getc(f)) {
+      any = 1;
+      if (c == quote) {
+        quote = 0;
+        continue;
+      }
+      if (!quote && (c == '"' || c == '\'')) {
+        quote = c;
+        continue;
+      }
+      if (c == '\\' && (c = getc(f)) == EOF)
+        break;
+      if (n + 2 > cap) {
+        cap = cap ? 2 * cap : 64;
+        s   = erealloc(s, cap);
+      }
+      s[n++] = c;
+    }
+    if (!any)
+      break;
+    if (!s)
+      s = ecalloc(1, 1);
+    s[n] = '\0';
+    expand(w, s, depth + 1);
+  }
+  if (ferror(f))
+    fatal("cannot read %s:", arg + 1);
+  fclose(f);
+}
+
 int
 main(int argc, char *argv[])
 {
   (void)argc;
-  static char name[] = "ld";
+  static char  name[] = "ld";
+  struct Words words  = {0};
+  struct Symbol *d;
 
   argv0 = name;
   if (!argv[1])
     usage();
   opt.hash_style = HASH_SYSV | HASH_GNU;
-  arguments(argv + 1);
+  for (char **a = argv + 1; *a; ++a)
+    expand(&words, *a, 0);
+  word(&words, NULL);
+  arguments(words.v);
   for (size_t i = 0; i < ninputs; ++i) {
     opt.whole_archive = inputs[i].whole;
     opt.static_libs   = inputs[i].statically;
@@ -474,6 +589,8 @@ main(int argc, char *argv[])
     fatal("nothing to link");
   if (opt.shared && !opt.bsymbolic)
     fatal("shared objects are only made with -Bsymbolic so far");
+  if (opt.pie && (opt.shared || opt.relocatable))
+    fatal("-pie makes a program, not a shared or relocatable object");
   arch = arch_find(opt.machine);
   symbols_resolve();
 
@@ -484,11 +601,15 @@ main(int argc, char *argv[])
   merge_properties();
   relocs_gc();
   merge_sections();
+  d          = symbol_find("_DYNAMIC");
+  opt.dynamic = opt.shared || (opt.pie && (nneeded || opt.interp || (d && d->ref)));
+  if (opt.shared && !opt.no_undefined)
+    dynamic_leave();
   relocs_scan();
-  if (opt.shared)
+  if (opt.dynamic)
     dynamic_prepare();
   layout_prepare();
-  if (opt.shared)
+  if (opt.shared || opt.pie)
     relocs_relative();
   layout();
   if (opt.map)

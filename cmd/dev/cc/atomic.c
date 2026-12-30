@@ -170,6 +170,7 @@ atomicoparm64(
       [BUILTINATOMICFETCHAND - BUILTINATOMICFETCHADD] = ARM64RMW("and @w11, @w10, @w9"),
       [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]  = ARM64RMW("orr @w11, @w10, @w9"),
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] = ARM64RMW("eor @w11, @w10, @w9"),
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] = ARM64RMW("and @w11, @w10, @w9\n\tmvn @w11, @w11"),
   };
   struct value *res;
 
@@ -259,6 +260,10 @@ atomicoprv64(
           "@l t0, 0(%2)\n\tamoor.@a.aqrl t1, t0, (%1)\n\t@t t1, 0(%0)",
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] =
           "@l t0, 0(%2)\n\tamoxor.@a.aqrl t1, t0, (%1)\n\t@t t1, 0(%0)",
+      /* there is no amo of nand, so it is a load reserved and a store conditional of its own */
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] =
+          ("@l t0, 0(%2)\n1:\tlr.@a.aqrl t1, (%1)\n\tand t2, t1, t0\n\tnot t2, t2\n\t"
+           "sc.@a.aqrl t3, t2, (%1)\n\tbnez t3, 1b\n\t@t t1, 0(%0)"),
   };
   /* the bytes and halves: the same operations on the field of the word */
   static const char *const sub[] = {
@@ -267,6 +272,7 @@ atomicoprv64(
       [BUILTINATOMICFETCHAND - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("and s2, s1, t0"),
       [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]  = RV64SUBPRE RV64SUBRMW("or s2, s1, t0"),
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("xor s2, s1, t0"),
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("and s2, s1, t0\n\tnot s2, s2"),
   };
   const char *tmpl;
   bool        word = t->size == 4 || t->size == 8;
@@ -323,6 +329,85 @@ atomicoprv64(
   }
 }
 
+/* i386 has no register of 8 bytes: its atomics of that size are a load through the x87 and
+ * cmpxchg8b, and the loops around that are written in the il */
+static struct value *
+load8(struct func *f, struct value *obj)
+{
+  struct value *r = funcslot(f, 8, 8);
+
+  funcasmops(f, "fildll %1\n\tfistpll %0", "memory", (struct value *[]){r, obj}, 2);
+  return funcinst(f, ILOADL, 'l', r, NULL);
+}
+
+/* puts desired at obj where expected is, and gives what was there */
+static struct value *
+cas8(struct func *f, struct value *obj, struct value *expected, struct value *desired)
+{
+  static const enum instkind store[] = {ISTOREL, ISTOREW, ISTOREW, ISTOREW};
+  struct value *op[] = {
+      expected, obj, funcinst(f, ICOPY, 'w', desired, NULL),
+      funcinst(f, ICOPY, 'w', funcinst(f, ISHR, 'l', desired, mkintconst(32)), NULL),
+  };
+  struct value *block;
+
+  block = funcasmblock(f, "lock cmpxchg8b %1", "+A:8;m:8;b:4;c:4", "cc,memory", op, store, countof(op));
+  return funcinst(f, ILOADL, 'l', block, NULL);
+}
+
+static struct value *
+atomicop8i386(
+    struct func *f, enum builtinkind kind, struct value *obj, struct value *val, struct value *expected
+)
+{
+  static const enum instkind arith[] = {
+      [BUILTINATOMICFETCHADD - BUILTINATOMICFETCHADD]  = IADD,
+      [BUILTINATOMICFETCHSUB - BUILTINATOMICFETCHADD]  = ISUB,
+      [BUILTINATOMICFETCHAND - BUILTINATOMICFETCHADD]  = IAND,
+      [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]   = IOR,
+      [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD]  = IXOR,
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] = IAND,
+  };
+  struct block *loop, *done, *differ;
+  struct value *old, *was, *new, *found, *same;
+
+  switch (kind) {
+    case BUILTINATOMICLOAD:
+      return load8(f, obj);
+    case BUILTINATOMICCOMPAREEXCHANGE:
+      /* the expected one is written only where the two differ */
+      differ = mkblock("atomic_differ");
+      done   = mkblock("atomic_done");
+      was    = funcinst(f, ILOADL, 'l', expected, NULL);
+      found  = cas8(f, obj, was, val);
+      same   = funcinst(f, ICEQL, 'w', found, was);
+      funcjnz(f, same, NULL, done, differ);
+      funclabel(f, differ);
+      funcinst(f, ISTOREL, 0, found, expected);
+      funclabel(f, done);
+      return same;
+    default:
+      loop = mkblock("atomic_loop");
+      done = mkblock("atomic_done");
+      old  = funcslot(f, 8, 8);
+      funcinst(f, ISTOREL, 0, load8(f, obj), old);
+      funclabel(f, loop);
+      was = funcinst(f, ILOADL, 'l', old, NULL);
+      if (kind == BUILTINATOMICSTORE || kind == BUILTINATOMICEXCHANGE) {
+        new = val;
+      } else {
+        new = funcinst(f, arith[kind - BUILTINATOMICFETCHADD], 'l', was, val);
+        if (kind == BUILTINATOMICFETCHNAND)
+          new = funcinst(f, IXOR, 'l', new, mkintconst(-1));
+      }
+      found = cas8(f, obj, was, new);
+      funcinst(f, ISTOREL, 0, found, old);
+      funcjnz(f, funcinst(f, ICEQL, 'w', found, was), NULL, done, loop);
+      funclabel(f, done);
+      return kind == BUILTINATOMICSTORE ? NULL : funcinst(f, ILOADL, 'l', old, NULL);
+  }
+}
+
 /* obj is the address of the atomic object of type t. every one of these is
  * sequentially consistent, whatever order was asked for */
 struct value *
@@ -346,14 +431,19 @@ atomicop(
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] =
           "mov@s %1, @a\n1:\tmov@s @a, @c\n\txor@s %2, @c\n\t"
           "lock cmpxchg@s @c, %1\n\tjne 1b\n\tmov@s @a, %0",
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] =
+          "mov@s %1, @a\n1:\tmov@s @a, @c\n\tand@s %2, @c\n\tnot@s @c\n\t"
+          "lock cmpxchg@s @c, %1\n\tjne 1b\n\tmov@s @a, %0",
   };
-  static const char *const clobbers = "rax,rcx,cc,memory";
+  static const char *const clobbers = "ax,cx,cc,memory";
   struct value            *r, *v;
 
   if (t->size != 1 && t->size != 2 && t->size != 4 && t->size != 8)
     error(&tok.loc, "atomic builtins on %d-byte types are not supported", (int)t->size);
   if (t->prop & PROPFLOAT)
     error(&tok.loc, "atomic builtins take an integer or a pointer");
+  if (t->size == 8 && strcmp(targ->name, "i386") == 0)
+    return atomicop8i386(f, kind, obj, val, expected);
   r = place(f, t, NULL);
   v = val ? place(f, t, val) : NULL;
   if (armatomics())

@@ -744,7 +744,9 @@ static void
 d_code(const char *p, int bits)
 {
   end(p);
-  code_bits = bits;
+  /* a negative size is that of code16gcc */
+  code_gcc  = bits < 0;
+  code_bits = code_gcc ? -bits : bits;
 }
 
 /* a list of base64 strings, which gcc writes for long data */
@@ -846,6 +848,7 @@ static const struct Directive {
     {"bss", d_plain, 2},
     {"byte", d_data, 1},
     {"code16", d_code, 16},
+    {"code16gcc", d_code, -16},
     {"code32", d_code, 32},
     {"code64", d_code, 64},
     {"comm", d_comm, 0},

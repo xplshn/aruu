@@ -26,7 +26,51 @@ static struct InSec  *sysv, *gnu, *dynsym, *dynstr, *versym, *verdef, *dynamic;
 static char          *names;
 static size_t         nnames;
 static uint32_t      *verdef_names;
-static uint32_t       nbuckets, nmask, soname_at, nnamed, ws;
+static uint32_t       nbuckets, nmask, soname_at, rpath_at, nnamed, ws;
+static struct InSec  *interp;
+/* what the shared objects linked against leave to be defined */
+static const char   **asked;
+static size_t         nasked;
+
+void
+dynamic_asked(const char *name)
+{
+  asked           = ereallocarray(asked, nasked + 1, sizeof(*asked));
+  asked[nasked++] = name;
+}
+
+struct InSec *
+interp_section(void)
+{
+  return interp;
+}
+
+static int
+by_name(const void *a, const void *b)
+{
+  return strcmp(*(const char *const *)a, *(const char *const *)b);
+}
+
+/* what a shared object refers to and does not define is left to the program
+ * that loads it, or to what that has loaded */
+void
+dynamic_leave(void)
+{
+  for (struct Symbol *s = symbols; s; s = s->next)
+    /* the got and the dynamic section are made here, later than this */
+    if (s->kind == SYM_UNDEF && s->ref && s->visibility == STV_DEFAULT
+        && strcmp(s->name, "_GLOBAL_OFFSET_TABLE_") && strcmp(s->name, "_DYNAMIC"))
+      s->kind = SYM_SHARED;
+}
+
+/* a program offers what is asked of it, and no more, so that a name of its own
+ * does not take the place of one in a library */
+static int
+offered(const char *name)
+{
+  return opt.shared || opt.export_dynamic
+         || (nasked && bsearch(&name, asked, nasked, sizeof(*asked), by_name));
+}
 
 static uint32_t
 string(const char *s)
@@ -137,6 +181,8 @@ collect(void)
       continue;
     if (s->sec && (s->sec->discarded || !s->sec->live))
       continue;
+    if (!offered(s->name))
+      continue;
     if ((version = version_of(s->name)) == VER_LOCAL)
       continue;
     if (nexports == cap) {
@@ -184,11 +230,14 @@ entries(void)
 
   if (!opt.soname)
     --n;
-  if (!opt.bsymbolic)
+  if (!opt.bsymbolic && !relocs_static_tls())
     --n;
   n += !!sysv + !!gnu;
   /* the table of what moves, its size and that of an entry. ends if it has none */
   n += 3 + nneeded;
+  /* the tags of what runs before and after, of a program and of where libraries
+   * are searched. what is left of these ends the table */
+  n += 11;
   if (nnamed)
     n += 3;
   return n;
@@ -201,12 +250,23 @@ dynamic_prepare(void)
   size_t         defs = 0, size;
 
   ws = arch->wordsize;
+  if (nasked)
+    qsort(asked, nasked, sizeof(*asked), by_name);
+  if (opt.interp && !opt.shared) {
+    size_t n = strlen(opt.interp) + 1;
+
+    interp       = table(".interp", SHT_PROGBITS, 0, 1, n, 0);
+    memcpy(interp->data, opt.interp, n);
+  }
   collect();
   nbuckets = nexports / 4 + 1;
-  qsort(exports, nexports, sizeof(*exports), by_bucket);
+  if (nexports)
+    qsort(exports, nexports, sizeof(*exports), by_bucket);
   string("");
   if (opt.soname)
     soname_at = string(opt.soname);
+  if (opt.rpath)
+    rpath_at = string(opt.rpath);
   needed_names = ereallocarray(NULL, nneeded ? nneeded : 1, sizeof(*needed_names));
   for (size_t i = 0; i < nneeded; ++i)
     needed_names[i] = string(needed[i]);
@@ -398,12 +458,47 @@ link_to(struct InSec *s, struct InSec *to, uint32_t info)
   }
 }
 
+/* what the loader runs before and after the program or the object */
+static void
+fill_hooks(uint8_t **p)
+{
+  static const struct {
+    const char *name;
+    uint64_t    at, size;
+  } arrays[] = {
+      {".preinit_array", DT_PREINIT_ARRAY, DT_PREINIT_ARRAYSZ},
+      {".init_array", DT_INIT_ARRAY, DT_INIT_ARRAYSZ},
+      {".fini_array", DT_FINI_ARRAY, DT_FINI_ARRAYSZ},
+  };
+  static const struct {
+    const char *name;
+    uint64_t    at;
+  } calls[] = {{"_init", DT_INIT}, {"_fini", DT_FINI}};
+
+  for (size_t i = 0; i < sizeof(arrays) / sizeof(arrays[0]); ++i) {
+    const struct OutSec *o = output_named(arrays[i].name);
+
+    /* a shared object runs nothing ahead of those it needs */
+    if (!o || !o->size || (opt.shared && arrays[i].at == DT_PREINIT_ARRAY))
+      continue;
+    entry(p, arrays[i].at, o->vma);
+    entry(p, arrays[i].size, o->size);
+  }
+  for (size_t i = 0; i < sizeof(calls) / sizeof(calls[0]); ++i) {
+    const struct Symbol *s = symbol_find(calls[i].name);
+
+    if (s && s->kind == SYM_DEFINED)
+      entry(p, calls[i].at, symbol_address(s, 0));
+  }
+}
+
 /* once every section has its place and index */
 void
 dynamic_fill(void)
 {
   struct InSec *rel;
   uint8_t      *p;
+  uint32_t      flags;
 
   if (!dynamic)
     return;
@@ -420,13 +515,17 @@ dynamic_fill(void)
     entry(&p, DT_NEEDED, needed_names[i]);
   if (opt.soname)
     entry(&p, DT_SONAME, soname_at);
-  if (opt.bsymbolic)
-    entry(&p, DT_FLAGS, DF_SYMBOLIC);
+  if (opt.rpath)
+    entry(&p, DT_RUNPATH, rpath_at);
+  flags = (opt.bsymbolic ? DF_SYMBOLIC : 0) | (relocs_static_tls() ? DF_STATIC_TLS : 0);
+  if (flags)
+    entry(&p, DT_FLAGS, flags);
   entry(&p, DT_SYMTAB, layout_address(dynsym));
   entry(&p, DT_SYMENT, dynsym->entsize);
   entry(&p, DT_STRTAB, layout_address(dynstr));
   entry(&p, DT_STRSZ, nnames);
-  if ((rel = relative_section())) {
+  /* one with no entries is not named: a kernel takes its vdso to hold none */
+  if ((rel = relative_section()) && rel->size) {
     entry(&p, ws == 8 ? DT_RELA : DT_REL, layout_address(rel));
     entry(&p, ws == 8 ? DT_RELASZ : DT_RELSZ, rel->size);
     entry(&p, ws == 8 ? DT_RELAENT : DT_RELENT, rel->entsize);
@@ -440,10 +539,16 @@ dynamic_fill(void)
     entry(&p, DT_VERDEF, layout_address(verdef));
     entry(&p, DT_VERDEFNUM, nnamed + 1);
   }
+  fill_hooks(&p);
+  if (!opt.shared) {
+    /* where a debugger finds what the loader has loaded */
+    entry(&p, DT_DEBUG, 0);
+    entry(&p, DT_FLAGS_1, DF_1_PIE);
+  }
   entry(&p, DT_NULL, 0);
 
   link_to(dynsym, dynstr, 1);
-  link_to(rel, dynsym, 0);
+  link_to(relative_section(), dynsym, 0);
   link_to(dynamic, dynstr, 0);
   link_to(sysv, dynsym, 0);
   link_to(gnu, dynsym, 0);

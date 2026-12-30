@@ -24,13 +24,24 @@ hit(int v)
 	return v;
 }
 
+_Noreturn void abort(void);
+
+/* an arm that never returns is no way into what follows the conditional */
+static char *
+arm(int c, int d, char *p)
+{
+	return c ? (abort(), (char *)0) : d ? p + 1 : (abort(), (char *)0);
+}
+
 int
 main(void)
 {
+	static char two[2];
 	int i, n;
 
 	CHECK(sw(0) == 1 && sw(1) == 2 && sw(2) == 3 && sw(3) == 3);
 	CHECK(sw(100) == 4 && sw(-5) == 5 && sw(7) == 0);
+	CHECK(arm(0, 1, two) == two + 1);
 	for (i = 0, n = 0; i < 100; i++) {
 		if (i % 3 == 0)
 			continue;

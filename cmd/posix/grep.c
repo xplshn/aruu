@@ -60,11 +60,17 @@ static int    ninclude, includecap;
 
 struct pattern {
   regex_t preg;
+  /* a pattern that only matches itself is looked for as a string, which is far faster than regexec */
+  int fixed;
   SLIST_ENTRY(pattern) entry;
   char pattern[];
 };
 
 static SLIST_HEAD(phead, pattern) phead;
+
+/* the characters that mean more than themselves in a basic and in an extended expression */
+static const char basic[]    = ".[*\\^$";
+static const char extended[] = ".[*\\^$+?(){}|";
 
 static void
 addpattern(const char *pattern)
@@ -134,7 +140,7 @@ firstmatch(const char *text, int notbol, size_t *at, size_t *len)
 
   SLIST_FOREACH(pnode, &phead, entry)
   {
-    if (Fflag) {
+    if (pnode->fixed) {
       if (!(hit = (iflag ? strcasestr : strstr)(text, pnode->pattern)))
         continue;
       o = hit - text;
@@ -210,7 +216,7 @@ grep(FILE *fp, const char *str)
     match = 0;
     SLIST_FOREACH(pnode, &phead, entry)
     {
-      if (Fflag) {
+      if (pnode->fixed) {
         if (xflag) {
           if (!(iflag ? strcasecmp : strcmp)(buf, pnode->pattern)) {
             match = 1;
@@ -621,10 +627,13 @@ main(int argc, char *argv[])
     argv++;
   }
 
-  if (!Fflag)
-    /* compile regex for all search patterns */
-    SLIST_FOREACH(pnode, &phead, entry)
-  enregcomp(Error, &pnode->preg, pnode->pattern, flags);
+  /* compile the patterns that are not looked for as strings, once every option is known */
+  SLIST_FOREACH(pnode, &phead, entry)
+  {
+    pnode->fixed = Fflag || (!iflag && !wflag && !xflag && !strpbrk(pnode->pattern, Eflag ? extended : basic));
+    if (!pnode->fixed)
+      enregcomp(Error, &pnode->preg, pnode->pattern, flags);
+  }
   many = (argc > 1) || rflag;
 #if FEATURE_GREP_RECURSIVE
   if (rflag) {

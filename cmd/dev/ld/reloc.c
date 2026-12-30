@@ -10,7 +10,9 @@ struct Slots {
   struct InSec   *sec;
 };
 
-static struct Slots  got, gottp, iplt, plt;
+static struct Slots  got, gottp, tlsgd, iplt, plt;
+static int           tlsld;   /* the got pair of the module itself is made */
+static size_t        ntlsrel; /* the relocations of thread locals, after the stored ones */
 static struct InSec *igot, *rela_iplt, *rel_dyn;
 
 /* a word of a shared object that holds an address */
@@ -81,6 +83,46 @@ store(struct InSec *in, uint64_t offset, struct Symbol *sym, int64_t addend, uin
   rel_dyn->size += entry_size();
 }
 
+/* whether only the loader knows where this thread local is */
+static int
+asked_of_loader(const struct Symbol *sym)
+{
+  return opt.shared || sym->kind == SYM_SHARED;
+}
+
+static void
+need_tls_reloc(size_t n)
+{
+  if (!rel_dyn)
+    rel_dyn = reloc_section(arch->wordsize == 8 ? ".rela.dyn" : ".rel.dyn");
+  ntlsrel += n;
+  rel_dyn->size += n * entry_size();
+}
+
+/* the module and the offset in it, which __tls_get_addr takes */
+static void
+need_pair(int kind, struct Symbol *sym)
+{
+  need_got();
+  if (kind == R_TLSLD) {
+    if (tlsld)
+      return;
+    tlsld = 1;
+  } else if (!slot(&tlsgd, sym, &sym->tlsgd)) {
+    return;
+  }
+  got.sec->size += 2 * arch->wordsize;
+  /* the offset in this module is known here, the one in another is not */
+  need_tls_reloc(kind == R_TLSGD && sym->kind == SYM_SHARED ? 2 : 1);
+}
+
+/* a shared object holds its thread locals at an offset the program fixes */
+int
+relocs_static_tls(void)
+{
+  return opt.shared && gottp.n;
+}
+
 static void
 need_iplt(struct Symbol *s)
 {
@@ -96,25 +138,36 @@ need_iplt(struct Symbol *s)
   }
 }
 
+/* what keeps a reference to a thread local out of what a loader adjusts */
+static const char *
+untold(int kind)
+{
+  switch (kind) {
+    case R_TP:
+    case R_TP_NEG:
+      return "is thread local at a fixed offset, compile with -fPIC";
+    case R_GOTTP_ABS:
+      return "has its got slot named by address, compile with -fPIC";
+    case R_GOTTP_PC:
+    case R_GOTTP_PAGE:
+    case R_GOTTP_OFF:
+    case R_TLSGD:
+    case R_TLSLD:
+      return arch->tpoff ? NULL : "is thread local, which a shared object is not given on this machine yet";
+    default:
+      return NULL;
+  }
+}
+
 /* what keeps a relocation out of a shared object whatever it names, NULL if nothing */
 static const char *
 unshared(int kind, const struct Symbol *sym)
 {
   if (sym->type == STT_GNU_IFUNC)
     return "is an ifunc, which a shared object is not given yet";
-  switch (kind) {
-    case R_GOT_ABS:
-      return "has its got slot named by address, compile with -fPIC";
-    case R_GOTTP_PC:
-    case R_GOTTP_ABS:
-    case R_GOTTP_PAGE:
-    case R_GOTTP_OFF:
-    case R_TLSGD:
-    case R_TLSLD:
-      return "is thread local, which a shared object is not given yet";
-    default:
-      return NULL;
-  }
+  if (kind == R_GOT_ABS)
+    return "has its got slot named by address, compile with -fPIC";
+  return untold(kind);
 }
 
 /* what a shared object names is its own, which moves with it, another one's,
@@ -130,6 +183,15 @@ relocs_relative(void)
     const char    *why  = NULL;
     int            here = sym->kind == SYM_DEFINED;
 
+    /* a script may throw away a section after what it holds was noted */
+    if (w->in->discarded)
+      continue;
+    if (opt.pie && !opt.dynamic) {
+      if (here && (sym->script || (sym->sec && !sym->sec->discarded)))
+        error("%s: %s is held as an address, which a position independent program does not adjust yet",
+              w->in->obj->name, *sym->name ? sym->name : w->in->name);
+      continue;
+    }
     if (!here && sym->kind != SYM_SHARED && sym->binding != STB_WEAK)
       why = "is defined nowhere the loader looks";
     else if (sym->kind != SYM_SHARED && (!here || !(sym->script || (sym->sec && !sym->sec->discarded))))
@@ -145,7 +207,7 @@ relocs_relative(void)
   }
   nstored = n;
   if (rel_dyn)
-    rel_dyn->size = n * entry_size();
+    rel_dyn->size = (n + ntlsrel) * entry_size();
 }
 
 struct InSec *
@@ -161,7 +223,7 @@ need_slot(struct Symbol *sym)
   if (!slot(&got, sym, &sym->got))
     return;
   got.sec->size += arch->wordsize;
-  if (opt.shared)
+  if (opt.shared || opt.pie)
     store(got.sec, (uint64_t)(sym->got - 1) * arch->wordsize, sym, 0, arch->absolute[0]);
 }
 
@@ -198,8 +260,10 @@ relocs_scan(void)
           error("%s: relocation type %u in %s is not supported", o->name, s->rel[k].type, s->name);
           continue;
         }
-        if (opt.shared) {
-          const char *why = unshared(kind, sym);
+        if (opt.dynamic) {
+          const char *why = opt.shared                ? unshared(kind, sym)
+                            : sym->kind == SYM_SHARED ? untold(kind)
+                                                      : NULL;
 
           if (why) {
             error("%s: %s %s", o->name, *sym->name ? sym->name : s->name, why);
@@ -208,11 +272,19 @@ relocs_scan(void)
           if (kind == R_ABS)
             store(s, s->rel[k].offset, sym, s->rel[k].addend, s->rel[k].type);
           if (sym->kind == SYM_SHARED && (kind == R_PC || kind == R_PAGE_PC || kind == R_GOT_REL)) {
-            if (kind != R_PC || sym->type == STT_OBJECT || arch->iplt_absolute)
+            if (kind != R_PC || sym->type == STT_OBJECT
+                || (arch->stub_call && s->rel[k].type != arch->stub_call))
               error("%s: %s is in another shared object, and not reached through the got", o->name, sym->name);
             else
               need_stub(sym);
           }
+        }
+        if (opt.pie && !opt.dynamic && kind == R_ABS)
+          store(s, s->rel[k].offset, sym, s->rel[k].addend, s->rel[k].type);
+        /* nothing runs a resolver when a program that may be anywhere starts */
+        if (opt.pie && sym->type == STT_GNU_IFUNC) {
+          error("%s: %s is not given to a position independent program yet", o->name, sym->name);
+          continue;
         }
         if (sym->type == STT_GNU_IFUNC && sym->kind == SYM_DEFINED)
           need_iplt(sym);
@@ -232,11 +304,19 @@ relocs_scan(void)
           case R_GOTTP_PAGE:
           case R_GOTTP_OFF:
             need_got();
-            if (slot(&gottp, sym, &sym->gottp))
+            if (slot(&gottp, sym, &sym->gottp)) {
               got.sec->size += arch->wordsize;
+              if (asked_of_loader(sym))
+                need_tls_reloc(1);
+            }
             break;
           case R_TLSGD:
           case R_TLSLD:
+            if (asked_of_loader(sym)) {
+              /* the call that follows is relocated like any other */
+              need_pair(kind, sym);
+              break;
+            }
             if (!arch->relax_tls)
               error("%s: dynamic tls is not supported on this machine", o->name);
             /* the call that follows goes with it */
@@ -318,6 +398,22 @@ gottp_slot(const struct Symbol *s)
   return got_address() + (uint64_t)(got.n + s->gottp - 1) * arch->wordsize;
 }
 
+/* the got holds addresses, then thread offsets, then pairs, that of the module last */
+static uint64_t
+pair_slot(int kind, const struct Symbol *s)
+{
+  size_t at = got.n + gottp.n + 2 * (kind == R_TLSLD ? tlsgd.n : s->tlsgd - 1);
+
+  return got_address() + (uint64_t)at * arch->wordsize;
+}
+
+/* the offset of a thread local in the block of its module */
+static uint64_t
+dtp(const struct Symbol *s)
+{
+  return s->kind == SYM_DEFINED ? symbol_address(s, 0) - tls_start() : 0;
+}
+
 static uint64_t
 stub_address(const struct Symbol *s)
 {
@@ -335,6 +431,7 @@ value_of(int kind, struct Symbol *s, int64_t a, uint64_t p, int alloc)
 {
   switch (kind) {
     case R_ABS:
+    case R_LOW:
       return target_address(s, a);
     case R_PC:
       return (s->stub ? stub_address(s) + a : target_address(s, a)) - p;
@@ -365,8 +462,11 @@ value_of(int kind, struct Symbol *s, int64_t a, uint64_t p, int alloc)
     case R_GOTTP_OFF:
       return gottp_slot(s) + a - got_address();
     case R_DTP:
-      /* code got its local dynamic base turned into the thread pointer */
-      return alloc ? (uint64_t)tp(s, a) : symbol_address(s, a) - tls_start();
+      /* code of a program got its local dynamic base turned into the thread pointer */
+      return alloc && !opt.shared ? (uint64_t)tp(s, a) : symbol_address(s, a) - tls_start();
+    case R_TLSGD:
+    case R_TLSLD:
+      return pair_slot(kind, s) + a - (arch->tls_pc ? p : got_address());
     case R_SIZE:
       return s->size + a;
     default:
@@ -412,12 +512,14 @@ relocate_section(struct InSec *s, uint8_t *at)
 
     if (kind == R_SKIP || kind == R_UNKNOWN)
       continue;
+    if (arch->coded && (s->flags & SHF_EXECINSTR) && r->offset)
+      kind = arch->coded(kind, at + r->offset);
     if ((sym->kind == SYM_UNDEF || sym->kind == SYM_LAZY) && sym->binding != STB_WEAK
         && r->sym >= s->obj->first_global) {
       undefined(sym, s);
       continue;
     }
-    if (kind == R_TLSGD || kind == R_TLSLD) {
+    if ((kind == R_TLSGD || kind == R_TLSLD) && !asked_of_loader(sym)) {
       int n = k + 1 < s->nrel
                   ? arch->relax_tls(at + r->offset, r->type, s->rel[k + 1].type, tp(sym, 0))
                   : 0;
@@ -470,7 +572,7 @@ fill_relative(void)
 {
   if (!rel_dyn)
     return;
-  rel_dyn->data = ecalloc(nstored ? nstored : 1, entry_size());
+  rel_dyn->data = ecalloc(nstored + ntlsrel ? nstored + ntlsrel : 1, entry_size());
   for (size_t i = 0; i < nstored; ++i) {
     const struct Stored *w     = &stored[i];
     uint8_t             *at    = rel_dyn->data + i * entry_size();
@@ -483,6 +585,38 @@ fill_relative(void)
   }
 }
 
+/* what the loader is to write for thread locals */
+static void
+fill_tls(void)
+{
+  uint8_t *r = rel_dyn ? rel_dyn->data + nstored * entry_size() : NULL;
+
+  if (!ntlsrel)
+    return;
+  for (size_t i = 0; i < gottp.n; ++i) {
+    const struct Symbol *s     = gottp.v[i];
+    int                  other = s->kind == SYM_SHARED;
+
+    if (!asked_of_loader(s))
+      continue;
+    reloc_entry(r, gottp_slot(s), other ? s->dynindex : 0, arch->tpoff, other ? 0 : dtp(s));
+    r += entry_size();
+  }
+  for (size_t i = 0; i < tlsgd.n; ++i) {
+    const struct Symbol *s     = tlsgd.v[i];
+    int                  other = s->kind == SYM_SHARED;
+
+    reloc_entry(r, pair_slot(R_TLSGD, s), other ? s->dynindex : 0, arch->dtpmod, 0);
+    r += entry_size();
+    if (other) {
+      reloc_entry(r, pair_slot(R_TLSGD, s) + arch->wordsize, s->dynindex, arch->dtpoff, 0);
+      r += entry_size();
+    }
+  }
+  if (tlsld)
+    reloc_entry(r, pair_slot(R_TLSLD, NULL), 0, arch->dtpmod, 0);
+}
+
 static void
 fill_stubs(void)
 {
@@ -490,7 +624,8 @@ fill_stubs(void)
     return;
   plt.sec->data = ecalloc(plt.sec->size, 1);
   for (size_t i = 0; i < plt.n; ++i)
-    arch->iplt(plt.sec->data + i * arch->iplt_size, stub_address(plt.v[i]), got_slot(plt.v[i]));
+    arch->iplt(plt.sec->data + i * arch->iplt_size, stub_address(plt.v[i]), got_slot(plt.v[i]),
+               opt.shared || opt.pie ? got_address() : 0);
 }
 
 void
@@ -502,10 +637,18 @@ synthetic_fill(void)
     got.sec->data = ecalloc(got.sec->size ? got.sec->size : 1, 1);
     for (size_t i = 0; i < got.n; ++i)
       word(got.sec->data + i * ws, target_address(got.v[i], 0));
-    for (size_t i = 0; i < gottp.n; ++i)
-      word(got.sec->data + (got.n + i) * ws, tp(gottp.v[i], 0));
+    for (size_t i = 0; i < gottp.n; ++i) {
+      const struct Symbol *s = gottp.v[i];
+
+      /* a relocation without an addend of its own finds it here */
+      word(got.sec->data + (got.n + i) * ws, asked_of_loader(s) ? dtp(s) : (uint64_t)tp(s, 0));
+    }
+    for (size_t i = 0; i < tlsgd.n; ++i)
+      word(got.sec->data + (got.n + gottp.n + 2 * i + 1) * ws,
+           tlsgd.v[i]->kind == SYM_SHARED ? 0 : dtp(tlsgd.v[i]));
   }
   fill_relative();
+  fill_tls();
   fill_stubs();
   if (!iplt.sec)
     return;
@@ -518,7 +661,7 @@ synthetic_fill(void)
     uint8_t *r        = rela_iplt->data + i * entry_size();
 
     arch->iplt(iplt.sec->data + i * arch->iplt_size,
-               layout_address(iplt.sec) + i * arch->iplt_size, slot_at);
+               layout_address(iplt.sec) + i * arch->iplt_size, slot_at, 0);
     reloc_entry(r, slot_at, 0, arch->irelative, resolver);
     if (ws != 8)
       word(igot->data + i * ws, resolver);

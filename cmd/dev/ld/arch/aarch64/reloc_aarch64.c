@@ -19,13 +19,15 @@ kind(uint32_t type)
     case A_ABS64:
     case A_ABS32:
     case A_ABS16:
+      return R_ABS;
+    /* a program is loaded by whole pages, so these stay right wherever it is */
     case A_ADD_ABS_LO12_NC:
     case A_LDST8_ABS_LO12_NC:
     case A_LDST16_ABS_LO12_NC:
     case A_LDST32_ABS_LO12_NC:
     case A_LDST64_ABS_LO12_NC:
     case A_LDST128_ABS_LO12_NC:
-      return R_ABS;
+      return R_LOW;
     case A_PREL64:
     case A_PREL32:
     case A_PREL16:
@@ -164,8 +166,9 @@ put(uint8_t *at, uint32_t type, uint64_t v)
 }
 
 static void
-iplt(uint8_t *code, uint64_t address, uint64_t slot)
+iplt(uint8_t *code, uint64_t address, uint64_t slot, uint64_t got)
 {
+  (void)got;
   /* adrp x16, slot; ldr x17, [x16, :lo12:slot]; br x17; nop */
   wr(code, 0x90000010, 4);
   adr(code, (uint64_t)((int64_t)((slot & ~0xfffull) - (address & ~0xfffull)) >> 12));

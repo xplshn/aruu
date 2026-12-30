@@ -125,6 +125,8 @@ struct type {
       bool         noproto;
       /* of the convention of the other system, which is not compiled */
       bool         msabi;
+      /* one more than the words the attribute says go in registers, or 0 */
+      unsigned char regparm;
       struct decl *params;
       size_t       nparam;
     } func;
@@ -219,12 +221,29 @@ enum builtinkind {
   BUILTINATOMICFETCHAND,
   BUILTINATOMICFETCHOR,
   BUILTINATOMICFETCHXOR,
-  /* the same five in the same order, which give the new value: lowered to the ones above as they are read */
+  BUILTINATOMICFETCHNAND,
+  /* the same six in the same order, which give the new value: lowered to the ones above as they are read */
   BUILTINATOMICADDFETCH,
   BUILTINATOMICSUBFETCH,
   BUILTINATOMICANDFETCH,
   BUILTINATOMICORFETCH,
   BUILTINATOMICXORFETCH,
+  BUILTINATOMICNANDFETCH,
+  /* the ones below are lowered to those above as they are read. the forms that take their values by pointer */
+  BUILTINATOMICLOADP,
+  BUILTINATOMICSTOREP,
+  BUILTINATOMICEXCHANGEP,
+  BUILTINATOMICCOMPAREEXCHANGEP,
+  BUILTINATOMICTESTANDSET,
+  BUILTINATOMICCLEAR,
+  BUILTINATOMICLOCKFREE,
+  /* the fetch of c11, whose step on a pointer is in objects and not in bytes */
+  BUILTINC11FETCHADD,
+  BUILTINC11FETCHSUB,
+  BUILTINSYNCRELEASE,
+  /* the two of __sync that take the old value as a value, which are lowered with the code */
+  BUILTINSYNCBOOLCAS,
+  BUILTINSYNCVALCAS,
 };
 
 struct decl {
@@ -493,6 +512,8 @@ extern struct type  typechar, typeschar, typeuchar;
 extern struct type  typeshort, typeushort;
 extern struct type  typeint, typeuint;
 extern struct type  typelong, typeulong;
+extern struct type *typesize, *typeptrdiff;
+void                typeilp32(void);
 extern struct type  typellong, typeullong;
 extern struct type  typeint128, typeuint128;
 extern struct type  typefloat, typedouble, typeldouble;
@@ -509,10 +530,16 @@ struct target {
   bool         countsvec;
   /* long double is that of the x87 */
   bool         x87;
+  /* long and pointers are of 32 bits */
+  bool         ilp32;
+  /* the most words of arguments regparm can ask registers for, 0 where there is no regparm */
+  int          maxregparm;
   /* what __builtin_ia32_pause is, null where the machine is not an x86 */
   const char  *pause;
   /* what a full barrier of memory is */
   const char  *fence;
+  /* the register an assembler name of which is the stack */
+  const char  *stackpointer;
   struct type *typevalist;
   struct type *typewchar;
   int          signedchar;
@@ -521,14 +548,31 @@ struct target {
 };
 
 extern const struct target *targ;
+
+/* whether an assembler name of a register is that of the stack pointer */
+bool stackpointer(const char *);
+
+/* what a pointer is on the target */
+#define ptrclass (targ->ilp32 ? 'w' : 'l')
+#define ptrload  (targ->ilp32 ? ILOADW : ILOADL)
+#define ptrstore (targ->ilp32 ? ISTOREW : ISTOREL)
+#define ptrbytes (targ->ilp32 ? 4 : 8)
 /* what "-fsigned-char" or "-funsigned-char" asked for, -1 for the target */
 extern int charsign;
 /* "-fno-pie" and "-fpie": symbols are reached directly, not through the got */
 extern bool direct;
+/* "-fno-pie" and "-fno-pic": no address is left for a loader to write */
+extern bool fixedaddr;
+/* what __PIC__ says: 0 without "-fpic" or "-fpie", 2 with their capital forms */
+extern int piclevel;
+/* "-fpie" rather than "-fpic": what is compiled goes into a program */
+extern bool pieflag;
 /* "-ftrivial-auto-var-init=zero": what has no initializer is zeroed */
 extern bool autozero;
 /* "-fshort-wchar": wchar_t is of two bytes */
 extern bool shortwchar;
+/* -mregparm: the words of arguments in registers where no attribute says */
+extern int regwords;
 /* the lines that name the system */
 extern const char *targosmacros, *targobjmacros;
 
@@ -575,6 +619,9 @@ enum attrkind {
   ATTRVISDEFAULT   = 1 << 18,
   ATTRVECTOR       = 1 << 19,
   ATTRRETAIN       = 1 << 20,
+  ATTRREGPARM      = 1 << 21,
+  /* visibility("protected"): seen outside, and never taken over from there */
+  ATTRPROTECTED    = 1 << 22,
 };
 
 /* requests about a function, which mean nothing on anything else */
@@ -589,6 +636,8 @@ struct attr {
   int vector;
   /* of a constructor or destructor, -1 for none */
   int             priority;
+  /* of regparm, one more than its words */
+  int             regparm;
   char           *section, *alias, *cleanup;
   struct location loc;
 };
@@ -615,6 +664,7 @@ struct decl *mkdecl(char *name, enum declkind, struct type *, enum typequal, enu
 bool         decl(struct scope *, struct func *);
 struct type *typename(struct scope *, enum typequal *, struct expr **);
 
+struct expr *mkexpr(enum exprkind, struct type *, struct expr *);
 struct decl *stringdecl(struct expr *);
 
 void emittentativedefns(void);
@@ -642,6 +692,7 @@ struct expr       *expr(struct scope *);
 struct expr       *assignexpr(struct scope *);
 struct expr       *condexpr(struct scope *);
 unsigned long long intconstexpr(struct scope *, bool);
+unsigned long long caseconstexpr(struct scope *, struct type *);
 /* the same of an expression of which only whether it is zero is asked */
 bool truthconstexpr(struct scope *);
 void               delexpr(struct expr *);
@@ -657,6 +708,8 @@ struct expr *eval(struct expr *);
 bool constzero(const struct expr *);
 bool constnegative(const struct expr *);
 bool constfits(const struct expr *);
+/* v as an object of the integer type t holds it */
+unsigned long long converted(unsigned long long v, const struct type *t);
 /* eval() of a static initializer */
 struct expr *evalstatic(struct expr *);
 
@@ -787,4 +840,4 @@ void defunc(struct func *);
 void addsymbol(struct decl *);
 /* writes what waited for the end of the input */
 void emitpending(void);
-void emitdata(struct decl *, struct init *);
+void emitdata(struct decl *, struct init *, struct func *);

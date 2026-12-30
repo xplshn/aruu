@@ -32,6 +32,6 @@ main(void)
 	errno = 0;
 	f = fopen("/nonexistent", "r");
 	CHECK(f == NULL && errno != 0);
-	CHECK(strtol("0x1f", NULL, 0) == 31 && SIZE_MAX > UINT32_MAX);
+	CHECK(strtol("0x1f", NULL, 0) == 31 && (SIZE_MAX > UINT32_MAX) == (sizeof(void *) > 4));
 	return 0;
 }

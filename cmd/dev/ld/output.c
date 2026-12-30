@@ -53,10 +53,13 @@ append(struct Buffer *b, uint64_t v, int n)
 static uint32_t
 string(const char *s)
 {
-  uint32_t at = strtab.n;
+  uint32_t at;
 
+  if (!strtab.n)
+    append(&strtab, 0, 1);
   if (!*s)
     return 0;
+  at = strtab.n;
   memcpy(reserve(&strtab, at, strlen(s) + 1), s, strlen(s) + 1);
   return at;
 }
@@ -153,7 +156,7 @@ build_symbols(void)
       struct Symbol *s = o->sym[i];
 
       if (s->type == STT_SECTION || !*s->name || s->kind == SYM_UNDEF
-          || (!keep_labels && !strncmp(s->name, ".L", 2)))
+          || (!keep_labels && !opt.discard_none && !strncmp(s->name, ".L", 2)))
         continue;
       add_symbol(s, STB_LOCAL);
     }
@@ -386,7 +389,7 @@ file_header(uint64_t shoff, uint32_t shstrndx)
   p[4] = wide ? ELFCLASS64 : ELFCLASS32;
   p[5] = ELFDATA2LSB;
   p[6] = EV_CURRENT;
-  wr(p + 16, opt.relocatable ? ET_REL : opt.shared ? ET_DYN : ET_EXEC, 2);
+  wr(p + 16, opt.relocatable ? ET_REL : opt.shared || opt.pie ? ET_DYN : ET_EXEC, 2);
   wr(p + 18, opt.machine, 2);
   wr(p + 20, EV_CURRENT, 4);
   if (wide) {

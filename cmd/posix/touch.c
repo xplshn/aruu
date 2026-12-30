@@ -5,6 +5,7 @@
 #endif
 #include <sys/stat.h>
 
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -39,14 +40,13 @@ touch(const char *file)
     eprintf("futimens %s:", file);
 }
 
+// the operand of -t: [[cc]yy]mmddhhmm[.ss], a time of this zone
 static time_t
-parsetime(char *str)
+parsetime(const char *str)
 {
   time_t     now;
   struct tm *cur, t = {0};
-  int        zulu = 0;
-  char      *format;
-  size_t     len = strlen(str);
+  const char *format, *end;
 
   if ((now = time(NULL)) == -1)
     eprintf("time:");
@@ -54,8 +54,7 @@ parsetime(char *str)
     eprintf("localtime:");
   t.tm_isdst = -1;
 
-  switch (len) {
-    /* -t flag argument */
+  switch (strlen(str)) {
     case 8:
       t.tm_year = cur->tm_year;
       format    = "%m%d%H%M";
@@ -76,31 +75,45 @@ parsetime(char *str)
     case 15:
       format = "%Y%m%d%H%M.%S";
       break;
-    /* -d flag argument */
-    case 19:
-      format = "%Y-%m-%dT%H:%M:%S";
-      break;
-    case 20:
-      /* only zulu-timezone supported */
-      if (str[19] != 'Z')
-        eprintf("Invalid time zone\n");
-      str[19] = 0;
-      zulu    = 1;
-      format  = "%Y-%m-%dT%H:%M:%S";
-      break;
     default:
-      eprintf("Invalid date format length\n", str);
+      eprintf("invalid time %s\n", str);
   }
 
-  if (!strptime(str, format, &t))
-    eprintf("strptime %s: Invalid date format\n", str);
-  if (zulu) {
-    t.tm_hour += t.tm_gmtoff / 60;
-    t.tm_gmtoff = 0;
-    t.tm_zone   = "Z";
-  }
+  if (!(end = strptime(str, format, &t)) || *end)
+    eprintf("invalid time %s\n", str);
 
   return mktime(&t);
+}
+
+// the operand of -d: yyyy-mm-ddThh:mm:ss[.frac][Z], where a space may stand for the T and a comma for the period
+static struct timespec
+parsedate(const char *str)
+{
+  struct tm       t    = {.tm_isdst = -1};
+  struct timespec ts   = {0};
+  long            unit = 1000000000L;
+  const char     *p;
+
+  if (!(p = strptime(str, "%Y-%m-%d", &t)) || (*p != 'T' && *p != ' ') || !(p = strptime(p + 1, "%H:%M:%S", &t)))
+    eprintf("invalid date %s\n", str);
+  if (*p == '.' || *p == ',') {
+    if (!isdigit((unsigned char)*++p))
+      eprintf("invalid date %s\n", str);
+    for (; isdigit((unsigned char)*p); p++) {
+      unit /= 10;
+      ts.tv_nsec += (*p - '0') * unit;
+    }
+  }
+  if (*p == 'Z') {
+    ts.tv_sec = timegm(&t);
+    p++;
+  } else {
+    ts.tv_sec = mktime(&t);
+  }
+  if (*p)
+    eprintf("invalid date %s\n", str);
+
+  return ts;
 }
 
 static noreturn void
@@ -131,9 +144,11 @@ main(int argc, char *argv[])
     case 'c':
       cflag = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d:str: the time as a date
     case 'd':
-    // ?man -t:str: sort or specify timestamp
+      times[0] = parsedate(EARGF(usage()));
+      break;
+    // ?man -t:str: the time as digits
     case 't':
       times[0].tv_sec  = parsetime(EARGF(usage()));
       times[0].tv_nsec = 0;

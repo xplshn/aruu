@@ -224,6 +224,23 @@ heap_up(struct Sched *s, int k, const long *cp)
 }
 
 /* finish a step and sift the steps it made ready into the heap */
+// the times alone miss an output written within the clock tick of what was built from it. one left as it was, as a
+// restat step does, marks nothing
+static void
+mark_readers(struct Sched *s, int u, int64_t before)
+{
+  const char *out = insts[u].out;
+  int         j;
+
+  if (!out[0] || mtime_of(out) == before)
+    return;
+  for (j = 0; j < s->ndep[u]; j++) {
+    struct Inst *reader = &insts[s->dependents[u][j]];
+    if (sl_has(&reader->in, out) || sl_has(&reader->stale_extra, out))
+      reader->input_written = 1;
+  }
+}
+
 static void
 finish_ready(struct Sched *s, int u, const long *cp)
 {
@@ -294,7 +311,7 @@ run_ready(struct Sched *s)
           continue;
         }
         inst = &insts[u];
-        if (!inst_stale(inst)) {
+        if (!inst->input_written && !inst_stale(inst)) {
           finish_ready(s, u, cp);
           continue;
         }
@@ -340,6 +357,7 @@ run_ready(struct Sched *s)
         if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
           restat_finish(inst, run[i].before, run[i].inmax);
           cmd_record(inst);
+          mark_readers(s, u, run[i].before);
           if (inst->out[0]) {
             char buf[32];
             snprintf(buf, sizeof buf, "%ld", ms > 0 ? ms : 1);

@@ -100,8 +100,9 @@ put(uint8_t *at, uint32_t type, uint64_t v)
 }
 
 static void
-iplt(uint8_t *code, uint64_t address, uint64_t slot)
+iplt(uint8_t *code, uint64_t address, uint64_t slot, uint64_t got)
 {
+  (void)got;
   memset(code, 0xcc, 16);
   code[0] = 0xff; /* jmp *slot(%rip) */
   code[1] = 0x25;
@@ -152,6 +153,10 @@ const struct Arch arch_x64 = {
     .irelative = X_IRELATIVE,
     .relative = X_RELATIVE,
     .absolute = {X_64},
+    .dtpmod    = X_DTPMOD64,
+    .dtpoff    = X_DTPOFF64,
+    .tpoff     = X_TPOFF64,
+    .tls_pc    = 1,
     .iplt_size = 16,
     .kind      = kind,
     .put       = put,

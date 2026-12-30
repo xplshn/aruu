@@ -13,12 +13,25 @@ enum SymbolSuffix {
   SYM_GOTTPOFF,
   SYM_PLT,
   SYM_TLVP, /* mach-o thread local variables */
+  /* of i386 alone */
+  SYM_GOT,
+  SYM_GOTOFF,
+  SYM_NTPOFF,
+  SYM_INDNTPOFF,
+  SYM_GOTNTPOFF,
+  SYM_DTPOFF,
+  SYM_TLSGD,
+  SYM_TLSLDM,
+  SYM_TLSLD,
+  SYM_GOTPC, /* no suffix: the name of the table says it */
 };
 
 enum OperandType {
   T_NONE,
   T_REG,
   T_XMM,
+  T_MM, /* of mmx */
+  T_K,  /* a mask of avx-512 */
   T_SEG,
   T_CR,
   T_DR,
@@ -58,6 +71,8 @@ enum OperandClass {
   O_RM64,
   O_R32,
   O_R64,
+  O_G32, /* a general register in the rm field */
+  O_G64,
   O_I,   /* an immediate of the operand size, at most 32 bits */
   O_I8,  /* a byte that is sign extended */
   O_U8,  /* a byte */
@@ -67,6 +82,11 @@ enum OperandClass {
   O_CL,
   O_AX, /* al, ax, eax or rax */
   O_DX,
+  O_MM,  /* mm in the reg field */
+  O_MMM, /* mm or memory in the rm field */
+  O_K,   /* a mask in the reg field */
+  O_KM,  /* a mask or memory in the rm field */
+  O_KR,  /* a mask in the rm field */
   O_X,   /* xmm in the reg field */
   O_XR,  /* xmm in the rm field */
   O_XM,  /* xmm or memory */
@@ -116,6 +136,8 @@ enum OperandClass {
 #define F_N16  (1u << 24) /* an evex memory operand of 16 bytes, not of the vector */
 #define F_N4   (1u << 25) /* an evex memory operand of 4 bytes, a broadcast of one dword */
 #define F_N8   (1u << 26) /* an evex memory operand of 8 bytes, a broadcast of one qword */
+#define F_N1   (1u << 27) /* an evex memory operand of one byte */
+#define F_CNT  (1u << 28) /* counts in cx, ecx or rcx: ext is its bytes */
 
 #define EXT_R 8 /* modrm.reg holds a register operand */
 
@@ -140,6 +162,9 @@ struct Inst {
   uint8_t            nprefix;
   uint8_t            rexw; /* asked for by the rex64 prefix */
   uint8_t            mode; /* the bits of the code it is in */
+  uint8_t            wide; /* 16 bit code with stack and branches of 32 */
+  uint8_t            mask; /* the register {%k} names, 0 for none */
+  uint8_t            zero; /* {z}: what the mask leaves out becomes zero */
   uint8_t            prefix[4];
   struct Operand     opr[MAX_OPERANDS];
 };

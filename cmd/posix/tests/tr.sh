@@ -18,4 +18,7 @@ check "141 012 142 012" 'a\0b\0' '\0' '\n'
 check "141 012 142 012" 'a\0b\0' '\000' '\n'
 check "141 000 142 000" 'a\nb\n' '\n' '\0'
 check "141 170 170" 'a\0\0' '\0' 'x'
+# a byte that breaks a utf-8 sequence is read again, so it is not lost
+check "357 277 275 012" '\303\n' 'a' 'b'
+check "141 040 142" 'a  \040b' -s ' '
 exit $failed

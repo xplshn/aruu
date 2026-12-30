@@ -155,6 +155,10 @@ reg(const char **pp, struct Operand *o)
              && (n = number(s + 3, 31)) >= 0) {
     o->type = T_XMM;
     o->size = 16 << (s[0] - 'x');
+  } else if (strncmp(s, "mm", 2) == 0 && (n = number(s + 2, 7)) >= 0) {
+    o->type = T_MM;
+  } else if (s[0] == 'k' && (n = number(s + 1, 7)) >= 0) {
+    o->type = T_K;
   } else if (strncmp(s, "cr", 2) == 0 && (n = number(s + 2, 15)) >= 0) {
     o->type = T_CR;
   } else if ((strncmp(s, "dr", 2) == 0 || strncmp(s, "db", 2) == 0)
@@ -178,10 +182,15 @@ reg(const char **pp, struct Operand *o)
 static int
 expression(const char **pp, struct Operand *o)
 {
-  static const char *const names[] = {"gotpcrel", "tpoff", "gottpoff", "plt", "tlvp"};
+  static const char *const names[] = {"gotpcrel", "tpoff",     "gottpoff",  "plt",    "tlvp",  "got",   "gotoff",
+                                      "ntpoff",   "indntpoff", "gotntpoff", "dtpoff", "tlsgd", "tlsldm",   "tlsld"};
+  static const char        table[] = "_GLOBAL_OFFSET_TABLE_";
   char                     s[12];
   int                      n;
 
+  /* i386 code adds the distance to the got to the address of the instruction */
+  if (elf32 && strncmp(skip_space(*pp), table, sizeof(table) - 1) == 0)
+    o->suffix = SYM_GOTPC;
   if (!(o->expr = expr_read(pp)))
     return 0;
   if (**pp == '@') {
@@ -373,9 +382,12 @@ matches(int class, const struct Operand *o, int size, int ptr)
     case O_RM64:
       return mem || (gpr && o->size == 8);
     case O_R32:
+    case O_G32:
       return gpr && o->size == 4;
     case O_R64:
       return gpr && o->size == ptr;
+    case O_G64:
+      return gpr && o->size == 8;
     case O_I:
       return o->type == T_IMM && (!known || fits(v, size));
     case O_I8:
@@ -394,6 +406,16 @@ matches(int class, const struct Operand *o, int size, int ptr)
       return gpr && o->size == size && o->reg == 0;
     case O_DX:
       return gpr && o->size == 2 && o->reg == 2;
+    case O_K:
+      return o->type == T_K && !o->star;
+    case O_KM:
+      return mem || (o->type == T_K && !o->star);
+    case O_KR:
+      return o->type == T_K && !o->star;
+    case O_MM:
+      return o->type == T_MM && !o->star;
+    case O_MMM:
+      return mem || (o->type == T_MM && !o->star);
     case O_XMM0:
       return o->type == T_XMM && o->reg == 0 && !o->star;
     case O_X:
@@ -407,7 +429,8 @@ matches(int class, const struct Operand *o, int size, int ptr)
     case O_SEG:
       return o->type == T_SEG && o->reg < 4;
     case O_MOFF:
-      return mem && o->base == REG_NONE && o->index == REG_NONE && !o->rip;
+      /* a load from the got keeps the byte a linker reads to see that it names no base */
+      return mem && o->base == REG_NONE && o->index == REG_NONE && !o->rip && o->suffix != SYM_GOT;
     case O_XM:
       return mem || (o->type == T_XMM && !o->star);
     case O_REL:
@@ -514,6 +537,9 @@ pick(struct Inst *in, const char *name)
 
     if (in->mode == 64 ? f->flags & F_I64 : sizes == F_Q && !(f->flags & F_D64))
       continue;
+    /* 64 bit code cannot count in cx, and no other can in rcx */
+    if (f->flags & F_CNT && f->ext == (in->mode == 64 ? 2 : 8))
+      continue;
     /* the stack and branches work in the size of the code */
     if (in->mode != 64 && sizes)
       sizes = (sizes & ~(unsigned)F_Q) | (f->flags & F_D64 ? F_W | F_L : 0);
@@ -533,14 +559,15 @@ pick(struct Inst *in, const char *name)
     for (j = 0; j < nops; ++j) {
       const struct Operand *o = &in->opr[j];
 
-      if ((class[j] == O_R || class[j] == O_RM || class[j] == O_AX) && o->type == T_REG
-          && !size)
+      if ((class[j] == O_R || class[j] == O_RM || class[j] == O_AX || class[j] == O_STAR)
+          && o->type == T_REG && !size)
         size = o->size;
     }
     if (!size && sizes && !(sizes & (sizes - 1)))
       size = sizes == F_B ? 1 : sizes == F_W ? 2 : sizes == F_L ? 4 : 8;
+    /* code16gcc widens the stack and calls, and leaves jumps and iret short */
     if (!size && sizes && (f->flags & (F_DEF | F_D64)) && in->mode != 64)
-      size = native;
+      size = in->wide && f->name[0] != 'j' && strcmp(f->name, "iret") != 0 ? 4 : native;
     if (!size && (f->flags & F_DEF))
       size = 4;
     /* gas reads an integer of no stated width as 32 bits */
@@ -559,7 +586,7 @@ pick(struct Inst *in, const char *name)
           && ((in->opr[j].size == 32 && !(f->flags & (F_VEX | F_EVEX)))
               || ((in->opr[j].size == 64 || in->opr[j].reg >= 16) && !(f->flags & F_EVEX))))
         break;
-    if (j < nops)
+    if (j < nops || ((in->mask || in->zero) && !(f->flags & F_EVEX)))
       continue;
     /* 90 with rax twice is nop, which leaves the upper half alone */
     if (f->opcode == 0x90 && (f->flags & F_PLUS) && size == 4 && !in->opr[0].reg
@@ -611,10 +638,36 @@ sse_predicate(struct Inst *in, char *name)
   return 1;
 }
 
+/* the {%k} and {z} that may follow the operand written to */
+static int
+decorations(const char **pp, struct Inst *in)
+{
+  const char *p = *pp;
+
+  while (*p == '{') {
+    p = skip_space(p + 1);
+    if (*p == 'z') {
+      ++p;
+      in->zero = 1;
+    } else if (p[0] == '%' && p[1] == 'k' && p[2] >= '1' && p[2] <= '7' && !in->mask) {
+      in->mask = p[2] - '0';
+      p += 3;
+    } else {
+      return 0;
+    }
+    p = skip_space(p);
+    if (*p != '}')
+      return 0;
+    p = skip_space(p + 1);
+  }
+  *pp = p;
+  return 1;
+}
+
 struct Inst *
 x64_parse(const char *text)
 {
-  struct Inst  in = {.mode = code_bits}, *out;
+  struct Inst  in = {.mode = code_bits, .wide = code_gcc}, *out;
   char         name[24];
   const char  *p, *q, **pp = &p;
 
@@ -657,6 +710,10 @@ x64_parse(const char *text)
     if (*p != ',')
       break;
     p = skip_space(p + 1);
+  }
+  if (!decorations(&p, &in)) {
+    as_error("%s: a mask is {%%k1} to {%%k7}, then {z} at most", name);
+    return NULL;
   }
   if (*p) {
     as_error("%s: text after the operands", name);

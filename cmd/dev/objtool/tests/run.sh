@@ -30,9 +30,10 @@ try() {
 		"$objcopy" -j "$s" -O binary "$o" "$work/bytes" || { status=1; return; }
 		echo "$s $(od -An -v -tx1 "$work/bytes" | tr -d ' \n')"
 	done >"$work/got"
-	# the order of relocations is nothing to the linker
-	"$readelf" -r "$o" | awk '/^Relocation/ { s = $3; next } /^[0-9a-f]/ { print s, $0 }' |
-		grep -v _NONE | sort >>"$work/got"
+	# the order of relocations is nothing to the linker, and only the offset, the
+	# type, the symbol and the addend are what every readelf agrees on
+	"$readelf" -r -W "$o" | awk '/^Relocation/ { s = $3; next } /^[0-9a-f]/ { print s, $1, $3 (NF > 6 && $5 != "<null>" ? " " $5 : ""), $(NF - 1) $NF }' |
+		grep -v _NONE | LC_ALL=C sort >>"$work/got"
 	if [ "$write" = -w ]; then
 		cp "$work/got" "$dir/sites_$name.want"
 	elif cmp -s "$work/got" "$dir/sites_$name.want"; then
@@ -45,6 +46,16 @@ try() {
 }
 
 try x64 "$as_x64" --hacks=jump_label,noinstr --static-call --retpoline --rethunk --no-unreachable
+
+# asked for a trial, the object stays as it was
+if $as_x64 -o "$work/dry.o" "$dir/sites_x64.s" && cp "$work/dry.o" "$work/was.o" &&
+	"$objtool" --hacks=jump_label,noinstr --retpoline --dry-run "$work/dry.o" &&
+	cmp -s "$work/dry.o" "$work/was.o"; then
+	echo "objtool dry-run: ok"
+else
+	echo "objtool dry-run: the object is not as it was"
+	status=1
+fi
 for arch in aarch64 riscv64; do
 	eval "as=\$as_$arch"
 	try "$arch" "$as" --hacks=jump_label,noinstr --static-call

@@ -705,6 +705,10 @@ fninit
 fnclex
 fnstsw %ax
 fnstsw (%rax)
+fnstsw
+1:
+	jrcxz 1b
+	jecxz 1b
 fnstcw (%rcx)
 fldcw (%r9)
 flds (%rax)

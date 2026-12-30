@@ -78,7 +78,7 @@ bad(const char *path, const char *what)
   eprintf("%s: %s: %s\n", argv0, path, what);
 }
 
-static unsigned char *
+static const unsigned char *
 at(const struct Elf *e, uint64_t off, uint64_t len)
 {
   /* an empty section takes no bytes, so its offset may lie past the end, as the linker writes it */
@@ -175,7 +175,7 @@ read_symbols(struct Elf *e)
 }
 
 struct Elf *
-elf_read(const char *path)
+elf_parse(const char *path, const unsigned char *image, size_t size)
 {
   struct Elf          *e = ecalloc(1, sizeof(*e));
   const struct Field  *eh, *sh, *ph;
@@ -184,7 +184,8 @@ elf_read(const char *path)
   int                  shent, phent;
 
   e->path  = path;
-  e->image = slurp(path, &e->size);
+  e->image = image;
+  e->size  = size;
   if (e->size < 52 || memcmp(e->image, "\177ELF", 4))
     bad(path, "not an elf file");
   if (e->image[4] != ELFCLASS32 && e->image[4] != ELFCLASS64)
@@ -264,6 +265,15 @@ elf_read(const char *path)
   }
   read_symbols(e);
   return e;
+}
+
+struct Elf *
+elf_read(const char *path)
+{
+  size_t         size;
+  unsigned char *image = slurp(path, &size);
+
+  return elf_parse(path, image, size);
 }
 
 struct ElfSection *
@@ -550,8 +560,8 @@ roundup(uint64_t v, uint64_t to)
   return to > 1 ? (v + to - 1) / to * to : v;
 }
 
-void
-elf_write(struct Elf *e, const char *path)
+unsigned char *
+elf_pack(struct Elf *e, size_t *packed)
 {
   const struct Field *eh = ehfields[e->wide], *sh = shfields[e->wide];
   int                 ehsize = eh[EH_SIZE].at, shent = sh[SH_SIZE].at;
@@ -560,8 +570,6 @@ elf_write(struct Elf *e, const char *path)
   uint32_t           *nameat;
   unsigned char      *out, *h;
   uint64_t            off, loaded = 0, shoff, size, shnum;
-  struct stat         st;
-  FILE               *f;
 
   shnum = number_sections(e);
   write_groups(e);
@@ -659,6 +667,17 @@ elf_write(struct Elf *e, const char *path)
   put(h, &eh[EH_SHNUM], shnum);
   put(h, &eh[EH_SHENTSIZE], shent);
   put(h, &eh[EH_SHSTRNDX], shstr->index);
+  *packed = size;
+  return out;
+}
+
+void
+elf_write(struct Elf *e, const char *path)
+{
+  size_t         size;
+  unsigned char *out = elf_pack(e, &size);
+  struct stat    st;
+  FILE          *f;
 
   /* the mode of what is replaced is kept */
   f = fopen(path, "wb");

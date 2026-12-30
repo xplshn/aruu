@@ -9,6 +9,7 @@
 #define ELFDATA2LSB     1
 #define EV_CURRENT      1
 #define ELFOSABI_NONE   0
+#define ELFOSABI_GNU    3
 
 #define ET_REL          1
 #define ET_EXEC         2
@@ -95,6 +96,16 @@
 
 #define DT_NULL       0
 #define DT_NEEDED     1
+#define DT_INIT       12
+#define DT_FINI       13
+#define DT_DEBUG      21
+#define DT_RUNPATH    29
+#define DT_INIT_ARRAY      25
+#define DT_FINI_ARRAY      26
+#define DT_INIT_ARRAYSZ    27
+#define DT_FINI_ARRAYSZ    28
+#define DT_PREINIT_ARRAY   32
+#define DT_PREINIT_ARRAYSZ 33
 #define DT_HASH       4
 #define DT_STRTAB     5
 #define DT_SYMTAB     6
@@ -110,9 +121,12 @@
 #define DT_FLAGS      30
 #define DT_GNU_HASH   0x6ffffef5
 #define DT_VERSYM     0x6ffffff0
+#define DT_FLAGS_1    0x6ffffffb
+#define DF_1_PIE      0x08000000
 #define DT_VERDEF     0x6ffffffc
 #define DT_VERDEFNUM  0x6ffffffd
 #define DF_SYMBOLIC   2
+#define DF_STATIC_TLS 0x10
 
 #define PF_X 1
 #define PF_W 2

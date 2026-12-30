@@ -14,11 +14,12 @@ static struct type typeauto = {.kind = TYPEVOID, .incomplete = true};
 
 static struct decl *tentativedefns, **tentativedefnsend = &tentativedefns;
 
-/* a weak symbol this unit defines is somewhere, so needs no got */
+/* what a program that may be anywhere defines is its own, and a weak symbol
+ * this unit defines is somewhere, so neither needs the got */
 static void
 definedhere(struct decl *d)
 {
-  if (direct && d->linkage == LINKEXTERN && d->attrs & ATTRWEAK)
+  if (d->linkage == LINKEXTERN && (pieflag || (direct && d->attrs & ATTRWEAK)))
     valueextern(d->value, false);
 }
 
@@ -236,8 +237,12 @@ inttype(unsigned long long size, bool sign, const struct location *loc)
     case 4:
       return sign ? &typeint : &typeuint;
     case 8:
-      return sign ? &typelong : &typeulong;
+      if (typelong.size == 8)
+        return sign ? &typelong : &typeulong;
+      return sign ? &typellong : &typeullong;
     case 16:
+      if (targ->ilp32)
+        break;
       return sign ? &typeint128 : &typeuint128;
   }
   error(loc, "no integer of %llu bytes", size);
@@ -640,6 +645,8 @@ declspecs(
         next();
         break;
       case T_INT128:
+        if (targ->ilp32)
+          error(&tok.loc, "__int128 is not supported on this target");
         ts |= SPECINT128;
         ++ntypes;
         next();
@@ -904,6 +911,7 @@ declaratortypes(
         t->qual            = QUALNONE;
         t->u.func.isvararg = false;
         t->u.func.msabi    = false;
+        t->u.func.regparm  = 0;
         t->u.func.noproto  = tok.kind == TRPAREN && ppstd < 202311L;
         t->u.func.params   = NULL;
         t->u.func.nparam   = 0;
@@ -990,10 +998,10 @@ declaratortypes(
   }
 }
 
-/* t with the functions in it of the other convention. what a typedef names
+/* t with the functions in it of the convention asked for. what a typedef names
  * is shared, so it is copied */
 static struct type *
-msabitype(const struct type *t)
+conventiontype(const struct type *t, bool msabi, int regparm)
 {
   struct type *n;
 
@@ -1001,11 +1009,23 @@ msabitype(const struct type *t)
     return (struct type *)t;
   n  = xmalloc(sizeof(*n));
   *n = *t;
-  if (t->kind == TYPEFUNC)
-    n->u.func.msabi = true;
-  else
-    n->base = msabitype(t->base);
+  if (t->kind == TYPEFUNC) {
+    n->u.func.msabi |= msabi;
+    if (regparm)
+      n->u.func.regparm = regparm;
+  } else {
+    n->base = conventiontype(t->base, msabi, regparm);
+  }
   return n;
+}
+
+/* a redeclaration that says nothing of the registers keeps what was said */
+static struct type *
+keepconvention(struct type *t, const struct type *prior)
+{
+  if (t->kind != TYPEFUNC || prior->kind != TYPEFUNC || t->u.func.regparm)
+    return t;
+  return prior->u.func.regparm ? conventiontype(t, false, prior->u.func.regparm) : t;
 }
 
 static struct qualtype
@@ -1079,7 +1099,7 @@ declarator(
                   "array length must be "
                   "non-negative"
               );
-            if (!constfits(e) || e->u.constant.u > ULLONG_MAX / base.type->size)
+            if (!constfits(e) || (base.type->size && e->u.constant.u > ULLONG_MAX / base.type->size))
               error(
                   &tok.loc,
                   "array length "
@@ -1100,11 +1120,12 @@ declarator(
     base.qual = tq;
   }
 
-  if (a && a->kind & ATTRMSABI) {
+  if (a && a->kind & (ATTRMSABI | ATTRREGPARM)) {
     /* told apart so that a call or a definition can be refused, and a type
      * that is only declared can be taken */
-    a->kind &= ~ATTRMSABI;
-    base.type = msabitype(base.type);
+    base.type = conventiontype(base.type, a->kind & ATTRMSABI, a->regparm);
+    a->kind &= ~(ATTRMSABI | ATTRREGPARM);
+    a->regparm = 0;
   }
   return base;
 }
@@ -1458,6 +1479,7 @@ declcommon(
     linkage = getlinkage(kind, sc, prior, s == &filescope);
     if (prior->linkage != linkage)
       error(&tok.loc, "%s '%s' redeclared with different linkage", kindstr, name);
+    t = keepconvention(t, prior->type);
     if (!typecompatible(t, prior->type) || tq != prior->qual)
       error(&tok.loc, "%s '%s' redeclared with incompatible type", kindstr, name);
     /* a later declaration may name it for the assembler, as the C libraries do */
@@ -1493,6 +1515,7 @@ declcommon(
             kindstr,
             name
         );
+      t = keepconvention(t, prior->type);
       if (!typecompatible(t, prior->type) || tq != prior->qual)
         error(
             &tok.loc,
@@ -1548,7 +1571,7 @@ defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
   if (d->u.obj.storage == SDAUTO)
     funcinit(f, d, init, hasinit);
   else
-    emitdata(d, init);
+    emitdata(d, init, f);
   d->defined = true;
 }
 
@@ -1620,7 +1643,7 @@ decl(struct scope *s, struct func *f)
     }
     if (!f && sc & SCREGISTER) {
       /* the one register that is the same in every function */
-      if (!asmname || strcmp(asmname + (*asmname == '%'), "rsp") != 0)
+      if (!asmname || !stackpointer(asmname))
         error(&tok.loc, "a 'register' outside a function is the stack pointer");
     }
     attributes(s, &a);
@@ -1728,7 +1751,7 @@ decl(struct scope *s, struct func *f)
               &a,
               ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRSECTION
                   | ATTRWEAK
-                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN,
+                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED | ATTRRETAIN,
               "on a static object"
           );
           symbolattrs(d, &a);
@@ -1805,7 +1828,7 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN | ATTRGNUINLINE
+                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED | ATTRRETAIN | ATTRGNUINLINE
                 | ATTRALWAYSINLINE | ATTRNOINLINE | ATTRNOGUARD,
             "on a function"
         );
@@ -1836,10 +1859,13 @@ decl(struct scope *s, struct func *f)
           /* re-open scope from function declarator */
           assert(funcscope);
           s = funcscope;
+          /* what was declared before may have said more than the definition does */
+          t = keepconvention(t, d->type);
           f = mkfunc(d, name, t, s);
           if (peek(TRBRACE))
             d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)
-                                && (d->linkage == LINKINTERN || direct || d->attrs & ATTRHIDDEN);
+                                && (d->linkage == LINKINTERN || direct || pieflag
+                                    || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
           else
             stmt(f, s);
           if (d->u.func.isnoreturn)
@@ -1873,44 +1899,49 @@ symbolattrs(struct decl *d, const struct attr *a)
     addsymbol(d);
   d->attrs |= a->kind;
   /* a declaration that says default keeps it, whatever the pragma or the flag says */
-  if ((pragmahidden || defaulthidden) && d->linkage == LINKEXTERN && !(d->attrs & ATTRVISDEFAULT))
+  if ((pragmahidden || defaulthidden) && d->linkage == LINKEXTERN
+      && !(d->attrs & (ATTRVISDEFAULT | ATTRPROTECTED)))
     d->attrs |= ATTRHIDDEN;
   if (a->section)
     d->section = a->section;
   if (a->alias)
     d->alias = a->alias;
   /* a weak symbol may be nowhere, which only the got can say, and a hidden
-   * one is in this program, so is reached directly */
+   * or protected one is in this program, so is reached directly */
   if (direct && d->linkage == LINKEXTERN && a->kind & ATTRWEAK)
     valueextern(d->value, true);
-  else if (d->linkage == LINKEXTERN && d->attrs & ATTRHIDDEN && !(d->attrs & ATTRWEAK))
+  else if (d->linkage == LINKEXTERN && d->attrs & (ATTRHIDDEN | ATTRPROTECTED) && !(d->attrs & ATTRWEAK))
     valueextern(d->value, false);
 }
 
 struct decl *
 stringdecl(struct expr *expr)
 {
-  static struct map strings;
+  /* one for each size of element: the same bytes of wider elements are aligned
+   * to their width, which a narrower literal is not */
+  static struct map maps[3];
+  struct map       *strings;
   struct mapkey     key;
   struct decl      *d;
   struct expr      *copy;
   size_t            i;
 
-  if (!strings.len)
-    mapinit(&strings, 64);
   assert(expr->kind == EXPRSTRING);
-  mapkey(&key, expr->u.string.data, expr->u.string.size);
-  if (mapput(&strings, &key, &i)) {
+  strings = &maps[expr->type->base->size / 2];
+  if (!strings->len)
+    mapinit(strings, 64);
+  mapkey(&key, expr->u.string.data, expr->u.string.size * expr->type->base->size);
+  if (mapput(strings, &key, &i)) {
     /* a literal is never written to, so it is kept with what is const */
     d        = mkdecl("string", DECLOBJECT, expr->type, QUALCONST, LINKNONE);
     d->value = mkglobal(d);
     /* the data may be written after the expression it came from is freed */
     copy  = xmalloc(sizeof(*copy));
     *copy = *expr;
-    emitdata(d, mkinit(0, expr->type->size, (struct bitfield){0}, copy));
-    strings.vals[i].p = d;
+    emitdata(d, mkinit(0, expr->type->size, (struct bitfield){0}, copy), NULL);
+    strings->vals[i].p = d;
   } else {
-    d = strings.vals[i].p;
+    d = strings->vals[i].p;
   }
   return d;
 }

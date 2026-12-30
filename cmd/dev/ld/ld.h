@@ -78,6 +78,7 @@ struct Symbol {
   uint8_t        kind, binding, type, visibility;
   uint8_t        strong_ref, ref, script, used;
   uint32_t       got, gottp, iplt; /* index + 1 */
+  uint32_t       tlsgd;            /* index + 1, of a got pair */
   uint32_t       stub;             /* index + 1, to call what a shared object has */
   uint32_t       dynindex;         /* in the dynamic symbols, of an import */
   uint32_t       out;              /* index in the output symbol table */
@@ -89,11 +90,16 @@ struct Symbol {
 enum { HASH_SYSV = 1, HASH_GNU = 2 };
 
 struct Options {
-  const char  *output, *entry, *map, *soname;
+  const char  *output, *entry, *map, *soname, *interp, *rpath;
   int          shared, bsymbolic, hash_style;
+  int          pie; /* a program that may be put anywhere */
+  int          dynamic; /* a loader adjusts what is made, and binds its names */
+  int          export_dynamic, no_undefined;
   int          machine; /* 0 until an input or -m says */
   int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
   int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;
+  /* a partial link puts the members of its groups with the rest, and temporary labels stay */
+  int          force_groups, discard_none;
   int          static_libs; /* -l takes no shared object */
   uint32_t     eflags;
   uint64_t     maxpage, commonpage, image_base;
@@ -142,6 +148,7 @@ const char    *script_default(void);
 /* layout.c */
 /* marks the sections that the script says KEEP of */
 void     layout_keep(void);
+struct OutSec *output_named(const char *name);
 uint64_t layout_address(const struct InSec *);
 void     layout_prepare(void);
 void     layout(void);
@@ -162,12 +169,16 @@ void     merge_properties(void);
 void     allocate_common(void);
 void     synthetic_fill(void);
 uint64_t target_address(const struct Symbol *, int64_t addend);
+int      relocs_static_tls(void);
 uint64_t tls_start(void);
 uint64_t tls_size(void);
 uint64_t tls_align(void);
 uint64_t got_address(void);
 
-/* dynamic.c: what a shared object is found and bound by */
+/* dynamic.c: what a loader finds and binds by */
+void          dynamic_asked(const char *name);
+void          dynamic_leave(void);
+struct InSec *interp_section(void);
 void          dynamic_prepare(void);
 void          dynamic_fill(void);
 struct InSec *dynamic_section(void);

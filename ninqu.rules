@@ -307,13 +307,19 @@
     (out $(OUTP))
     (exec $(CC) -static -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS))))
 
+;; the archive read and written, which ar and objcopy share
+(rule ARCHIVE_OBJ
+  (glob "cmd/dev/ar/archive.c")
+  (gate (or build_dev_ar build_dev_cc))
+  (after DEVCONF)
+  (use OBJ))
 (rule AR_OBJ
   (glob "cmd/dev/ar/*.c")
   (gate build_dev_ar)
-  (skip "tinyar.c")
+  (skip "tinyar.c" "archive.c")
   (after DEVCONF)
   (use OBJ -Icmd/dev/ar))
-(use STATIC AR build_dev_ar cmd/dev/ar/ar (AR_OBJ LIBUTIL LIBUTF))
+(use STATIC AR build_dev_ar cmd/dev/ar/ar (AR_OBJ ARCHIVE_OBJ LIBUTIL LIBUTF))
 
 ;; what reads and rewrites elf files: nm, readelf and objcopy share one reader
 (rule ELFOBJ_OBJ
@@ -338,7 +344,7 @@
   (gate build_dev_cc)
   (after DEVCONF)
   (use OBJ))
-(use STATIC OBJCOPY build_dev_cc cmd/dev/objcopy/objcopy (OBJCOPY_OBJ ELFOBJ_OBJ LIBUTIL LIBUTF))
+(use STATIC OBJCOPY build_dev_cc cmd/dev/objcopy/objcopy (OBJCOPY_OBJ ELFOBJ_OBJ ARCHIVE_OBJ LIBUTIL LIBUTF))
 
 (rule OBJTOOL_OBJ
   (glob "cmd/dev/objtool/*.c" "cmd/dev/objtool/arch/*/*.c")
@@ -427,8 +433,15 @@
   (dep CCRT_OBJ CCRT_ASM)
   (out "cmd/dev/cc/libccrt.a")
   (use ARCHIVE))
+; the same for the 32 bit x86, where configure found its libc
+(rule CCRT32
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (dep "shared/libccrt/i386.sh" "glob:shared/libccrt/*.c")
+  (out "cmd/dev/cc/i386/libccrt.a")
+  (exec sh shared/libccrt/i386.sh cmd/dev/cc/config.h $(OUT) $(AR) $(CC) $(CFLAGS)))
 
-(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT)
+(join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT CCRT32)
 
 ; man pages: mdoc and text pages from ?man-marked sources
 (rule MKMAN
@@ -492,8 +505,16 @@
 (rule CC_TEST
   (in test)
   (phony)
-  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe" "cmd/dev/nm/nm" "cmd/dev/cc/libccrt.a")
+  (dep "cmd/dev/cc/tests/run.sh" "glob:cmd/dev/cc/tests/*" "cmd/dev/cc/cc" "cmd/dev/cc/cc1" "cmd/dev/cc/cpp" "cmd/dev/as/as" "cmd/dev/ld/ld" "cmd/dev/cc/qbe" "cmd/dev/nm/nm" "cmd/dev/cc/libccrt.a" "cmd/dev/cc/i386/libccrt.a")
   (exec sh cmd/dev/cc/tests/run.sh cmd/dev/cc/cc))
+
+; objcopy on an archive, against the archive ar makes of the objects changed one by one
+(rule OBJCOPY_TEST
+  (in test)
+  (phony)
+  (gate (and build_dev_cc build_dev_ar))
+  (dep "cmd/dev/objcopy/tests/archive.sh" "cmd/dev/objcopy/objcopy" "cmd/dev/ar/ar" "cmd/dev/as/as" "cmd/dev/ld/ld")
+  (exec sh cmd/dev/objcopy/tests/archive.sh cmd/dev/objcopy/objcopy cmd/dev/ar/ar cmd/dev/as/as cmd/dev/ld/ld))
 
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST
@@ -510,6 +531,38 @@
   (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
   (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
 
+; how sh reads its command line
+(rule SH_TEST
+  (in test)
+  (phony)
+  (gate build_posix_sh)
+  (dep "cmd/posix/tests/sh.sh" "cmd/posix/sh/sh")
+  (exec sh cmd/posix/tests/sh.sh cmd/posix/sh/sh))
+
+; how touch reads a time
+(rule TOUCH_TEST
+  (in test)
+  (phony)
+  (gate build_posix_touch)
+  (dep "cmd/posix/tests/touch.sh" "cmd/posix/touch")
+  (exec sh cmd/posix/tests/touch.sh cmd/posix/touch))
+
+; the numbers id writes for a user with no name
+(rule ID_TEST
+  (in test)
+  (phony)
+  (gate build_posix_id)
+  (dep "cmd/posix/tests/id.sh" "cmd/posix/id")
+  (exec sh cmd/posix/tests/id.sh cmd/posix/id))
+
+; the sizes dd takes
+(rule DD_TEST
+  (in test)
+  (phony)
+  (gate build_posix_dd)
+  (dep "cmd/posix/tests/dd.sh" "cmd/posix/dd")
+  (exec sh cmd/posix/tests/dd.sh cmd/posix/dd))
+
 ; where xargs puts what it reads
 (rule XARGS_TEST
   (in test)
@@ -525,6 +578,44 @@
   (gate build_posix_tr)
   (dep "cmd/posix/tests/tr.sh" "cmd/posix/tr")
   (exec sh cmd/posix/tests/tr.sh cmd/posix/tr))
+
+(rule SORT_TEST
+  (in test)
+  (phony)
+  (gate build_posix_sort)
+  (dep "cmd/posix/tests/sort.sh" "cmd/posix/sort")
+  (exec sh cmd/posix/tests/sort.sh cmd/posix/sort))
+
+; wc and cmp take shortcuts over their input, so what they count and where they stop is checked
+(rule WC_TEST
+  (in test)
+  (phony)
+  (gate build_posix_wc)
+  (dep "cmd/posix/tests/wc.sh" "cmd/posix/wc")
+  (exec sh cmd/posix/tests/wc.sh cmd/posix/wc))
+
+(rule CMP_TEST
+  (in test)
+  (phony)
+  (gate build_posix_cmp)
+  (dep "cmd/posix/tests/cmp.sh" "cmd/posix/cmp")
+  (exec sh cmd/posix/tests/cmp.sh cmd/posix/cmp))
+
+; head of lines and of bytes
+(rule HEAD_TEST
+  (in test)
+  (phony)
+  (gate build_posix_head)
+  (dep "cmd/posix/tests/head.sh" "cmd/posix/head")
+  (exec sh cmd/posix/tests/head.sh cmd/posix/head))
+
+; tar on a header other programs write
+(rule TAR_TEST
+  (in test)
+  (phony)
+  (gate build_pseudo_tar)
+  (dep "cmd/pseudo/tests/tar.sh" "cmd/pseudo/tar")
+  (exec sh cmd/pseudo/tests/tar.sh cmd/pseudo/tar))
 
 ; make: ?= leaves a macro alone when it has a value, a built-in default included, as the other makes do
 (rule MAKE_TEST
@@ -699,6 +790,9 @@
       mkdir -p \"$d/lib/aruu/lib\"
       cp cmd/dev/cc/libccrt.a \"$d/lib/aruu/lib/libccrt.a\"
       chmod 644 \"$d/lib/aruu/lib/libccrt.a\"
+      mkdir -p \"$d/lib/aruu/lib/i386\"
+      cp cmd/dev/cc/i386/libccrt.a \"$d/lib/aruu/lib/i386/libccrt.a\"
+      chmod 644 \"$d/lib/aruu/lib/i386/libccrt.a\"
     fi
 
     printf '  INSTALL %s/lib/libaruu.a\n' '$(PREFIX)'
@@ -749,7 +843,7 @@
     for h in cmd/dev/cc/include/*.h; do
       rm -f \"$d/lib/aruu/include/${h##*/}\"
     done
-    rm -f \"$d/lib/aruu/lib/libccrt.a\"
+    rm -f \"$d/lib/aruu/lib/libccrt.a\" \"$d/lib/aruu/lib/i386/libccrt.a\"
     for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
       if [ -d \"$dir\" ] && [ -z \"`ls -A \"$dir\"`\" ]; then
         rmdir \"$dir\" || exit 1

@@ -365,6 +365,9 @@ parseinit(struct scope *s, struct type *t)
         focus(&p);
     }
     if (consume(TLBRACE)) {
+      /* braces straight inside those of an array or vector are of its first element, also empty */
+      if (p.cur && p.cur == p.sub && (p.cur->type->kind == TYPEARRAY || p.cur->type->kind == TYPEVECTOR))
+        focus(&p);
       if (consume(TRBRACE)) {
         if (p.sub->type->incomplete) {
           if (!ppgnu)
@@ -377,16 +380,13 @@ parseinit(struct scope *s, struct type *t)
         }
         goto next;
       }
-      if (p.cur == p.sub) {
-        if (p.cur->type->prop & PROPSCALAR)
-          error(
-              &tok.loc,
-              "nested braces around "
-              "scalar initializer"
-          );
-        assert(p.cur->type->kind == TYPEARRAY || p.cur->type->kind == TYPEVECTOR);
-        focus(&p);
-      }
+      /* an aggregate is focused by now, so this is a scalar */
+      if (p.cur == p.sub)
+        error(
+            &tok.loc,
+            "nested braces around "
+            "scalar initializer"
+        );
       p.cur        = p.sub;
       p.cur->iscur = true;
       continue;

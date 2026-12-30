@@ -5,7 +5,32 @@
  66 0f 01 1e 6d 00 66 b8 48 00 00 00 68 6d 00 66
  68 00 00 00 00 b8 00 00 00 00 8b 1d 00 00 00 00
  e8 fc ff ff ff eb 99 0f 84 fc ff ff ff 00 00 00
- 00 08 00 00 00 f8 ff ff ff 6d 00 00 00 01
+ 00 08 00 00 00 f8 ff ff ff 6d 00 00 00 01 c3 90
+ c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 90
+ c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 89 f6
+ c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 8d 74 00
+ c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 8d b4 00 00
+ c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 2e 8d b4 00 00
+ c3 c3 c3 c3 c3 c3 c3 c3 c3 c3 90 2e 8d b4 00 00
+ c3 c3 c3 c3 c3 c3 c3 c3 c3 89 f6 2e 8d b4 00 00
+ c3 c3 c3 c3 c3 c3 c3 c3 8d 74 00 2e 8d b4 00 00
+ c3 c3 c3 c3 c3 c3 c3 8d b4 00 00 2e 8d b4 00 00
+ c3 c3 c3 c3 c3 c3 2e 8d b4 00 00 2e 8d b4 00 00
+ c3 c3 c3 c3 c3 90 2e 8d b4 00 00 2e 8d b4 00 00
+ c3 c3 c3 c3 89 f6 2e 8d b4 00 00 2e 8d b4 00 00
+ c3 c3 c3 8d 74 00 2e 8d b4 00 00 2e 8d b4 00 00
+ c3 c3 8d b4 00 00 2e 8d b4 00 00 2e 8d b4 00 00
+ c3 eb 0d 8d 74 00 2e 8d b4 00 00 2e 8d b4 00 00
+ c3 66 e9 89 00 00 00 89 f6 2e 8d b4 00 00 2e 8d
+ b4 00 00 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d b4
+ 00 00 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d b4 00
+ 00 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d b4 00 00
+ 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d b4 00 00 2e
+ 8d b4 00 00 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d
+ b4 00 00 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d b4
+ 00 00 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d b4 00
+ 00 2e 8d b4 00 00 2e 8d b4 00 00 2e 8d b4 00 00
+ c3
 00000000 R_386_32 .text
 00000001 R_386_16 .data
 00000004 R_386_PC32 start

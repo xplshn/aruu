@@ -61,7 +61,8 @@ char         **argptr;         /* argument list for builtin commands */
 char          *shoptarg;       /* set by nextopt (like getopt) */
 char          *nextopt_optptr; /* used by nextopt */
 
-char *minusc; /* argument to -c option */
+char      *minusc;         /* argument to -c option */
+static int command_string; /* -c was given: the first operand is the command */
 
 static int  options(int);
 static void minus_o(char *, int);
@@ -88,6 +89,12 @@ procargs(int argc, char **argv)
     optval[i] = 2;
   privileged = (getuid() != geteuid() || getgid() != getegid());
   login |= options(1);
+  // the command is the first operand and not the word after -c, which may be -- or another option
+  if (command_string) {
+    if ((minusc = *argptr) == NULL)
+      error("Bad -c option");
+    argptr++;
+  }
   if (*argptr == NULL && minusc == NULL)
     sflag = 1;
   if (iflag != 0 && sflag == 1 && isatty(0) && isatty(1)) {
@@ -147,8 +154,10 @@ options(int cmdline)
   int   c;
   int   login = 0;
 
-  if (cmdline)
-    minusc = NULL;
+  if (cmdline) {
+    minusc         = NULL;
+    command_string = 0;
+  }
   while ((p = *argptr) != NULL) {
     argptr++;
     if ((c = *p++) == '-') {
@@ -185,12 +194,7 @@ options(int cmdline)
     }
     while ((c = *p++) != '\0') {
       if (c == 'c' && cmdline) {
-        char *q;
-
-        q = *argptr++;
-        if (q == NULL || minusc != NULL)
-          error("Bad -c option");
-        minusc = q;
+        command_string = 1;
       } else if (c == 'l' && cmdline) {
         login = 1;
       } else if (c == 'o') {

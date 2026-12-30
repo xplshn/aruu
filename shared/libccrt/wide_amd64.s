@@ -1,4 +1,4 @@
-/* int128_amd64.s: x86-64 __int128 multiply/divide/remainder, called from cc1-emitted
+/* wide_amd64.s: x86-64 __int128 multiply/divide/remainder, called from cc1-emitted
  * code (see cmd/dev/cc/qbe.c's funcdiv128). qbe has no widening
  * multiply and no divide wider than 64 bits, and division needs a bit
  * serial long-division loop no ir-level codegen could express, so both
@@ -15,6 +15,7 @@
  * word) plus two truncating imul (the cross terms)
  */
 .globl __multi3
+.hidden __multi3
 __multi3:
 	/* a: rdi=a_lo rsi=a_hi   b: rdx=b_lo rcx=b_hi */
 	movq %rsi, %r8
@@ -36,6 +37,7 @@ __multi3:
  * the same technique qbe.c uses for branchless __int128 subtraction)
  */
 .globl __udivmodti4
+.hidden __udivmodti4
 __udivmodti4:
 	/* a: rdi=a_lo rsi=a_hi   b: rdx=b_lo rcx=b_hi   rem: r8 */
 	push %r12

@@ -12,6 +12,7 @@ enum {
   R_UNKNOWN,
   R_SKIP,       /* nothing to do */
   R_ABS,        /* S + A */
+  R_LOW,        /* S + A, of which only the bits below a page are kept */
   R_PC,         /* S + A - P */
   R_PAGE_PC,    /* page(S + A) - page(P) */
   R_GOT_PC,     /* G + A - P */
@@ -28,7 +29,7 @@ enum {
   R_GOTTP_OFF,  /* its address - GOT */
   R_DTP,        /* S + A - start of the tls block */
   R_SIZE,       /* size of S + A */
-  R_TLSGD,      /* general dynamic, turned into a fixed offset */
+  R_TLSGD,      /* general dynamic: a got pair, or turned into a fixed offset */
   R_TLSLD,      /* local dynamic, the same */
   R_PCREL_LO,   /* S names the place of a R_PC whose low part goes here */
 };
@@ -39,16 +40,25 @@ struct Arch {
   uint32_t irelative; /* relocation that runs an ifunc resolver */
   uint32_t relative;  /* adds where a shared object is loaded to an address */
   uint32_t absolute[2]; /* the word sized address relocations, which that can follow */
+  /* what asks the loader for the module of a thread local, its offset there and
+   * its offset from the thread pointer. 0 where shared objects have none yet */
+  uint32_t dtpmod, dtpoff, tpoff;
+  int      tls_pc; /* a dynamic sequence names its got pair from the place, not from the got */
   unsigned iplt_size;
-  int      iplt_absolute; /* the stub names its slot by address, so cannot be moved */
+  /* the call whose caller keeps the got where the stub of a position
+   * independent output looks, 0 where the stub needs no register */
+  uint32_t stub_call;
   int      got_base_at_end; /* the got symbol points past its start */
   int (*kind)(uint32_t type);
+  /* the kind as the instruction has it, whose bytes come before the place. null where the type says it all */
+  int (*coded)(int kind, const uint8_t *place);
   /* writes v into the place, 0 if it does not fit */
   int (*put)(uint8_t *at, uint32_t type, uint64_t v);
   /* the addend that a section without addends keeps in the place */
   int64_t (*addend)(const uint8_t *at, uint32_t type);
-  /* code at address that jumps to the address the slot holds */
-  void (*iplt)(uint8_t *code, uint64_t address, uint64_t slot);
+  /* code at address that jumps to the address the slot holds. got is where the
+   * got of a position independent output is, 0 in a fixed one */
+  void (*iplt)(uint8_t *code, uint64_t address, uint64_t slot, uint64_t got);
   /* offset from the thread pointer of the byte at off in the tls block */
   int64_t (*tp_offset)(uint64_t off, uint64_t size, uint64_t align);
   /* rewrites a dynamic tls sequence at rel offset to use T directly,

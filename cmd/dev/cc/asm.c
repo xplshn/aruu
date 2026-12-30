@@ -11,7 +11,7 @@
 #include "cc.h"
 
 /* what a constraint may be satisfied by */
-#define ANYREG "rqQRlgabcdSDxX{"
+#define ANYREG "rqQRlgabcdSDxXA{"
 #define ANYMEM "moV"
 /* the two at the top of the x87 stack, which are reached through memory */
 #define ANYX87 "tu"
@@ -158,6 +158,9 @@ operand(struct scope *s, struct asmstmt *a, bool output)
       op->defer = true;
     }
   }
+  /* a register does not hold two words of 32 bits: what may stay in memory does */
+  if (!op->imm && targ->ilp32 && op->expr->type->size > 4 && !strchr(p, 'A') && strpbrk(p, ANYMEM "g"))
+    p = "m";
   if (*p == '@') {
     op->flag = true;
   } else if (!op->imm && !isdigit((unsigned char)*p) && !strpbrk(p, ANYREG)) {

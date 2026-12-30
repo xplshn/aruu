@@ -25,8 +25,9 @@ host_libdirs="/usr/lib /lib /usr/local/lib"
 host_gccdirs="/usr/lib/gcc/*/*/ /usr/local/lib/gcc/*/*/"
 host_incdirs="/usr/include /usr/local/include"
 host_multiarch_incdir=/usr/include/x86_64-linux-gnu
-root_libdir=/lib
-root_incdir=/include
+host_multiarch_incdir32=/usr/include/i386-linux-gnu
+root_libdir=${ARUU_PATH_LIB:-/lib}
+root_incdir=${ARUU_PATH_INCLUDE:-/include}
 
 devdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
@@ -86,10 +87,19 @@ printf 'host:   %s\n' "$host"
 printf 'target: %s\n' "$target"
 
 # map target to architecture constants used by as, ld, libtcutil
+ptrsize=8
+x86_32=0
 case "$target" in
 x86_64-*|amd64-*)
 	tc_arch=1
 	machine=EM_X86_64
+	;;
+i[3-6]86-*)
+	# the as and ld of x86, which the compiler asks for 32 bits
+	tc_arch=1
+	machine=EM_386
+	ptrsize=4
+	x86_32=1
 	;;
 aarch64-*)
 	tc_arch=2
@@ -192,44 +202,96 @@ if [ -z "${ARUU_PATH_ROOT:-}" ]; then
 	ARUU_PATH_ROOT=$root
 fi
 
-# build library search paths
-searchpaths=$crtdir
-[ -n "$gcclibdir" ] && searchpaths="$searchpaths $gcclibdir"
+# linkset CRTDIR [GCCDIR]: sets linkflags, startfiles, deflibs and endfiles to what a link with the libc in CRTDIR takes
+# beside its inputs: crt1 crti crtn are standard across libcs, crtbegin and crtend come with gcc. libgcc is listed when
+# present and the static linker skips unused members, so it is harmless on musl. libc wraps libgcc because libgcc_eh
+# needs libc symbols (pthread_cond) and libc needs libgcc symbols (unwind)
+linkset() {
+	linkflags=
+	for dir in "$@"; do
+		[ -z "$dir" ] || linkflags=$linkflags' "-L", "'$(runpath "$dir")'",'
+	done
+	startfiles='"-l", ":crt1.o", "-l", ":crti.o"'
+	deflibs='"-l", "c"'
+	endfiles='"-l", ":crtn.o"'
 
-linkflags=
-for dir in $searchpaths; do
-	linkflags=$linkflags' "-L", "'$(runpath "$dir")'",'
-done
+	if [ -n "${2:-}" ] && [ -f "$2/crtbeginT.o" ]; then
+		startfiles=$startfiles', "-l", ":crtbeginT.o"'
 
-# what a link gets beside its inputs: crt1 crti crtn are standard across
-# libcs, crtbegin and crtend come with gcc. libgcc is listed when present and
-# the static linker skips unused members, so it is harmless on musl. libc
-# wraps libgcc because libgcc_eh needs libc symbols (pthread_cond) and libc
-# needs libgcc symbols (unwind)
-startfiles='"-l", ":crt1.o", "-l", ":crti.o"'
-deflibs='"-l", "c"'
-endfiles='"-l", ":crtn.o"'
-
-if [ -n "$gcclibdir" ] && [ -f "$gcclibdir/crtbeginT.o" ]; then
-	startfiles=$startfiles', "-l", ":crtbeginT.o"'
-
-	if [ -f "$gcclibdir/libgcc.a" ]; then
-		deflibs=$deflibs', "-l", "gcc"'
-		if [ -f "$gcclibdir/libgcc_eh.a" ]; then
-			deflibs=$deflibs', "-l", "gcc_eh"'
+		if [ -f "$2/libgcc.a" ]; then
+			deflibs=$deflibs', "-l", "gcc"'
+			if [ -f "$2/libgcc_eh.a" ]; then
+				deflibs=$deflibs', "-l", "gcc_eh"'
+			fi
+			deflibs=$deflibs', "-l", "c"'
 		fi
-		deflibs=$deflibs', "-l", "c"'
-	fi
 
-	endfiles='"-l", ":crtend.o", '$endfiles
-fi
+		endfiles='"-l", ":crtend.o", '$endfiles
+	fi
+}
+
+# loader [FLAG]: the loader that what the compiler links names, none where it links static only
+loader() {
+	printf 'int main(void){return 0;}\n' | $CC "$@" -### -xc - 2>&1 |
+		sed -n 's|.*-dynamic-linker"\{0,1\} "\{0,1\}\([^" ]*\).*|\1|p' | head -n 1
+}
+
+# file32 NAME: where the compiler says the 32 bit x86 has NAME, a path below the sysroot, or nothing
+file32() {
+	found=$($CC -m32 -print-file-name="$1" 2>/dev/null) || return 0
+	case "$found" in
+	"${root%/}"/*) [ ! -f "$found" ] || printf '%s' "$found" ;;
+	esac
+}
+
+# an x86_64 compiler also links for i386 where there is a libc of it, which the compiler that builds this is asked for:
+# its crt1.o is an object of 32 bits, the fifth byte of which is 1
+have32=0
+linkflags32=
+loader32=
+startfiles32=0
+deflibs32=0
+endfiles32=0
+case "$target" in
+x86_64-*|amd64-*)
+	crt32=$(file32 crt1.o)
+	if [ -n "$crt32" ] && [ "$(od -An -tu1 -j4 -N1 "$crt32" | tr -d ' ')" = 1 ]; then
+		have32=1
+		begin32=$(file32 crtbeginT.o)
+		gccdir32=
+		[ -z "$begin32" ] || gccdir32=$(normpath "$(dirname "$begin32")")
+		linkset "$(normpath "$(dirname "$crt32")")" "$gccdir32"
+		linkflags32=$linkflags
+		loader32=$(loader -m32)
+		startfiles32=$startfiles
+		deflibs32=$deflibs
+		endfiles32=$endfiles
+		printf 'i386 libc directory: %s\n' "$(dirname "$crt32")"
+	else
+		printf 'no i386 libc: cc -m32 compiles and does not link\n'
+	fi
+	;;
+esac
+
+linkset "$crtdir" "$gcclibdir"
 
 if [ -n "$root" ]; then
-	sysincdirs=$(runpath "${root%/}${ARUU_PATH_INCLUDE:-$root_incdir}")
+	sysincdirs=$(runpath "${root%/}$root_incdir")
 else
-	sysincdirs="$host_incdirs"
-	case "$target" in
-	x86_64-*|amd64-*) sysincdirs="$sysincdirs $host_multiarch_incdir" ;;
+	# the compiler that builds this knows where the headers of its libc are.
+	# the host directories belong to it only when that is one of them
+	libcinc=$(printf '#include <stdio.h>\n' | $CC -E -xc - |
+		sed -n 's|^# *[a-z]* *[0-9][0-9]* "\(.*\)/stdio\.h".*|\1|p' | head -n 1)
+	[ -n "$libcinc" ] || fail "$CC does not say where stdio.h is"
+	case " $host_incdirs " in
+	*" $libcinc "*)
+		sysincdirs="$host_incdirs"
+		case "$target" in
+		x86_64-*|amd64-*) sysincdirs="$sysincdirs $host_multiarch_incdir" ;;
+		i[3-6]86-*) sysincdirs="$sysincdirs $host_multiarch_incdir32" ;;
+		esac
+		;;
+	*) sysincdirs=$libcinc ;;
 	esac
 fi
 includedirs=
@@ -237,6 +299,36 @@ for dir in $sysincdirs; do
 	includedirs=$includedirs' "'$dir'",'
 	printf 'system include: %s\n' "$dir"
 done
+
+# the headers of the i386 libc, found the same way. under a sysroot there is one directory of them
+includedirs32=$includedirs
+if [ "$have32" = 1 ] && [ -z "$root" ]; then
+	libcinc=$(printf '#include <stdio.h>\n' | $CC -m32 -E -xc - |
+		sed -n 's|^# *[a-z]* *[0-9][0-9]* "\(.*\)/stdio\.h".*|\1|p' | head -n 1)
+	[ -n "$libcinc" ] || fail "$CC -m32 does not say where stdio.h is"
+	case " $host_incdirs " in
+	*" $libcinc "*)
+		incs32=$host_incdirs
+		[ ! -d "$host_multiarch_incdir32" ] || incs32="$incs32 $host_multiarch_incdir32"
+		;;
+	*) incs32=$libcinc ;;
+	esac
+	includedirs32=
+	for dir in $incs32; do
+		includedirs32=$includedirs32' "'$dir'",'
+	done
+fi
+
+# the libc of a 32 bit x86 target is the one -m32 links with
+if [ "$x86_32" = 1 ]; then
+	have32=1
+	linkflags32=$linkflags
+	loader32=$(loader)
+	startfiles32=$startfiles
+	deflibs32=$deflibs
+	endfiles32=$endfiles
+	includedirs32=$includedirs
+fi
 
 DEFAULT_CPP=$(printf '"%s", ' cpp)
 DEFAULT_QBE=$(printf '"%s", ' qbe)
@@ -269,7 +361,7 @@ cat >"$devdir/config.h.new" <<EOF
 
 #define TC_TARGET_PLATFORM  $tc_platform
 
-#define TARGET_POINTER_SIZE  8
+#define TARGET_POINTER_SIZE  $ptrsize
 
 #define MACHINE_TYPE  $machine
 
@@ -291,7 +383,18 @@ static const char *const sysincdirs[]    = {$includedirs};
 static const char *const preprocesscmd[] = {$DEFAULT_CPP};
 static const char *const codegencmd[]    = {$DEFAULT_QBE};
 static const char *const assemblecmd[]   = {$DEFAULT_AS};
-static const char *const linkcmd[]       = {$DEFAULT_LD$linkflags};
+static const char *const linkcmd[]       = {$DEFAULT_LD};
+static const char *const linkdirs[]      = {$linkflags};
+static const char loader[]               = "$(loader)";
+
+/* the 32 bit x86. where there is no libc of it nothing is linked, and the headers are the native ones */
+#define HAVE_LIBC32 $have32
+static const char *const startfiles32[]  = {$startfiles32};
+static const char *const deflibs32[]     = {$deflibs32};
+static const char *const endfiles32[]    = {$endfiles32};
+static const char *const sysincdirs32[]  = {$includedirs32};
+static const char *const linkdirs32[]    = {${linkflags32:-0}};
+static const char loader32[]             = "$loader32";
 EOF
 publish "$devdir/cc/config.h.new" "$devdir/cc/config.h"
 echo done
