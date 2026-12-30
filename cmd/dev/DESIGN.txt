@@ -114,7 +114,8 @@ there is no such libc, -m32 compiles and only -nostdlib links, which is what
 a boot loader or a kernel asks. -fpic and -fpie hand qbe "-m pic", which
 reaches data from the address of the got, held in an ordinary register, and
 calls another object by its got slot, so no plt and no reserved register. ld
-does not rewrite the general and local dynamic sequences of its thread locals.
+turns the general and local dynamic sequences other compilers write for thread
+locals into reads of the thread pointer.
 
 The linux kernel
 ----------------

@@ -87,6 +87,24 @@ machine aarch64 aarch64-linux-gnu qemu-aarch64 ""
 machine riscv64 riscv64-linux-gnu qemu-riscv64 ""
 machine arm armv7-linux-gnueabi qemu-arm "-marm"
 
+# the dynamic sequences of thread locals, in a static program of the host c library
+for bits in 64 32; do
+	target=tls$bits runner=
+	echo 'int main(void) { return 0; }' >probe.c
+	if ! clang -m$bits -static -o probe probe.c 2>cc.log; then
+		echo "$target: skipped, no static c library"
+		continue
+	fi
+	before=$failures
+	for plt in -fplt -fno-plt; do
+		clang -m$bits -O1 -fPIC $plt -c "$src/tls.c" &&
+			clang -m$bits -O1 -fPIC $plt -c "$src/tlsdef.c" &&
+			clang -m$bits -static --ld-path="$ld" -o tls tls.o tlsdef.o &&
+			[ "$(./tls)" = "6 13" ] || fail "$target" "with $plt"
+	done
+	[ $failures = "$before" ] && echo "$target: ok"
+done
+
 # a shared object, loaded by the c library of the host
 target=shared runner=
 if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; then
