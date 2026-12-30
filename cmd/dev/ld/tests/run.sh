@@ -135,6 +135,19 @@ if [ "$(uname -m)" = x86_64 ] && clang -o loads "$src/loads.c" -ldl 2>cc.log; th
 		fail shared "a discarded section names what is nowhere"
 	readelf -d bare.so | grep -q 'RELA\|(REL' && fail shared "an empty table of relocations is named"
 	[ $failures = "$before" ] && echo "shared: ok"
+
+	# a position independent program that uses a shared object, which leaves it a name to define
+	target=dynamic
+	before=$failures
+	clang -O1 -fPIC -c "$src/dynlib.c" && "$ld" -shared -Bsymbolic -o libdyn.so dynlib.o &&
+		clang -O1 -fPIE -c "$src/dyn.c" &&
+		clang -pie --ld-path="$ld" -o dyn dyn.o -L. -ldyn -Wl,-rpath,'$ORIGIN' &&
+		[ "$(./dyn)" = "30 42 1 1" ] || fail dynamic "the program"
+	nm -D dyn | grep -q ' D program_value$' || fail dynamic "what the object asks for is not offered"
+	nm -D dyn | grep -q kept_to_itself && fail dynamic "a name nothing asks for is offered"
+	"$ld" -shared -Bsymbolic -z defs -o libdyn.so dynlib.o 2>/dev/null &&
+		fail dynamic "-z defs takes a name defined nowhere"
+	[ $failures = "$before" ] && echo "dynamic: ok"
 else
 	echo "shared: skipped"
 fi

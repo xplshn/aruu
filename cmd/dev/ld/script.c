@@ -18,6 +18,7 @@ static const char default_script[] =
     "SECTIONS\n"
     "{\n"
     "  . = SEGMENT_START(\"text-segment\", IMAGE_BASE) + SIZEOF_HEADERS;\n"
+    "  .interp : { *(.interp) }\n"
     "  .note.gnu.build-id : { *(.note.gnu.build-id) }\n"
     "  .note.gnu.property : { *(.note.gnu.property) }\n"
     "  .note.ABI-tag : { *(.note.ABI-tag) }\n"

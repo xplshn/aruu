@@ -75,6 +75,21 @@ input(const char *name, int library)
   inputs[ninputs++].whole    = opt.whole_archive;
 }
 
+/* the directories of -rpath, as the loader takes them: one after another */
+static void
+runpath(const char *dir)
+{
+  size_t had = opt.rpath ? strlen(opt.rpath) + 1 : 0, n = strlen(dir) + 1;
+  char  *all = emalloc(had + n);
+
+  if (had) {
+    memcpy(all, opt.rpath, had - 1);
+    all[had - 1] = ':';
+  }
+  memcpy(all + had, dir, n);
+  opt.rpath = all;
+}
+
 static void
 usage(void)
 {
@@ -191,12 +206,12 @@ ignored(char ***argv)
       ")",             "warn-common",    "fatal-warnings", "no-warn-rwx-segments",
       "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
       "nostdlib",      "X",              "x",           "d",               "dc",
-      "dp",            "relax",          "no-relax",    "no-undefined",    "add-needed",
+      "dp",            "relax",          "no-relax",    "add-needed",
       "no-add-needed", "enable-new-dtags", "warn-shared-textrel", "be8",   "no-warn-mismatch",
       "O1",            "O2",             "O0",          "sort-common",     "no-gc-sections-keep",
   };
   static const char *const valued[] = {
-      "plugin", "plugin-opt", "rpath", "rpath-link", "dynamic-linker", "orphan-handling",
+      "plugin", "plugin-opt", "rpath-link", "orphan-handling",
       "sysroot",
   };
   const char *a = **argv;
@@ -223,7 +238,8 @@ keyword(const char *z)
     opt.exec_stack = -1;
   else if (!strcmp(z, "muldefs"))
     opt.allow_multiple = 1;
-  /* the rest is about shared objects, which are not made */
+  else if (!strcmp(z, "defs"))
+    opt.no_undefined = 1;
 }
 
 static void
@@ -247,7 +263,17 @@ arguments(char **argv)
     } else if (is(a, "no-pie")) {
       opt.pie = 0;
     } else if (is(a, "no-dynamic-linker")) {
-      /* none is named by what is made here */
+      opt.interp = NULL;
+    } else if ((v = value(&argv, "dynamic-linker"))) {
+      opt.interp = v;
+    } else if ((v = value(&argv, "rpath")) || (v = value(&argv, "R"))) {
+      runpath(v);
+    } else if (is(a, "no-undefined")) {
+      opt.no_undefined = 1;
+    } else if (is(a, "E") || is(a, "export-dynamic")) {
+      opt.export_dynamic = 1;
+    } else if (is(a, "no-export-dynamic")) {
+      opt.export_dynamic = 0;
     } else if (is(a, "shared") || is(a, "Bshareable")) {
       opt.shared = 1;
     } else if (is(a, "Bsymbolic")) {
@@ -424,10 +450,15 @@ default_layout(void)
 // ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] [--force-group-allocation] [--discard-none] file...
 // ?man the files are read in the order given. an archive gives only the members that define a name still missing.
 // ?man an argument @name stands for the words of the file name.
-// ?man the output is a.out when -o is not given. with -pie a program may be put anywhere, as long as it
-// ?man holds no address that would have to be adjusted when it starts: one that does is refused.
+// ?man the output is a.out when -o is not given. with -pie a program may be put anywhere. one that uses shared objects,
+// ?man names its loader or refers to _DYNAMIC is adjusted and bound when it starts. any other holds no address that
+// ?man would have to be adjusted: one that does is refused.
 // ?man -r:write a relocatable object, combining the inputs without linking them
 // ?man --pie:write a program that may be put anywhere
+// ?man --dynamic-linker:name the loader of the program
+// ?man --no-undefined:refuse a shared object that leaves a name to whatever loads it (-z defs)
+// ?man -rpath:search dir for the shared objects the output asks for (-R). each use adds one
+// ?man --export-dynamic:offer every name of the program to the shared objects, not only what they ask for (-E)
 // ?man --static:link without shared objects (-Bstatic, -dn and -call_shared name the same modes)
 // ?man --shared:write a shared object. it needs -Bsymbolic, and is an error without it
 // ?man --soname:name the shared object name
@@ -461,7 +492,7 @@ default_layout(void)
 // ?man -z:a linker option, such as noexecstack or common-page-size=
 // ?man -v:print the version
 // ?man --version:print the version
-// ?man the flags that other linkers take and this one does not need, such as -as-needed, -start-group, -rpath and -dynamic-linker, are accepted and change nothing.
+// ?man the flags that other linkers take and this one does not need, such as -as-needed and -start-group, are accepted and change nothing.
 // ?man any other option is an error.
 struct Words {
   char **v;
@@ -534,6 +565,7 @@ main(int argc, char *argv[])
   (void)argc;
   static char  name[] = "ld";
   struct Words words  = {0};
+  struct Symbol *d;
 
   argv0 = name;
   if (!argv[1])
@@ -569,8 +601,12 @@ main(int argc, char *argv[])
   merge_properties();
   relocs_gc();
   merge_sections();
+  d          = symbol_find("_DYNAMIC");
+  opt.dynamic = opt.shared || (opt.pie && (nneeded || opt.interp || (d && d->ref)));
+  if (opt.shared && !opt.no_undefined)
+    dynamic_leave();
   relocs_scan();
-  if (opt.shared)
+  if (opt.dynamic)
     dynamic_prepare();
   layout_prepare();
   if (opt.shared || opt.pie)

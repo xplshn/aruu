@@ -117,6 +117,15 @@ unshared(int kind, const struct Symbol *sym)
   }
 }
 
+/* why a program cannot take this name from a shared object */
+static const char *
+unimported(const struct Symbol *sym)
+{
+  if (sym->type == STT_TLS)
+    return "is thread local in a shared object, which a program is not given yet";
+  return NULL;
+}
+
 /* what a shared object names is its own, which moves with it, another one's,
  * which the loader finds by name, or weak and nowhere, which stays */
 void
@@ -133,7 +142,7 @@ relocs_relative(void)
     /* a script may throw away a section after what it holds was noted */
     if (w->in->discarded)
       continue;
-    if (opt.pie) {
+    if (opt.pie && !opt.dynamic) {
       if (here && (sym->script || (sym->sec && !sym->sec->discarded)))
         error("%s: %s is held as an address, which a position independent program does not adjust yet",
               w->in->obj->name, *sym->name ? sym->name : w->in->name);
@@ -207,8 +216,10 @@ relocs_scan(void)
           error("%s: relocation type %u in %s is not supported", o->name, s->rel[k].type, s->name);
           continue;
         }
-        if (opt.shared) {
-          const char *why = unshared(kind, sym);
+        if (opt.dynamic) {
+          const char *why = opt.shared                ? unshared(kind, sym)
+                            : sym->kind == SYM_SHARED ? unimported(sym)
+                                                      : NULL;
 
           if (why) {
             error("%s: %s %s", o->name, *sym->name ? sym->name : s->name, why);
@@ -223,10 +234,10 @@ relocs_scan(void)
               need_stub(sym);
           }
         }
-        if (opt.pie && kind == R_ABS)
+        if (opt.pie && !opt.dynamic && kind == R_ABS)
           store(s, s->rel[k].offset, sym, s->rel[k].addend, s->rel[k].type);
-        /* a pie adjusts nothing when it starts, so what would be adjusted is refused */
-        if (opt.pie && (sym->type == STT_GNU_IFUNC || !strcmp(sym->name, "_DYNAMIC"))) {
+        /* nothing runs a resolver when a program that may be anywhere starts */
+        if (opt.pie && sym->type == STT_GNU_IFUNC) {
           error("%s: %s is not given to a position independent program yet", o->name, sym->name);
           continue;
         }

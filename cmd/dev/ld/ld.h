@@ -89,9 +89,11 @@ struct Symbol {
 enum { HASH_SYSV = 1, HASH_GNU = 2 };
 
 struct Options {
-  const char  *output, *entry, *map, *soname;
+  const char  *output, *entry, *map, *soname, *interp, *rpath;
   int          shared, bsymbolic, hash_style;
-  int          pie; /* put anywhere, with no address to adjust */
+  int          pie; /* a program that may be put anywhere */
+  int          dynamic; /* a loader adjusts what is made, and binds its names */
+  int          export_dynamic, no_undefined;
   int          machine; /* 0 until an input or -m says */
   int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
   int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;
@@ -145,6 +147,7 @@ const char    *script_default(void);
 /* layout.c */
 /* marks the sections that the script says KEEP of */
 void     layout_keep(void);
+struct OutSec *output_named(const char *name);
 uint64_t layout_address(const struct InSec *);
 void     layout_prepare(void);
 void     layout(void);
@@ -170,7 +173,10 @@ uint64_t tls_size(void);
 uint64_t tls_align(void);
 uint64_t got_address(void);
 
-/* dynamic.c: what a shared object is found and bound by */
+/* dynamic.c: what a loader finds and binds by */
+void          dynamic_asked(const char *name);
+void          dynamic_leave(void);
+struct InSec *interp_section(void);
 void          dynamic_prepare(void);
 void          dynamic_fill(void);
 struct InSec *dynamic_section(void);

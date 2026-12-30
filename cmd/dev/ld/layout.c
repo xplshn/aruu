@@ -544,7 +544,7 @@ layout_prepare(void)
   declare_bounds();
 }
 
-static struct OutSec *
+struct OutSec *
 output_named(const char *name)
 {
   for (struct OutSec *o = outputs; o; o = o->next)
@@ -977,12 +977,19 @@ segments_named(void)
 static uint64_t
 segments_made(void)
 {
-  struct Segment *load = NULL, *s;
+  struct Segment *load = NULL, *s, *path = NULL;
   uint64_t        pos, end = 0;
   int             empty = 1, nobits = 0, count = 0;
   struct OutSec  *note;
 
   pos = headers_size;
+
+  /* a loader reads where it was put from the first of the two, and wants both
+   * ahead of what is loaded */
+  if (interp_section() && interp_section()->out) {
+    new_segment(PT_PHDR, PF_R, arch->wordsize);
+    path = new_segment(PT_INTERP, PF_R, 1);
+  }
 
   /* a script that leaves room for the headers, and then starts on a later
    * page, still wants them loaded */
@@ -1075,6 +1082,10 @@ segments_made(void)
     }
     note = o;
     cover(s, o, &empty);
+  }
+  if (path) {
+    empty = 1;
+    cover(path, interp_section()->out, &empty);
   }
   if (dynamic_section() && dynamic_section()->out) {
     s     = new_segment(PT_DYNAMIC, PF_R | PF_W, arch->wordsize);
