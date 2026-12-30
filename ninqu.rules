@@ -547,6 +547,14 @@
   (dep "cmd/posix/tests/touch.sh" "cmd/posix/touch")
   (exec sh cmd/posix/tests/touch.sh cmd/posix/touch))
 
+; the hunks, merges and scripts of diff3
+(rule DIFF3_TEST
+  (in test)
+  (phony)
+  (gate build_pseudo_diff3)
+  (dep "cmd/pseudo/tests/diff3.sh" "cmd/pseudo/diff3")
+  (exec sh cmd/pseudo/tests/diff3.sh cmd/pseudo/diff3))
+
 ; the templates and directories of mktemp
 (rule MKTEMP_TEST
   (in test)
