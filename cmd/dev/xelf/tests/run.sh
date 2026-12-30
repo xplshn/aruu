@@ -13,9 +13,12 @@ fail() {
 	exit 1
 }
 
-# the eight bytes of an ELF file that say where its program header table is
+# the bytes of an ELF file that say where its program header table is, by its class: the fifth byte is 1 for 32 bits
 table_at() {
-	dd if="$1" bs=1 skip=32 count=8 2> /dev/null | od -An -tx1
+	case $(od -An -tu1 -j4 -N1 "$1" | tr -d ' ') in
+	1) od -An -tx1 -j28 -N4 "$1" ;;
+	*) od -An -tx1 -j32 -N8 "$1" ;;
+	esac
 }
 
 echo 'int main(void) { return 0; }' > p.c
