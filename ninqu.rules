@@ -547,6 +547,14 @@
   (dep "cmd/posix/tests/touch.sh" "cmd/posix/touch")
   (exec sh cmd/posix/tests/touch.sh cmd/posix/touch))
 
+; the templates and directories of mktemp
+(rule MKTEMP_TEST
+  (in test)
+  (phony)
+  (gate build_pseudo_mktemp)
+  (dep "cmd/pseudo/tests/mktemp.sh" "cmd/pseudo/mktemp")
+  (exec sh cmd/pseudo/tests/mktemp.sh cmd/pseudo/mktemp))
+
 ; the numbers id writes for a user with no name
 (rule ID_TEST
   (in test)
