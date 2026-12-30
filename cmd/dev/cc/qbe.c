@@ -3101,6 +3101,15 @@ static const struct {
     [TBSS] = {".tbss", "awT", "awT"},
 };
 
+/* qbe has no word for it, so the assembler is told. only a definition is: a
+ * name that is only declared would be asked of the linker */
+static void
+emitprotected(const struct decl *d)
+{
+  if (d->attrs & ATTRPROTECTED && d->linkage == LINKEXTERN)
+    printf("asm \".protected %s\"\n", d->value->u.name);
+}
+
 /* what a definition or a symbol says of how it is placed and seen */
 static void
 emitlinkage(const struct decl *d, enum place place)
@@ -3147,6 +3156,7 @@ emitfunc(struct func *f, bool global)
   struct value *v;
 
   implicitreturn(f);
+  emitprotected(f->decl);
   if (global)
     puts("export");
   emitlinkage(f->decl, TEXT);
@@ -3409,6 +3419,7 @@ writedata(struct decl *d, struct init *init)
   int                align;
 
   align = d->u.obj.align;
+  emitprotected(d);
   if (d->u.obj.storage == SDTHREAD)
     fputs("thread ", stdout);
   if (d->linkage == LINKEXTERN)
@@ -3590,6 +3601,8 @@ emitpending(void)
     if (!((*d)->attrs & ATTRALIAS)
         && ((*d)->defined || !isreferenced((*d)->value->u.name)))
       continue;
+    if ((*d)->attrs & ATTRALIAS)
+      emitprotected(*d);
     if ((*d)->linkage == LINKEXTERN)
       fputs("export ", stdout);
     emitlinkage(*d, NOWHERE);

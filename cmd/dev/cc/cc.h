@@ -620,6 +620,8 @@ enum attrkind {
   ATTRVECTOR       = 1 << 19,
   ATTRRETAIN       = 1 << 20,
   ATTRREGPARM      = 1 << 21,
+  /* visibility("protected"): seen outside, and never taken over from there */
+  ATTRPROTECTED    = 1 << 22,
 };
 
 /* requests about a function, which mean nothing on anything else */

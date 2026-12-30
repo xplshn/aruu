@@ -1750,7 +1750,7 @@ decl(struct scope *s, struct func *f)
               &a,
               ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRSECTION
                   | ATTRWEAK
-                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN,
+                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED | ATTRRETAIN,
               "on a static object"
           );
           symbolattrs(d, &a);
@@ -1827,7 +1827,7 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRALIAS | ATTRUSED | ATTRRETAIN | ATTRGNUINLINE
+                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED | ATTRRETAIN | ATTRGNUINLINE
                 | ATTRALWAYSINLINE | ATTRNOINLINE | ATTRNOGUARD,
             "on a function"
         );
@@ -1863,7 +1863,8 @@ decl(struct scope *s, struct func *f)
           f = mkfunc(d, name, t, s);
           if (peek(TRBRACE))
             d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)
-                                && (d->linkage == LINKINTERN || direct || d->attrs & ATTRHIDDEN);
+                                && (d->linkage == LINKINTERN || direct
+                                    || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
           else
             stmt(f, s);
           if (d->u.func.isnoreturn)
@@ -1897,17 +1898,18 @@ symbolattrs(struct decl *d, const struct attr *a)
     addsymbol(d);
   d->attrs |= a->kind;
   /* a declaration that says default keeps it, whatever the pragma or the flag says */
-  if ((pragmahidden || defaulthidden) && d->linkage == LINKEXTERN && !(d->attrs & ATTRVISDEFAULT))
+  if ((pragmahidden || defaulthidden) && d->linkage == LINKEXTERN
+      && !(d->attrs & (ATTRVISDEFAULT | ATTRPROTECTED)))
     d->attrs |= ATTRHIDDEN;
   if (a->section)
     d->section = a->section;
   if (a->alias)
     d->alias = a->alias;
   /* a weak symbol may be nowhere, which only the got can say, and a hidden
-   * one is in this program, so is reached directly */
+   * or protected one is in this program, so is reached directly */
   if (direct && d->linkage == LINKEXTERN && a->kind & ATTRWEAK)
     valueextern(d->value, true);
-  else if (d->linkage == LINKEXTERN && d->attrs & ATTRHIDDEN && !(d->attrs & ATTRWEAK))
+  else if (d->linkage == LINKEXTERN && d->attrs & (ATTRHIDDEN | ATTRPROTECTED) && !(d->attrs & ATTRWEAK))
     valueextern(d->value, false);
 }
 

@@ -256,7 +256,9 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
     case ARGVISIBILITY:
       str = stringarg(info->name);
       if (strcmp(str, "default") == 0)
-        a->kind = (a->kind & ~ATTRHIDDEN) | ATTRVISDEFAULT;
+        a->kind = (a->kind & ~(ATTRHIDDEN | ATTRPROTECTED)) | ATTRVISDEFAULT;
+      else if (strcmp(str, "protected") == 0)
+        a->kind |= ATTRPROTECTED;
       else if (strcmp(str, "hidden") != 0 && strcmp(str, "internal") != 0)
         error(&tok.loc, "unsupported visibility '%s'", str);
       else
