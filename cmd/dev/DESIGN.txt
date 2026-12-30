@@ -111,7 +111,8 @@ assembles it and ld links it as elf_i386. a program is linked with the libc
 of i386 that configure finds by asking the compiler which builds these tools,
 and with i386/libccrt.a, which holds the division of 64 bit integers. where
 there is no such libc, -m32 compiles and only -nostdlib links, which is what
-a boot loader or a kernel asks. -fpic and -fpie hand qbe "-m pic", which
+a boot loader, a kernel or the build of that libc asks. libccrt.a holds the
+division there too. -fpic and -fpie hand qbe "-m pic", which
 reaches data from the address of the got, held in an ordinary register, and
 calls another object by its got slot, so no plt and no reserved register. ld
 turns the general and local dynamic sequences other compilers write for thread
