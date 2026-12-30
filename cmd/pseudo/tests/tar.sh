@@ -15,3 +15,8 @@ printf '%06o\0 ' "$sum" | dd of="$T/a.tar" bs=1 seek=148 conv=notrunc 2>/dev/nul
 
 "$tar" -C "$T/out" -xof "$T/a.tar" || { echo "tar test: -xof failed" >&2; exit 1; }
 [ "$(cat "$T/out/f")" = hi ] || { echo "tar test: the file is not what was archived" >&2; exit 1; }
+
+# a compressed archive in a file is read without the option that names its filter
+mkdir "$T/z" && "$tar" -C "$T/in" -czf "$T/a.tgz" f || exit 1
+"$tar" -C "$T/z" -xf "$T/a.tgz" && [ "$(cat "$T/z/f")" = hi ] || { echo "tar test: a gzip archive was not extracted" >&2; exit 1; }
+[ "$("$tar" -tf - < "$T/a.tgz")" = f ] || { echo "tar test: a gzip archive on stdin was not listed" >&2; exit 1; }

@@ -306,6 +306,38 @@ comp(int fd, const char *tool, const char *flags)
   return fds[1];
 }
 
+/* the tool the archive in a file was compressed with, by its first bytes, NULL when none of these is there. a pipe
+ * cannot be looked into without taking what is read */
+static const char *
+filter_of(int fd)
+{
+  static const struct {
+    const char *magic;
+    size_t      len;
+    const char *tool;
+  } known[] = {
+    { "\x1f\x8b", 2, "gzip" },
+    { "\x1f\x9d", 2, "compress" },
+    { "BZh", 3, "bzip2" },
+    { "\xfd" "7zXZ\0", 6, "xz" },
+    { "\x28\xb5\x2f\xfd", 4, "zstd" },
+  };
+  char        head[6];
+  struct stat st;
+  off_t       at;
+  ssize_t     n;
+  size_t      i;
+
+  if (fstat(fd, &st) < 0 || !S_ISREG(st.st_mode) || (at = lseek(fd, 0, SEEK_CUR)) < 0)
+    return NULL;
+  if ((n = pread(fd, head, sizeof(head), at)) < 0)
+    eprintf("read:");
+  for (i = 0; i < sizeof(known) / sizeof(known[0]); i++)
+    if ((size_t)n >= known[i].len && !memcmp(head, known[i].magic, known[i].len))
+      return known[i].tool;
+  return NULL;
+}
+
 static int
 decomp(int fd, const char *tool, const char *flags)
 {
@@ -1081,6 +1113,8 @@ main(int argc, char *argv[])
           eprintf("open %s:", file);
       }
 
+      if (!filtertool)
+        filtertool = filter_of(tarfd);
       if (filtertool) {
         fd    = tarfd;
         tarfd = decomp(tarfd, filtertool, "-cdf");
