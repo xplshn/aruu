@@ -15,6 +15,7 @@
  * word) plus two truncating imul (the cross terms)
  */
 .globl __multi3
+.hidden __multi3
 __multi3:
 	/* a: rdi=a_lo rsi=a_hi   b: rdx=b_lo rcx=b_hi */
 	movq %rsi, %r8
@@ -36,6 +37,7 @@ __multi3:
  * the same technique qbe.c uses for branchless __int128 subtraction)
  */
 .globl __udivmodti4
+.hidden __udivmodti4
 __udivmodti4:
 	/* a: rdi=a_lo rsi=a_hi   b: rdx=b_lo rcx=b_hi   rem: r8 */
 	push %r12

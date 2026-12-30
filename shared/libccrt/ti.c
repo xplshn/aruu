@@ -4,6 +4,9 @@
 #include <math.h>
 #include <stdint.h>
 
+/* each program and library links its own copy, so none is exported for another to call */
+#pragma GCC visibility push(hidden)
+
 typedef unsigned __int128 u128;
 typedef __int128          s128;
 

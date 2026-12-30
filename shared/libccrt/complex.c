@@ -4,6 +4,9 @@
 #include <float.h>
 #include <math.h>
 
+/* each program and library links its own copy, so none is exported for another to call */
+#pragma GCC visibility push(hidden)
+
 /* a part of an infinite number: one or zero, with the sign it had */
 #define BOXED(x, s)   copysign##s(isinf(x) ? 1 : 0, (x))
 #define UNNAN(x, s)   (isnan(x) ? copysign##s(0, (x)) : (x))

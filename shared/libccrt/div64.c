@@ -2,6 +2,9 @@
  * the low half is divided by shifts and subtractions, for a division of 64 bits here would call
  * itself */
 
+/* each program and library links its own copy, so none is exported for another to call */
+#pragma GCC visibility push(hidden)
+
 unsigned long long __udivdi3(unsigned long long, unsigned long long);
 unsigned long long __umoddi3(unsigned long long, unsigned long long);
 long long          __divdi3(long long, long long);
