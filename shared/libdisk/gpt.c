@@ -193,36 +193,35 @@ gpt_set_name(uint16_t name[36], const char *s)
 int
 gpt_read(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *parts)
 {
-  unsigned char sector[512];
-  size_t        part_sectors;
-
-  if (blockdev_read(dev, 1, sector, 1) < 0)
+  if (blockdev_read_bytes(dev, 1, hdr, sizeof(*hdr)) < 0)
     return -1;
-
-  memcpy(hdr, sector, sizeof(*hdr));
 
   if (memcmp(hdr->sig, "EFI PART", 8) != 0)
     return -1;
 
-  part_sectors = (hdr->num_parts * hdr->part_size + dev->sec_size - 1) / dev->sec_size;
-  if (blockdev_read(dev, hdr->partition_lba, parts, part_sectors) < 0)
+  /* parts holds GPT_ENTRIES of this layout, and both numbers are whatever the disk says */
+  if (hdr->num_parts > GPT_ENTRIES || hdr->part_size != sizeof(*parts)) {
+    weprintf("gpt: a table of %u entries of %u bytes is not handled\n", hdr->num_parts, hdr->part_size);
     return -1;
+  }
 
-  return 0;
+  return blockdev_read_bytes(dev, hdr->partition_lba, parts, hdr->num_parts * sizeof(*parts));
 }
 
 int
 gpt_write(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *parts)
 {
-  unsigned char    sector[512];
   struct MbrHeader pmbr;
   struct GptHeader backup_hdr;
   uint64_t         limit;
-  size_t           part_sectors;
+  size_t           bytes, part_sectors;
 
-  part_sectors = (hdr->num_parts * hdr->part_size + dev->sec_size - 1) / dev->sec_size;
+  bytes        = hdr->num_parts * hdr->part_size;
+  part_sectors = (bytes + dev->sec_size - 1) / dev->sec_size;
+  /* the checksum runs over the header as this knows it, never past it */
+  hdr->size = sizeof(*hdr);
 
-  hdr->parts_crc = disk_crc32(~0U, parts, hdr->num_parts * hdr->part_size) ^ ~0U;
+  hdr->parts_crc = disk_crc32(~0U, parts, bytes) ^ ~0U;
 
   hdr->crc = 0;
   hdr->crc = disk_crc32(~0U, hdr, hdr->size) ^ ~0U;
@@ -234,14 +233,12 @@ gpt_write(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *part
   pmbr.parts[0].size      = limit > 0xFFFFFFFFU ? 0xFFFFFFFFU : (uint32_t)limit;
   pmbr.sig[0]             = 0x55;
   pmbr.sig[1]             = 0xAA;
-  if (blockdev_write(dev, 0, &pmbr, 1) < 0)
+  if (blockdev_write_bytes(dev, 0, &pmbr, sizeof(pmbr)) < 0)
     return -1;
 
-  memset(sector, 0, sizeof(sector));
-  memcpy(sector, hdr, sizeof(*hdr));
-  if (blockdev_write(dev, 1, sector, 1) < 0)
+  if (blockdev_write_bytes(dev, 1, hdr, sizeof(*hdr)) < 0)
     return -1;
-  if (blockdev_write(dev, hdr->partition_lba, parts, part_sectors) < 0)
+  if (blockdev_write_bytes(dev, hdr->partition_lba, parts, bytes) < 0)
     return -1;
 
   backup_hdr               = *hdr;
@@ -252,12 +249,10 @@ gpt_write(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *part
   backup_hdr.crc = 0;
   backup_hdr.crc = disk_crc32(~0U, &backup_hdr, backup_hdr.size) ^ ~0U;
 
-  if (blockdev_write(dev, backup_hdr.partition_lba, parts, part_sectors) < 0)
+  if (blockdev_write_bytes(dev, backup_hdr.partition_lba, parts, bytes) < 0)
     return -1;
 
-  memset(sector, 0, sizeof(sector));
-  memcpy(sector, &backup_hdr, sizeof(backup_hdr));
-  if (blockdev_write(dev, backup_hdr.current_lba, sector, 1) < 0)
+  if (blockdev_write_bytes(dev, backup_hdr.current_lba, &backup_hdr, sizeof(backup_hdr)) < 0)
     return -1;
 
   return 0;

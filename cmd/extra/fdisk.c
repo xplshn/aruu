@@ -209,10 +209,8 @@ bsd_is_partition_type(uint8_t type)
 static int
 bsd_read(struct BlockDev *dev, uint64_t base_sec, struct BsdDisklabel *lp)
 {
-  unsigned char sector[512];
-  if (blockdev_read(dev, base_sec + 1, sector, 1) < 0)
+  if (blockdev_read_bytes(dev, base_sec + 1, lp, sizeof(*lp)) < 0)
     return -1;
-  memcpy(lp, sector, sizeof(*lp));
   if (lp->d_magic != 0x82564557U || lp->d_magic2 != 0x82564557U)
     return -1;
   return 0;
@@ -221,14 +219,9 @@ bsd_read(struct BlockDev *dev, uint64_t base_sec, struct BsdDisklabel *lp)
 static int
 bsd_write(struct BlockDev *dev, uint64_t base_sec, struct BsdDisklabel *lp)
 {
-  unsigned char sector[512];
-  memset(sector, 0, sizeof(sector));
   lp->d_checksum = 0;
   lp->d_checksum = bsd_dkcksum(lp, lp->d_npartitions);
-  memcpy(sector, lp, sizeof(*lp));
-  if (blockdev_write(dev, base_sec + 1, sector, 1) < 0)
-    return -1;
-  return 0;
+  return blockdev_write_bytes(dev, base_sec + 1, lp, sizeof(*lp));
 }
 
 static void
@@ -267,7 +260,7 @@ bsd_find_label(struct BlockDev *dev, uint64_t *base_sec, struct BsdDisklabel *lp
     return 0;
   }
 
-  if (blockdev_read(dev, 0, &mbr, 1) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+  if (blockdev_read_bytes(dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
     for (i = 0; i < 4; i++) {
       if (mbr.parts[i].size > 0 && bsd_is_partition_type(mbr.parts[i].type)) {
         if (bsd_read(dev, mbr.parts[i].start_lba, lp) == 0) {
@@ -299,7 +292,7 @@ do_print(const char *path)
 
   if (gpt_read(&dev, &gpt_hdr, gpt_parts) == 0) {
     gpt_print(&gpt_hdr, gpt_parts, path);
-  } else if (blockdev_read(&dev, 0, &mbr, 1) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+  } else if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
     for (i = 0; i < 4; i++) {
       if (mbr.parts[i].size > 0 && bsd_is_partition_type(mbr.parts[i].type)) {
         if (bsd_read(&dev, mbr.parts[i].start_lba, &bsd_lp) == 0) {
@@ -360,7 +353,7 @@ do_fdisk(const char *path)
     memset(&mbr, 0, sizeof(mbr));
     mbr.sig[0] = 0x55;
     mbr.sig[1] = 0xAA;
-    if (blockdev_write(&dev, 0, &mbr, 1) < 0) {
+    if (blockdev_write_bytes(&dev, 0, &mbr, sizeof(mbr)) < 0) {
       weprintf("cannot write MBR to %s:", path);
       blockdev_close(&dev);
       return -1;
@@ -403,7 +396,7 @@ do_fdisk(const char *path)
     base_sec = 0;
     limit    = dev.size / dev.sec_size;
 
-    if (blockdev_read(&dev, 0, &mbr, 1) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+    if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
       if (!opt_part_is_letter && opt_part_idx >= 1 && opt_part_idx <= 4) {
         mp = &mbr.parts[opt_part_idx - 1];
         if (mp->size > 0) {
@@ -516,7 +509,7 @@ do_fdisk(const char *path)
         }
         printf("Added BSD partition %c to %s\n", 'a' + idx, path);
       } else {
-        if (blockdev_read(&dev, 0, &mbr, 1) < 0) {
+        if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) < 0) {
           weprintf("cannot read MBR from %s:", path);
           blockdev_close(&dev);
           return -1;
@@ -538,7 +531,7 @@ do_fdisk(const char *path)
         mbr.sig[0]    = 0x55;
         mbr.sig[1]    = 0xAA;
 
-        if (blockdev_write(&dev, 0, &mbr, 1) < 0) {
+        if (blockdev_write_bytes(&dev, 0, &mbr, sizeof(mbr)) < 0) {
           weprintf("cannot update MBR on %s:", path);
           blockdev_close(&dev);
           return -1;
@@ -601,7 +594,7 @@ do_fdisk(const char *path)
         }
         printf("Deleted BSD partition %c from %s\n", 'a' + idx, path);
       } else {
-        if (blockdev_read(&dev, 0, &mbr, 1) < 0) {
+        if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) < 0) {
           weprintf("cannot read MBR from %s:", path);
           blockdev_close(&dev);
           return -1;
@@ -616,7 +609,7 @@ do_fdisk(const char *path)
         }
         mp = &mbr.parts[opt_part_idx - 1];
         memset(mp, 0, sizeof(struct MbrPartition));
-        if (blockdev_write(&dev, 0, &mbr, 1) < 0) {
+        if (blockdev_write_bytes(&dev, 0, &mbr, sizeof(mbr)) < 0) {
           weprintf("cannot update MBR on %s:", path);
           blockdev_close(&dev);
           return -1;

@@ -151,7 +151,7 @@ read_mbr(struct BlockDev *dev, struct label *l)
   struct MbrHeader mbr;
   int              i;
 
-  if (blockdev_read(dev, 0, &mbr, 1) < 0)
+  if (blockdev_read_bytes(dev, 0, &mbr, sizeof(mbr)) < 0)
     return -1;
   if (mbr.sig[0] != 0x55 || mbr.sig[1] != 0xAA)
     return 0;
@@ -425,7 +425,7 @@ write_mbr(struct BlockDev *dev, const struct label *l)
   mbr.sig[1] = 0xAA;
   /* a GPT left behind would be read in preference to this table */
   drop_gpt(dev);
-  return blockdev_write(dev, 0, &mbr, 1);
+  return blockdev_write_bytes(dev, 0, &mbr, sizeof(mbr));
 }
 
 int
