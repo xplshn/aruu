@@ -442,8 +442,9 @@ features_h() {
                         printf '#define %s %s\n' "$f" "$val"
                 done
                 # a system with its paths elsewhere, or another init, sets them in the environment, by the names of
-                # aruu_paths.h and reboot.h
+                # aruu_paths.h and reboot.h, or with a name of its own by those of uname.c
                 env | sed -n 's/^\(ARUU_PATH_[A-Z_]*\)=\(.*\)$/#define \1 "\2"/p'
+                env | sed -n 's/^\(ARUU_OS_[A-Z_]*\)=\(.*\)$/#define \1 "\2"/p'
                 env | sed -n 's/^\(ARUU_INIT_[A-Z_]*\)=\(.*\)$/#define \1 \2/p'
         } > "${tmp}"
         publish "${tmp}" scripts/mk/features.h
