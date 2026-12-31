@@ -444,13 +444,19 @@ plan_load(struct plan *p, FILE *f, char *why, size_t n)
     if (strncmp(line, "disk ", 5) == 0) {
       snprintf(p->disk, sizeof p->disk, "%s", line + 5);
     } else if (strncmp(line, "label ", 6) == 0) {
-      enum label_kind kind = strcmp(line + 6, "gpt") == 0   ? LABEL_GPT
-                             : strcmp(line + 6, "mbr") == 0 ? LABEL_MBR
-                                                            : LABEL_NONE;
+      enum label_kind kind;
 
+      /* a disk with no table is saved as none */
+      if (strcmp(line + 6, "gpt") == 0)
+        kind = LABEL_GPT;
+      else if (strcmp(line + 6, "mbr") == 0)
+        kind = LABEL_MBR;
+      else if (strcmp(line + 6, "none") == 0)
+        kind = LABEL_NONE;
+      else
+        return bad(why, n, line);
       /* the table's geometry comes from the disk it is for */
-      if (kind == LABEL_NONE || !p->disk[0] || blockdev_open(&dev, p->disk, 0) < 0
-          || label_init(&p->label, &dev, kind) < 0)
+      if (!p->disk[0] || blockdev_open(&dev, p->disk, 0) < 0 || label_init(&p->label, &dev, kind) < 0)
         return bad(why, n, line);
       blockdev_close(&dev);
     } else if (strncmp(line, "part ", 5) == 0) {

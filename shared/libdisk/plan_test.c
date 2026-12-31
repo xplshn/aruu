@@ -35,6 +35,15 @@ main(void)
   char       *argv[16];
   char        store[256];
   assert(plan_read_disk(&before, path) == 0 && before.label.kind == LABEL_NONE);
+  /* a disk with no table makes a plan too, and it is read back */
+  {
+    FILE *empty = tmpfile();
+
+    assert(plan_save(&before, empty) == 0);
+    rewind(empty);
+    assert(plan_load(&p, empty, why, sizeof why) == 0 && p.label.kind == LABEL_NONE);
+    fclose(empty);
+  }
   p = before;
   {
     struct BlockDev d;
