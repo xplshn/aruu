@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include "util.h"
@@ -128,7 +129,119 @@ widefromfloat(long double f)
 bool
 constzero(const struct expr *e)
 {
+  if (e->type->kind == TYPEFLOAT128)
+    return !e->u.constant.q.lo && !e->u.constant.q.hi;
   return !e->u.constant.u && (e->type->kind != TYPEINT128 || !e->u.constant.w.hi);
+}
+
+bool
+constnonzero(const struct expr *e)
+{
+  if (e->type->kind == TYPEFLOAT128)
+    return e->u.constant.q.lo || e->u.constant.q.hi << 1;
+  return e->u.constant.f != 0;
+}
+
+bool
+constsign(const struct expr *e)
+{
+  if (e->type->kind == TYPEFLOAT128)
+    return e->u.constant.q.hi >> 63;
+  return signbit(e->u.constant.f) != 0;
+}
+
+/* the format a floating type of the target has */
+static const struct quadformat *
+floatformat(const struct type *t)
+{
+  switch (t->kind) {
+    case TYPEFLOAT:
+      return &__quadbinary32;
+    case TYPEDOUBLE:
+      return &__quadbinary64;
+    default:
+      return &__quadextended;
+  }
+}
+
+/* an operator on two __float128, rounded to nearest as the other floating constants are */
+static void
+quadbinary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
+{
+  struct quadenv env = {QUADNEAREST, 0};
+  struct quad    a = l->u.constant.q, b = r->u.constant.q;
+  enum quadorder c;
+
+  switch ((int)op) {
+    case TMUL:
+      expr->u.constant.q = __quad_mul(a, b, &env);
+      return;
+    case TDIV:
+      expr->u.constant.q = __quad_div(a, b, &env);
+      return;
+    case TADD:
+      expr->u.constant.q = __quad_add(a, b, &env);
+      return;
+    case TSUB:
+      expr->u.constant.q = __quad_sub(a, b, &env);
+      return;
+    default:
+      break;
+  }
+  c = __quad_compare(a, b, false, &env);
+  switch ((int)op) {
+    case TEQL:
+      expr->u.constant.u = c == QUADEQUAL;
+      break;
+    case TNEQ:
+      expr->u.constant.u = c != QUADEQUAL;
+      break;
+    case TLESS:
+      expr->u.constant.u = c == QUADLESS;
+      break;
+    case TGREATER:
+      expr->u.constant.u = c == QUADGREATER;
+      break;
+    case TLEQ:
+      expr->u.constant.u = c == QUADLESS || c == QUADEQUAL;
+      break;
+    case TGEQ:
+      expr->u.constant.u = c == QUADGREATER || c == QUADEQUAL;
+      break;
+    default:
+      fatal("internal error; unknown binary expression");
+  }
+}
+
+/* a cast of the constant l from or to __float128 */
+static void
+quadcast(struct expr *expr, struct expr *l)
+{
+  struct quadenv env = {QUADNEAREST, 0};
+  struct type   *t = expr->type, *from = l->type;
+  struct quad    v;
+
+  if (t->kind == from->kind) {
+    expr->u.constant = l->u.constant;
+  } else if (t->kind == TYPEFLOAT128) {
+    if (from->prop & PROPFLOAT) {
+      expr->u.constant.q = quadfromlong(l->u.constant.f);
+    } else {
+      bool issigned = from->prop & PROPINT && from->u.arith.issigned;
+
+      v.lo = l->u.constant.u;
+      v.hi = from->kind == TYPEINT128 ? l->u.constant.w.hi : issigned && l->u.constant.i < 0 ? -1ull : 0;
+      expr->u.constant.q = __quad_fromint(v, issigned, &env);
+    }
+  } else if (t->prop & PROPFLOAT) {
+    expr->u.constant.f = quadtolong(l->u.constant.q, floatformat(t));
+  } else {
+    v = __quad_toint(l->u.constant.q, t->kind == TYPEINT128 ? 128 : t->u.arith.width, t->u.arith.issigned, &env);
+    if (env.flags & QUADINVALID)
+      error(&tok.loc, "a floating constant cannot be represented in the integer type it is converted to");
+    expr->u.constant.w.u  = v.lo;
+    expr->u.constant.w.hi = v.hi;
+  }
 }
 
 bool
@@ -187,7 +300,12 @@ unary(struct expr *expr, enum tokenkind op, struct expr *l)
         expr->u.constant.u = -l->u.constant.u;
       break;
     case TSUB | F:
-      expr->u.constant.f = -l->u.constant.f;
+      if (l->type->kind == TYPEFLOAT128) {
+        expr->u.constant.q     = l->u.constant.q;
+        expr->u.constant.q.hi ^= 1ull << 63;
+      } else {
+        expr->u.constant.f = -l->u.constant.f;
+      }
       break;
     default:
       fatal("internal error; unknown unary expression");
@@ -270,6 +388,10 @@ binary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
   expr->kind = EXPRCONST;
   if (l->type->kind == TYPEINT128) {
     widebinary(expr, op, l, r);
+    return;
+  }
+  if (l->type->kind == TYPEFLOAT128) {
+    quadbinary(expr, op, l, r);
     return;
   }
   if (l->type->prop & PROPFLOAT)
@@ -525,7 +647,9 @@ eval(struct expr *expr)
         expr->kind = EXPRCONST;
         if (t->kind == TYPEBOOL) {
           /* whether it is zero, which no truncation says */
-          expr->u.constant.u = l->type->prop & PROPFLOAT ? l->u.constant.f != 0 : !constzero(l);
+          expr->u.constant.u = l->type->prop & PROPFLOAT ? constnonzero(l) : !constzero(l);
+        } else if (t->kind == TYPEFLOAT128 || l->type->kind == TYPEFLOAT128) {
+          quadcast(expr, l);
         } else if (l->type->kind == TYPEINT128 && t->prop & PROPFLOAT) {
           expr->u.constant.f = widefloat(l->u.constant.w, l->type->u.arith.issigned, t->size);
         } else if (l->type->prop & PROPFLOAT && t->kind == TYPEINT128) {

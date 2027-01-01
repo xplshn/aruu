@@ -54,6 +54,9 @@ struct type typeuint128 = INTTYPE(TYPEINT128, 16, false, 0);
 struct type typefloat   = FLTTYPE(TYPEFLOAT, 4);
 struct type typedouble  = FLTTYPE(TYPEDOUBLE, 8);
 struct type typeldouble = FLTTYPE(TYPELDOUBLE, 16);
+/* like an __int128 it always lives in memory. it is passed as a vector of 16 bytes is where the machine has
+ * registers of that size for it, and its arithmetic is calls of libccrt */
+struct type typefloat128 = FLTTYPE(TYPEFLOAT128, 16);
 
 /* a complex value is its real and imaginary parts back to back, and
  * like __int128 always lives in memory rather than a qbe register of
@@ -66,6 +69,9 @@ struct type typefloatcomplex  = {.kind = TYPECOMPLEX, .size = 8, .align = 4, .ba
 struct type typedoublecomplex = {.kind = TYPECOMPLEX, .size = 16, .align = 8, .base = &typedouble};
 struct type typeldoublecomplex = {
     .kind = TYPECOMPLEX, .size = 32, .align = 16, .base = &typeldouble
+};
+struct type typefloat128complex = {
+    .kind = TYPECOMPLEX, .size = 32, .align = 16, .base = &typefloat128
 };
 
 struct type typenullptr = {.kind = TYPENULLPTR, .size = 8, .align = 8, .prop = PROPSCALAR};
@@ -399,11 +405,14 @@ typecommonreal(struct type *t1, unsigned w1, struct type *t2, unsigned w2)
     tmp = typecommonreal(
         t1->kind == TYPECOMPLEX ? t1->base : t1, -1, t2->kind == TYPECOMPLEX ? t2->base : t2, -1
     );
-    return tmp == &typefloat    ? &typefloatcomplex
-           : tmp == &typedouble ? &typedoublecomplex
-                                : &typeldoublecomplex;
+    return tmp == &typefloat      ? &typefloatcomplex
+           : tmp == &typedouble   ? &typedoublecomplex
+           : tmp == &typefloat128 ? &typefloat128complex
+                                  : &typeldoublecomplex;
   }
   assert(t1->prop & PROPREAL && t2->prop & PROPREAL);
+  if (t1 == &typefloat128 || t2 == &typefloat128)
+    return &typefloat128;
   if (t1 == &typeldouble || t2 == &typeldouble)
     return &typeldouble;
   if (t1 == &typedouble || t2 == &typedouble)

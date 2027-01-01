@@ -97,6 +97,16 @@ mkconstexpr(struct type *t, unsigned long long n)
   return e;
 }
 
+/* the value of a floating constant of any type */
+static void
+setfloat(struct expr *e, long double d)
+{
+  if (e->type == &typefloat128)
+    e->u.constant.q = quadfromlong(d);
+  else
+    e->u.constant.f = d;
+}
+
 static struct expr *mkunaryexpr(enum tokenkind, struct expr *);
 
 /* 6.3.2.1 conversion of arrays and function designators */
@@ -1215,14 +1225,18 @@ primaryexpr(struct scope *s)
           /* read once more, with all its digits */
           e->u.constant.f = strtold(tok.lit, NULL);
           e->type         = &typeldouble;
+        } else if (!*p && (suffix[0] == 'q' || suffix[0] == 'Q') && !suffix[1] && targ->float128) {
+          /* rounded once, from all of its digits */
+          e->u.constant.q = quadliteral(tok.lit);
+          e->type         = &typefloat128;
         } else {
           error(&tok.loc, "invalid floating constant suffix '%s'", end);
         }
         if (imaginary) {
           struct expr *zero = mkexpr(EXPRCONST, e->type, NULL);
 
-          zero->u.constant.f = 0;
-          e                  = mkcomplex(zero, e);
+          setfloat(zero, 0);
+          e = mkcomplex(zero, e);
         }
       } else {
         src = tok.lit;
@@ -1441,8 +1455,8 @@ inmemory(struct scope *s, struct expr *e)
   return obj;
 }
 
-/* the top bit of the value is its sign: of the 32 or 64 bits of a float or a double, and of the
- * last two bytes of the ten of an x87 long double */
+/* the top bit of the value is its sign: of the 32 or 64 bits of a float or a double, of the
+ * last two bytes of the ten of an x87 long double, and of the second half of a __float128 */
 static struct expr *
 signbitexpr(struct expr *v)
 {
@@ -1450,10 +1464,10 @@ signbitexpr(struct expr *v)
   struct expr *p, *bits;
   unsigned     size = v->type->size;
 
-  word = size == 4 ? &typeuint : size == 8 ? &typeullong : &typeushort;
+  word = size == 4 ? &typeuint : size == 8 || v->type->kind == TYPEFLOAT128 ? &typeullong : &typeushort;
   p    = exprconvert(mkunaryexpr(TBAND, v), mkpointertype(word, QUALNONE));
   if (size > 8)
-    p = mkbinaryexpr(&tok.loc, TADD, p, mkconstexpr(&typeint, 4));
+    p = mkbinaryexpr(&tok.loc, TADD, p, mkconstexpr(&typeint, word == &typeullong ? 1 : 4));
   bits = mkunaryexpr(TMUL, p);
   return mkbinaryexpr(&tok.loc, TSHR, bits, mkconstexpr(&typeint, word->size * 8 - 1));
 }
@@ -1481,6 +1495,13 @@ quietcompare(struct location *loc, enum builtinkind kind, struct expr *a, struct
     e = mkbinaryexpr(loc, TLOR, mkbinaryexpr(loc, TLESS, x, y), mkbinaryexpr(loc, TGREATER, x, y));
   else
     e = mkbinaryexpr(loc, op[kind - BUILTINISGREATER], x, y);
+  /* the ordered comparisons of __float128 raise on a quiet nan, so none is made on one */
+  if (kind != BUILTINISUNORDERED && typecommonreal(a->type, -1, b->type, -1) == &typefloat128) {
+    struct expr *ordered
+        = mkbinaryexpr(loc, TLAND, mkbinaryexpr(loc, TEQL, x, x), mkbinaryexpr(loc, TEQL, y, y));
+
+    e = mkbinaryexpr(loc, TLAND, ordered, e);
+  }
   return mkcomma(mkassignexpr(x, a), mkcomma(mkassignexpr(y, b), e));
 }
 
@@ -1503,6 +1524,81 @@ vectorelems(struct expr *v)
     p                = mkcomma(mkassignexpr(tmp, v), mkunaryexpr(TBAND, tmp));
   }
   return mkexpr(EXPRCAST, mkpointertype(v->type->base, v->qual), p);
+}
+
+static struct expr *
+choose(struct type *t, struct expr *c, struct expr *yes, struct expr *no)
+{
+  struct expr *e = mkexpr(EXPRCOND, t, eval(c));
+
+  e->u.cond.t = yes;
+  e->u.cond.f = no;
+  return e;
+}
+
+/* the lane i from the pointer p to the lanes */
+static struct expr *
+lane(struct expr *p, struct expr *i)
+{
+  return mkunaryexpr(TMUL, mkbinaryexpr(&tok.loc, TADD, p, i));
+}
+
+/* a pointer to the lanes of the value, which is kept once in an object of its own, and what has to be
+ * done before it is read */
+static struct expr *
+keptlanes(struct scope *s, struct expr *v, struct expr **before)
+{
+  struct expr *p = tempexpr(mkpointertype(v->type->base, QUALNONE));
+
+  *before = mkassignexpr(p, exprconvert(mkunaryexpr(TBAND, inmemory(s, v)), p->type));
+  return p;
+}
+
+/* __builtin_shuffle: lane i of the result is the one that lane i of the mask names, of the first vector or,
+ * counting past it, of the second. written as a literal of the lanes, which every machine runs */
+static struct expr *
+shuffleexpr(struct scope *s, struct expr *first, struct expr *second, struct expr *mask)
+{
+  struct type        *t = first->type, *el = t->base;
+  unsigned long long  i, n = t->u.vec.lanes, among = second ? 2 * n : n;
+  struct expr        *pa, *pb = NULL, *pm, *before[3] = {NULL}, *lit, *value;
+  struct init       **tail;
+  struct decl        *d;
+  int                 k;
+
+  pa = keptlanes(s, first, &before[0]);
+  pm = keptlanes(s, mask, &before[1]);
+  if (second)
+    pb = keptlanes(s, second, &before[2]);
+
+  lit                  = mkexpr(EXPRCOMPOUND, t, NULL);
+  lit->lvalue          = true;
+  d                    = mkdecl(NULL, DECLOBJECT, t, QUALNONE, LINKNONE);
+  d->u.obj.storage     = s == &filescope ? SDSTATIC : SDAUTO;
+  lit->u.compound.decl = d;
+  tail                 = &lit->u.compound.init;
+
+/* the lane named by the mask, as often as it is read */
+#define NAMED                                                                     \
+  mkbinaryexpr(                                                                   \
+      &tok.loc, TBAND, exprconvert(lane(pm, mkconstexpr(&typeint, i)), &typeint), \
+      mkconstexpr(&typeint, among - 1)                                            \
+  )
+  for (i = 0; i < n; ++i) {
+    value = lane(pa, NAMED);
+    if (second)
+      value = choose(
+          el, mkbinaryexpr(&tok.loc, TLESS, NAMED, mkconstexpr(&typeint, n)), value,
+          lane(pb, mkbinaryexpr(&tok.loc, TSUB, NAMED, mkconstexpr(&typeint, n)))
+      );
+    *tail = mkinit(i * el->size, (i + 1) * el->size, (struct bitfield){0}, value);
+    tail  = &(*tail)->next;
+  }
+#undef NAMED
+  for (k = 2; k >= 0; --k)
+    if (before[k])
+      lit = mkcomma(before[k], lit);
+  return lit;
 }
 
 /* the sign bit of each byte lane, lane i at bit i, as an int: the value that the x86
@@ -1631,6 +1727,123 @@ membuiltin(struct scope *s, enum builtinkind kind)
   e->u.call.args  = dst;
   e->u.call.nargs = 3;
   return e;
+}
+
+/* the type classes of __builtin_classify_type, numbered as gcc numbers them, of a value after the
+ * default promotions */
+static int
+typeclass(const struct type *t)
+{
+  switch (t->kind) {
+    case TYPEPOINTER:
+    case TYPENULLPTR:
+    case TYPEARRAY:
+    case TYPEFUNC:
+      return 5;
+    case TYPECOMPLEX:
+      return 9;
+    case TYPESTRUCT:
+      return 12;
+    case TYPEUNION:
+      return 13;
+    case TYPEVECTOR:
+      return 19;
+    case TYPEVOID:
+      error(&tok.loc, "__builtin_classify_type of a void expression");
+      break;
+    default:
+      break;
+  }
+  return t->prop & PROPFLOAT ? 8 : 1;
+}
+
+/* a floating constant of the type t */
+static struct expr *
+floatconst(struct type *t, long double d)
+{
+  struct expr *e = mkexpr(EXPRCONST, t, NULL);
+
+  setfloat(e, d);
+  return e;
+}
+
+/* a temporary or a constant once more. a temporary is its node, which is never freed, and a constant is
+ * freed with the tree it is in, so each place has its own */
+static struct expr *
+again(struct expr *x)
+{
+  struct expr *e;
+
+  if (x->kind == EXPRTEMP)
+    return x;
+  e       = xmalloc(sizeof(*e));
+  *e      = *x;
+  e->next = NULL;
+  return e;
+}
+
+static struct expr *
+compare(enum tokenkind op, struct expr *x, long double d)
+{
+  return mkbinaryexpr(&tok.loc, op, again(x), floatconst(x->type, d));
+}
+
+/* the builtins that say what kind of number val is, in its own type and by comparisons that are quiet on a
+ * nan, so that asking raises nothing. answer is the five results of __builtin_fpclassify */
+static struct expr *
+classifyexpr(enum builtinkind kind, struct expr *val, struct expr **answer)
+{
+  struct location *loc = &tok.loc;
+  struct expr     *x, *set = NULL, *e;
+  struct type     *t = val->type;
+  long double      inf = strtold("inf", NULL), least;
+
+  if (!(t->prop & PROPFLOAT))
+    error(loc, "argument must have floating type");
+  val = eval(val);
+  /* a constant is read as often as it is wanted, and anything else once */
+  if (val->kind == EXPRCONST) {
+    x = val;
+  } else {
+    x   = tempexpr(t);
+    set = mkassignexpr(x, val);
+  }
+  /* the least normal number of the format */
+  least = t->kind == TYPEFLOAT ? 0x1p-126L : t->kind == TYPEDOUBLE ? 0x1p-1022L : 0x1p-16382L;
+
+#define NOTNAN mkbinaryexpr(loc, TEQL, again(x), again(x))
+#define ISINF  mkbinaryexpr(loc, TLOR, compare(TEQL, x, inf), compare(TEQL, x, -inf))
+#define FINITE mkbinaryexpr(loc, TEQL, ISINF, mkconstexpr(&typeint, 0))
+/* asked only of what is not a nan */
+#define LARGE  mkbinaryexpr(loc, TLOR, compare(TGEQ, x, least), compare(TLEQ, x, -least))
+  switch (kind) {
+    case BUILTINISNAN:
+      e = mkbinaryexpr(loc, TNEQ, again(x), again(x));
+      break;
+    case BUILTINISINF:
+      e = ISINF;
+      break;
+    case BUILTINISFINITE:
+      e = mkbinaryexpr(loc, TLAND, NOTNAN, FINITE);
+      break;
+    case BUILTINISNORMAL:
+      e = mkbinaryexpr(loc, TLAND, mkbinaryexpr(loc, TLAND, NOTNAN, LARGE), FINITE);
+      break;
+    case BUILTINISINFSIGN:
+      e = mkbinaryexpr(loc, TSUB, compare(TEQL, x, inf), compare(TEQL, x, -inf));
+      break;
+    default:
+      e = choose(&typeint, compare(TEQL, x, 0), answer[4], answer[3]);
+      e = choose(&typeint, LARGE, answer[2], e);
+      e = choose(&typeint, ISINF, answer[1], e);
+      e = choose(&typeint, mkbinaryexpr(loc, TNEQ, again(x), again(x)), answer[0], e);
+      break;
+  }
+#undef NOTNAN
+#undef ISINF
+#undef FINITE
+#undef LARGE
+  return set ? mkcomma(set, e) : e;
 }
 
 static struct expr *
@@ -1925,41 +2138,63 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
     case BUILTINISNAN:
     case BUILTINISINF:
     case BUILTINISFINITE:
+    case BUILTINISNORMAL:
+    case BUILTINISINFSIGN:
       val = assignexpr(s);
-      if (!(val->type->prop & PROPFLOAT))
-        error(&tok.loc, "argument must have floating type");
-      ptr = tempexpr(val->type);
-      e   = mkassignexpr(ptr, val);
-      if (kind == BUILTINISNAN) {
-        val2 = mkbinaryexpr(&tok.loc, TNEQ, ptr, ptr);
-      } else if (kind == BUILTINISFINITE) {
-        val2 = mkbinaryexpr(
-            &tok.loc,
-            TEQL,
-            mkbinaryexpr(&tok.loc, TSUB, ptr, ptr),
-            exprconvert(mkconstexpr(&typeint, 0), ptr->type)
-        );
-      } else {
-        struct expr *inf = mkexpr(EXPRCONST, &typedouble, NULL);
-        struct expr *neg = mkexpr(EXPRCONST, &typedouble, NULL);
+      e   = classifyexpr(kind, val, NULL);
+      break;
+    case BUILTINFPCLASSIFY: {
+      /* what it gives for a nan, an infinity, a normal number, a subnormal one and zero, and then the value */
+      struct expr *answer[5];
 
-        inf->u.constant.f = strtod("inf", NULL);
-        neg->u.constant.f = -inf->u.constant.f;
-        val2              = mkbinaryexpr(
-            &tok.loc,
-            TBOR,
-            mkbinaryexpr(&tok.loc, TEQL, exprconvert(ptr, &typedouble), inf),
-            mkbinaryexpr(&tok.loc, TEQL, exprconvert(ptr, &typedouble), neg)
-        );
+      for (which = 0; which < 5; ++which) {
+        answer[which] = exprassign(assignexpr(s), &typeint);
+        expect(TCOMMA, "between the operands");
       }
-      e = mkcomma(e, val2);
+      val = assignexpr(s);
+      e   = classifyexpr(kind, val, answer);
+      break;
+    }
+    case BUILTINSHUFFLE: {
+      struct expr *mask;
+
+      val = assignexpr(s);
+      expect(TCOMMA, "after the first vector");
+      val2 = assignexpr(s);
+      mask = consume(TCOMMA) ? assignexpr(s) : NULL;
+      if (!mask) {
+        mask = val2;
+        val2 = NULL;
+      }
+      if (val->type->kind != TYPEVECTOR || (val2 && val2->type->size != val->type->size))
+        error(&tok.loc, "__builtin_shuffle wants one vector or two of the same type, and a mask");
+      if (mask->type->kind != TYPEVECTOR || !(mask->type->base->prop & PROPINT)
+          || mask->type->u.vec.lanes != val->type->u.vec.lanes || mask->type->size != val->type->size)
+        error(&tok.loc, "the mask of __builtin_shuffle is a vector of integers with the lanes of the others");
+      e = shuffleexpr(s, val, val2, mask);
+      break;
+    }
+    case BUILTINCLEARCACHE:
+      val = exprassign(assignexpr(s), mkpointertype(&typevoid, QUALNONE));
+      expect(TCOMMA, "between the ends of what was written");
+      val2              = exprassign(assignexpr(s), mkpointertype(&typevoid, QUALNONE));
+      e                 = mkexpr(EXPRBUILTIN, &typevoid, eval(val));
+      e->u.builtin.kind = BUILTINCLEARCACHE;
+      e->u.builtin.val  = eval(val2);
+      break;
+    case BUILTINCLASSIFYTYPE:
+      val = assignexpr(s);
+      e   = mkconstexpr(&typeint, typeclass(val->type));
+      delexpr(val);
       break;
     case BUILTINSIGNBIT:
       val = assignexpr(s);
+      if (operand)
+        val = exprassign(val, operand);
       if (!(val->type->prop & PROPFLOAT))
         error(&tok.loc, "argument must have floating type");
       val = eval(val);
-      e   = val->kind == EXPRCONST ? mkconstexpr(&typeint, !!signbit(val->u.constant.f))
+      e   = val->kind == EXPRCONST ? mkconstexpr(&typeint, constsign(val))
                                    : signbitexpr(inmemory(s, val));
       break;
     case BUILTINISUNORDERED:
@@ -1974,15 +2209,39 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       e    = quietcompare(&tok.loc, kind, val, val2);
       break;
     case BUILTININF:
-      e               = mkexpr(EXPRCONST, operand, NULL);
-      e->u.constant.f = strtod("inf", NULL);
+      if (operand == &typefloat128 && !targ->float128)
+        error(&tok.loc, "__float128 is not supported on this target");
+      e = mkexpr(EXPRCONST, operand, NULL);
+      setfloat(e, strtod("inf", NULL));
       break;
     case BUILTINNAN:
+    case BUILTINNANSQ:
       e = assignexpr(s);
       if (!e->decayed || e->base->kind != EXPRSTRING || e->base->u.string.size > 1)
         error(&tok.loc, "__builtin_nan takes an empty string literal");
-      e               = mkexpr(EXPRCONST, operand, NULL);
-      e->u.constant.f = strtod("nan", NULL);
+      if (operand == &typefloat128 && !targ->float128)
+        error(&tok.loc, "__float128 is not supported on this target");
+      e = mkexpr(EXPRCONST, operand, NULL);
+      setfloat(e, strtod("nan", NULL));
+      /* the bit below the quiet one, in place of it */
+      if (kind == BUILTINNANSQ)
+        e->u.constant.q.hi ^= 3ull << 46;
+      break;
+    case BUILTINFABSQ:
+    case BUILTINCOPYSIGNQ:
+      if (!targ->float128)
+        error(&tok.loc, "__float128 is not supported on this target");
+      val = exprassign(assignexpr(s), &typefloat128);
+      if (kind == BUILTINCOPYSIGNQ) {
+        expect(TCOMMA, "between the operands");
+        val2 = exprassign(assignexpr(s), &typefloat128);
+      } else {
+        val2 = mkexpr(EXPRCONST, &typefloat128, NULL);
+        setfloat(val2, 0);
+      }
+      e                 = mkexpr(EXPRBUILTIN, &typefloat128, val);
+      e->u.builtin.kind = BUILTINCOPYSIGNQ;
+      e->u.builtin.val  = val2;
       break;
     case BUILTINCLZ:
     case BUILTINCTZ:

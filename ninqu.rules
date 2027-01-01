@@ -402,8 +402,17 @@
 (use CCOBJ CC1_OBJ "cmd/dev/cc/cc1.c")
 (use CCOBJ UTIL_OBJ "cmd/dev/cc/util.c")
 (use CCOBJ CPP_OBJ "cmd/dev/cc/cpp.c")
-(use STATIC CC1 build_dev_cc cmd/dev/cc/cc1 (CC1_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
-(use STATIC CPP build_dev_cc cmd/dev/cc/cpp (CPP_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
+; cc1 and cpp fold constants of __float128 with the arithmetic its runtime has
+(rule QUADCC_OBJ
+  (glob "shared/libccrt/quad.c")
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (dep $(MATCH))
+  (out "cmd/dev/cc/quad.o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+(use STATIC CC1 build_dev_cc cmd/dev/cc/cc1 (CC1_OBJ CCPOOL_OBJ QUADCC_OBJ UTIL_OBJ LIBUTIL LIBUTF))
+(use STATIC CPP build_dev_cc cmd/dev/cc/cpp (CPP_OBJ CCPOOL_OBJ QUADCC_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
 ; driver.c's own quoted #include "config.h" needs cmd/dev/config.h (DEVCONF's own output), not shared/config.h, the
 ; unrelated project-wide one that $(CPPFLAGS)'s own -Ishared would otherwise win on: -Icmd/dev goes first, ahead of
@@ -432,7 +441,7 @@
   (exec $(CC) $(CFLAGS) -c -o $(OUT) $(MATCH)))
 (rule CCRT
   (gate build_dev_cc)
-  (dep CCRT_OBJ CCRT_ASM)
+  (dep CCRT_OBJ CCRT_ASM QUADCC_OBJ)
   (out "cmd/dev/cc/libccrt.a")
   (use ARCHIVE))
 ; the same for the 32 bit x86, where configure found its libc

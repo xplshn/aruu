@@ -62,6 +62,7 @@ enum typespec {
   SPECCOMPLEX  = 1 << 12,
   SPECBITINT   = 1 << 13,
   SPECINT128   = 1 << 14,
+  SPECFLOAT128 = 1 << 15,
 
   SPECLONGLONG = SPECLONG | SPECLONG2,
 };
@@ -255,6 +256,28 @@ inttype(unsigned long long size, bool sign, const struct location *loc)
   return NULL;
 }
 
+/* the floating type a mode names: the bytes of what it holds, 10 for the 80 bits of the x87 */
+static struct type *
+floattype(int size, bool complex, const struct location *loc)
+{
+  switch (size) {
+    case 4:
+      return complex ? &typefloatcomplex : &typefloat;
+    case 8:
+      return complex ? &typedoublecomplex : &typedouble;
+    case 10:
+      if (targ->x87)
+        return complex ? &typeldoublecomplex : &typeldouble;
+      break;
+    case 16:
+      if (targ->float128)
+        return complex ? &typefloat128complex : &typefloat128;
+      break;
+  }
+  error(loc, "no floating type of that mode on this target");
+  return NULL;
+}
+
 /* the type a declarator is given by its attributes: a vector_size makes it a vector of the type it
  * had, and a mode makes an integer of that size */
 static void
@@ -264,6 +287,14 @@ applytype(struct qualtype *t, const struct attr *a)
     t->type = mkvectortype(t->type, a->vector, &a->loc);
   if (!(a->kind & ATTRMODE))
     return;
+  if (a->modekind == MODEFLOAT || a->modekind == MODECOMPLEX) {
+    bool complex = a->modekind == MODECOMPLEX;
+
+    if (complex ? t->type->kind != TYPECOMPLEX : !(t->type->prop & PROPFLOAT))
+      error(&a->loc, "this attribute 'mode' is for %s type", complex ? "a complex" : "a floating");
+    t->type = floattype(a->mode, complex, &a->loc);
+    return;
+  }
   if (t->type->kind == TYPEPOINTER && a->mode == (int)t->type->size)
     return;
   if (!(t->type->prop & PROPINT))
@@ -651,6 +682,13 @@ declspecs(
         ++ntypes;
         next();
         break;
+      case T_FLOAT128:
+        if (!targ->float128)
+          error(&tok.loc, "__float128 is not supported on this target");
+        ts |= SPECFLOAT128;
+        ++ntypes;
+        next();
+        break;
       case T_INT128:
         if (targ->ilp32)
           error(&tok.loc, "__int128 is not supported on this target");
@@ -798,6 +836,12 @@ done:
       break;
     case SPECLONG | SPECDOUBLE:
       t = &typeldouble;
+      break;
+    case SPECFLOAT128:
+      t = &typefloat128;
+      break;
+    case SPECFLOAT128 | SPECCOMPLEX:
+      t = &typefloat128complex;
       break;
     case SPECFLOAT | SPECCOMPLEX:
       t = &typefloatcomplex;

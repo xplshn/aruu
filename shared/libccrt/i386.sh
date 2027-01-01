@@ -10,7 +10,7 @@ dir=$(dirname "$archive")
 src=$(dirname "$0")
 mkdir -p "$dir"
 rm -f "${archive:?}"
-names="div64 dso"
+names="div64 dso quad tf"
 # __int128 is of no 32 bit machine, so what is made of it stays out
 if grep -q '^#define HAVE_LIBC32 1$' "$config"; then
 	names="complex $names"

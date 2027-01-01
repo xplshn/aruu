@@ -152,5 +152,20 @@ main(void)
 	CHECK(u[7] == 4 && u[0] == 0);
 	CHECK(sizeof u == 8);
 
+	/* lanes named by a mask, taken modulo the lanes there are, of one vector or of two */
+	{
+		volatile int last = 7;
+		v4i one = {10, 11, 12, 13}, two = {20, 21, 22, 23}, mask = {3, 2, 5, last}, s;
+		v4f reals = {1, 2, 3, 4};
+
+		s = __builtin_shuffle(one, mask);
+		CHECK(s[0] == 13 && s[1] == 12 && s[2] == 11 && s[3] == 13);
+		s = __builtin_shuffle(one, two, mask);
+		CHECK(s[0] == 13 && s[1] == 12 && s[2] == 21 && s[3] == 23);
+		one = __builtin_shuffle(one, (v4i){1, 0, 3, 2});
+		CHECK(one[0] == 11 && one[1] == 10 && one[2] == 13 && one[3] == 12);
+		CHECK(__builtin_shuffle(reals + reals, mask)[0] == 8.0f);
+	}
+
 	return 0;
 }

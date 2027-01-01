@@ -17,6 +17,9 @@ int                  regwords;
 const char          *targosmacros, *targobjmacros;
 
 /* every target is little endian and lp64 */
+/* what says a target has __float128 */
+#define FLOAT128MACROS "#define __SIZEOF_FLOAT128__ 16\n#define __FLOAT128__ 1\n"
+
 #define LP64MACROS                                                    \
   "#define __LP64__ 1\n#define _LP64 1\n#define __CHAR_BIT__ 8\n"      \
   "#define __SIZEOF_SHORT__ 2\n#define __SIZEOF_INT__ 4\n"             \
@@ -34,6 +37,7 @@ const char          *targosmacros, *targobjmacros;
   "#define __LONG_LONG_MAX__ 0x7fffffffffffffffLL\n"                   \
   "#define __ORDER_LITTLE_ENDIAN__ 1234\n#define __ORDER_BIG_ENDIAN__ 4321\n" \
   "#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__\n"                   \
+  "#define __FLOAT_WORD_ORDER__ __ORDER_LITTLE_ENDIAN__\n"             \
   "#define __STDC_ENDIAN_LITTLE__ 1234\n#define __STDC_ENDIAN_BIG__ 4321\n" \
   "#define __STDC_ENDIAN_NATIVE__ __STDC_ENDIAN_LITTLE__\n"            \
   "#define __FLT_EVAL_METHOD__ 0\n#define __BITINT_MAXWIDTH__ 64\n"    \
@@ -72,6 +76,7 @@ const char          *targosmacros, *targobjmacros;
   "#define __LONG_LONG_MAX__ 0x7fffffffffffffffLL\n"                   \
   "#define __ORDER_LITTLE_ENDIAN__ 1234\n#define __ORDER_BIG_ENDIAN__ 4321\n" \
   "#define __BYTE_ORDER__ __ORDER_LITTLE_ENDIAN__\n"                   \
+  "#define __FLOAT_WORD_ORDER__ __ORDER_LITTLE_ENDIAN__\n"             \
   "#define __STDC_ENDIAN_LITTLE__ 1234\n#define __STDC_ENDIAN_BIG__ 4321\n" \
   "#define __STDC_ENDIAN_NATIVE__ __STDC_ENDIAN_LITTLE__\n"            \
   "#define __FLT_EVAL_METHOD__ 0\n#define __BITINT_MAXWIDTH__ 64\n"    \
@@ -96,6 +101,8 @@ static const struct target alltargs[] = {
         .stackpointer = "rsp",
         .countsvec    = true,
         .x87          = true,
+        .float128     = true,
+        .coherenticache = true,
         .pause        = "pause",
         .fence        = "mfence",
         .typewchar    = &typeint,
@@ -112,7 +119,7 @@ static const struct target alltargs[] = {
                     },
             },
         .signedchar   = 1,
-        .macros       = LP64MACROS "#define __x86_64__ 1\n#define __x86_64 1\n"
+        .macros       = LP64MACROS FLOAT128MACROS "#define __x86_64__ 1\n#define __x86_64 1\n"
                                  "#define __amd64__ 1\n#define __amd64 1\n"
                                  "#define __SSE__ 1\n#define __SSE2__ 1\n"
                                  "#define __SSE_MATH__ 1\n#define __SSE2_MATH__ 1\n",
@@ -122,6 +129,8 @@ static const struct target alltargs[] = {
         .name         = "i386",
         .stackpointer = "esp",
         .x87          = true,
+        .float128     = true,
+        .coherenticache = true,
         .ilp32        = true,
         .maxregparm   = 3,
         .pause        = "pause",
@@ -135,7 +144,7 @@ static const struct target alltargs[] = {
             .base  = &typevoid,
         },
         .signedchar   = 1,
-        .macros       = I386MACROS,
+        .macros       = I386MACROS FLOAT128MACROS,
         .headers      = "x86",
     },
     {

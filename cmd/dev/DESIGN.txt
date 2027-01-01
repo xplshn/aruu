@@ -142,6 +142,16 @@ vectors are passed as clang passes them without avx, which the abi test holds
 cc to: one of 32 or 64 bytes as the vectors of 16 it is made of, and a struct
 that holds a vector at the alignment of a word.
 
+__float128 is a type of the x86. cc folds its constants and rounds its
+literals with shared/libccrt/quad.c, in integers, and libccrt.a is the same
+file behind the names of compiler-rt (__addtf3 and the rest), so the two
+cannot round apart. the run time calls take the rounding of the sse unit and
+raise its exceptions. aarch64 and riscv64 have that format as long double and
+do not have it yet.
+
+programs are told they are compiled by gcc 4.7, the newest whose builtins and
+macros cc has. -fgnuc-version= says another.
+
 the tools build for an i386 host too: configure takes its libc as that of
 -m32, and what the runtime of cc makes of __int128 is left out, by the int128
 feature of build.cfg.
