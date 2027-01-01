@@ -168,4 +168,13 @@ else
 	*) fail "linking for i386: $said" ;;
 	esac
 fi
+# -ffile-prefix-map renames what __FILE__ gives
+printf '__FILE__\n' > file.c
+[ "$("$@" -E -P -ffile-prefix-map=fi=FI file.c)" = '"FIle.c"' ] || fail "-ffile-prefix-map"
+"$@" -fsyntax-only m.c && [ ! -e m.o.new ] && [ ! -e a.out ] || fail "-fsyntax-only"
+echo 'int x = y;' > wrong.c
+"$@" -fsyntax-only wrong.c 2>err && fail "-fsyntax-only passed an error"
+# a quotient that rounds is computed by the program, as it may have changed how
+printf 'double f(void) { return 1.0 / 3.0; }\n' > round.c
+"$@" -frounding-math -S -o round.s round.c 2>err && grep -q div round.s || fail "-frounding-math: $(cat err)"
 echo "flags: ok"

@@ -631,6 +631,9 @@ hasprefix(const char *str, const char *pfx)
 // ?man -std=standard:the c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on
 // ?man -ansi:the same as -std=c89
 // ?man -pedantic:say what the standard in use does not allow. -pedantic-errors makes each an error
+// ?man -fsyntax-only:read and check the files, and write nothing
+// ?man -frounding-math:the program changes the rounding mode, so no float result that rounds is computed while compiling. -fno-rounding-math takes it back
+// ?man -ffile-prefix-map:as -fmacro-prefix-map=old=new, which rewrites the start of the names __FILE__ gives
 // ?man -ffunction-sections:give each function a section of its own, which the linker may then leave out. -fdata-sections does the same for objects
 // ?man --version:print the version and exit
 int
@@ -640,7 +643,7 @@ main(int argc, char *argv[])
   enum filetype filetype = 0;
   char         *arg, *end, *output = NULL, *arch = NULL, *qbearch = NULL;
   const char   *machine;
-  bool          guard = false, nofp = false;
+  bool          guard = false, nofp = false, rounding = false, syntaxonly = false;
   /* the last of the flags of position independent code */
   const char   *picflag = NULL;
   bool          dumpmachine = false;
@@ -834,10 +837,17 @@ main(int argc, char *argv[])
       regstruct = "reg-struct-return";
     } else if (strcmp(arg, "-fpcc-struct-return") == 0) {
       regstruct = NULL;
-    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strcmp(arg, "-dM") == 0) {
+    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strncmp(arg, "-ffile-prefix-map=", 18) == 0
+               || strcmp(arg, "-dM") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       if (arg[1] == 'f')
         arrayaddptr(&stages[COMPILE].cmd, arg);
+    } else if (strcmp(arg, "-fsyntax-only") == 0) {
+      syntaxonly = true;
+    } else if (strcmp(arg, "-frounding-math") == 0) {
+      rounding = true;
+    } else if (strcmp(arg, "-fno-rounding-math") == 0) {
+      rounding = false;
     } else if (strncmp(arg, "-fdebug-prefix-map=", 19) == 0) {
       /* the map rewrites the paths of debug info, which -g takes and writes none of, so there is
        * nothing for it to change */
@@ -1067,6 +1077,11 @@ main(int argc, char *argv[])
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
     arrayaddptr(&stages[CODEGEN].cmd, "shared");
   }
+  /* qbe then leaves what rounds for the program to run */
+  if (rounding) {
+    arrayaddptr(&stages[CODEGEN].cmd, "-m");
+    arrayaddptr(&stages[CODEGEN].cmd, "rounding");
+  }
   if (nofp) {
     arrayaddptr(&stages[CODEGEN].cmd, "-m");
     arrayaddptr(&stages[CODEGEN].cmd, "nofp");
@@ -1135,6 +1150,11 @@ main(int argc, char *argv[])
           "without linking"
       );
     }
+  }
+  /* checking is compiling with the output thrown away */
+  if (syntaxonly) {
+    last   = COMPILE;
+    output = "/dev/null";
   }
   arrayforeach(&inputs, input)
   {

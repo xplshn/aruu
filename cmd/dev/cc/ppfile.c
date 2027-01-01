@@ -259,8 +259,10 @@ ppoption(int argc, char **argv)
     shortwchar = true;
   } else if (strcmp(a, "-dM") == 0) {
     dumpmacros = true;
-  } else if (strncmp(a, "-fmacro-prefix-map=", 19) == 0 && strchr(a + 19, '=')) {
-    a += 19;
+  } else if ((strncmp(a, "-fmacro-prefix-map=", 19) == 0 || strncmp(a, "-ffile-prefix-map=", 18) == 0)
+             && strchr(strchr(a, '=') + 1, '=')) {
+    /* -ffile-prefix-map maps __FILE__ and the paths of debug info, and -g writes none of the latter */
+    a = strchr(a, '=') + 1;
     arrayaddbuf(&prefixmaps, &a, sizeof(a));
   } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
              || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
