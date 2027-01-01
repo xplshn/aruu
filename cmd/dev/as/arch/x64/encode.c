@@ -186,6 +186,19 @@ modrm16(struct Buf *b, int reg, const struct Operand *o, int known, int64_t disp
     value(b, o->expr, 2, f);
 }
 
+// the loads, tests, arithmetic, calls and jumps through the got that a linker may rewrite to use the address itself
+static int
+relaxes(const struct Form *f, int opcode)
+{
+  static const uint8_t one[] = {0x03, 0x0b, 0x13, 0x1b, 0x23, 0x2b, 0x33, 0x3b, 0x85, 0x8b};
+
+  if (f->flags & (F_0F | F_38 | F_3A | F_VEX | F_EVEX))
+    return 0;
+  if (opcode == 0xff) // call, jmp and push
+    return f->ext == 2 || f->ext == 4 || f->ext == 6;
+  return memchr(one, opcode, sizeof(one)) != NULL;
+}
+
 static void
 modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o, int scale)
 {
@@ -246,6 +259,12 @@ modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o, in
     value(b, o->expr, 4, f);
 }
 
+static int
+locks_or_repeats(uint8_t prefix)
+{
+  return prefix == 0xf0 || prefix == 0xf2 || prefix == 0xf3;
+}
+
 int
 x64_encode(const struct Inst *in, int longform, struct Code *code)
 {
@@ -253,7 +272,7 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   const struct Operand *r = NULL, *m = NULL, *mem = NULL;
   struct Buf            b = {.code = code};
   int                   reg, rm, rex = 0, needrex = 0, high = 0, nops, plus = -1;
-  int                   opcode, rel = 0, longrel, vector, scale = 1;
+  int                   opcode, rel = 0, longrel, vector, size66, scale = 1;
 
   code->n    = 0;
   code->nfix = 0;
@@ -298,12 +317,18 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   /* a branch on the counter names its width as an address does */
   if ((mem && address_size(in, mem) != in->mode / 8) || (f->flags & F_CNT && f->ext != in->mode / 8))
     put(&b, 0x67);
+  /* in the order gas writes them: segment, then the size of operands, then lock and rep */
   for (int i = 0; i < in->nprefix; ++i)
-    put(&b, in->prefix[i]);
+    if (!locks_or_repeats(in->prefix[i]))
+      put(&b, in->prefix[i]);
+  /* the prefix picks the size of operands that the code does not have */
+  size66 = !vector && ((in->size == (in->mode == 16 ? 4 : 2) && !(f->flags & F_NO66)) || (f->flags & F_P66));
+  if (size66)
+    put(&b, 0x66);
+  for (int i = 0; i < in->nprefix; ++i)
+    if (locks_or_repeats(in->prefix[i]))
+      put(&b, in->prefix[i]);
   if (!vector) {
-    /* the prefix picks the size of operands that the code does not have */
-    if ((in->size == (in->mode == 16 ? 4 : 2) && !(f->flags & F_NO66)) || (f->flags & F_P66))
-      put(&b, 0x66);
     if (f->flags & F_PF2)
       put(&b, 0xf2);
     if (f->flags & F_PF3)
@@ -414,8 +439,11 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
     as_error("instruction too long");
     return 0;
   }
-  for (int i = 0; i < code->nfix; ++i)
+  for (int i = 0; i < code->nfix; ++i) {
     code->fix[i].end = b.n - code->fix[i].at;
+    if (code->fix[i].suffix == SYM_GOTPCREL && in->size != 2 && relaxes(f, opcode & 0xff))
+      code->fix[i].relax = rex || needrex ? 2 : 1;
+  }
   memcpy(code->b, b.b, b.n);
   code->n = b.n;
   return 1;

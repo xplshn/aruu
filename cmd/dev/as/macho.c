@@ -53,7 +53,9 @@ type_of(int elf, int *pcrel, int *length)
       return 1; /* signed */
     case 4: /* plt32 */
       return 2; /* branch */
-    case 9: /* gotpcrel */
+    case 9:  /* gotpcrel */
+    case 41: /* and its relaxable forms */
+    case 42:
       return 3; /* got load */
     case RELOC_TLVP:
       return 9; /* tlv */

@@ -21,7 +21,7 @@ listing() {
 	# od implementations space the columns differently
 	od -An -v -tx1 "$tmp/text" | tr -s ' '
 	# and objdump implementations pad addends differently
-	objdump -r "$1" | awk '$2 ~ /^R_/ { sub(/REX_GOTPCRELX|GOTPCRELX/, "GOTPCREL", $2); sub(/0x0*/, "0x", $3); print $1, $2, $3 }' | sort
+	objdump -r "$1" | awk '$2 ~ /^R_/ { sub(/0x0*/, "0x", $3); print $1, $2, $3 }' | sort
 }
 
 status=0
