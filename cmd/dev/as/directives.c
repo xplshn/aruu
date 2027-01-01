@@ -161,7 +161,7 @@ d_octa(const char *p, int width)
 static void
 d_data(const char *p, int width)
 {
-  data(p, width);
+  data(p, width ? width : arch->word);
 }
 
 static void
@@ -317,9 +317,9 @@ d_align(const char *p, int power)
       return;
   }
   end(p);
-  /* .align counts bytes on elf and is a power on mach-o */
+  /* .align counts bytes on x86 elf, and is a power on mach-o and on the machines that say so */
   if (power < 0)
-    power = apple;
+    power = apple || arch->align_log2;
   if (power) {
     if (n < 0 || n > 31) {
       as_error("alignment out of range");
@@ -761,6 +761,10 @@ static void
 d_code(const char *p, int bits)
 {
   end(p);
+  if (arch != &x64_arch) {
+    as_error("%s code has one width", arch->name);
+    return;
+  }
   /* a negative size is that of code16gcc */
   code_gcc  = bits < 0;
   code_bits = code_gcc ? -bits : bits;
@@ -855,9 +859,11 @@ static const struct Directive {
     {"addrsig_sym", d_ignore, 0},
     {"align", d_align, -1},
     {"arch", d_ignore, 0},
+    {"arch_extension", d_ignore, 0},
     {"ascii", d_string, 0},
     {"asciz", d_string, 1},
     {"att_syntax", d_syntax, 0},
+    {"attribute", d_ignore, 0},
     {"balign", d_align, 0},
     {"balignl", d_align, 0},
     {"balignw", d_align, 0},
@@ -869,8 +875,10 @@ static const struct Directive {
     {"code32", d_code, 32},
     {"code64", d_code, 64},
     {"comm", d_comm, 0},
+    {"cpu", d_ignore, 0},
     {"data", d_plain, 1},
     {"double", d_float, 8},
+    {"dword", d_data, 8},
     {"end", d_end, 0},
     {"equ", d_set, 0},
     {"equiv", d_set, 1},
@@ -882,6 +890,7 @@ static const struct Directive {
     {"float", d_float, 4},
     {"global", d_binding, BIND_GLOBAL},
     {"globl", d_binding, BIND_GLOBAL},
+    {"half", d_data, 2},
     {"hidden", d_visibility, VIS_HIDDEN},
     {"hword", d_data, 2},
     {"ident", d_ident, 0},
@@ -920,11 +929,13 @@ static const struct Directive {
     {"type", d_type, 0},
     {"uleb128", d_leb, 0},
     {"value", d_data, 2},
+    {"variant_pcs", d_ignore, 0},
     {"warning", d_message, 1},
     {"weak", d_binding, BIND_WEAK},
     {"weak_definition", d_binding, BIND_WEAK},
     {"weak_reference", d_binding, BIND_WEAK},
-    {"word", d_data, 2},
+    {"word", d_data, 0},
+    {"xword", d_data, 8},
     {"zero", d_space, 0},
 };
 
@@ -944,7 +955,7 @@ directive(const struct Name *name, const char *args)
   if (n < sizeof(word)) {
     memcpy(word, name->chars + 1, n);
     word[n] = 0;
-    if (strncmp(word, "cfi_", 4) == 0)
+    if (strncmp(word, "cfi_", 4) == 0 || (arch->directive && arch->directive(word, args)))
       return;
     if ((d = bsearch(word, directives, ARRAY_SIZE(directives), sizeof(*d), compare))) {
       d->run(skip_space(args), d->arg);
@@ -957,19 +968,19 @@ directive(const struct Name *name, const char *args)
 void
 instruction(const char *text)
 {
-  struct Inst *in = arch.parse(text);
+  struct Inst *in = arch->parse(text);
   struct Code  code;
   struct Frag *f;
   uint64_t     off;
 
   if (!in)
     return;
-  if (arch.relaxable(in)) {
+  if (arch->relaxable(in)) {
     f       = frag_new(FRAG_BRANCH);
     f->inst = in;
     return;
   }
-  if (!arch.encode(in, 0, &code))
+  if (!arch->encode(in, 0, &code))
     return;
   f = frag_here(&off);
   for (int i = 0; i < code.nfix; ++i) {

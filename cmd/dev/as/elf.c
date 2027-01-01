@@ -120,7 +120,7 @@ addends(struct Section *s)
 {
   for (size_t i = 0; s->data && i < s->nreloc; ++i) {
     const struct Reloc *r = &s->reloc[i];
-    int                 n = arch.width(r->type);
+    int                 n = arch->width(r->type);
 
     for (int j = 0; j < n; ++j)
       s->data[r->at + j] = (uint64_t)r->addend >> (8 * j);
@@ -282,12 +282,12 @@ write_elf(FILE *f)
     out_le(&e, osabi(), 1);
     out(&e, NULL, 8);
     out_le(&e, 1, 2); /* relocatable */
-    out_le(&e, elf32 ? EM_386 : arch.machine, 2);
+    out_le(&e, elf32 ? EM_386 : arch->machine, 2);
     out_le(&e, 1, 4);
     out_le(&e, 0, WORD);
     out_le(&e, 0, WORD);
     out_le(&e, shoff, WORD);
-    out_le(&e, 0, 4);
+    out_le(&e, arch->eflags, 4);
     out_le(&e, EHDR_SIZE, 2);
     out_le(&e, 0, 2);
     out_le(&e, 0, 2);

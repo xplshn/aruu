@@ -142,6 +142,15 @@ source_file(const char *path)
   push(text, strdup(path), 1, 0);
 }
 
+static int
+blank(const char *s, size_t n)
+{
+  while (n)
+    if (s[--n] != ' ' && s[n] != '\t')
+      return 0;
+  return 1;
+}
+
 char *
 source_next(int *sep)
 {
@@ -196,7 +205,7 @@ source_next(int *sep)
         *sep = ';';
       break;
     }
-    if (*p == '#' || (*p == '/' && p[1] == '/')) {
+    if ((*p == '#' && (arch->hash_comment || blank(buf, n))) || (*p == '/' && p[1] == '/')) {
       while (*p && *p != '\n')
         ++p;
       continue;

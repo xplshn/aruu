@@ -323,8 +323,8 @@ expr_new(enum ExprOp op, struct Expr *l, struct Expr *r)
   return e;
 }
 
-static struct Expr *
-reference(struct Symbol *s)
+struct Expr *
+expr_symbol(struct Symbol *s)
 {
   struct Expr *e;
 
@@ -414,7 +414,7 @@ primary(const char **pp)
       ++q;
     if ((*q == 'b' || *q == 'f') && !is_name_char((unsigned char)q[1])) {
       *pp = q + 1;
-      return reference(symbol_numbered(strtol(p, NULL, 10),
+      return expr_symbol(symbol_numbered(strtol(p, NULL, 10),
                                        *q == 'b' ? NUMBERED_BEFORE : NUMBERED_AFTER));
     }
     if (p[0] == '0' && (p[1] | 32) == 'x') {
@@ -442,8 +442,8 @@ primary(const char **pp)
   }
   *pp = p;
   if (name->bytes == 1 && name->chars[0] == '.')
-    return reference(symbol_here());
-  return reference(symbol_get(name));
+    return expr_symbol(symbol_here());
+  return expr_symbol(symbol_get(name));
 }
 
 /* the operator at p and how tightly it binds, 0 if there is none */

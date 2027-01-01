@@ -369,7 +369,7 @@
   (use OBJ -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev))
 
 (rule AS_OBJ
-  (glob "cmd/dev/as/*.c" "cmd/dev/as/arch/x64/*.c")
+  (glob "cmd/dev/as/*.c" "cmd/dev/as/arch/*/*.c")
   (gate build_dev_cc)
   (after DEVCONF)
   (use OBJ -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev -Icmd/dev/as -Icmd/dev/as/arch/x64 -Ishared))
@@ -539,7 +539,7 @@
   (in test)
   (phony)
   (gate build_dev_cc)
-  (dep "glob:cmd/dev/as/tests/*" "cmd/dev/as/as")
+  (dep "glob:cmd/dev/as/tests/*" "cmd/dev/as/as" "cmd/dev/objcopy/objcopy" "cmd/dev/readelf/readelf")
   (exec sh cmd/dev/as/tests/run.sh cmd/dev/as/as))
 (rule LD_TEST
   (in test)

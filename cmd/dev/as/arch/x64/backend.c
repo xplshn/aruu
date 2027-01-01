@@ -139,6 +139,16 @@ sectionable(int type)
          && !tls_reloc(type);
 }
 
+/* a suffix that changes the relocation asks for the linker */
+static int
+settles(const struct Fixup *x)
+{
+  struct Fixup plain = *x;
+
+  plain.suffix = 0;
+  return !x->suffix || reloc(&plain) == reloc(x);
+}
+
 /* the no operation of each length that gas pads code with */
 static void
 nops(uint8_t *p, size_t n, int bits)
@@ -193,8 +203,13 @@ nops(uint8_t *p, size_t n, int bits)
   }
 }
 
-const struct Arch arch = {
-    .machine     = EM_X86_64,
+const struct Arch x64_arch = {
+    .name          = "x86_64",
+    .machine       = EM_X86_64,
+    .word          = 2,
+    .hash_comment  = 1,
+    .binds_globals = 1,
+    .settles       = settles,
     .parse       = x64_parse,
     .encode      = x64_encode,
     .relaxable   = relaxable,

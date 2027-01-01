@@ -1,7 +1,7 @@
 #!/bin/sh
 # emulated.sh CC: programs of aarch64 and riscv64 that run under the emulator of each. the atomic
 # accesses (emulated/ops.c, checked by emulated/check.c, which clang compiles for the target) and
-# vector.c are compiled by cc and qbe for the target and assembled by llvm-mc, and lld links them
+# vector.c are compiled by cc and qbe for the target and assembled by as, and lld links them
 # into static programs that the emulator runs. a target whose emulator is not installed is not
 # run, and it says so
 set -u
@@ -19,14 +19,13 @@ work=$(mktemp -d) || exit 2
 trap 'rm -rf "${work:?}"' EXIT
 fail() { echo "emulated: $*"; exit 1; }
 
-# compile FILE into DIR/NAME.o for the target of the loop: cc1 and qbe make the assembly, llvm-mc
-# assembles it, since the host's own assembler is not the target's
+# compile FILE into DIR/NAME.o for the target of the loop: cc1 and qbe make the assembly and as
+# of the same tree assembles it
 compile() {
 	"$dir/cpp" -o "$3/$4.i" "$1" || fail "$2: the preprocessor fails on $1"
 	"$dir/cc1" -t "$2" -o "$3/$4.ssa" "$3/$4.i" || fail "$2: cc1 fails on $1"
 	"$dir/qbe" -t "$qbet" -o "$3/$4.s" "$3/$4.ssa" || fail "$2: qbe fails on $1"
-	llvm-mc -triple="$triple" $asmattr -filetype=obj -o "$3/$4.o" "$3/$4.s" ||
-		fail "$2: llvm-mc fails on $4.s"
+	"$dir/../as/as" -t "$2" -o "$3/$4.o" "$3/$4.s" || fail "$2: as fails on $4.s"
 }
 
 ran=0
@@ -38,7 +37,6 @@ for arch in aarch64 riscv64; do
 		triple=aarch64-linux-musl
 		ldflags="-m aarch64linux"
 		isa=""
-		asmattr=""
 		;;
 	riscv64)
 		emu=qemu-riscv64
@@ -46,7 +44,6 @@ for arch in aarch64 riscv64; do
 		triple=riscv64-linux-musl
 		ldflags="-m elf64lriscv"
 		isa="-march=rv64gc -mabi=lp64d"
-		asmattr="-mattr=+a,+c,+d,+f,+m"
 		;;
 	esac
 	if ! command -v "$emu" > /dev/null 2>&1; then

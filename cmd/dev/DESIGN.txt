@@ -66,14 +66,23 @@ known.
 
 arch/NAME knows the instructions and nothing of files or objects. It parses
 one instruction, encodes it in its short or long form, and names the
-relocation a fixup needs. elf.c and macho.c write the object with their own
-definitions of the formats, so any host writes either.
+relocation a fixup needs. x64 (with i386), aarch64 and riscv64 are all in the
+one program: -t picks one, and without it as assembles for the machine cc was
+built for. elf.c and macho.c write the object with their own definitions of
+the formats, so any host writes either.
+
+A fixup of x86 is a run of bytes. One of aarch64 or riscv64 is bits of an
+instruction word, which the arch fills (patch) once the value is known.
 
 the reference assembler is the model: the same source gives the same section bytes,
 relocations and symbols. Where it differs, it is a bug unless it is written
 here: _GLOBAL_OFFSET_TABLE_ is not made up, local commons are not moved to the
 end of .bss, .cfi_* and .loc are dropped, so there are no unwind or line
-tables yet.
+tables yet. The reference is gas on x86 and llvm-mc on the other two. aarch64
+has no mapping symbols ($x, $d) and no literal pools (ldr =value). riscv64
+writes no compressed instructions and no R_RISCV_RELAX or ALIGN, so code is
+as long as written, and a difference with a symbol of another section is one
+R_RISCV_32_PCREL.
 
 The linker
 ----------
@@ -199,7 +208,9 @@ themselves. The same programs pass when CC is a host compiler, which is
 how a test is checked.
 
 cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
-.want files, which run.sh /usr/bin/as -w writes from the reference as.
+.want files, which the reference as writes with -w: /usr/bin/as for x86, and
+for the files named for another machine a script that hands llvm-mc the
+options of as.
 
 cmd/dev/ld/tests/run.sh LD links programs for x86_64, i386, aarch64,
 riscv64 and arm, runs them (under qemu where needed), and compares a kernel
