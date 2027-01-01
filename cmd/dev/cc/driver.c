@@ -664,8 +664,8 @@ main(int argc, char *argv[])
 
   char *cpp_path = resolvepath(argv[0], "cpp", "cpp");
   char *cc1_path = resolvepath(argv[0], "cc1", "cc1");
-  char *qbe_path = resolvepath(argv[0], "qbe", "../../../externalRepos/qbe/qbe");
-  char *as_path  = resolvepath(argv[0], "as", "../../../cmd/dev/as/as");
+  char *qbe_path = resolvepath(argv[0], "qbe", "qbe");
+  char *as_path  = resolvepath(argv[0], "as", "../as/as");
   char *ld_path  = resolvepath(argv[0], "ld", "../ld/ld");
   /* the arguments are walked past before the runtime of the width is looked for */
   const char *self = argv[0];
