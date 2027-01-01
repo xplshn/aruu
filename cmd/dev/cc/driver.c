@@ -1110,7 +1110,7 @@ main(int argc, char *argv[])
     runtime         = resolvepath(self, "libccrt.a", "../lib/libccrt.a");
   }
   for (i = 0; !nostdinc && !nostdlibinc && i < libc.includes.size / sizeof(char *); ++i) {
-    arrayaddptr(&stages[PREPROCESS].cmd, "-isystem");
+    arrayaddptr(&stages[PREPROCESS].cmd, "-internal-isystem");
     arrayaddptr(&stages[PREPROCESS].cmd, strdup(((const char *const *)libc.includes.word)[i]));
   }
   if (deps.also) {

@@ -12,8 +12,9 @@
 #include "cc.h"
 #include "pp.h"
 
-/* the order in which the directories are searched */
-enum incclass { INCQUOTE, INCUSER, INCSYSTEM, INCAFTER };
+/* the order in which the directories are searched, as gcc and clang have it: those asked for, then
+ * the headers of the compiler, which sit over those of the libc and reach them by include_next */
+enum incclass { INCQUOTE, INCUSER, INCSYSTEM, INCCOMPILER, INCLIBC, INCAFTER };
 
 struct incdir {
   const char   *path;
@@ -170,7 +171,8 @@ ppoption(int argc, char **argv)
     const char   *name;
     enum incclass class;
   } dirs[] = {
-      {"-I", INCUSER}, {"-isystem", INCSYSTEM}, {"-iquote", INCQUOTE}, {"-idirafter", INCAFTER}
+      {"-I", INCUSER}, {"-internal-isystem", INCLIBC}, {"-isystem", INCSYSTEM},
+      {"-iquote", INCQUOTE}, {"-idirafter", INCAFTER}
   };
   const char *a = argv[0], *arg;
   size_t      i, len;
@@ -583,7 +585,7 @@ compilerdirs(void)
   for (i = 0; i < countof(rel); ++i) {
     path = joined(self, strlen(self), rel[i]);
     if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
-      adddir(path, INCSYSTEM);
+      adddir(path, INCCOMPILER);
     else
       free(path);
   }
