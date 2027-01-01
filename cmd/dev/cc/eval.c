@@ -473,7 +473,8 @@ eval(struct expr *expr)
       if (d->kind == DECLCONST) {
         expr->kind         = EXPRCONST;
         expr->u.constant.u = d->u.enumconst;
-      } else if (folding && d->kind == DECLOBJECT && d->u.obj.storage == SDSTATIC && d->u.obj.fixed) {
+      } else if (d->kind == DECLOBJECT && d->u.obj.fixed
+                 && (d->u.obj.isconstexpr || (folding && d->u.obj.storage == SDSTATIC))) {
         struct expr *next = expr->next;
 
         *expr      = *d->u.obj.fixed;

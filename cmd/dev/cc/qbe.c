@@ -805,9 +805,10 @@ funcconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
   /* a vector cast keeps the bits, so the same memory is the value of the new type */
   if (dst->kind == TYPEVECTOR && src->kind == TYPEVECTOR)
     return l;
-  if (src->kind == TYPEPOINTER)
+  /* a nullptr_t is a null pointer */
+  if (src->kind == TYPEPOINTER || src->kind == TYPENULLPTR)
     src = &typeulong;
-  if (dst->kind == TYPEPOINTER)
+  if (dst->kind == TYPEPOINTER || dst->kind == TYPENULLPTR)
     dst = &typeulong;
   if (dst->kind == TYPEVOID)
     return NULL;
@@ -2129,7 +2130,7 @@ funcexpr(struct func *f, struct expr *e)
       t = e->type;
       if (t->kind == TYPEINT128)
         return store128(f, mkintconst(e->u.constant.w.u), mkintconst(e->u.constant.w.hi));
-      if (t->prop & PROPINT || t->kind == TYPEPOINTER)
+      if (t->prop & PROPINT || t->kind == TYPEPOINTER || t->kind == TYPENULLPTR)
         return mkintconst(e->u.constant.u);
       assert(t->prop & PROPFLOAT);
       if (isx87(t))

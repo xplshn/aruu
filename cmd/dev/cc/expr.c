@@ -260,7 +260,7 @@ exprassign(struct expr *e, struct type *t)
         );
       break;
     case TYPEPOINTER:
-      if (nullpointer(e))
+      if (et->kind == TYPENULLPTR || nullpointer(e))
         break;
       if (et->kind != TYPEPOINTER)
         error(
@@ -271,7 +271,7 @@ exprassign(struct expr *e, struct type *t)
       pointerqualcheck(t, et);
       break;
     case TYPENULLPTR:
-      if (!nullpointer(e))
+      if (et->kind != TYPENULLPTR && !nullpointer(e))
         error(
             &tok.loc,
             "assignment to nullptr_t must be from "
@@ -514,6 +514,18 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
       if (lp & PROPARITH && rp & PROPARITH) {
         commonreal(&l, &r);
         break;
+      }
+      /* a value of nullptr_t compares as a null pointer of any type */
+      if (l->type->kind == TYPENULLPTR || r->type->kind == TYPENULLPTR) {
+        struct type *ptr = mkpointertype(&typevoid, QUALNONE);
+
+        e = l->type->kind == TYPENULLPTR ? r : l;
+        if (e->type->kind != TYPEPOINTER && e->type->kind != TYPENULLPTR && !nullpointer(eval(e)))
+          error(loc, "invalid operands to '%s' operator", tokenstr(op));
+        if (l->type->kind == TYPENULLPTR)
+          l = exprconvert(l, ptr);
+        if (r->type->kind == TYPENULLPTR)
+          r = exprconvert(r, ptr);
       }
       if (l->type->kind != TYPEPOINTER)
         e = l, l = r, r = e;
@@ -2653,9 +2665,9 @@ condexpr(struct scope *s)
   } else {
     l = eval(l);
     r = eval(r);
-    if (nullpointer(l) && rt->kind == TYPEPOINTER) {
+    if ((nullpointer(l) || lt->kind == TYPENULLPTR) && rt->kind == TYPEPOINTER) {
       t = rt;
-    } else if (nullpointer(r) && lt->kind == TYPEPOINTER) {
+    } else if ((nullpointer(r) || rt->kind == TYPENULLPTR) && lt->kind == TYPEPOINTER) {
       t = lt;
     } else if (lt->kind == TYPEPOINTER && rt->kind == TYPEPOINTER) {
       tq = lt->qual | rt->qual;

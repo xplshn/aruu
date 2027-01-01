@@ -42,6 +42,7 @@ enum storageclass {
   SCAUTO        = 1 << 4,
   SCREGISTER    = 1 << 5,
   SCTHREADLOCAL = 1 << 6,
+  SCCONSTEXPR   = 1 << 7,
 };
 
 enum typespec {
@@ -139,26 +140,31 @@ storageclass(enum storageclass *sc)
     case TREGISTER:
       new = SCREGISTER;
       break;
+    case TCONSTEXPR:
+      new = SCCONSTEXPR;
+      break;
     default:
       return 0;
   }
   if (!sc)
     error(&tok.loc, "storage class not allowed in this declaration");
-  switch (*sc) {
-    case SCNONE:
-      allowed = ~SCNONE;
-      break;
-    case SCTHREADLOCAL:
-      allowed = SCSTATIC | SCEXTERN;
-      break;
-    case SCSTATIC:
-    case SCEXTERN:
-      allowed = SCTHREADLOCAL;
-      break;
-    default:
-      allowed = SCNONE;
-      break;
-  }
+  /* what each one that is there already may stand with. auto goes with static where the type is inferred,
+   * which the declaration checks */
+  allowed = (enum storageclass) ~SCNONE;
+  if (*sc & SCTYPEDEF)
+    allowed = SCNONE;
+  if (*sc & SCEXTERN)
+    allowed &= SCTHREADLOCAL;
+  if (*sc & SCSTATIC)
+    allowed &= SCTHREADLOCAL | SCAUTO | SCCONSTEXPR;
+  if (*sc & SCAUTO)
+    allowed &= SCSTATIC | SCCONSTEXPR;
+  if (*sc & SCREGISTER)
+    allowed &= SCCONSTEXPR;
+  if (*sc & SCTHREADLOCAL)
+    allowed &= SCSTATIC | SCEXTERN;
+  if (*sc & SCCONSTEXPR)
+    allowed &= SCSTATIC | SCAUTO | SCREGISTER;
   if (new & ~allowed)
     error(&tok.loc, "invalid combination of storage class specifiers");
   *sc |= new;
@@ -435,7 +441,8 @@ tagspec(struct scope *s, struct attr *declattr)
           else if (!typehasint(et, value, e->type->u.arith.issigned))
             goto invalid;
         } else if (
-            (value == 0 && !et->u.arith.issigned) || (value == 1ull << 63 && et->u.arith.issigned)
+            /* the value before was the last one of 64 bits */
+            enumconsts && value == (et->u.arith.issigned ? 1ull << 63 : 0)
         ) {
           error(
               &tok.loc,
@@ -817,6 +824,9 @@ done:
   /* 6.7.2.4p3: an atomic type is an integer or a pointer, not a floating type or an aggregate */
   if ((tq & QUALATOMIC) && t && (!(t->prop & PROPSCALAR) || (t->prop & PROPFLOAT)))
     error(&tok.loc, "_Atomic takes an integer or a pointer");
+  /* c23 infers the type of an auto declaration that names none */
+  if (!t && sc && *sc & SCAUTO && ppstd >= 202311L)
+    t = &typeauto;
   if (!t && (tq || (sc && *sc) || (fs && *fs)))
     error(&tok.loc, "declaration has no type specifier");
   attrallow(&none, 0, "here");
@@ -1576,6 +1586,22 @@ defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
   d->defined = true;
 }
 
+/* the initializer of a constexpr object is constant, and a scalar one is its value wherever it is named */
+static void
+constexprinit(struct decl *d, struct init *init)
+{
+  struct init *i;
+
+  for (i = init; i; i = i->next) {
+    i->expr = eval(i->expr);
+    if (i->expr->kind != EXPRCONST && i->expr->kind != EXPRSTRING)
+      error(&tok.loc, "the initializer of the constexpr object '%s' is not constant", d->name);
+  }
+  d->u.obj.isconstexpr = true;
+  if (d->type->prop & PROPSCALAR && init && !init->next)
+    d->u.obj.fixed = init->expr;
+}
+
 bool
 decl(struct scope *s, struct func *f)
 {
@@ -1606,6 +1632,13 @@ decl(struct scope *s, struct func *f)
   if (!base.type) {
     attrallow(&specattr, 0, "on a statement");
     return false;
+  }
+  if (sc & SCAUTO) {
+    /* where auto infers the type it is no storage class, and it goes with static there alone */
+    if (base.type == &typeauto)
+      sc &= ~SCAUTO;
+    else if (sc & (SCSTATIC | SCTHREADLOCAL))
+      error(&tok.loc, "invalid combination of storage class specifiers");
   }
   if (f) {
     if (sc == SCTHREADLOCAL)
@@ -1649,10 +1682,17 @@ decl(struct scope *s, struct func *f)
     }
     attributes(s, &a);
     autoinit = NULL;
+    if (sc & SCCONSTEXPR) {
+      if (qt.type->kind == TYPEFUNC)
+        error(&tok.loc, "a function cannot be constexpr");
+      if (tok.kind != TASSIGN)
+        error(&tok.loc, "a constexpr object is declared with an initializer");
+      qt.qual |= QUALCONST;
+    }
     if (base.type == &typeauto) {
       if (qt.type != &typeauto || sc & (SCTYPEDEF | SCEXTERN))
-        error(&tok.loc, "__auto_type declares a plain object with an initializer");
-      expect(TASSIGN, "after a __auto_type name");
+        error(&tok.loc, "an inferred type declares a plain object with an initializer");
+      expect(TASSIGN, "after a name whose type is inferred");
       autoinit = assignexpr(s);
       if (autoinit->kind == EXPRBITFIELD)
         autoinit = exprpromote(autoinit);
@@ -1796,6 +1836,8 @@ decl(struct scope *s, struct func *f)
           }
           hasinit = true;
           definedhere(d);
+          if (sc & SCCONSTEXPR)
+            constexprinit(d, init);
         } else if (sc & SCEXTERN) {
           break;
         } else if (d->linkage != LINKNONE && d->u.obj.storage == SDSTATIC) {

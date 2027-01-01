@@ -282,6 +282,8 @@ struct decl {
       enum storageduration storage;
       /* what a const scalar of static storage was initialized with, or null */
       struct expr *fixed;
+      /* declared constexpr, so that fixed is its value in a constant expression too */
+      bool isconstexpr;
     } obj;
     struct {
       /* the function might have an "inline definition"
