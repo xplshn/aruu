@@ -378,6 +378,15 @@ setvareq_const(const char *s, int flags)
  * process a linked list of variable assignments
  */
 
+// set a variable from name=value, which is copied
+void
+assignvar(const char *s, int flags)
+{
+  INTOFF;
+  setvareq(savestr(s), flags);
+  INTON;
+}
+
 void
 listsetvar(struct arglist *list, int flags)
 {
@@ -385,7 +394,7 @@ listsetvar(struct arglist *list, int flags)
 
   INTOFF;
   for (i = 0; i < list->count; i++)
-    setvareq(savestr(list->args[i]), flags);
+    assignvar(list->args[i], flags);
   INTON;
 }
 

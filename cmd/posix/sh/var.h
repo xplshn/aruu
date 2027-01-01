@@ -112,6 +112,7 @@ void setvar(const char *, const char *, int);
 void setvareq(char *, int);
 struct arglist;
 void   listsetvar(struct arglist *, int);
+void   assignvar(const char *, int);
 char  *lookupvar(const char *);
 char  *bltinlookup(const char *, int);
 void   bltinsetlocale(void);

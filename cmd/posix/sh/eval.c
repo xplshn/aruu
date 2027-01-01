@@ -191,6 +191,8 @@ evaltree(union node *n, int flags)
   }
   do {
     next = NULL;
+    if (nflag && !iflag) /* -n reads without running, which an interactive shell ignores */
+      break;
 #ifndef NO_HISTORY
     displayhist = 1; /* show history substitutions done with fc */
 #endif
@@ -846,6 +848,7 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   int               argc;
   char            **envp;
   int               varflag;
+  int               assignonly;
   int               mode;
   int               pip[2];
   struct cmdentry   cmdentry;
@@ -874,9 +877,15 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   exitstatus       = 0;
   /* add one slot at the beginning for tryexec() */
   appendarglist(&arglist, nullstr);
+  /* with no command word the assignments are made one by one, so that each sees the ones before it */
+  for (argp = cmd->ncmd.args; argp && isassignment(argp->narg.text); argp = argp->narg.next)
+    ;
+  assignonly = argp == NULL;
   for (argp = cmd->ncmd.args; argp; argp = argp->narg.next) {
     if (varflag && isassignment(argp->narg.text)) {
       expandarg(argp, varflag == 1 ? &varlist : &arglist, EXP_VARTILDE);
+      if (assignonly)
+        assignvar(varlist.args[varlist.count - 1], 0);
       continue;
     } else if (varflag == 1)
       varflag = isdeclarationcmd(&argp->narg) ? 2 : 0;
@@ -895,6 +904,8 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   /* print the command if xflag is set */
   if (xflag)
     xtracecommand(&varlist, argc, argv);
+  if (assignonly)
+    varlist.count = 0;
 
   /* now locate the command */
   if (argc == 0) {
