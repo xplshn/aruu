@@ -2,6 +2,7 @@
 #include "cc.h"
 #include <assert.h>
 #include <limits.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -1409,6 +1410,66 @@ mkcomma(struct expr *first, struct expr *value)
 }
 
 static struct expr *mkassignexpr(struct expr *, struct expr *);
+
+/* an object that holds the value, so that its bytes can be read: a compound literal of it */
+static struct expr *
+inmemory(struct scope *s, struct expr *e)
+{
+  struct expr *obj;
+  struct decl *d;
+
+  obj                  = mkexpr(EXPRCOMPOUND, e->type, NULL);
+  obj->lvalue          = true;
+  d                    = mkdecl(NULL, DECLOBJECT, e->type, QUALNONE, LINKNONE);
+  d->u.obj.storage     = s == &filescope ? SDSTATIC : SDAUTO;
+  obj->u.compound.decl = d;
+  obj->u.compound.init = mkinit(0, e->type->size, (struct bitfield){0}, e);
+  return obj;
+}
+
+/* the top bit of the value is its sign: of the 32 or 64 bits of a float or a double, and of the
+ * last two bytes of the ten of an x87 long double */
+static struct expr *
+signbitexpr(struct expr *v)
+{
+  struct type *word;
+  struct expr *p, *bits;
+  unsigned     size = v->type->size;
+
+  word = size == 4 ? &typeuint : size == 8 ? &typeullong : &typeushort;
+  p    = exprconvert(mkunaryexpr(TBAND, v), mkpointertype(word, QUALNONE));
+  if (size > 8)
+    p = mkbinaryexpr(&tok.loc, TADD, p, mkconstexpr(&typeint, 4));
+  bits = mkunaryexpr(TMUL, p);
+  return mkbinaryexpr(&tok.loc, TSHR, bits, mkconstexpr(&typeint, word->size * 8 - 1));
+}
+
+/* a comparison that is false on a nan, and raises nothing for a quiet one: x86 compares with
+ * ucomi, as the operators of c do here */
+static struct expr *
+quietcompare(struct location *loc, enum builtinkind kind, struct expr *a, struct expr *b)
+{
+  static const enum tokenkind op[] = {
+      [BUILTINISGREATER - BUILTINISGREATER] = TGREATER,
+      [BUILTINISGREATEREQUAL - BUILTINISGREATER] = TGEQ,
+      [BUILTINISLESS - BUILTINISGREATER] = TLESS,
+      [BUILTINISLESSEQUAL - BUILTINISGREATER] = TLEQ,
+  };
+  struct expr *x, *y, *e;
+
+  if (!((a->type->prop | b->type->prop) & PROPFLOAT) || !isnumber(a->type) || !isnumber(b->type))
+    error(loc, "argument must have floating type");
+  x = tempexpr(a->type);
+  y = tempexpr(b->type);
+  if (kind == BUILTINISUNORDERED)
+    e = mkbinaryexpr(loc, TLOR, mkbinaryexpr(loc, TNEQ, x, x), mkbinaryexpr(loc, TNEQ, y, y));
+  else if (kind == BUILTINISLESSGREATER)
+    e = mkbinaryexpr(loc, TLOR, mkbinaryexpr(loc, TLESS, x, y), mkbinaryexpr(loc, TGREATER, x, y));
+  else
+    e = mkbinaryexpr(loc, op[kind - BUILTINISGREATER], x, y);
+  return mkcomma(mkassignexpr(x, a), mkcomma(mkassignexpr(y, b), e));
+}
+
 static struct expr *fetchthen(
     struct expr *, struct expr *, struct expr *, enum builtinkind, struct expr *, enum tokenkind, struct expr *,
     struct type *
@@ -1878,6 +1939,25 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
         );
       }
       e = mkcomma(e, val2);
+      break;
+    case BUILTINSIGNBIT:
+      val = assignexpr(s);
+      if (!(val->type->prop & PROPFLOAT))
+        error(&tok.loc, "argument must have floating type");
+      val = eval(val);
+      e   = val->kind == EXPRCONST ? mkconstexpr(&typeint, !!signbit(val->u.constant.f))
+                                   : signbitexpr(inmemory(s, val));
+      break;
+    case BUILTINISUNORDERED:
+    case BUILTINISGREATER:
+    case BUILTINISGREATEREQUAL:
+    case BUILTINISLESS:
+    case BUILTINISLESSEQUAL:
+    case BUILTINISLESSGREATER:
+      val = assignexpr(s);
+      expect(TCOMMA, "between the operands");
+      val2 = assignexpr(s);
+      e    = quietcompare(&tok.loc, kind, val, val2);
       break;
     case BUILTININF:
       e               = mkexpr(EXPRCONST, operand, NULL);
