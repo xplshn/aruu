@@ -100,7 +100,6 @@ static struct stageinfo stages[] = {
  * keeps frame pointers and emits no unwind tables or stack guards */
 static const char *const ignoreflags[] = {
     "fno-builtin",
-    "ffreestanding",
     "pipe",
     "w",
     "fno-strict-aliasing",
@@ -193,6 +192,34 @@ machineflag(const char *flag)
   for (i = 0; i < countof(flags); ++i) {
     if (strcmp(flags[i].flag, flag) == 0)
       return flags[i].machine;
+  }
+  return NULL;
+}
+
+/* the flags that ask for instructions of x86 beyond those every one has, and the macros that
+ * say they may be used. the code cc itself emits does not change with them */
+static const char *const *x86feature(const char *flag) {
+  static const char *const sse[]    = {"__SSE__", NULL};
+  static const char *const sse2[]   = {"__SSE__", "__SSE2__", NULL};
+  static const char *const sse3[]   = {"__SSE3__", NULL};
+  static const char *const ssse3[]  = {"__SSE3__", "__SSSE3__", NULL};
+  static const char *const sse41[]  = {"__SSE3__", "__SSSE3__", "__SSE4_1__", NULL};
+  static const char *const sse42[]  = {"__SSE3__",   "__SSSE3__",  "__SSE4_1__",
+                                       "__SSE4_2__", "__POPCNT__", NULL};
+  static const char *const popcnt[] = {"__POPCNT__", NULL};
+  static const char *const aes[]    = {"__AES__", NULL};
+  static const char *const pclmul[] = {"__PCLMUL__", NULL};
+  static const struct {
+    const char        *flag;
+    const char *const *macros;
+  } flags[] = {{"-msse", sse},       {"-msse2", sse2},     {"-msse3", sse3},   {"-mssse3", ssse3},
+               {"-msse4.1", sse41},  {"-msse4.2", sse42},  {"-msse4", sse42},  {"-mpopcnt", popcnt},
+               {"-maes", aes},       {"-mpclmul", pclmul}};
+  size_t i;
+
+  for (i = 0; i < countof(flags); ++i) {
+    if (strcmp(flags[i].flag, flag) == 0)
+      return flags[i].macros;
   }
   return NULL;
 }
@@ -634,6 +661,8 @@ hasprefix(const char *str, const char *pfx)
 // ?man -fsyntax-only:read and check the files, and write nothing
 // ?man -frounding-math:the program changes the rounding mode, so no float result that rounds is computed while compiling. -fno-rounding-math takes it back
 // ?man -ffile-prefix-map:as -fmacro-prefix-map=old=new, which rewrites the start of the names __FILE__ gives
+// ?man -ffreestanding:no libc is assumed: __STDC_HOSTED__ is 0. -fhosted takes it back
+// ?man -msse4.2:the sse4.2 instructions and those before it may be used, and their macros say so. -msse3, -mssse3, -msse4.1, -mpopcnt, -maes and -mpclmul do the same for theirs, and -mno-sse takes the floating point registers away
 // ?man -ffunction-sections:give each function a section of its own, which the linker may then leave out. -fdata-sections does the same for objects
 // ?man --version:print the version and exit
 int
@@ -652,7 +681,9 @@ main(int argc, char *argv[])
   const char   *regparm = NULL, *regstruct = NULL;
   char         *regflag = NULL;
   const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
-  struct array  inputs = {0}, *cmd;
+  struct array  inputs = {0}, features = {0}, *cmd;
+  const char *const *macros;
+  const char        *featureflag = NULL;
   bool          nostdinc = false;
   /* the headers of the compiler stay, those of this system go */
   bool          nostdlibinc = false;
@@ -823,7 +854,8 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
       arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
     } else if (strncmp(arg, "-fgnuc-version=", 15) == 0 || strcmp(arg, "-funsigned-char") == 0
-               || strcmp(arg, "-fsigned-char") == 0 || strcmp(arg, "-fshort-wchar") == 0) {
+               || strcmp(arg, "-fsigned-char") == 0 || strcmp(arg, "-fshort-wchar") == 0
+               || strcmp(arg, "-ffreestanding") == 0 || strcmp(arg, "-fhosted") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-m16") == 0 || strcmp(arg, "-m32") == 0) {
@@ -881,9 +913,14 @@ main(int argc, char *argv[])
       guardoff = arg + 31;
     } else if (strcmp(arg, "-mno-sse") == 0) {
       nofp = true;
-    } else if (strcmp(arg, "-msse") == 0 || strcmp(arg, "-msse2") == 0
-               || strcmp(arg, "-mhard-float") == 0) {
-      /* x86-64 itself has these, so they take -mno-sse back and ask nothing more */
+    } else if ((macros = x86feature(arg))) {
+      featureflag = arg;
+      /* asking for any of sse takes -mno-sse back */
+      if (hasprefix(*macros, "__SSE"))
+        nofp = false;
+      for (; *macros; ++macros)
+        arrayaddptr(&features, (char *)*macros);
+    } else if (strcmp(arg, "-mhard-float") == 0) {
       nofp = false;
     } else if ((machine = machineflag(arg))) {
       arrayaddptr(&stages[CODEGEN].cmd, "-m");
@@ -1126,6 +1163,29 @@ main(int argc, char *argv[])
     if (!deps.target && name && last != LINK) {
       arrayaddptr(&stages[PREPROCESS].cmd, "-MQ");
       arrayaddptr(&stages[PREPROCESS].cmd, name);
+    }
+  }
+  if (featureflag || nofp) {
+    bool x86 = strcmp(arch, "x86_64-sysv") == 0 || strcmp(arch, "i386") == 0;
+
+    if (featureflag && !x86)
+      usage("%s: only an x86 has it", featureflag);
+    if (nofp && x86) {
+      static const char *const gone[] = {"__SSE__", "__SSE2__", "__SSE_MATH__", "__SSE2_MATH__"};
+
+      for (i = 0; i < countof(gone); ++i) {
+        arrayaddptr(&stages[PREPROCESS].cmd, "-U");
+        arrayaddptr(&stages[PREPROCESS].cmd, (char *)gone[i]);
+      }
+    }
+    for (i = 0; i < features.len / sizeof(char *); ++i) {
+      char *feature = ((char **)features.val)[i];
+
+      /* every __SSE and __SSSE3__ goes with -mno-sse */
+      if (nofp && hasprefix(feature, "__SS"))
+        continue;
+      arrayaddptr(&stages[PREPROCESS].cmd, "-D");
+      arrayaddptr(&stages[PREPROCESS].cmd, feature);
     }
   }
   /* everything after the name of the preprocessor */

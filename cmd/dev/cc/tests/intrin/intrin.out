@@ -1,0 +1,940 @@
+a 0000c03f000010c07684df5000000000
+b 0000f840000000800000003f0040c8c2
+_mm_setzero_ps() 00000000000000000000000000000000
+_mm_set_ps(vf[0], vf[1], vf[2], vf[3]) 000000007684df50000010c00000c03f
+_mm_set1_ps(vf[1]) 000010c0000010c0000010c0000010c0
+_mm_set_ss(vf[2]) 7684df50000000000000000000000000
+_mm_load_ss((const float *)bytes) 0b30557a000000000000000000000000
+_mm_load1_ps((const float *)bytes) 0b30557a0b30557a0b30557a0b30557a
+_mm_load_ps((const float *)bytes) 0b30557a9fc4e90e33587da2c7ec1136
+_mm_loadu_ps((const float *)(bytes + 3)) 7a9fc4e90e33587da2c7ec11365b80a5
+_mm_loadr_ps((const float *)bytes) c7ec113633587da29fc4e90e0b30557a
+_mm_store_ss(fb, a) 0000c03f55555555555555555555555555555555555555555555555555555555
+_mm_store_ps(fb, a) 0000c03f000010c07684df500000000055555555555555555555555555555555
+_mm_storeu_ps((float *)(buf + 3), a) 5555550000c03f000010c07684df500000000055555555555555555555555555
+_mm_store1_ps(fb, b) 0000f8400000f8400000f8400000f84055555555555555555555555555555555
+_mm_storer_ps(fb, a) 000000007684df50000010c00000c03f55555555555555555555555555555555
+_mm_stream_ps(fb, b) 0000f840000000800000003f0040c8c255555555555555555555555555555555
+_mm_cvtss_f32(a) 0000c03f
+_mm_move_ss(a, b) 0000f840000010c07684df5000000000
+_mm_movehl_ps(a, b) 0000003f0040c8c27684df5000000000
+_mm_movelh_ps(a, b) 0000c03f000010c00000f84000000080
+_mm_unpackhi_ps(a, b) 7684df500000003f000000000040c8c2
+_mm_unpacklo_ps(a, b) 0000c03f0000f840000010c000000080
+_mm_shuffle_ps(a, b, _MM_SHUFFLE(0, 3, 1, 2)) 7684df50000010c00040c8c20000f840
+r0 0000c03f0000f8400000c0ff0000c03f
+r1 000010c0000000800000c03f000010c0
+r2 7684df500000003f0000c0ff7684df50
+r3 000000000040c8c2000010c000000000
+_mm_add_ss(a, b) 00001441000010c07684df5000000000
+_mm_add_ss(n, a) 0000c0ff0000c03f0000c0ff000010c0
+_mm_add_ss(a, n) 0000c0ff000010c07684df5000000000
+_mm_add_ps(a, b) 00001441000010c07684df500040c8c2
+_mm_add_ps(n, a) 0000c0ff000040bf0000c0ff000010c0
+_mm_add_ps(a, n) 0000c0ff000040bf0000c0ff000010c0
+_mm_sub_ss(a, b) 0000c8c0000010c07684df5000000000
+_mm_sub_ss(n, a) 0000c0ff0000c03f0000c0ff000010c0
+_mm_sub_ss(a, n) 0000c0ff000010c07684df5000000000
+_mm_sub_ps(a, b) 0000c8c0000010c07684df500040c842
+_mm_sub_ps(n, a) 0000c0ff000070400000c0ff000010c0
+_mm_sub_ps(a, n) 0000c0ff000070c00000c0ff00001040
+_mm_mul_ss(a, b) 00003a41000010c07684df5000000000
+_mm_mul_ss(n, a) 0000c0ff0000c03f0000c0ff000010c0
+_mm_mul_ss(a, n) 0000c0ff000010c07684df5000000000
+_mm_mul_ps(a, b) 00003a410000000076845f5000000080
+_mm_mul_ps(n, a) 0000c0ff000058c00000c0ff00000080
+_mm_mul_ps(a, n) 0000c0ff000058c00000c0ff00000080
+_mm_div_ss(a, b) 8c31463e000010c07684df5000000000
+_mm_div_ss(n, a) 0000c0ff0000c03f0000c0ff000010c0
+_mm_div_ss(a, n) 0000c0ff000010c07684df5000000000
+_mm_div_ps(a, b) 8c31463e0000807f76845f5100000080
+_mm_div_ps(n, a) 0000c0ffabaa2abf0000c0ff000080ff
+_mm_div_ps(a, n) 0000c0ff0000c0bf0000c0ff00000080
+_mm_min_ss(a, b) 0000c03f000010c07684df5000000000
+_mm_min_ss(n, a) 0000c03f0000c03f0000c0ff000010c0
+_mm_min_ss(a, n) 0000c0ff000010c07684df5000000000
+_mm_min_ps(a, b) 0000c03f000010c00000003f0040c8c2
+_mm_min_ps(n, a) 0000c03f000010c07684df50000010c0
+_mm_min_ps(a, n) 0000c0ff000010c00000c0ff000010c0
+_mm_max_ss(a, b) 0000f840000010c07684df5000000000
+_mm_max_ss(n, a) 0000c03f0000c03f0000c0ff000010c0
+_mm_max_ss(a, n) 0000c0ff000010c07684df5000000000
+_mm_max_ps(a, b) 0000f840000000807684df5000000000
+_mm_max_ps(n, a) 0000c03f0000c03f7684df5000000000
+_mm_max_ps(a, n) 0000c0ff0000c03f0000c0ff00000000
+_mm_and_ps(a, b) 0000c000000000800000001000000000
+_mm_and_ps(n, a) 0000c03f000000000000c05000000000
+_mm_and_ps(a, n) 0000c03f000000000000c05000000000
+_mm_andnot_ps(a, b) 00003840000000000000002f0040c8c2
+_mm_andnot_ps(n, a) 00000000000010c076841f0000000000
+_mm_andnot_ps(a, n) 000000c00000c03f000000af000010c0
+_mm_or_ps(a, b) 0000f87f000010c07684df7f0040c8c2
+_mm_or_ps(n, a) 0000c0ff0000d0ff7684dfff000010c0
+_mm_or_ps(a, n) 0000c0ff0000d0ff7684dfff000010c0
+_mm_xor_ps(a, b) 0000387f000010407684df6f0040c8c2
+_mm_xor_ps(n, a) 000000c00000d0ff76841faf000010c0
+_mm_xor_ps(a, n) 000000c00000d0ff76841faf000010c0
+_mm_cmpeq_ss(a, b) 00000000000010c07684df5000000000
+_mm_cmpeq_ss(n, a) 000000000000c03f0000c0ff000010c0
+_mm_cmpeq_ss(a, n) 00000000000010c07684df5000000000
+_mm_cmpeq_ps(a, b) 00000000000000000000000000000000
+_mm_cmpeq_ps(n, a) 00000000000000000000000000000000
+_mm_cmpeq_ps(a, n) 00000000000000000000000000000000
+_mm_cmplt_ss(a, b) ffffffff000010c07684df5000000000
+_mm_cmplt_ss(n, a) 000000000000c03f0000c0ff000010c0
+_mm_cmplt_ss(a, n) 00000000000010c07684df5000000000
+_mm_cmplt_ps(a, b) ffffffffffffffff0000000000000000
+_mm_cmplt_ps(n, a) 000000000000000000000000ffffffff
+_mm_cmplt_ps(a, n) 00000000ffffffff0000000000000000
+_mm_cmple_ss(a, b) ffffffff000010c07684df5000000000
+_mm_cmple_ss(n, a) 000000000000c03f0000c0ff000010c0
+_mm_cmple_ss(a, n) 00000000000010c07684df5000000000
+_mm_cmple_ps(a, b) ffffffffffffffff0000000000000000
+_mm_cmple_ps(n, a) 000000000000000000000000ffffffff
+_mm_cmple_ps(a, n) 00000000ffffffff0000000000000000
+_mm_cmpneq_ss(a, b) ffffffff000010c07684df5000000000
+_mm_cmpneq_ss(n, a) ffffffff0000c03f0000c0ff000010c0
+_mm_cmpneq_ss(a, n) ffffffff000010c07684df5000000000
+_mm_cmpneq_ps(a, b) ffffffffffffffffffffffffffffffff
+_mm_cmpneq_ps(n, a) ffffffffffffffffffffffffffffffff
+_mm_cmpneq_ps(a, n) ffffffffffffffffffffffffffffffff
+_mm_cmpnlt_ss(a, b) 00000000000010c07684df5000000000
+_mm_cmpnlt_ss(n, a) ffffffff0000c03f0000c0ff000010c0
+_mm_cmpnlt_ss(a, n) ffffffff000010c07684df5000000000
+_mm_cmpnlt_ps(a, b) 0000000000000000ffffffffffffffff
+_mm_cmpnlt_ps(n, a) ffffffffffffffffffffffff00000000
+_mm_cmpnlt_ps(a, n) ffffffff00000000ffffffffffffffff
+_mm_cmpnle_ss(a, b) 00000000000010c07684df5000000000
+_mm_cmpnle_ss(n, a) ffffffff0000c03f0000c0ff000010c0
+_mm_cmpnle_ss(a, n) ffffffff000010c07684df5000000000
+_mm_cmpnle_ps(a, b) 0000000000000000ffffffffffffffff
+_mm_cmpnle_ps(n, a) ffffffffffffffffffffffff00000000
+_mm_cmpnle_ps(a, n) ffffffff00000000ffffffffffffffff
+_mm_cmpord_ss(a, b) ffffffff000010c07684df5000000000
+_mm_cmpord_ss(n, a) 000000000000c03f0000c0ff000010c0
+_mm_cmpord_ss(a, n) 00000000000010c07684df5000000000
+_mm_cmpord_ps(a, b) ffffffffffffffffffffffffffffffff
+_mm_cmpord_ps(n, a) 00000000ffffffff00000000ffffffff
+_mm_cmpord_ps(a, n) 00000000ffffffff00000000ffffffff
+_mm_cmpunord_ss(a, b) 00000000000010c07684df5000000000
+_mm_cmpunord_ss(n, a) ffffffff0000c03f0000c0ff000010c0
+_mm_cmpunord_ss(a, n) ffffffff000010c07684df5000000000
+_mm_cmpunord_ps(a, b) 00000000000000000000000000000000
+_mm_cmpunord_ps(n, a) ffffffff00000000ffffffff00000000
+_mm_cmpunord_ps(a, n) ffffffff00000000ffffffff00000000
+_mm_cmpgt_ss(a, b) 00000000000010c07684df5000000000
+_mm_cmpgt_ss(n, a) 000000000000c03f0000c0ff000010c0
+_mm_cmpgt_ss(a, n) 00000000000010c07684df5000000000
+_mm_cmpgt_ps(a, b) 0000000000000000ffffffffffffffff
+_mm_cmpgt_ps(n, a) 00000000ffffffff0000000000000000
+_mm_cmpgt_ps(a, n) 000000000000000000000000ffffffff
+_mm_cmpge_ss(a, b) 00000000000010c07684df5000000000
+_mm_cmpge_ss(n, a) 000000000000c03f0000c0ff000010c0
+_mm_cmpge_ss(a, n) 00000000000010c07684df5000000000
+_mm_cmpge_ps(a, b) 0000000000000000ffffffffffffffff
+_mm_cmpge_ps(n, a) 00000000ffffffff0000000000000000
+_mm_cmpge_ps(a, n) 000000000000000000000000ffffffff
+_mm_cmpngt_ss(a, b) ffffffff000010c07684df5000000000
+_mm_cmpngt_ss(n, a) ffffffff0000c03f0000c0ff000010c0
+_mm_cmpngt_ss(a, n) ffffffff000010c07684df5000000000
+_mm_cmpngt_ps(a, b) ffffffffffffffff0000000000000000
+_mm_cmpngt_ps(n, a) ffffffff00000000ffffffffffffffff
+_mm_cmpngt_ps(a, n) ffffffffffffffffffffffff00000000
+_mm_cmpnge_ss(a, b) ffffffff000010c07684df5000000000
+_mm_cmpnge_ss(n, a) ffffffff0000c03f0000c0ff000010c0
+_mm_cmpnge_ss(a, n) ffffffff000010c07684df5000000000
+_mm_cmpnge_ps(a, b) ffffffffffffffff0000000000000000
+_mm_cmpnge_ps(n, a) ffffffff00000000ffffffffffffffff
+_mm_cmpnge_ps(a, n) ffffffffffffffffffffffff00000000
+_mm_comieq_ss(a, b) 00000000
+_mm_comieq_ss(n, a) 00000000
+_mm_comieq_ss(a, n) 00000000
+_mm_comilt_ss(a, b) 01000000
+_mm_comilt_ss(n, a) 00000000
+_mm_comilt_ss(a, n) 00000000
+_mm_comile_ss(a, b) 01000000
+_mm_comile_ss(n, a) 00000000
+_mm_comile_ss(a, n) 00000000
+_mm_comigt_ss(a, b) 00000000
+_mm_comigt_ss(n, a) 00000000
+_mm_comigt_ss(a, n) 00000000
+_mm_comige_ss(a, b) 00000000
+_mm_comige_ss(n, a) 00000000
+_mm_comige_ss(a, n) 00000000
+_mm_comineq_ss(a, b) 01000000
+_mm_comineq_ss(n, a) 01000000
+_mm_comineq_ss(a, n) 01000000
+_mm_ucomieq_ss(a, b) 00000000
+_mm_ucomieq_ss(n, a) 00000000
+_mm_ucomieq_ss(a, n) 00000000
+_mm_ucomilt_ss(a, b) 01000000
+_mm_ucomilt_ss(n, a) 00000000
+_mm_ucomilt_ss(a, n) 00000000
+_mm_ucomineq_ss(a, b) 01000000
+_mm_ucomineq_ss(n, a) 01000000
+_mm_ucomineq_ss(a, n) 01000000
+_mm_sqrt_ss(b) 202b3240000000800000003f0040c8c2
+_mm_sqrt_ps(b) 202b324000000080f304353f0000c0ff
+_mm_rcp_ps(a) 00a02a3f0080e3be0098122e0000807f
+_mm_rsqrt_ps(b) 00e8b73e000080ff00f8b43f0000c0ff
+_mm_rcp_ss(a) 00a02a3f000010c07684df5000000000
+_mm_rsqrt_ss(b) 00e8b73e000000800000003f0040c8c2
+_mm_movemask_ps(b) 0a000000
+_mm_cvtss_si32(b) 08000000
+_mm_cvttss_si32(b) 07000000
+_mm_cvtss_si32(n) 00000080
+_mm_cvtsi32_ss(a, vi[4]) 0050c347000010c07684df5000000000
+_mm_cvtss_si64(a) 0200000000000000
+_mm_cvttss_si64(a) 0100000000000000
+_mm_cvtsi64_ss(a, -5000000000LL) f90295cf000010c07684df5000000000
+_mm_set_pd(vd[0], vd[1]) 0000000000000ec00000000000000440
+_mm_set1_pd(vd[1]) 0000000000000ec00000000000000ec0
+_mm_set_sd(vd[3]) 00000000000030400000000000000000
+_mm_set_epi64x(0x0102030405060708LL, -2) feffffffffffffff0807060504030201
+_mm_set1_epi64x(-3) fdfffffffffffffffdffffffffffffff
+_mm_set_epi32(vi[0], vi[1], vi[2], vi[3]) 00000080ffffff7ffeffffff01000000
+_mm_set1_epi32(vi[5]) 6079feff6079feff6079feff6079feff
+_mm_setr_epi16(1, -2, 3, -4, 5, -6, 7, -8) 0100feff0300fcff0500faff0700f8ff
+_mm_set_epi16(1, -2, 3, -4, 5, -6, 7, -8) f8ff0700faff0500fcff0300feff0100
+_mm_set1_epi16(-7) f9fff9fff9fff9fff9fff9fff9fff9ff
+_mm_set_epi8(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, -16) f00f0e0d0c0b0a090807060504030201
+_mm_set1_epi8(-9) f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7
+_mm_load_pd((const double *)bytes) 0b30557a9fc4e90e33587da2c7ec1136
+_mm_loadu_pd((const double *)(bytes + 5)) c4e90e33587da2c7ec11365b80a5caef
+_mm_load1_pd((const double *)bytes) 0b30557a9fc4e90e0b30557a9fc4e90e
+_mm_loadr_pd((const double *)bytes) 33587da2c7ec11360b30557a9fc4e90e
+_mm_load_sd((const double *)bytes) 0b30557a9fc4e90e0000000000000000
+_mm_loadl_pd(c, (const double *)bytes) 0b30557a9fc4e90e0000000000000ec0
+_mm_loadh_pd(c, (const double *)bytes) 00000000000004400b30557a9fc4e90e
+_mm_load_si128((const __m128i *)bytes) 0b30557a9fc4e90e33587da2c7ec1136
+_mm_loadu_si64(bytes + 3) 7a9fc4e90e33587d0000000000000000
+_mm_loadu_si32(bytes + 3) 7a9fc4e9000000000000000000000000
+_mm_loadu_si16(bytes + 3) 7a9f0000000000000000000000000000
+_mm_loadl_epi64((const __m128i *)(bytes + 7)) 0e33587da2c7ec110000000000000000
+_mm_store_pd(db, c) 00000000000004400000000000000ec055555555555555555555555555555555
+_mm_storeu_pd((double *)(buf + 3), c) 55555500000000000004400000000000000ec055555555555555555555555555
+_mm_store1_pd(db, c) 0000000000000440000000000000044055555555555555555555555555555555
+_mm_storer_pd(db, c) 0000000000000ec0000000000000044055555555555555555555555555555555
+_mm_store_sd(db, c) 0000000000000440555555555555555555555555555555555555555555555555
+_mm_storeh_pd(db, c) 0000000000000ec0555555555555555555555555555555555555555555555555
+_mm_store_si128(ib, p) 30557a9fc4e90e33587da2c7ec11365b55555555555555555555555555555555
+_mm_storeu_si128((__m128i *)(buf + 5), p) 555555555530557a9fc4e90e33587da2c7ec11365b5555555555555555555555
+_mm_storeu_si64(buf + 1, p) 5530557a9fc4e90e335555555555555555555555555555555555555555555555
+_mm_storeu_si32(buf + 1, p) 5530557a9f555555555555555555555555555555555555555555555555555555
+_mm_storeu_si16(buf + 1, p) 5530555555555555555555555555555555555555555555555555555555555555
+_mm_storel_epi64(ib, p) 30557a9fc4e90e33555555555555555555555555555555555555555555555555
+_mm_stream_si128(ib, p) 30557a9fc4e90e33587da2c7ec11365b55555555555555555555555555555555
+_mm_stream_si32((int *)buf, vi[1]) feffffff55555555555555555555555555555555555555555555555555555555
+_mm_stream_si64((long long *)buf, -9) f7ffffffffffffff555555555555555555555555555555555555555555555555
+_mm_maskmoveu_si128(p, q, buf) 55557a9fc4555555587da2c75555555b55555555555555555555555555555555
+_mm_add_sd(c, d) 9c7500883ce4377e0000000000000ec0
+_mm_add_sd(dn, c) 000000000000f8ff0000000000000ec0
+_mm_add_sd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_add_pd(c, d) 9c7500883ce4377e0000000000802840
+_mm_add_pd(dn, c) 000000000000f8ff0000000000001ec0
+_mm_add_pd(c, dn) 000000000000f8ff0000000000001ec0
+_mm_sub_sd(c, d) 9c7500883ce437fe0000000000000ec0
+_mm_sub_sd(dn, c) 000000000000f8ff0000000000000ec0
+_mm_sub_sd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_sub_pd(c, d) 9c7500883ce437fe0000000000c033c0
+_mm_sub_pd(dn, c) 000000000000f8ff0000000000000000
+_mm_sub_pd(c, dn) 000000000000f8ff0000000000000000
+_mm_mul_sd(c, d) 039300aa4bdd4d7e0000000000000ec0
+_mm_mul_sd(dn, c) 000000000000f8ff0000000000000ec0
+_mm_mul_sd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_mul_pd(c, d) 039300aa4bdd4d7e0000000000004ec0
+_mm_mul_pd(dn, c) 000000000000f8ff0000000000202c40
+_mm_mul_pd(c, dn) 000000000000f8ff0000000000202c40
+_mm_div_sd(c, d) 2f30b7b3a7c9ba010000000000000ec0
+_mm_div_sd(dn, c) 000000000000f8ff0000000000000ec0
+_mm_div_sd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_div_pd(c, d) 2f30b7b3a7c9ba01000000000000cebf
+_mm_div_pd(dn, c) 000000000000f8ff000000000000f03f
+_mm_div_pd(c, dn) 000000000000f8ff000000000000f03f
+_mm_sqrt_sd(c, d) af96502e358d135f0000000000000ec0
+_mm_sqrt_sd(dn, c) 535bda3a584cf93f0000000000000ec0
+_mm_sqrt_sd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_min_sd(c, d) 00000000000004400000000000000ec0
+_mm_min_sd(dn, c) 00000000000004400000000000000ec0
+_mm_min_sd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_min_pd(c, d) 00000000000004400000000000000ec0
+_mm_min_pd(dn, c) 00000000000004400000000000000ec0
+_mm_min_pd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_max_sd(c, d) 9c7500883ce4377e0000000000000ec0
+_mm_max_sd(dn, c) 00000000000004400000000000000ec0
+_mm_max_sd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_max_pd(c, d) 9c7500883ce4377e0000000000003040
+_mm_max_pd(dn, c) 00000000000004400000000000000ec0
+_mm_max_pd(c, dn) 000000000000f8ff0000000000000ec0
+_mm_and_pd(c, d) 00000000000004400000000000000040
+_mm_and_pd(dn, c) 00000000000000400000000000000ec0
+_mm_and_pd(c, dn) 00000000000000400000000000000ec0
+_mm_andnot_pd(c, d) 9c7500883ce4333e0000000000003000
+_mm_andnot_pd(dn, c) 00000000000004000000000000000000
+_mm_andnot_pd(c, dn) 000000000000f8bf0000000000000000
+_mm_or_pd(c, d) 9c7500883ce4377e0000000000003ec0
+_mm_or_pd(dn, c) 000000000000fcff0000000000000ec0
+_mm_or_pd(c, dn) 000000000000fcff0000000000000ec0
+_mm_xor_pd(c, d) 9c7500883ce4333e0000000000003e80
+_mm_xor_pd(dn, c) 000000000000fcbf0000000000000000
+_mm_xor_pd(c, dn) 000000000000fcbf0000000000000000
+_mm_cmpeq_sd(c, d) 00000000000000000000000000000ec0
+_mm_cmpeq_sd(dn, c) 00000000000000000000000000000ec0
+_mm_cmpeq_sd(c, dn) 00000000000000000000000000000ec0
+_mm_cmpeq_pd(c, d) 00000000000000000000000000000000
+_mm_cmpeq_pd(dn, c) 0000000000000000ffffffffffffffff
+_mm_cmpeq_pd(c, dn) 0000000000000000ffffffffffffffff
+_mm_cmplt_sd(c, d) ffffffffffffffff0000000000000ec0
+_mm_cmplt_sd(dn, c) 00000000000000000000000000000ec0
+_mm_cmplt_sd(c, dn) 00000000000000000000000000000ec0
+_mm_cmplt_pd(c, d) ffffffffffffffffffffffffffffffff
+_mm_cmplt_pd(dn, c) 00000000000000000000000000000000
+_mm_cmplt_pd(c, dn) 00000000000000000000000000000000
+_mm_cmple_sd(c, d) ffffffffffffffff0000000000000ec0
+_mm_cmple_sd(dn, c) 00000000000000000000000000000ec0
+_mm_cmple_sd(c, dn) 00000000000000000000000000000ec0
+_mm_cmple_pd(c, d) ffffffffffffffffffffffffffffffff
+_mm_cmple_pd(dn, c) 0000000000000000ffffffffffffffff
+_mm_cmple_pd(c, dn) 0000000000000000ffffffffffffffff
+_mm_cmpneq_sd(c, d) ffffffffffffffff0000000000000ec0
+_mm_cmpneq_sd(dn, c) ffffffffffffffff0000000000000ec0
+_mm_cmpneq_sd(c, dn) ffffffffffffffff0000000000000ec0
+_mm_cmpneq_pd(c, d) ffffffffffffffffffffffffffffffff
+_mm_cmpneq_pd(dn, c) ffffffffffffffff0000000000000000
+_mm_cmpneq_pd(c, dn) ffffffffffffffff0000000000000000
+_mm_cmpnlt_sd(c, d) 00000000000000000000000000000ec0
+_mm_cmpnlt_sd(dn, c) ffffffffffffffff0000000000000ec0
+_mm_cmpnlt_sd(c, dn) ffffffffffffffff0000000000000ec0
+_mm_cmpnlt_pd(c, d) 00000000000000000000000000000000
+_mm_cmpnlt_pd(dn, c) ffffffffffffffffffffffffffffffff
+_mm_cmpnlt_pd(c, dn) ffffffffffffffffffffffffffffffff
+_mm_cmpnle_sd(c, d) 00000000000000000000000000000ec0
+_mm_cmpnle_sd(dn, c) ffffffffffffffff0000000000000ec0
+_mm_cmpnle_sd(c, dn) ffffffffffffffff0000000000000ec0
+_mm_cmpnle_pd(c, d) 00000000000000000000000000000000
+_mm_cmpnle_pd(dn, c) ffffffffffffffff0000000000000000
+_mm_cmpnle_pd(c, dn) ffffffffffffffff0000000000000000
+_mm_cmpord_sd(c, d) ffffffffffffffff0000000000000ec0
+_mm_cmpord_sd(dn, c) 00000000000000000000000000000ec0
+_mm_cmpord_sd(c, dn) 00000000000000000000000000000ec0
+_mm_cmpord_pd(c, d) ffffffffffffffffffffffffffffffff
+_mm_cmpord_pd(dn, c) 0000000000000000ffffffffffffffff
+_mm_cmpord_pd(c, dn) 0000000000000000ffffffffffffffff
+_mm_cmpunord_sd(c, d) 00000000000000000000000000000ec0
+_mm_cmpunord_sd(dn, c) ffffffffffffffff0000000000000ec0
+_mm_cmpunord_sd(c, dn) ffffffffffffffff0000000000000ec0
+_mm_cmpunord_pd(c, d) 00000000000000000000000000000000
+_mm_cmpunord_pd(dn, c) ffffffffffffffff0000000000000000
+_mm_cmpunord_pd(c, dn) ffffffffffffffff0000000000000000
+_mm_cmpgt_sd(c, d) 00000000000000000000000000000ec0
+_mm_cmpgt_sd(dn, c) 00000000000000000000000000000ec0
+_mm_cmpgt_sd(c, dn) 00000000000000000000000000000ec0
+_mm_cmpgt_pd(c, d) 00000000000000000000000000000000
+_mm_cmpgt_pd(dn, c) 00000000000000000000000000000000
+_mm_cmpgt_pd(c, dn) 00000000000000000000000000000000
+_mm_cmpge_sd(c, d) 00000000000000000000000000000ec0
+_mm_cmpge_sd(dn, c) 00000000000000000000000000000ec0
+_mm_cmpge_sd(c, dn) 00000000000000000000000000000ec0
+_mm_cmpge_pd(c, d) 00000000000000000000000000000000
+_mm_cmpge_pd(dn, c) 0000000000000000ffffffffffffffff
+_mm_cmpge_pd(c, dn) 0000000000000000ffffffffffffffff
+_mm_cmpngt_sd(c, d) ffffffffffffffff0000000000000ec0
+_mm_cmpngt_sd(dn, c) ffffffffffffffff0000000000000ec0
+_mm_cmpngt_sd(c, dn) ffffffffffffffff0000000000000ec0
+_mm_cmpngt_pd(c, d) ffffffffffffffffffffffffffffffff
+_mm_cmpngt_pd(dn, c) ffffffffffffffffffffffffffffffff
+_mm_cmpngt_pd(c, dn) ffffffffffffffffffffffffffffffff
+_mm_cmpnge_sd(c, d) ffffffffffffffff0000000000000ec0
+_mm_cmpnge_sd(dn, c) ffffffffffffffff0000000000000ec0
+_mm_cmpnge_sd(c, dn) ffffffffffffffff0000000000000ec0
+_mm_cmpnge_pd(c, d) ffffffffffffffffffffffffffffffff
+_mm_cmpnge_pd(dn, c) ffffffffffffffff0000000000000000
+_mm_cmpnge_pd(c, dn) ffffffffffffffff0000000000000000
+_mm_comieq_sd(c, d) 00000000
+_mm_comieq_sd(dn, c) 00000000
+_mm_comieq_sd(c, dn) 00000000
+_mm_comilt_sd(c, d) 01000000
+_mm_comilt_sd(dn, c) 00000000
+_mm_comilt_sd(c, dn) 00000000
+_mm_comile_sd(c, d) 01000000
+_mm_comile_sd(dn, c) 00000000
+_mm_comile_sd(c, dn) 00000000
+_mm_comigt_sd(c, d) 00000000
+_mm_comigt_sd(dn, c) 00000000
+_mm_comigt_sd(c, dn) 00000000
+_mm_comige_sd(c, d) 00000000
+_mm_comige_sd(dn, c) 00000000
+_mm_comige_sd(c, dn) 00000000
+_mm_comineq_sd(c, d) 01000000
+_mm_comineq_sd(dn, c) 01000000
+_mm_comineq_sd(c, dn) 01000000
+_mm_ucomieq_sd(c, d) 00000000
+_mm_ucomieq_sd(dn, c) 00000000
+_mm_ucomieq_sd(c, dn) 00000000
+_mm_ucomineq_sd(c, d) 01000000
+_mm_ucomineq_sd(dn, c) 01000000
+_mm_ucomineq_sd(c, dn) 01000000
+_mm_move_sd(c, d) 9c7500883ce4377e0000000000000ec0
+_mm_unpackhi_pd(c, d) 0000000000000ec00000000000003040
+_mm_unpacklo_pd(c, d) 00000000000004409c7500883ce4377e
+_mm_shuffle_pd(c, d, _MM_SHUFFLE2(1, 0)) 00000000000004400000000000003040
+_mm_sqrt_pd(d) af96502e358d135f0000000000001040
+_mm_movemask_pd(c) 02000000
+_mm_cvtsd_f64(c) 0000000000000440
+_mm_cvtepi32_pd(x) 000000000000f03f00000000000000c0
+_mm_cvtepi32_ps(x) 0000803f000000c00000004f000000cf
+_mm_cvtpd_epi32(c) 02000000fcffffff0000000000000000
+_mm_cvttpd_epi32(d) 00000080100000000000000000000000
+_mm_cvtpd_ps(c) 00002040000070c00000000000000000
+_mm_cvtps_epi32(a) 02000000feffffff0000008000000000
+_mm_cvttps_epi32(b) 0700000000000000000000009cffffff
+_mm_cvtps_pd(a) 000000000000f83f00000000000002c0
+_mm_cvtsd_ss(a, c) 00002040000010c07684df5000000000
+_mm_cvtss_sd(c, b) 0000000000001f400000000000000ec0
+_mm_cvtsd_si32(c) 02000000
+_mm_cvttsd_si32(c) 02000000
+_mm_cvtsd_si32(d) 00000080
+_mm_cvtsi32_sd(c, vi[1]) 00000000000000c00000000000000ec0
+_mm_cvtsi128_si32(x) 01000000
+_mm_cvtsi32_si128(vi[3]) 00000080000000000000000000000000
+_mm_cvtsd_si64(c) 0200000000000000
+_mm_cvttsd_si64(c) 0200000000000000
+_mm_cvtsi64_sd(c, -7) 0000000000001cc00000000000000ec0
+_mm_cvtsi128_si64(y) a08601006079feff
+_mm_cvtsi64_si128(-11) f5ffffffffffffff0000000000000000
+_mm_move_epi64(p) 30557a9fc4e90e330000000000000000
+_mm_add_epi8(p, q) 8ed8226cb6004a94de2872bc06509ae4
+_mm_add_epi8(x, y) a18601005e78fdfe03020180ffffff7f
+_mm_add_epi8(q, x) 5f83a8cdf0163b6085aacf741a3f6409
+_mm_add_epi16(p, q) 8ed8226db6014a94de2872bd06519ae4
+_mm_add_epi16(x, y) a18601005e79fdff03030181ffffff7f
+_mm_add_epi16(q, x) 5f83a8cdf0173b6185abcf751a3f6409
+_mm_add_epi32(p, q) 8ed8226db6014b94de2873bd06519ae4
+_mm_add_epi32(x, y) a18601005e79feff03030281ffffff7f
+_mm_add_epi32(q, x) 5f83a8cdf0173c6185abd0751a3f6409
+_mm_add_epi64(p, q) 8ed8226db7014b94de2873bd07519ae4
+_mm_add_epi64(x, y) a18601005e79feff03030281ffffff7f
+_mm_add_epi64(q, x) 5f83a8cdf0173c6185abd0751b3f6409
+_mm_sub_epi8(p, q) d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2
+_mm_sub_epi8(x, y) 617aff009e860100fbfcfd7e01010181
+_mm_sub_epi8(q, x) 5d83a8cdf4183d6287acd1761a3f6409
+_mm_sub_epi16(p, q) d2d1d2d1d2d1d2d1d2d1d2d1d2d2d2d1
+_mm_sub_epi16(x, y) 6179ffff9e860100fbfcfd7e01000180
+_mm_sub_epi16(q, x) 5d83a8cdf4173d6187abd1751a3f6409
+_mm_sub_epi32(p, q) d2d1d1d1d2d1d2d1d2d1d1d1d2d2d1d1
+_mm_sub_epi32(x, y) 6179feff9e860100fbfcfd7e01000080
+_mm_sub_epi32(q, x) 5d83a8cdf4173c6187abd0751a3f6409
+_mm_sub_epi64(p, q) d2d1d1d1d1d1d2d1d2d1d1d1d1d2d1d1
+_mm_sub_epi64(x, y) 6179feff9d860100fbfcfd7e01000080
+_mm_sub_epi64(q, x) 5d83a8cdf4173c6187abd0751a3f6409
+_mm_mullo_epi16(p, q) a0d7105a489748451064a03df8e51887
+_mm_mullo_epi16(x, y) a0860000400d0200fcfcfefe00000080
+_mm_mullo_epi16(q, x) 5e8300001cd0c49e7a54300a00000000
+_mm_and_si128(p, q) 1001288dc0010c21002980c508112409
+_mm_and_si128(x, y) 000000006079feff0403020100000080
+_mm_and_si128(q, x) 00000000f2173c6186abd07500000080
+_mm_or_si128(p, q) 7ed7fadff6ff3e73defff2f7fe3f76db
+_mm_or_si128(x, y) a1860100feffffffffffff7fffffffff
+_mm_or_si128(q, x) 5f83a8cdfeffffffffffffff1a3f6489
+_mm_xor_si128(p, q) 6ed6d25236fe3252ded67232f62e52d2
+_mm_xor_si128(x, y) a18601009e860100fbfcfd7effffff7f
+_mm_xor_si128(q, x) 5f83a8cd0ce8c39e79542f8a1a3f6409
+_mm_andnot_si128(p, q) 4e8280403216304086825030122e4080
+_mm_andnot_si128(x, y) a08601000000000000000000ffffff7f
+_mm_andnot_si128(q, x) 010000000ce8c39e79542f0a00000000
+_mm_cmpeq_epi8(p, q) 00000000000000000000000000000000
+_mm_cmpeq_epi8(x, y) 000000ff000000ff0000000000000000
+_mm_cmpeq_epi8(q, x) 00000000000000000000000000000000
+_mm_cmpeq_epi16(p, q) 00000000000000000000000000000000
+_mm_cmpeq_epi16(x, y) 00000000000000000000000000000000
+_mm_cmpeq_epi16(q, x) 00000000000000000000000000000000
+_mm_cmpeq_epi32(p, q) 00000000000000000000000000000000
+_mm_cmpeq_epi32(x, y) 00000000000000000000000000000000
+_mm_cmpeq_epi32(q, x) 00000000000000000000000000000000
+_mm_cmpgt_epi8(p, q) 00ffff0000000000ffff0000000000ff
+_mm_cmpgt_epi8(x, y) ffff00000000ff00000000ffffffff00
+_mm_cmpgt_epi8(q, x) ff00000000ffffff00000000ffffffff
+_mm_cmpgt_epi16(p, q) ffff000000000000ffff00000000ffff
+_mm_cmpgt_epi16(x, y) ffff00000000ffff0000ffffffff0000
+_mm_cmpgt_epi16(q, x) 00000000ffffffff00000000ffffffff
+_mm_cmpgt_epi32(p, q) 000000000000000000000000ffffffff
+_mm_cmpgt_epi32(x, y) 00000000ffffffffffffffff00000000
+_mm_cmpgt_epi32(q, x) 00000000ffffffff00000000ffffffff
+_mm_cmplt_epi8(p, q) ff0000ffffffffff0000ffffffffff00
+_mm_cmplt_epi8(x, y) 0000ff00ffff0000ffffff00000000ff
+_mm_cmplt_epi8(q, x) 00ffffffff000000ffffffff00000000
+_mm_cmplt_epi16(p, q) 0000ffffffffffff0000ffffffff0000
+_mm_cmplt_epi16(x, y) 0000ffffffff0000ffff00000000ffff
+_mm_cmplt_epi16(q, x) ffffffff00000000ffffffff00000000
+_mm_cmplt_epi32(p, q) ffffffffffffffffffffffff00000000
+_mm_cmplt_epi32(x, y) ffffffff0000000000000000ffffffff
+_mm_cmplt_epi32(q, x) ffffffff00000000ffffffff00000000
+_mm_adds_epi8(p, q) 7fd82280b6004a7fde2880bc06507fe4
+_mm_adds_epi8(x, y) a18601005e78fdfe0302017fffffff80
+_mm_adds_epi8(q, x) 5f83a8cdf0163b6085aacf741a3f6480
+_mm_adds_epi16(p, q) 8ed80080b601ff7fde2872bd06519ae4
+_mm_adds_epi16(x, y) a18601005e79fdff0303ff7fffff0080
+_mm_adds_epi16(q, x) 5f83a8cdf0173b6185abcf751a3f0080
+_mm_adds_epu8(p, q) 8ed8ffffffff4a94deffffffff509ae4
+_mm_adds_epu8(x, y) a1860100ffffffffffffff80ffffffff
+_mm_adds_epu8(q, x) 5f83a8cdffffffffffffffff1a3f64ff
+_mm_adds_epu16(p, q) 8ed8ffffffff4a94ffffffff06519ae4
+_mm_adds_epu16(x, y) a1860100ffffffffffff0181ffffffff
+_mm_adds_epu16(q, x) 5f83a8cdffffffffffffffff1a3fffff
+_mm_subs_epi8(p, q) d27f7fd2d2d2d2d27f7fd2d2d2d2d27f
+_mm_subs_epi8(x, y) 617aff009e860100fbfcfd7e01010181
+_mm_subs_epi8(q, x) 5d83a8cdf4183d6287acd1801a3f6409
+_mm_subs_epi16(p, q) ff7fd2d1d2d1d2d1ff7fd2d1d2d2ff7f
+_mm_subs_epi16(x, y) 6179ffff9e860100fbfcfd7e01000180
+_mm_subs_epi16(q, x) 5d83a8cdf4173d6187ab00801a3f6409
+_mm_subs_epu8(p, q) 0000000000d2000000000000d2000000
+_mm_subs_epu8(x, y) 000000009e860100fbfcfd7e00000000
+_mm_subs_epu8(q, x) 5d83a8cd00000000000000761a3f6409
+_mm_subs_epu16(p, q) 00000000d2d100000000000000000000
+_mm_subs_epu16(x, y) 000000009e860100fbfcfd7e00000000
+_mm_subs_epu16(q, x) 5d83a8cd000000000000d1751a3f6409
+_mm_avg_epu8(p, q) 476c91b6db80254a6f94b9de83284d72
+_mm_avg_epu8(x, y) 51430100afbcffff82818140808080c0
+_mm_avg_epu8(q, x) 30425467f88b9eb0c3d5e8ba0d203285
+_mm_avg_epu16(p, q) 476c91b6db80254a6f94b9de83284d72
+_mm_avg_epu16(x, y) 51430100afbcffff82818140008000c0
+_mm_avg_epu16(q, x) b041d466f88b9eb0c3d5e8ba8d1fb284
+_mm_madd_epi16(p, q) b03182e990dc4f11b0a1e1d8106d28da
+_mm_madd_epi16(x, y) a086ffff420dfffffafb800000800000
+_mm_madd_epi16(q, x) 5e83ffffe06effffaa5ee8fa00004e3b
+_mm_max_epi16(p, q) 3055a8cdf2173c61587dd0f51a3f365b
+_mm_max_epi16(x, y) 010001006079ffff0403ff7f0000ffff
+_mm_max_epi16(q, x) 01000000f2173c61ffffff7f1a3f6489
+_mm_max_epu8(p, q) 5e83a8cdf2e93c6186abd0f5ec3f6489
+_mm_max_epu8(x, y) a0860100feffffffffffff7fffffffff
+_mm_max_epu8(q, x) 5e83a8cdfefffffffffffff51a3f6489
+_mm_min_epi16(p, q) 5e837a9fc4e90e3386aba2c7ec116489
+_mm_min_epi16(x, y) a0860000fefffeffffff0201ffff0080
+_mm_min_epi16(q, x) 5e83a8cdfeffffff86abd0f500000080
+_mm_min_epu8(p, q) 30557a9fc4170e33587da2c71a11365b
+_mm_min_epu8(x, y) 010000006079feff0403020100000080
+_mm_min_epu8(q, x) 01000000f2173c6186abd07f00000080
+_mm_mulhi_epi16(p, q) 86d6fb12ebfd6413a3d63e026a04bdd5
+_mm_mulhi_epi16(x, y) ffff0000ffff0000ffff800000000000
+_mm_mulhi_epi16(q, x) ffff0000ffffffff0000e8fa00004e3b
+_mm_mulhi_epu16(p, q) b62b1d80dd156413fb53b0bf6a04f330
+_mm_mulhi_epu16(x, y) 000000005f79fdff030380000000ff7f
+_mm_mulhi_epu16(q, x) 00000000f1173b6185abe77a0000b244
+_mm_mul_epu32(p, q) a0d7028055f01d8010644718bd3bb1bf
+_mm_mul_epu32(x, y) a086010000000000fcfcfdfe81018100
+_mm_mul_epu32(q, x) 5e83a8cd000000007a542f0ac255e87a
+_mm_sad_epu8(p, q) 14020000000000001402000000000000
+_mm_sad_epu8(x, y) 4b02000000000000ee06000000000000
+_mm_sad_epu8(q, x) aa040000000000003802000000000000
+_mm_packs_epi16(p, q) 7f80807f7f807f7f80807f7f80807f80
+_mm_packs_epi16(x, y) 0100feffff7f008080017ffe7f7fffff
+_mm_packs_epi16(q, x) 80807f7f80807f800100feffff7f0080
+_mm_packs_epi32(p, q) 0080ff7f0080ff7f0080ff7f00800080
+_mm_packs_epi32(x, y) 0100feffff7f0080ff7f0080ff7fffff
+_mm_packs_epi32(q, x) 0080ff7f008000800100feffff7f0080
+_mm_packus_epi16(p, q) ff0000ffff00ffff0000ffff0000ff00
+_mm_packus_epi16(x, y) 0100000000ff00000001ff00ffff0000
+_mm_packus_epi16(q, x) 0000ffff0000ff000100000000ff0000
+_mm_unpackhi_epi8(p, q) 58867daba2d0c7f5ec1a113f36645b89
+_mm_unpackhi_epi8(x, y) ff04ff03ff027f0100ff00ff00ff80ff
+_mm_unpackhi_epi8(q, x) 86ffabffd0fff57f1a003f0064008980
+_mm_unpackhi_epi16(p, q) 587d86aba2c7d0f5ec111a3f365b6489
+_mm_unpackhi_epi16(x, y) ffff0403ff7f02010000ffff0080ffff
+_mm_unpackhi_epi16(q, x) 86abffffd0f5ff7f1a3f000064890080
+_mm_unpackhi_epi32(p, q) 587da2c786abd0f5ec11365b1a3f6489
+_mm_unpackhi_epi32(x, y) ffffff7f0403020100000080ffffffff
+_mm_unpackhi_epi32(q, x) 86abd0f5ffffff7f1a3f648900000080
+_mm_unpackhi_epi64(p, q) 587da2c7ec11365b86abd0f51a3f6489
+_mm_unpackhi_epi64(x, y) ffffff7f0000008004030201ffffffff
+_mm_unpackhi_epi64(q, x) 86abd0f51a3f6489ffffff7f00000080
+_mm_unpacklo_epi8(p, q) 305e55837aa89fcdc4f2e9170e3c3361
+_mm_unpacklo_epi8(x, y) 01a0008600010000fe60ff79fffeffff
+_mm_unpacklo_epi8(q, x) 5e018300a800cd00f2fe17ff3cff61ff
+_mm_unpacklo_epi16(p, q) 30555e837a9fa8cdc4e9f2170e333c61
+_mm_unpacklo_epi16(x, y) 0100a08600000100feff6079fffffeff
+_mm_unpacklo_epi16(q, x) 5e830100a8cd0000f217feff3c61ffff
+_mm_unpacklo_epi32(p, q) 30557a9f5e83a8cdc4e90e33f2173c61
+_mm_unpacklo_epi32(x, y) 01000000a0860100feffffff6079feff
+_mm_unpacklo_epi32(q, x) 5e83a8cd01000000f2173c61feffffff
+_mm_unpacklo_epi64(p, q) 30557a9fc4e90e335e83a8cdf2173c61
+_mm_unpacklo_epi64(x, y) 01000000feffffffa08601006079feff
+_mm_unpacklo_epi64(q, x) 5e83a8cdf2173c6101000000feffffff
+shift 0
+_mm_sll_epi16(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_sll_epi32(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_sll_epi64(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_srl_epi16(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_srl_epi32(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_srl_epi64(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_sra_epi16(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_sra_epi32(p, k) 30557a9fc4e90e33587da2c7ec11365b
+_mm_slli_epi16(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_slli_epi32(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_slli_epi64(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_srli_epi16(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_srli_epi32(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_srli_epi64(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_srai_epi16(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_srai_epi32(q, count) 5e83a8cdf2173c6186abd0f51a3f6489
+shift 7
+_mm_sll_epi16(p, k) 009800bd00e2008700ac00d100f6009b
+_mm_sll_epi32(p, k) 00982abd00e2748700ac3ed100f6089b
+_mm_sll_epi64(p, k) 00982abd4fe2748700ac3ed163f6089b
+_mm_srl_epi16(p, k) aa003e01d3016600fa008f012300b600
+_mm_srl_epi32(p, k) aaf43e01d31d6600fa448f01236cb600
+_mm_srl_epi64(p, k) aaf43e89d31d6600fa448fd9236cb600
+_mm_sra_epi16(p, k) aa003effd3ff6600fa008fff2300b600
+_mm_sra_epi32(p, k) aaf43effd31d6600fa448fff236cb600
+_mm_slli_epi16(q, count) 00af00d400f9009e00c300e8008d00b2
+_mm_slli_epi32(q, count) 00af41d400f90b9e00c355e8008d1fb2
+_mm_slli_epi64(q, count) 00af41d466f90b9e00c355e87a8d1fb2
+_mm_srli_epi16(q, count) 06019b012f00c2005701eb017e001201
+_mm_srli_epi32(q, count) 06519b012f78c20057a1eb017ec81201
+_mm_srli_epi64(q, count) 06519be52f78c20057a1eb357ec81201
+_mm_srai_epi16(q, count) 06ff9bff2f00c20057ffebff7e0012ff
+_mm_srai_epi32(q, count) 06519bff2f78c20057a1ebff7ec812ff
+shift 14
+_mm_sll_epi16(p, k) 00000080000000800000008000000080
+_mm_sll_epi32(p, k) 00004c95000071ba0000569f00007b84
+_mm_sll_epi64(p, k) 00004c95de2771ba0000569fe8317b84
+_mm_srl_epi16(p, k) 01000200030000000100030000000100
+_mm_srl_epi32(p, k) e97d02003bcc0000891e0300d86c0100
+_mm_srl_epi64(p, k) e97d12a73bcc0000891eb347d86c0100
+_mm_sra_epi16(p, k) 0100feffffff00000100ffff00000100
+_mm_sra_epi32(p, k) e97dfeff3bcc0000891effffd86c0100
+_mm_slli_epi16(q, count) 00800000008000000080000000800000
+_mm_slli_epi32(q, count) 0080d7200080fc050080e12a0080c60f
+_mm_slli_epi64(q, count) 0080d7206ab3fc050080e12a74bdc60f
+_mm_srli_epi16(q, count) 02000300000001000200030000000200
+_mm_srli_epi32(q, count) a2360300f084010042d7030090250200
+_mm_srli_epi64(q, count) a236cb5ff084010042d76bfc90250200
+_mm_srai_epi16(q, count) feffffff00000100feffffff0000feff
+_mm_srai_epi32(q, count) a236fffff084010042d7ffff9025feff
+shift 21
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 000000a600008038000000ab0000803d
+_mm_sll_epi64(p, k) 000000a64aef9338000000ab4ff4983d
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) fb040000980100003d060000d9020000
+_mm_srl_epi64(p, k) fb244e77980100003d668fb0d9020000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) fbfcffff980100003dfeffffd9020000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 0000c06b000040fe0000c070000040e3
+_mm_slli_epi64(q, count) 0000c06b10b559fe0000c07015ba5ee3
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 6d06000009030000ae0700004b040000
+_mm_srli_epi64(q, count) 6d96bfe009030000aed7f8214b040000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) 6dfeffff09030000aeffffff4bfcffff
+shift 28
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 000000000000004000000080000000c0
+_mm_sll_epi64(p, k) 0000000053a5f74900000080d5277acc
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) 09000000030000000c00000005000000
+_mm_srl_epi64(p, k) 499cee3003000000cc1e61b305000000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) f9ffffff03000000fcffffff05000000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 000000e00000002000000060000000a0
+_mm_slli_epi64(q, count) 000000e03588da2c00000060b80a5daf
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 0c000000060000000f00000008000000
+_mm_srli_epi64(q, count) 2c7fc11306000000aff1439608000000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) fcffffff06000000fffffffff8ffffff
+shift 35
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 00000000000000000000000000000000
+_mm_sll_epi64(p, k) 0000000080a9d2fb00000000c0ea133d
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) 00000000000000000000000000000000
+_mm_srl_epi64(p, k) 38dd6106000000003dc2660b00000000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) ffffffff00000000ffffffff00000000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 00000000000000000000000000000000
+_mm_slli_epi64(q, count) 00000000f01a446d00000000305c85ae
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 00000000000000000000000000000000
+_mm_srli_epi64(q, count) fe82270c00000000e3872c1100000000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) ffffffff00000000ffffffffffffffff
+shift 42
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 00000000000000000000000000000000
+_mm_sll_epi64(p, k) 0000000000c054e9000000000060f589
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) 00000000000000000000000000000000
+_mm_srl_epi64(p, k) bac30c000000000084cd160000000000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) ffffffff00000000ffffffff00000000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 00000000000000000000000000000000
+_mm_slli_epi64(q, count) 0000000000780da2000000000018ae42
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 00000000000000000000000000000000
+_mm_srli_epi64(q, count) 054f1800000000000f59220000000000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) ffffffff00000000ffffffffffffffff
+shift 49
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 00000000000000000000000000000000
+_mm_sll_epi64(p, k) 00000000000060aa000000000000b0fa
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) 00000000000000000000000000000000
+_mm_srl_epi64(p, k) 87190000000000009b2d000000000000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) ffffffff00000000ffffffff00000000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 00000000000000000000000000000000
+_mm_slli_epi64(q, count) 000000000000bc060000000000000c57
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 00000000000000000000000000000000
+_mm_srli_epi64(q, count) 9e30000000000000b244000000000000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) ffffffff00000000ffffffffffffffff
+shift 56
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 00000000000000000000000000000000
+_mm_sll_epi64(p, k) 00000000000000300000000000000058
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) 00000000000000000000000000000000
+_mm_srl_epi64(p, k) 33000000000000005b00000000000000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) ffffffff00000000ffffffff00000000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 00000000000000000000000000000000
+_mm_slli_epi64(q, count) 000000000000005e0000000000000086
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 00000000000000000000000000000000
+_mm_srli_epi64(q, count) 61000000000000008900000000000000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) ffffffff00000000ffffffffffffffff
+shift 63
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 00000000000000000000000000000000
+_mm_sll_epi64(p, k) 00000000000000000000000000000000
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) 00000000000000000000000000000000
+_mm_srl_epi64(p, k) 00000000000000000000000000000000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) ffffffff00000000ffffffff00000000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 00000000000000000000000000000000
+_mm_slli_epi64(q, count) 00000000000000000000000000000000
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 00000000000000000000000000000000
+_mm_srli_epi64(q, count) 00000000000000000100000000000000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) ffffffff00000000ffffffffffffffff
+shift 70
+_mm_sll_epi16(p, k) 00000000000000000000000000000000
+_mm_sll_epi32(p, k) 00000000000000000000000000000000
+_mm_sll_epi64(p, k) 00000000000000000000000000000000
+_mm_srl_epi16(p, k) 00000000000000000000000000000000
+_mm_srl_epi32(p, k) 00000000000000000000000000000000
+_mm_srl_epi64(p, k) 00000000000000000000000000000000
+_mm_sra_epi16(p, k) 0000ffffffff00000000ffff00000000
+_mm_sra_epi32(p, k) ffffffff00000000ffffffff00000000
+_mm_slli_epi16(q, count) 00000000000000000000000000000000
+_mm_slli_epi32(q, count) 00000000000000000000000000000000
+_mm_slli_epi64(q, count) 00000000000000000000000000000000
+_mm_srli_epi16(q, count) 00000000000000000000000000000000
+_mm_srli_epi32(q, count) 00000000000000000000000000000000
+_mm_srli_epi64(q, count) 00000000000000000000000000000000
+_mm_srai_epi16(q, count) ffffffff00000000ffffffff0000ffff
+_mm_srai_epi32(q, count) ffffffff00000000ffffffffffffffff
+_mm_slli_si128(p, 3) 00000030557a9fc4e90e33587da2c7ec
+_mm_srli_si128(p, 5) e90e33587da2c7ec11365b0000000000
+_mm_slli_si128(p, 16) 00000000000000000000000000000000
+_mm_bsrli_si128(p, 0) 30557a9fc4e90e33587da2c7ec11365b
+_mm_movemask_epi8(p) 381c0000
+_mm_extract_epi16(p, 5) a2c70000
+_mm_insert_epi16(p, -3, 6) 30557a9fc4e90e33587da2c7fdff365b
+_mm_shuffle_epi32(p, _MM_SHUFFLE(0, 1, 3, 2)) 587da2c7ec11365bc4e90e3330557a9f
+_mm_shufflelo_epi16(p, 0x1b) 0e33c4e97a9f3055587da2c7ec11365b
+_mm_shufflehi_epi16(p, 0x4e) 30557a9fc4e90e33ec11365b587da2c7
+_mm_addsub_ps(a, b) 0000c8c0000010c07684df500040c8c2
+_mm_addsub_pd(c, d) 9c7500883ce437fe0000000000802840
+_mm_hadd_ps(a, b) 000040bf7684df500000f8400040c7c2
+_mm_hadd_pd(c, d) 000000000000f4bf9c7500883ce4377e
+_mm_hsub_ps(a, b) 000070407684df500000f8400040c942
+_mm_hsub_pd(c, d) 00000000000019409c7500883ce4377e
+_mm_movehdup_ps(a) 000010c0000010c00000000000000000
+_mm_moveldup_ps(a) 0000c03f0000c03f7684df507684df50
+_mm_movedup_pd(c) 00000000000004400000000000000440
+_mm_loaddup_pd((const double *)bytes) 0b30557a9fc4e90e0b30557a9fc4e90e
+_mm_lddqu_si128((const __m128i *)(bytes + 9)) 587da2c7ec11365b80a5caef14395e83
+_mm_abs_epi8(p) 30557a613c170e33587d5e391411365b
+_mm_abs_epi16(p) 305586603c160e33587d5e38ec11365b
+_mm_abs_epi32(x) 0100000002000000ffffff7f00000080
+_mm_hadd_epi16(p, q) aaf4d21cfa44226d06512e7956a17ec8
+_mm_hadd_epi16(x, y) 0100fdfffe7f0080a1865e790604feff
+_mm_hadd_epi16(q, x) 06512e7956a17ec80100fdfffe7f0080
+_mm_hadd_epi32(p, q) f43e89d2448fd822509be42ea0ea347f
+_mm_hadd_epi32(x, y) ffffffffffffffff0000000003030201
+_mm_hadd_epi32(q, x) 509be42ea0ea347fffffffffffffffff
+_mm_hadds_epi16(p, q) aaf4d21cfa44226d00802e7956a17ec8
+_mm_hadds_epi16(x, y) 0100fdfffe7f0080a1865e790604feff
+_mm_hadds_epi16(q, x) 00802e7956a17ec80100fdfffe7f0080
+_mm_hsub_epi16(p, q) b6b5b6b6b6b5b6b6b6b5b6b6b6b5b6b5
+_mm_hsub_epi16(x, y) 0100ffff008000809f86627902020000
+_mm_hsub_epi16(q, x) b6b5b6b6b6b5b6b50100ffff00800080
+_mm_hsub_epi32(p, q) 6c6b6b6c6c6b6c6c6c6b6c6c6c6c6c6c
+_mm_hsub_epi32(x, y) 03000000ffffffff400d030005030201
+_mm_hsub_epi32(q, x) 6c6b6c6c6c6c6c6c03000000ffffffff
+_mm_hsubs_epi16(p, q) ff7fb6b6ff7fb6b6b6b5b6b6b6b5ff7f
+_mm_hsubs_epi16(x, y) 0100ffff0080ff7f9f86627902020000
+_mm_hsubs_epi16(q, x) b6b5b6b6b6b5ff7f0100ffff0080ff7f
+_mm_maddubs_epi16(p, q) 1fe863b6370a9b168fac13d9271ccbea
+_mm_maddubs_epi16(x, y) a0ff0000ff7f03fdf9067d02000080ff
+_mm_maddubs_epi16(q, x) 5e00000005fe63ffcffebb78000080bb
+_mm_mulhrs_epi16(p, q) 0eadf725d7fbc92647ad7c04d6087bab
+_mm_mulhrs_epi16(x, y) ffff0000feff00000000020100000100
+_mm_mulhrs_epi16(q, x) ffff00000000ffff0100d0f500009c76
+_mm_shuffle_epi8(p, q) 360000000033ec5500000000a25bc400
+_mm_shuffle_epi8(x, y) 0000000101ff0000fe00000000000000
+_mm_shuffle_epi8(q, x) 835e5e5e00000000000000895e5e5e00
+_mm_sign_epi8(p, q) 30ab86613ce90e33a8835e39ec1136a5
+_mm_sign_epi8(x, y) ff000000feff0101ffffff7f00000080
+_mm_sign_epi8(q, x) 5e0000000ee9c49f7a5530f500000077
+_mm_sign_epi16(p, q) d0aa8660c4e90e33a8825e38ec11caa4
+_mm_sign_epi16(x, y) ffff0000feff0100ffffff7f00000080
+_mm_sign_epi16(q, x) 5e8300000ee8c49e7a54d0f500009c76
+_mm_sign_epi32(p, q) d0aa8560c4e90e33a8825d3814eec9a4
+_mm_sign_epi32(x, y) 0100000002000000ffffff7f00000080
+_mm_sign_epi32(q, x) 5e83a8cd0ee8c39e86abd0f5e6c09b76
+_mm_alignr_epi8(p, q, 5) 173c6186abd0f51a3f648930557a9fc4
+_mm_alignr_epi8(p, q, 20) c4e90e33587da2c7ec11365b00000000
+_mm_alignr_epi8(p, q, 32) 00000000000000000000000000000000
+_mm_round_ps(b, _MM_FROUND_TO_NEAREST_INT) 0000004100000080000000000000c8c2
+_mm_ceil_ps(b) 00000041000000800000803f0000c8c2
+_mm_floor_ps(b) 0000e04000000080000000000000cac2
+_mm_ceil_pd(c) 000000000000084000000000000008c0
+_mm_floor_pd(c) 000000000000004000000000000010c0
+_mm_round_ss(a, b, _MM_FROUND_TO_ZERO) 0000e040000010c07684df5000000000
+_mm_round_sd(c, d, _MM_FROUND_TO_ZERO) 9c7500883ce4377e0000000000000ec0
+_mm_ceil_ss(a, b) 00000041000010c07684df5000000000
+_mm_floor_sd(d, c) 00000000000000400000000000003040
+_mm_dp_ps(a, b, 0x71) 76845f50000000000000000000000000
+_mm_dp_pd(c, d, 0x31) 039300aa4bdd4d7e0000000000000000
+_mm_mpsadbw_epu8(p, q, 5) 5c01240038018201cc01160200025601
+_mm_blendv_epi8(p, q, x) 30557a9ff2173c6186abd0c7ec113689
+_mm_blendv_ps(a, b, (__m128)p) 0000f840000010c00000003f00000000
+_mm_blendv_pd(c, d, (__m128d)p) 00000000000004400000000000000ec0
+_mm_blend_epi16(p, q, 0x5a) 3055a8cdc4e93c6186aba2c71a3f365b
+_mm_blend_ps(a, b, 5) 0000f840000010c00000003f00000000
+_mm_blend_pd(c, d, 2) 00000000000004400000000000003040
+_mm_max_epi8(p, q) 5e557acdf2173c61587dd0f51a3f645b
+_mm_max_epi8(x, y) 010001006079ffff0403027f000000ff
+_mm_max_epi8(q, x) 5e000000fe173c61ffffff7f1a3f6489
+_mm_max_epu16(p, q) 5e83a8cdc4e93c6186abd0f51a3f6489
+_mm_max_epu16(x, y) a0860100feffffffffffff7fffffffff
+_mm_max_epu16(q, x) 5e83a8cdfeffffffffffd0f51a3f6489
+_mm_max_epi32(p, q) 5e83a8cdf2173c6186abd0f5ec11365b
+_mm_max_epi32(x, y) a0860100feffffffffffff7fffffffff
+_mm_max_epi32(q, x) 01000000f2173c61ffffff7f1a3f6489
+_mm_max_epu32(p, q) 5e83a8cdf2173c6186abd0f51a3f6489
+_mm_max_epu32(x, y) a0860100feffffffffffff7fffffffff
+_mm_max_epu32(q, x) 5e83a8cdfeffffff86abd0f51a3f6489
+_mm_min_epi8(p, q) 3083a89fc4e90e3386aba2c7ec113689
+_mm_min_epi8(x, y) a0860000fefffeffffffff01ffffff80
+_mm_min_epi8(q, x) 0183a8cdf2ffffff86abd0f500000080
+_mm_min_epu16(p, q) 30557a9ff2170e33587da2c7ec11365b
+_mm_min_epu16(x, y) 010000006079feff0403020100000080
+_mm_min_epu16(q, x) 01000000f2173c6186abff7f00000080
+_mm_min_epi32(p, q) 30557a9fc4e90e33587da2c71a3f6489
+_mm_min_epi32(x, y) 010000006079feff0403020100000080
+_mm_min_epi32(q, x) 5e83a8cdfeffffff86abd0f500000080
+_mm_min_epu32(p, q) 30557a9fc4e90e33587da2c7ec11365b
+_mm_min_epu32(x, y) 010000006079feff0403020100000080
+_mm_min_epu32(q, x) 01000000f2173c61ffffff7f00000080
+_mm_mul_epi32(p, q) a0d70280c717fb1210644718df123e02
+_mm_mul_epi32(x, y) a086010000000000fcfcfdfe81018100
+_mm_mul_epi32(q, x) 5e83a8cdffffffff7a542f0ac355e8fa
+_mm_packus_epi32(p, q) 0000ffff0000ffff0000ffff00000000
+_mm_packus_epi32(x, y) 01000000ffff0000ffff0000ffff0000
+_mm_packus_epi32(q, x) 0000ffff0000000001000000ffff0000
+_mm_mullo_epi32(p, q) a0d70280489709a910644718f8e516de
+_mm_mullo_epi32(x, y) a0860100400d0300fcfcfdfe00000080
+_mm_mullo_epi32(q, x) 5e83a8cd1cd0873d7a542f0a00000000
+_mm_cmpeq_epi64(p, q) 00000000000000000000000000000000
+_mm_cmpeq_epi64(x, y) 00000000000000000000000000000000
+_mm_cmpeq_epi64(q, x) 00000000000000000000000000000000
+_mm_cmpgt_epi64(p, q) 0000000000000000ffffffffffffffff
+_mm_cmpgt_epi64(x, y) ffffffffffffffff0000000000000000
+_mm_cmpgt_epi64(q, x) ffffffffffffffffffffffffffffffff
+_mm_minpos_epu16(p) ec110600000000000000000000000000
+_mm_cvtepi8_epi16(p) 300055007a009fffc4ffe9ff0e003300
+_mm_cvtepi8_epi32(p) 30000000550000007a0000009fffffff
+_mm_cvtepi8_epi64(p) 30000000000000005500000000000000
+_mm_cvtepi16_epi32(p) 305500007a9fffffc4e9ffff0e330000
+_mm_cvtepi16_epi64(p) 30550000000000007a9fffffffffffff
+_mm_cvtepi32_epi64(x) 0100000000000000feffffffffffffff
+_mm_cvtepu8_epi16(p) 300055007a009f00c400e9000e003300
+_mm_cvtepu8_epi32(p) 30000000550000007a0000009f000000
+_mm_cvtepu8_epi64(p) 30000000000000005500000000000000
+_mm_cvtepu16_epi32(p) 305500007a9f0000c4e900000e330000
+_mm_cvtepu16_epi64(p) 30550000000000007a9f000000000000
+_mm_cvtepu32_epi64(x) 0100000000000000feffffff00000000
+_mm_extract_epi8(p, 9) 7d000000
+_mm_extract_epi32(p, 2) 587da2c7
+_mm_extract_ps(a, 1) 000010c0
+_mm_extract_epi64(p, 1) 587da2c7ec11365b
+_mm_insert_epi8(p, -5, 11) 30557a9fc4e90e33587da2fbec11365b
+_mm_insert_epi32(p, vi[4], 3) 30557a9fc4e90e33587da2c7a0860100
+_mm_insert_epi64(p, -13, 0) f3ffffffffffffff587da2c7ec11365b
+_mm_insert_ps(a, b, _MM_MK_INSERTPS_NDX(2, 1, 8)) 0000c03f0000003f7684df5000000000
+_mm_testz_si128(p, q) 00000000
+_mm_testc_si128(p, p) 01000000
+_mm_testnzc_si128(p, q) 01000000
+_mm_test_all_ones(p) 00000000
+_mm_test_all_zeros(p, q) 00000000
+_mm_test_mix_ones_zeros(p, q) 01000000
+_mm_stream_load_si128((__m128i *)bytes) 0b30557a9fc4e90e33587da2c7ec1136
+_mm_cmpistri(want, hay, IMODE) 03000000
+_mm_cmpistrm(want, hay, _SIDD_CMP_EQUAL_ANY) 1c050000000000000000000000000000
+_mm_cmpistra(want, hay, IMODE) 00000000
+_mm_cmpistrc(want, hay, IMODE) 01000000
+_mm_cmpistro(want, hay, IMODE) 00000000
+_mm_cmpistrs(want, hay, IMODE) 01000000
+_mm_cmpistrz(want, hay, IMODE) 01000000
+_mm_cmpestri(want, 2, hay, 12, IMODE) 03000000
+_mm_cmpestrm(want, 2, hay, 12, _SIDD_CMP_EQUAL_ANY) 1c050000000000000000000000000000
+_mm_cmpestra(want, 2, hay, 12, IMODE) 00000000
+_mm_cmpestrc(want, 2, hay, 12, IMODE) 01000000
+_mm_cmpestro(want, 2, hay, 12, IMODE) 00000000
+_mm_cmpestrs(want, 2, hay, 12, IMODE) 01000000
+_mm_cmpestrz(want, 2, hay, 12, IMODE) 01000000
+_mm_crc32_u8(vi[0], 0xab) 9e9da9c9
+_mm_crc32_u16(vi[0], 0xabcd) 048088ec
+_mm_crc32_u32(vi[0], 0xabcdef01u) 514e8d1e
+_mm_crc32_u64(vi[0], 0x0123456789abcdefULL) 8e17a4a000000000
+_mm_aesenc_si128(p, q) 77cc8d970e3aa312d668c98eef324a00
+_mm_aesenclast_si128(p, q) 5a9d92f4eee839baec290a36d4c3cf4f
+_mm_aesdec_si128(p, q) 90e84116ebf369b999bb92e7932aebb3
+_mm_aesdeclast_si128(p, q) 5660b2ab7afa1850d8406da2992cb3e7
+_mm_aesimc_si128(p) 25e274330be9e113a170db4a3410d561
+_mm_aeskeygenassist_si128(p, 0x1b) 1c1eabc305abc31cce820539990539ce
+_mm_clmulepi64_si128(p, q, 0x10) a0b65fb50634f0ede2cc70f34b672618
+_mm_popcnt_u32(vi[6]) 05000000
+_mm_popcnt_u64(0xf0f0f0f0f0ULL) 1400000000000000
+__bsfd(vi[3]) 1f000000
+__bsrd(vi[4]) 10000000
+__popcntd(vi[7]) 20000000
+_popcnt64(255) 0800000000000000
+_bswap(vi[6]) 01020304
+__bsfq(1LL << 40) 28000000
+__bsrq(1LL << 40) 28000000
+_bswap64(0x0102030405060708LL) 0102030405060708
+_rotl((unsigned)vi[6], 5) 80604020
+_rotr((unsigned)vi[6], 5) 18100820
+__rolq(3ULL, 63) 0100000000000080
+__rorq(3ULL, 1) 0100000000000080
+t1 > t0 01000000
+(int)((unsigned long long)m % 64) 00000000
+_MM_GET_ROUNDING_MODE() 00000000
+_mm_cvtps_epi32(_mm_setr_ps(vf[0], vf[1], vf[2], vf[3])) 01000000fdffffff0000008000000000
+_MM_GET_ROUNDING_MODE() 00200000

@@ -61,6 +61,8 @@ static struct array incdirs, files, deps, onces, targets, forced, prefixmaps;
 /* the gcc a program is told it is compiled by. headers ask before they use an
  * attribute, and the C libraries take every one away from a compiler that says none */
 static const char *gnuc = "4.2.1";
+/* what __STDC_HOSTED__ is */
+static const char *hosted = "1";
 static struct ppbuf predefs, cmdline;
 static const char  *mainfile = "<stdin>";
 
@@ -245,6 +247,10 @@ ppoption(int argc, char **argv)
     pedantry = PEDANTICERRORS;
   } else if (strcmp(a, "-nostdinc") == 0) {
     nostdinc = true;
+  } else if (strcmp(a, "-ffreestanding") == 0) {
+    hosted = "0";
+  } else if (strcmp(a, "-fhosted") == 0) {
+    hosted = "1";
   } else if (strcmp(a, "-undef") == 0) {
     noos = true;
   } else if (strcmp(a, "-P") == 0) {
@@ -352,7 +358,7 @@ standardmacros(void)
   predefine("__STDC_EMBED_NOT_FOUND__", "0");
   predefine("__STDC_EMBED_FOUND__", "1");
   predefine("__STDC_EMBED_EMPTY__", "2");
-  predefine("__STDC_HOSTED__", "1");
+  predefine("__STDC_HOSTED__", hosted);
   /* the memory orders of the __atomic builtins, numbered as gcc numbers them */
   predefine("__ATOMIC_RELAXED", "0");
   predefine("__ATOMIC_CONSUME", "1");
@@ -584,10 +590,13 @@ compilerdirs(void)
   *dir = '\0';
   for (i = 0; i < countof(rel); ++i) {
     path = joined(self, strlen(self), rel[i]);
-    if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
-      adddir(path, INCCOMPILER);
-    else
+    if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode)) {
       free(path);
+      continue;
+    }
+    adddir(path, INCCOMPILER);
+    if (targ->headers)
+      adddir(joined(path, strlen(path), targ->headers), INCCOMPILER);
   }
 }
 

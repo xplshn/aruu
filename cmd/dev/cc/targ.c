@@ -113,7 +113,10 @@ static const struct target alltargs[] = {
             },
         .signedchar   = 1,
         .macros       = LP64MACROS "#define __x86_64__ 1\n#define __x86_64 1\n"
-                                 "#define __amd64__ 1\n#define __amd64 1\n",
+                                 "#define __amd64__ 1\n#define __amd64 1\n"
+                                 "#define __SSE__ 1\n#define __SSE2__ 1\n"
+                                 "#define __SSE_MATH__ 1\n#define __SSE2_MATH__ 1\n",
+        .headers      = "x86",
     },
     {
         .name         = "i386",
@@ -133,6 +136,7 @@ static const struct target alltargs[] = {
         },
         .signedchar   = 1,
         .macros       = I386MACROS,
+        .headers      = "x86",
     },
     {
         .name         = "aarch64",

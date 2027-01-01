@@ -859,6 +859,8 @@
       printf '  INSTALL %s/lib/aruu/include\n' '$(PREFIX)'
       mkdir -p \"$d/lib/aruu/include\"
       cp cmd/dev/cc/include/*.h \"$d/lib/aruu/include/\"
+      mkdir -p \"$d/lib/aruu/include/x86\"
+      cp cmd/dev/cc/include/x86/*.h \"$d/lib/aruu/include/x86/\"
       printf '  INSTALL %s/lib/aruu/lib/libccrt.a\n' '$(PREFIX)'
       mkdir -p \"$d/lib/aruu/lib\"
       cp cmd/dev/cc/libccrt.a \"$d/lib/aruu/lib/libccrt.a\"
@@ -913,11 +915,12 @@
     rm -f \"$d/share/licenses/aruu/fsck.fat\"
     rm -f \"$d/share/licenses/aruu/fsck.ext4\"
 
-    for h in cmd/dev/cc/include/*.h; do
-      rm -f \"$d/lib/aruu/include/${h##*/}\"
+    for h in cmd/dev/cc/include/*.h cmd/dev/cc/include/x86/*.h; do
+      h=${h#cmd/dev/cc/include/}
+      rm -f \"$d/lib/aruu/include/$h\"
     done
     rm -f \"$d/lib/aruu/lib/libccrt.a\" \"$d/lib/aruu/lib/i386/libccrt.a\"
-    for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
+    for dir in \"$d/lib/aruu/include/x86\" \"$d/lib/aruu/include\" \"$d/lib/aruu/lib/i386\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
       if [ -d \"$dir\" ] && [ -z \"`ls -A \"$dir\"`\" ]; then
         rmdir \"$dir\" || exit 1
       fi

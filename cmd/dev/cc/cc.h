@@ -560,6 +560,8 @@ struct target {
   int          signedchar;
   /* the lines that predefine its macros */
   const char *macros;
+  /* the directory of the headers that are of this machine alone, below include, null for none */
+  const char *headers;
 };
 
 extern const struct target *targ;
