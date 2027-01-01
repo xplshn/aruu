@@ -1,15 +1,24 @@
-/* tf_float128.c: what a compiler calls the arithmetic, comparisons and conversions of __float128, by the names that the
- * libraries it did not build call. quad.c does the work, in the rounding mode of the sse unit, and what it
- * reports is raised there */
+/* tf_binary128.c: what a compiler calls the arithmetic, comparisons and conversions of a 128 bit binary
+ * type, by the names that the libraries it did not build call. quad.c does the work, in the rounding mode
+ * of the machine, and what it reports is raised there */
+#include <float.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include "quad.h"
+#include "tfround.h"
+
+/* where long double is binary128 it is the type, and elsewhere __float128 is */
+#if LDBL_MANT_DIG == 113
+typedef long double tf;
+#else
+typedef __float128 tf;
+#endif
 
 /* each program and library links its own copy, so none is exported for another to call */
 #pragma GCC visibility push(hidden)
 
 static struct quad
-bits(__float128 x)
+bits(tf x)
 {
   struct quad q;
 
@@ -20,11 +29,8 @@ bits(__float128 x)
 static struct quadenv
 enter(void)
 {
-  struct quadenv env = {0, 0};
-  unsigned       csr;
+  struct quadenv env = {__quad_rounding(), 0};
 
-  __asm__ __volatile__("stmxcsr %0" : "=m"(csr));
-  env.round = csr >> 13 & 3;
   return env;
 }
 
@@ -49,10 +55,10 @@ leave(const struct quadenv *env)
   (void)z;
 }
 
-static __float128
+static tf
 result(struct quad q, const struct quadenv *env)
 {
-  __float128 x;
+  tf x;
 
   leave(env);
   __builtin_memcpy(&x, &q, sizeof x);
@@ -60,8 +66,8 @@ result(struct quad q, const struct quadenv *env)
 }
 
 #define BINARY(name, op)                              \
-  __float128 name(__float128 a, __float128 b);        \
-  __float128 name(__float128 a, __float128 b)         \
+  tf name(tf a, tf b);        \
+  tf name(tf a, tf b)         \
   {                                                   \
     struct quadenv env = enter();                     \
     struct quad    r   = op(bits(a), bits(b), &env);  \
@@ -74,7 +80,7 @@ BINARY(__multf3, __quad_mul)
 BINARY(__divtf3, __quad_div)
 
 static enum quadorder
-compare(__float128 a, __float128 b, bool signaling)
+compare(tf a, tf b, bool signaling)
 {
   struct quadenv env = enter();
   enum quadorder c   = __quad_compare(bits(a), bits(b), signaling, &env);
@@ -85,8 +91,8 @@ compare(__float128 a, __float128 b, bool signaling)
 
 /* what each returns is compared with zero by its caller, and an unordered pair must fail that test */
 #define ORDER(name, signaling, unordered)                                   \
-  int name(__float128 a, __float128 b);                                     \
-  int name(__float128 a, __float128 b)                                      \
+  int name(tf a, tf b);                                     \
+  int name(tf a, tf b)                                      \
   {                                                                         \
     enum quadorder c = compare(a, b, signaling);                            \
                                                                             \
@@ -99,17 +105,17 @@ ORDER(__letf2, true, 2)
 ORDER(__gttf2, true, -2)
 ORDER(__getf2, true, -2)
 
-int __unordtf2(__float128 a, __float128 b);
+int __unordtf2(tf a, tf b);
 int
-__unordtf2(__float128 a, __float128 b)
+__unordtf2(tf a, tf b)
 {
   return compare(a, b, false) == QUADUNORDERED;
 }
 
 /* the other binary formats, their bits moved as they are */
 #define CONVERSIONS(suffix, type, format, size)                                   \
-  __float128 __extend##suffix##tf2(type a);                                       \
-  __float128 __extend##suffix##tf2(type a)                                        \
+  tf __extend##suffix##tf2(type a);                                       \
+  tf __extend##suffix##tf2(type a)                                        \
   {                                                                               \
     struct quadenv env = enter();                                                 \
     struct quad    q   = {0, 0};                                                  \
@@ -119,8 +125,8 @@ __unordtf2(__float128 a, __float128 b)
     return result(q, &env);                                                       \
   }                                                                               \
                                                                                   \
-  type __trunctf##suffix##2(__float128 a);                                        \
-  type __trunctf##suffix##2(__float128 a)                                         \
+  type __trunctf##suffix##2(tf a);                                        \
+  type __trunctf##suffix##2(tf a)                                         \
   {                                                                               \
     struct quadenv env = enter();                                                 \
     struct quad    q   = __quad_truncate(bits(a), &format, &env);                   \
@@ -132,11 +138,13 @@ __unordtf2(__float128 a, __float128 b)
   }
 CONVERSIONS(sf, float, __quadbinary32, 4)
 CONVERSIONS(df, double, __quadbinary64, 8)
-/* ten of the bytes of a long double are its value */
+/* ten of the bytes of the 80 bit long double are its value */
+#if LDBL_MANT_DIG == 64
 CONVERSIONS(xf, long double, __quadextended, 10)
+#endif
 
 static struct quad
-toint(__float128 a, int width, bool issigned)
+toint(tf a, int width, bool issigned)
 {
   struct quadenv env = enter();
   struct quad    r   = __quad_toint(bits(a), width, issigned, &env);
@@ -145,7 +153,7 @@ toint(__float128 a, int width, bool issigned)
   return r;
 }
 
-static __float128
+static tf
 fromint(uint64_t hi, uint64_t lo, bool issigned)
 {
   struct quadenv env = enter();
@@ -156,27 +164,27 @@ fromint(uint64_t hi, uint64_t lo, bool issigned)
 }
 
 #define INTEGERS(suffix, type, width)                                                   \
-  type          __fixtf##suffix(__float128 a);                                          \
-  unsigned type __fixunstf##suffix(__float128 a);                                       \
-  __float128    __float##suffix##tf(type a);                                            \
-  __float128    __floatun##suffix##tf(unsigned type a);                                 \
+  type          __fixtf##suffix(tf a);                                          \
+  unsigned type __fixunstf##suffix(tf a);                                       \
+  tf    __float##suffix##tf(type a);                                            \
+  tf    __floatun##suffix##tf(unsigned type a);                                 \
                                                                                         \
-  type __fixtf##suffix(__float128 a)                                                    \
+  type __fixtf##suffix(tf a)                                                    \
   {                                                                                     \
     return (type)toint(a, width, true).lo;                                              \
   }                                                                                     \
                                                                                         \
-  unsigned type __fixunstf##suffix(__float128 a)                                        \
+  unsigned type __fixunstf##suffix(tf a)                                        \
   {                                                                                     \
     return (unsigned type)toint(a, width, false).lo;                                    \
   }                                                                                     \
                                                                                         \
-  __float128 __float##suffix##tf(type a)                                                \
+  tf __float##suffix##tf(type a)                                                \
   {                                                                                     \
     return fromint((uint64_t)((long long)a >> 63), (uint64_t)(long long)a, true);       \
   }                                                                                     \
                                                                                         \
-  __float128 __floatun##suffix##tf(unsigned type a)                                     \
+  tf __floatun##suffix##tf(unsigned type a)                                     \
   {                                                                                     \
     return fromint(0, a, false);                                                        \
   }
@@ -187,13 +195,13 @@ INTEGERS(di, long long, 64)
 __extension__ typedef unsigned __int128 u128;
 __extension__ typedef __int128          s128;
 
-s128       __fixtfti(__float128 a);
-u128       __fixunstfti(__float128 a);
-__float128 __floattitf(s128 a);
-__float128 __floatuntitf(u128 a);
+s128       __fixtfti(tf a);
+u128       __fixunstfti(tf a);
+tf __floattitf(s128 a);
+tf __floatuntitf(u128 a);
 
 s128
-__fixtfti(__float128 a)
+__fixtfti(tf a)
 {
   struct quad r = toint(a, 128, true);
 
@@ -201,20 +209,20 @@ __fixtfti(__float128 a)
 }
 
 u128
-__fixunstfti(__float128 a)
+__fixunstfti(tf a)
 {
   struct quad r = toint(a, 128, false);
 
   return (u128)r.hi << 64 | r.lo;
 }
 
-__float128
+tf
 __floattitf(s128 a)
 {
   return fromint((uint64_t)((u128)a >> 64), (uint64_t)a, true);
 }
 
-__float128
+tf
 __floatuntitf(u128 a)
 {
   return fromint((uint64_t)(a >> 64), (uint64_t)a, false);

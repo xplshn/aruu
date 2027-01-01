@@ -272,7 +272,7 @@ floattype(int size, bool complex, const struct location *loc)
     case 16:
       if (targ->float128)
         return complex ? &typefloat128complex : &typefloat128;
-      break;
+      return complex ? &typeldoublecomplex : &typeldouble;
   }
   error(loc, "no floating type of that mode on this target");
   return NULL;

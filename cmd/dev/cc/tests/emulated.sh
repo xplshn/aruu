@@ -2,7 +2,9 @@
 # emulated.sh CC: programs of aarch64 and riscv64 that run under the emulator of each. the atomic
 # accesses (emulated/ops.c, checked by emulated/check.c, which clang compiles for the target) and
 # vector.c are compiled by cc and qbe for the target and assembled by as, and lld links them
-# into static programs that the emulator runs. a target whose emulator is not installed is not
+# into static programs that the emulator runs. long double, which is binary128 on both, is run the
+# same way: float128/float128.c and emulated/quad.c, with the runtime of cc (shared/libccrt) compiled
+# by cc for the target. a target whose emulator is not installed is not
 # run, and it says so
 set -u
 [ $# -gt 0 ] || { echo "emulated: a compiler is wanted" >&2; exit 2; }
@@ -15,6 +17,7 @@ esac
 dir=$(dirname "$cc")
 tests=$(cd "$(dirname "$0")" && pwd) || exit 2
 src=$tests/emulated
+runtime=$tests/../../../../shared/libccrt
 work=$(mktemp -d) || exit 2
 trap 'rm -rf "${work:?}"' EXIT
 fail() { echo "emulated: $*"; exit 1; }
@@ -22,7 +25,8 @@ fail() { echo "emulated: $*"; exit 1; }
 # compile FILE into DIR/NAME.o for the target of the loop: cc1 and qbe make the assembly and as
 # of the same tree assembles it
 compile() {
-	"$dir/cpp" -o "$3/$4.i" "$1" || fail "$2: the preprocessor fails on $1"
+	"$dir/cpp" -t "$2" -nostdinc -isystem "$dir/include" -isystem "$src/inc" -o "$3/$4.i" "$1" ||
+		fail "$2: the preprocessor fails on $1"
 	"$dir/cc1" -t "$2" -o "$3/$4.ssa" "$3/$4.i" || fail "$2: cc1 fails on $1"
 	"$dir/qbe" -t "$qbet" -o "$3/$4.s" "$3/$4.ssa" || fail "$2: qbe fails on $1"
 	"$dir/../as/as" -t "$2" -o "$3/$4.o" "$3/$4.s" || fail "$2: as fails on $4.s"
@@ -37,6 +41,7 @@ for arch in aarch64 riscv64; do
 		triple=aarch64-linux-musl
 		ldflags="-m aarch64linux"
 		isa=""
+		machine=arm64
 		;;
 	riscv64)
 		emu=qemu-riscv64
@@ -44,6 +49,7 @@ for arch in aarch64 riscv64; do
 		triple=riscv64-linux-musl
 		ldflags="-m elf64lriscv"
 		isa="-march=rv64gc -mabi=lp64d"
+		machine=riscv64
 		;;
 	esac
 	if ! command -v "$emu" > /dev/null 2>&1; then
@@ -75,6 +81,24 @@ for arch in aarch64 riscv64; do
 	ld.lld $ldflags -static -e _start -o "$d/vector" "$d/start.o" "$d/vector.o" ||
 		fail "$arch: ld.lld fails on the vector program"
 	"$emu" "$d/vector" || fail "$arch: the vector program exits with $?"
+
+	rt=
+	for name in quad tf_binary128 tfround_$machine complex wide_int128; do
+		compile "$runtime/$name.c" "$arch" "$d" "$name"
+		rt="$rt $d/$name.o"
+	done
+	for name in libc quadcheck; do
+		clang --target="$triple" $isa -c -O1 -ffreestanding -fno-builtin -fno-stack-protector \
+			-o "$d/$name.o" "$src/$name.c" || fail "$arch: clang fails on $name.c"
+	done
+	compile "$src/quad.c" "$arch" "$d" quadops
+	compile "$tests/float128/float128.c" "$arch" "$d" float128
+	ld.lld $ldflags -static -e _start -o "$d/quadcheck" "$d/start.o" "$d/quadops.o" "$d/quadcheck.o" \
+		"$d/libc.o" $rt || fail "$arch: ld.lld fails on the long double calls"
+	"$emu" "$d/quadcheck" || fail "$arch: the long double calls exit with $?"
+	ld.lld $ldflags -static -e _start -o "$d/float128" "$d/start.o" "$d/float128.o" "$d/libc.o" $rt ||
+		fail "$arch: ld.lld fails on float128.c"
+	"$emu" "$d/float128" || fail "$arch: float128.c fails at line $? (mod 256)"
 	ran=$((ran + 1))
 done
 

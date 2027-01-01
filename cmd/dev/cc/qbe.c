@@ -276,8 +276,6 @@ qbetype(struct type *t)
   if (t == &typevoid)
     return v;
   if (t->kind == TYPELDOUBLE) {
-    if (!targ->x87)
-      fatal("long double is not yet supported on %s", targ->name);
     return targ->ilp32 ? w : l;
   }
   /* __int128 is arithmetic (PROPSCALAR) but, like a struct, has no
@@ -3136,7 +3134,7 @@ emittype(struct type *t)
       emitfieldtype(t, "cldouble", "cx");
     else if (t->base == &typefloat)
       emitfieldtype(t, "cfloat", "s, s");
-    else if (t->base == &typefloat128) {
+    else if (t->base->kind == TYPEFLOAT128) {
       /* of the two types, and not two q: llvm aligns the pair as it does any aggregate that holds one */
       char fields[64];
 

@@ -101,7 +101,7 @@ mkconstexpr(struct type *t, unsigned long long n)
 static void
 setfloat(struct expr *e, long double d)
 {
-  if (e->type == &typefloat128)
+  if (e->type->kind == TYPEFLOAT128)
     e->u.constant.q = quadfromlong(d);
   else
     e->u.constant.f = d;
@@ -1223,8 +1223,11 @@ primaryexpr(struct scope *s)
           e->type = &typefloat;
         else if (!*p && (suffix[0] == 'l' || suffix[0] == 'L') && !suffix[1]) {
           /* read once more, with all its digits */
-          e->u.constant.f = strtold(tok.lit, NULL);
-          e->type         = &typeldouble;
+          if (typeldouble.kind == TYPEFLOAT128)
+            e->u.constant.q = quadliteral(tok.lit);
+          else
+            e->u.constant.f = strtold(tok.lit, NULL);
+          e->type = &typeldouble;
         } else if (!*p && (suffix[0] == 'q' || suffix[0] == 'Q') && !suffix[1] && targ->float128) {
           /* rounded once, from all of its digits */
           e->u.constant.q = quadliteral(tok.lit);
@@ -1496,7 +1499,7 @@ quietcompare(struct location *loc, enum builtinkind kind, struct expr *a, struct
   else
     e = mkbinaryexpr(loc, op[kind - BUILTINISGREATER], x, y);
   /* the ordered comparisons of __float128 raise on a quiet nan, so none is made on one */
-  if (kind != BUILTINISUNORDERED && typecommonreal(a->type, -1, b->type, -1) == &typefloat128) {
+  if (kind != BUILTINISUNORDERED && typecommonreal(a->type, -1, b->type, -1)->kind == TYPEFLOAT128) {
     struct expr *ordered
         = mkbinaryexpr(loc, TLAND, mkbinaryexpr(loc, TEQL, x, x), mkbinaryexpr(loc, TEQL, y, y));
 

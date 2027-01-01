@@ -235,6 +235,9 @@ targinit(const char *name)
                       : "#define __USER_LABEL_PREFIX__\n#define __ELF__ 1\n";
   if (targ->ilp32)
     typeilp32();
+  /* without an x87, long double is binary128, which is compiled as __float128 is */
+  if (!targ->x87)
+    typeldouble.kind = TYPEFLOAT128;
   typechar.u.arith.issigned = charsign >= 0 ? charsign : targ->signedchar;
   if (shortwchar)
     chosen.typewchar = &typeushort;
