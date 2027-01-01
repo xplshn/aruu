@@ -113,7 +113,7 @@ need_pair(int kind, struct Symbol *sym)
   }
   got.sec->size += 2 * arch->wordsize;
   /* the offset in this module is known here, the one in another is not */
-  need_tls_reloc(kind == R_TLSGD && sym->kind == SYM_SHARED ? 2 : 1);
+  need_tls_reloc(kind == R_TLSGD && bound_at_load(sym) ? 2 : 1);
 }
 
 /* a shared object holds its thread locals at an offset the program fixes */
@@ -149,6 +149,7 @@ untold(int kind)
     case R_GOTTP_ABS:
       return "has its got slot named by address, compile with -fPIC";
     case R_GOTTP_PC:
+    case R_GOTTP_LOW:
     case R_GOTTP_PAGE:
     case R_GOTTP_OFF:
     case R_TLSGD:
@@ -194,7 +195,7 @@ relocs_relative(void)
     }
     if (!here && sym->kind != SYM_SHARED && sym->binding != STB_WEAK)
       why = "is defined nowhere the loader looks";
-    else if (sym->kind != SYM_SHARED && (!here || !(sym->script || (sym->sec && !sym->sec->discarded))))
+    else if (!bound_at_load(sym) && (!here || !(sym->script || (sym->sec && !sym->sec->discarded))))
       continue;
     else if (w->type != arch->absolute[0] && w->type != arch->absolute[1])
       why = "is held in less than a word, compile with -fPIC";
@@ -271,10 +272,11 @@ relocs_scan(void)
           }
           if (kind == R_ABS)
             store(s, s->rel[k].offset, sym, s->rel[k].addend, s->rel[k].type);
-          if (sym->kind == SYM_SHARED && (kind == R_PC || kind == R_PAGE_PC || kind == R_GOT_REL)) {
+          if (bound_at_load(sym) && (kind == R_PC || kind == R_PAGE_PC || kind == R_GOT_REL)) {
             if (kind != R_PC || sym->type == STT_OBJECT
                 || (arch->stub_call && s->rel[k].type != arch->stub_call))
-              error("%s: %s is in another shared object, and not reached through the got", o->name, sym->name);
+              error("%s: %s is bound when loaded, and not reached through the got, compile with -fPIC",
+                    o->name, sym->name);
             else
               need_stub(sym);
           }
@@ -291,6 +293,7 @@ relocs_scan(void)
         switch (kind) {
           case R_GOT_PC:
           case R_GOT_ABS:
+          case R_GOT_LOW:
           case R_GOT_PAGE:
           case R_GOT_OFF:
             need_slot(sym);
@@ -301,6 +304,7 @@ relocs_scan(void)
             break;
           case R_GOTTP_PC:
           case R_GOTTP_ABS:
+          case R_GOTTP_LOW:
           case R_GOTTP_PAGE:
           case R_GOTTP_OFF:
             need_got();
@@ -431,6 +435,9 @@ value_of(int kind, struct Symbol *s, int64_t a, uint64_t p, int alloc)
 {
   switch (kind) {
     case R_ABS:
+      /* a short relocation adds what is here to what the loader finds */
+      return alloc && s->preemptible ? (uint64_t)a : target_address(s, a);
+    case R_PART:
     case R_LOW:
       return target_address(s, a);
     case R_PC:
@@ -440,6 +447,7 @@ value_of(int kind, struct Symbol *s, int64_t a, uint64_t p, int alloc)
     case R_GOT_PC:
       return got_slot(s) + a - p;
     case R_GOT_ABS:
+    case R_GOT_LOW:
       return got_slot(s) + a;
     case R_GOT_PAGE:
       return page(got_slot(s) + a) - page(p);
@@ -456,6 +464,7 @@ value_of(int kind, struct Symbol *s, int64_t a, uint64_t p, int alloc)
     case R_GOTTP_PC:
       return gottp_slot(s) + a - p;
     case R_GOTTP_ABS:
+    case R_GOTTP_LOW:
       return gottp_slot(s) + a;
     case R_GOTTP_PAGE:
       return page(gottp_slot(s) + a) - page(p);
@@ -578,7 +587,7 @@ fill_relative(void)
     uint8_t             *at    = rel_dyn->data + i * entry_size();
     uint64_t             place = layout_address(w->in) + w->offset;
 
-    if (w->sym->kind == SYM_SHARED)
+    if (bound_at_load(w->sym))
       reloc_entry(at, place, w->sym->dynindex, w->type, w->addend);
     else
       reloc_entry(at, place, 0, arch->relative, target_address(w->sym, w->addend));
@@ -595,7 +604,7 @@ fill_tls(void)
     return;
   for (size_t i = 0; i < gottp.n; ++i) {
     const struct Symbol *s     = gottp.v[i];
-    int                  other = s->kind == SYM_SHARED;
+    int                  other = bound_at_load(s);
 
     if (!asked_of_loader(s))
       continue;
@@ -604,7 +613,7 @@ fill_tls(void)
   }
   for (size_t i = 0; i < tlsgd.n; ++i) {
     const struct Symbol *s     = tlsgd.v[i];
-    int                  other = s->kind == SYM_SHARED;
+    int                  other = bound_at_load(s);
 
     reloc_entry(r, pair_slot(R_TLSGD, s), other ? s->dynindex : 0, arch->dtpmod, 0);
     r += entry_size();
@@ -636,16 +645,18 @@ synthetic_fill(void)
   if (got.sec) {
     got.sec->data = ecalloc(got.sec->size ? got.sec->size : 1, 1);
     for (size_t i = 0; i < got.n; ++i)
-      word(got.sec->data + i * ws, target_address(got.v[i], 0));
+      /* a short relocation adds what is here to what the loader finds */
+      word(got.sec->data + i * ws, bound_at_load(got.v[i]) ? 0 : target_address(got.v[i], 0));
     for (size_t i = 0; i < gottp.n; ++i) {
       const struct Symbol *s = gottp.v[i];
 
       /* a relocation without an addend of its own finds it here */
-      word(got.sec->data + (got.n + i) * ws, asked_of_loader(s) ? dtp(s) : (uint64_t)tp(s, 0));
+      word(got.sec->data + (got.n + i) * ws,
+           bound_at_load(s) ? 0 : asked_of_loader(s) ? dtp(s) : (uint64_t)tp(s, 0));
     }
     for (size_t i = 0; i < tlsgd.n; ++i)
       word(got.sec->data + (got.n + gottp.n + 2 * i + 1) * ws,
-           tlsgd.v[i]->kind == SYM_SHARED ? 0 : dtp(tlsgd.v[i]));
+           bound_at_load(tlsgd.v[i]) ? 0 : dtp(tlsgd.v[i]));
   }
   fill_relative();
   fill_tls();
@@ -936,6 +947,11 @@ relocs_gc(void)
     /* what was asked for by -u or the script */
     if (s->strong_ref && !s->obj && s->kind == SYM_DEFINED)
       reach(s->sec);
+  /* what a loader may be asked for by name */
+  if (opt.shared || opt.pie)
+    for (struct Symbol *s = symbols; s; s = s->next)
+      if (dynamic_offers(s))
+        reach(s->sec);
   for (struct Stmt *st = script.stmts; st; st = st->next)
     if (st->kind == ST_ASSIGN)
       reach_expression(st->expr);

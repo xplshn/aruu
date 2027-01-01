@@ -168,6 +168,8 @@ symbol_add(struct Object *o, const char *name, int binding, int type, int visibi
   int            weak = binding == STB_WEAK;
 
   narrow(s, visibility);
+  if (opt.exclude_libs && o->member && shndx != SHN_UNDEF)
+    narrow(s, STV_HIDDEN);
   /* a definition in a group that lost refers to the one that was kept */
   if (shndx != SHN_UNDEF && shndx != SHN_ABS && shndx != SHN_COMMON && o->sec[shndx].discarded)
     shndx = SHN_UNDEF;

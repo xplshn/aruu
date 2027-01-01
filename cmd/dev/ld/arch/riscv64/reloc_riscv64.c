@@ -24,9 +24,10 @@ kind(uint32_t type)
     case V_HI20:
     case V_LO12_I:
     case V_LO12_S:
+      return R_ABS;
     case V_SET_ULEB128:
     case V_SUB_ULEB128:
-      return R_ABS;
+      return R_PART;
     case V_BRANCH:
     case V_JAL:
     case V_CALL:
@@ -49,7 +50,7 @@ kind(uint32_t type)
       return R_TP;
     default:
       if ((type >= V_ADD8 && type <= V_SUB64) || (type >= V_SUB6 && type <= V_SET32))
-        return R_ABS;
+        return R_PART;
       return R_UNKNOWN;
   }
 }

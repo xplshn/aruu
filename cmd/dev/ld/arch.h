@@ -12,11 +12,13 @@ enum {
   R_UNKNOWN,
   R_SKIP,       /* nothing to do */
   R_ABS,        /* S + A */
+  R_PART,       /* the same, as a term of a difference, which no load changes */
   R_LOW,        /* S + A, of which only the bits below a page are kept */
   R_PC,         /* S + A - P */
   R_PAGE_PC,    /* page(S + A) - page(P) */
   R_GOT_PC,     /* G + A - P */
   R_GOT_ABS,    /* G + A */
+  R_GOT_LOW,    /* the same, of which only the bits below a page are kept */
   R_GOT_PAGE,   /* page(G + A) - page(P) */
   R_GOT_OFF,    /* G + A - GOT */
   R_GOT_REL,    /* S + A - GOT */
@@ -25,6 +27,7 @@ enum {
   R_TP_NEG,     /* -T + A */
   R_GOTTP_PC,   /* address of a slot holding T, - P */
   R_GOTTP_ABS,  /* its address */
+  R_GOTTP_LOW,  /* the same, below a page */
   R_GOTTP_PAGE, /* page of its address - page(P) */
   R_GOTTP_OFF,  /* its address - GOT */
   R_DTP,        /* S + A - start of the tls block */

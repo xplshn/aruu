@@ -44,11 +44,11 @@ kind(uint32_t type)
     case A_ADR_GOT_PAGE:
       return R_GOT_PAGE;
     case A_LD64_GOT_LO12_NC:
-      return R_GOT_ABS;
+      return R_GOT_LOW;
     case A_TLSIE_ADR_GOTTPREL_PAGE21:
       return R_GOTTP_PAGE;
     case A_TLSIE_LD64_GOTTPREL_LO12_NC:
-      return R_GOTTP_ABS;
+      return R_GOTTP_LOW;
     default:
       if (type >= A_MOVW_UABS_G0 && type <= A_MOVW_UABS_G3)
         return R_ABS;

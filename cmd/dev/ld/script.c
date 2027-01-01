@@ -871,6 +871,19 @@ add_name(struct Names *n, const char *name)
   n->v[n->n++] = name;
 }
 
+/* a name or pattern of a version or of a dynamic list */
+static const char *
+member(struct Lexer *lx)
+{
+  const char *w = next(lx, 1);
+
+  if (!*w)
+    bad(lx, "a list of names is not closed", NULL);
+  if (!strcmp(w, "extern"))
+    bad(lx, "names of another language are not matched", NULL);
+  return w;
+}
+
 /* one node of a version script, its name already read unless it has none */
 static void
 version(struct Lexer *lx, const char *name)
@@ -882,15 +895,11 @@ version(struct Lexer *lx, const char *name)
   if (name)
     expect(lx, "{");
   while (!accept(lx, "}")) {
-    w = next(lx, 1);
-    if (!*w)
-      bad(lx, "a version is not closed", NULL);
+    w = member(lx);
     if ((!strcmp(w, "global") || !strcmp(w, "local")) && accept(lx, ":")) {
       into = *w == 'g' ? &v.global : &v.local;
       continue;
     }
-    if (!strcmp(w, "extern"))
-      bad(lx, "names of another language are not matched", NULL);
     add_name(into, w);
     accept(lx, ";");
   }
@@ -920,6 +929,21 @@ script_versions(const char *name, const char *text)
   struct Lexer lx = {.name = name, .p = text, .line = 1};
 
   versions(&lx, "");
+}
+
+void
+script_dynamic_list(const char *name, const char *text)
+{
+  struct Lexer lx = {.name = name, .p = text, .line = 1};
+
+  while (!accept(&lx, "")) {
+    expect(&lx, "{");
+    while (!accept(&lx, "}")) {
+      add_name(&script.dynamic, member(&lx));
+      accept(&lx, ";");
+    }
+    accept(&lx, ";");
+  }
 }
 
 static void

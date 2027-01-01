@@ -98,10 +98,14 @@ so a script places them like any other.
 arch/NAME says what kind of value each relocation type wants and writes it
 into the place. The value is worked out once, for all machines.
 
-A shared object is made with -shared -Bsymbolic, with sysv and DT_GNU_HASH hashes and
-the versions a script gives: the vdso of the kernel and libc.so. It binds its
-own names, so a load moves the addresses it holds, each a relative relocation,
-whether in data or in the got. Other shared objects may be linked against: only
+A shared object is made with -shared, with sysv and DT_GNU_HASH hashes and the
+versions a script gives: the vdso of the kernel and libc.so. A name it offers
+is preemptible: the loader is asked for it, by name, so that a definition of the
+program takes its place, and calls to it jump by a got slot. -Bsymbolic keeps
+every name its own, --dynamic-list all but those it lists, as libc.so does, and
+--exclude-libs=ALL offers nothing of an archive. A name it keeps is a relative
+relocation wherever its address is held, in data or in the got. What it offers
+is never dropped by --gc-sections. Other shared objects may be linked against: only
 their names and what to ask the loader for are read. Their addresses are bound
 at load, and a call to one jumps by a got slot (no lazy binding, and on i386 the
 stub finds the slot by ebx, so only a call that keeps the got there takes it). A

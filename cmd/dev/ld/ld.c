@@ -11,8 +11,8 @@ int                errors;
 const struct Arch *arch;
 
 /* -T, -Ttext and their kind, kept until the machine is known */
-static const char **scripts, **version_scripts;
-static size_t       nscripts, nversion_scripts;
+static const char **scripts, **version_scripts, **dynamic_lists;
+static size_t       nscripts, nversion_scripts, ndynamic_lists;
 
 /* inputs are read once every -L is known */
 static struct {
@@ -207,12 +207,14 @@ ignored(char ***argv)
       "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
       "nostdlib",      "X",              "x",           "d",               "dc",
       "dp",            "relax",          "no-relax",    "add-needed",
+      "EL",
       "no-add-needed", "enable-new-dtags", "warn-shared-textrel", "be8",   "no-warn-mismatch",
       "O1",            "O2",             "O0",          "sort-common",     "no-gc-sections-keep",
   };
   static const char *const valued[] = {
       "plugin", "plugin-opt", "rpath-link", "orphan-handling",
       "sysroot",
+      "sort-section",
   };
   const char *a = **argv;
 
@@ -222,7 +224,7 @@ ignored(char ***argv)
   for (size_t i = 0; i < sizeof(valued) / sizeof(valued[0]); ++i)
     if (value(argv, valued[i]))
       return 1;
-  return !strncmp(a, "--sort-section", 14);
+  return 0;
 }
 
 static void
@@ -288,6 +290,13 @@ arguments(char **argv)
       version_scripts = ereallocarray(version_scripts, nversion_scripts + 1,
                                       sizeof(*version_scripts));
       version_scripts[nversion_scripts++] = v;
+    } else if ((v = value(&argv, "dynamic-list"))) {
+      dynamic_lists = ereallocarray(dynamic_lists, ndynamic_lists + 1, sizeof(*dynamic_lists));
+      dynamic_lists[ndynamic_lists++] = v;
+    } else if ((v = value(&argv, "exclude-libs"))) {
+      if (strcmp(v, "ALL"))
+        fatal("--exclude-libs takes ALL alone");
+      opt.exclude_libs = 1;
     } else if (is(a, "s") || is(a, "strip-all")) {
       opt.strip = 1;
     } else if (is(a, "S") || is(a, "strip-debug")) {
@@ -422,6 +431,8 @@ default_layout(void)
     script_parse(scripts[i], contents(scripts[i]));
   for (size_t i = 0; i < nversion_scripts; ++i)
     script_versions(version_scripts[i], contents(version_scripts[i]));
+  for (size_t i = 0; i < ndynamic_lists; ++i)
+    script_dynamic_list(dynamic_lists[i], contents(dynamic_lists[i]));
   if (!script.has_sections && !opt.relocatable)
     script_parse("the built in script", script_default());
   for (size_t i = 0; i < nplaced; ++i) {
@@ -447,7 +458,7 @@ default_layout(void)
 }
 
 // ?man ld: link object files and archives into an executable or a relocatable object
-// ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] [--force-group-allocation] [--discard-none] file...
+// ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [-Bsymbolic] [--dynamic-list file] [--exclude-libs ALL] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] [--force-group-allocation] [--discard-none] file...
 // ?man the files are read in the order given. an archive gives only the members that define a name still missing.
 // ?man an argument @name stands for the words of the file name.
 // ?man the output is a.out when -o is not given. with -pie a program may be put anywhere. one that uses shared objects,
@@ -460,7 +471,10 @@ default_layout(void)
 // ?man -rpath:search dir for the shared objects the output asks for (-R). each use adds one
 // ?man --export-dynamic:offer every name of the program to the shared objects, not only what they ask for (-E)
 // ?man --static:link without shared objects (-Bstatic, -dn and -call_shared name the same modes)
-// ?man --shared:write a shared object. it needs -Bsymbolic, and is an error without it
+// ?man --shared:write a shared object. a program or an object loaded before may define its names in their place
+// ?man -Bsymbolic:the shared object means its own definitions
+// ?man --dynamic-list:the names listed in file, as { name; pattern*; }; are the only ones a program may take the place of. a program offers them
+// ?man --exclude-libs:with ALL, a shared object offers no name that an archive defines
 // ?man --soname:name the shared object name
 // ?man --version-script:read the symbol versions from file
 // ?man -o:write the output to file
@@ -587,8 +601,6 @@ main(int argc, char *argv[])
     opt.output = "a.out";
   if (!opt.machine)
     fatal("nothing to link");
-  if (opt.shared && !opt.bsymbolic)
-    fatal("shared objects are only made with -Bsymbolic so far");
   if (opt.pie && (opt.shared || opt.relocatable))
     fatal("-pie makes a program, not a shared or relocatable object");
   arch = arch_find(opt.machine);
@@ -599,6 +611,7 @@ main(int argc, char *argv[])
   symbols_resolve();
   allocate_common();
   merge_properties();
+  dynamic_names();
   relocs_gc();
   merge_sections();
   d          = symbol_find("_DYNAMIC");

@@ -77,21 +77,31 @@ struct Symbol {
   uint64_t       value, size, align;
   uint8_t        kind, binding, type, visibility;
   uint8_t        strong_ref, ref, script, used;
+  uint8_t        preemptible;      /* a name a program may define in its place */
   uint32_t       got, gottp, iplt; /* index + 1 */
   uint32_t       tlsgd;            /* index + 1, of a got pair */
-  uint32_t       stub;             /* index + 1, to call what a shared object has */
-  uint32_t       dynindex;         /* in the dynamic symbols, of an import */
+  uint32_t       stub;             /* index + 1, to call what is bound at load */
+  uint32_t       dynindex;         /* in the dynamic symbols */
   uint32_t       out;              /* index in the output symbol table */
   struct Archive *archive;
   size_t          member; /* offset in the archive */
   struct Symbol  *next;   /* in the order first seen */
 };
 
+/* whether only the loader knows what this name is: another object has it, or
+ * may take its place */
+static inline int
+bound_at_load(const struct Symbol *s)
+{
+  return s->kind == SYM_SHARED || s->preemptible;
+}
+
 enum { HASH_SYSV = 1, HASH_GNU = 2 };
 
 struct Options {
   const char  *output, *entry, *map, *soname, *interp, *rpath;
   int          shared, bsymbolic, hash_style;
+  int          exclude_libs; /* what archives define is not offered */
   int          pie; /* a program that may be put anywhere */
   int          dynamic; /* a loader adjusts what is made, and binds its names */
   int          export_dynamic, no_undefined;
@@ -178,6 +188,11 @@ uint64_t got_address(void);
 /* dynamic.c: what a loader finds and binds by */
 void          dynamic_asked(const char *name);
 void          dynamic_leave(void);
+/* before anything is dropped: marks the names of a shared object that a program
+ * may take the place of */
+void          dynamic_names(void);
+/* whether a loader may be asked for a definition by name */
+int           dynamic_offers(const struct Symbol *);
 struct InSec *interp_section(void);
 void          dynamic_prepare(void);
 void          dynamic_fill(void);

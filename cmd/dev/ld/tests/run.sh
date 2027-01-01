@@ -87,6 +87,30 @@ machine aarch64 aarch64-linux-gnu qemu-aarch64 ""
 machine riscv64 riscv64-linux-gnu qemu-riscv64 ""
 machine arm armv7-linux-gnueabi qemu-arm "-marm"
 
+# which names of a shared object the loader is left to find
+bound() {
+	readelf -rW "$1" | awk '/R_/ && !/RELATIVE/ { sub(/@.*/, "", $5); print $5 }' | sort -u | tr '\n' ' '
+}
+for triple in x86_64-linux-gnu aarch64-linux-gnu riscv64-linux-gnu; do
+	target=${triple%%-*}
+	cc="clang --target=$triple -O1 -fPIC -fsemantic-interposition -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables"
+	$cc -ffunction-sections -fdata-sections -c "$src/preempt.c" "$src/member.c" 2>cc.log || continue
+	before=$failures
+	rm -f libmember.a
+	llvm-ar rcs libmember.a member.o
+	"$ld" -shared -o pre.so preempt.o libmember.a && [ "$(bound pre.so)" = "kept listed member offered pair second " ] ||
+		fail "$target" "the names of a shared object are not left to the loader: $(bound pre.so)"
+	"$ld" -shared -Bsymbolic -o pre.so preempt.o libmember.a && [ -z "$(bound pre.so)" ] ||
+		fail "$target" "-Bsymbolic leaves $(bound pre.so)to the loader"
+	"$ld" -shared --dynamic-list="$src/preempt.list" -o pre.so preempt.o libmember.a &&
+		[ "$(bound pre.so)" = "listed offered " ] ||
+		fail "$target" "a dynamic list leaves $(bound pre.so)to the loader"
+	"$ld" -shared --gc-sections --exclude-libs=ALL -o pre.so preempt.o libmember.a || fail "$target" "gc of a shared object"
+	nm -D pre.so | grep -q ' T reads$' || fail "$target" "gc drops what a shared object offers"
+	nm -D pre.so | grep -q ' T member$' && fail "$target" "--exclude-libs offers a name of an archive"
+	[ $failures = "$before" ] && echo "$target names: ok"
+done
+
 # the dynamic sequences of thread locals, in a static program of the host c library
 for bits in 64 32; do
 	target=tls$bits runner=
@@ -164,6 +188,10 @@ for bits in 64 32; do
 	nm -D dyn | grep -q kept_to_itself && fail $target "a name nothing asks for is offered"
 	"$ld" -shared -Bsymbolic -z defs -o libdyn.so dynlib.o 2>/dev/null &&
 		fail $target "-z defs takes a name defined nowhere"
+	clang -m$bits -O1 -fPIC -fsemantic-interposition -c "$src/preempt.c" "$src/member.c" && "$ld" -shared -o libpre.so preempt.o member.o &&
+		clang -m$bits -O1 -fPIE -c "$src/interpose.c" &&
+		clang -m$bits -pie --ld-path="$ld" -o interpose interpose.o -L. -lpre -Wl,-rpath,'$ORIGIN' &&
+		[ "$(./interpose)" = "1100 3006 21 90 1002 " ] || fail $target "a program does not take the place of names"
 	[ $failures = "$before" ] && echo "$target: ok"
 done
 
