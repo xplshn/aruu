@@ -82,6 +82,7 @@ static struct var voptind;
 struct var        vdisvfork;
 
 struct localvar *localvars;
+static struct pool localvarpool;
 int              forcelocal;
 
 static const struct varinit varinit[] = {
@@ -112,6 +113,9 @@ static const int locale_categories[7] = {
 static int         varequal(const char *, const char *);
 static struct var *find_var(const char *, struct var ***, int *);
 static int         localevar(const char *);
+static int         overwrite(const char *, size_t, const char *, int);
+static size_t      room(size_t);
+static char       *savevar(const char *);
 static void        setvareq_const(const char *s, int flags);
 
 extern char **environ;
@@ -214,6 +218,8 @@ setvar(const char *name, const char *val, int flags)
   namelen = p - name;
   if (isbad)
     error("%.*s: bad variable name", (int)namelen, name);
+  if (overwrite(name, namelen, val, flags))
+    return;
   len = namelen + 2; /* 2 is space for '=' and '\0' */
   if (val == NULL) {
     flags |= VUNSET;
@@ -223,7 +229,7 @@ setvar(const char *name, const char *val, int flags)
     len += vallen;
   }
   INTOFF;
-  nameeq = ckmalloc(len);
+  nameeq = ckmalloc(room(len));
   memcpy(nameeq, name, namelen);
   nameeq[namelen] = '=';
   if (val)
@@ -277,6 +283,72 @@ change_env(const char *s, int set)
   return;
 }
 
+// a text that is ours is given more than it takes, so that a value that grows a little is written over it
+#define VARROOM 32
+
+static size_t
+room(size_t len)
+{
+  return (len + VARROOM - 1) / VARROOM * VARROOM;
+}
+
+// a copy of name=value that setvareq may keep
+static char *
+savevar(const char *s)
+{
+  size_t len = strlen(s) + 1;
+
+  return memcpy(ckmalloc(room(len)), s, len);
+}
+
+// what follows from a new value: mail is looked at again, the locale is taken up
+static void
+changed(struct var *vp)
+{
+  /*
+   * we could roll this to a function, to handle it as
+   * a regular variable function callback, but why bother?
+   *
+   * note: this assumes iflag is not set to 1 initially
+   * as part of initvar(), this is called before arguments
+   * are looked at
+   */
+  if ((vp == &vmpath || (vp == &vmail && !mpathset())) && iflag == 1)
+    chkmail(1);
+  if ((vp->flags & VEXPORT) && localevar(vp->text)) {
+    change_env(vp->text, 1);
+    (void)setlocale(LC_ALL, "");
+    updatecharset();
+  }
+}
+
+// set a variable that is there over its old text, when that is ours, has the room and need not be kept for a local.
+// returns 0 when it cannot, and setvareq takes a new text. val may point into the old one
+static int
+overwrite(const char *name, size_t namelen, const char *val, int flags)
+{
+  struct var *vp     = find_var(name, NULL, NULL);
+  size_t      vallen = val ? strlen(val) : 0;
+
+  if (!vp || (vp->flags & (VREADONLY | VTEXTFIXED | VSTACK)) || (flags & (VNOSET | VTEXTFIXED | VSTACK))
+      || (forcelocal && !(flags & VNOLOCAL)) || namelen + vallen + 2 > vp->size)
+    return 0;
+  if (aflag)
+    flags |= VEXPORT;
+  if (!val) {
+    flags |= VUNSET;
+    val = "";
+  }
+  INTOFF;
+  if (vp->func && (flags & VNOFUNC) == 0)
+    (*vp->func)(val);
+  memmove(vp->text + namelen + 1, val, vallen + 1);
+  vp->flags = (vp->flags & ~VUNSET) | flags;
+  changed(vp);
+  INTON;
+  return 1;
+}
+
 /*
  * same as setvar except that the variable and value are passed in
  * the first argument as name=value. since the first argument will
@@ -317,22 +389,8 @@ setvareq(char *s, int flags)
     vp->flags &= ~(VTEXTFIXED | VSTACK | VUNSET);
     vp->flags |= flags;
     vp->text = s;
-
-    /*
-     * we could roll this to a function, to handle it as
-     * a regular variable function callback, but why bother?
-     *
-     * note: this assumes iflag is not set to 1 initially
-     * as part of initvar(), this is called before arguments
-     * are looked at
-     */
-    if ((vp == &vmpath || (vp == &vmail && !mpathset())) && iflag == 1)
-      chkmail(1);
-    if ((vp->flags & VEXPORT) && localevar(s)) {
-      change_env(s, 1);
-      (void)setlocale(LC_ALL, "");
-      updatecharset();
-    }
+    vp->size = room(strlen(s) + 1);
+    changed(vp);
     INTON;
     return;
   }
@@ -346,15 +404,12 @@ setvareq(char *s, int flags)
   vp           = ckmalloc(sizeof(*vp));
   vp->flags    = flags;
   vp->text     = s;
+  vp->size     = room(strlen(s) + 1);
   vp->name_len = nlen;
   vp->next     = *vpp;
   vp->func     = NULL;
   *vpp         = vp;
-  if ((vp->flags & VEXPORT) && localevar(s)) {
-    change_env(s, 1);
-    (void)setlocale(LC_ALL, "");
-    updatecharset();
-  }
+  changed(vp);
   INTON;
 }
 
@@ -372,8 +427,11 @@ setvareq_const(const char *s, int flags)
 void
 assignvar(const char *s, int flags)
 {
+  const char *eq = strchr(s, '=');
+
   INTOFF;
-  setvareq(savestr(s), flags);
+  if (!eq || !overwrite(s, eq - s, eq + 1, flags))
+    setvareq(savevar(s), flags);
   INTON;
 }
 
@@ -728,7 +786,7 @@ mklocal(char *name)
   struct var      *vp;
 
   INTOFF;
-  lvp = ckmalloc(sizeof(struct localvar));
+  lvp = pooltake(&localvarpool, sizeof(struct localvar));
   if (name[0] == '-' && name[1] == '\0') {
     lvp->text = ckmalloc(sizeof optval);
     memcpy(lvp->text, optval, sizeof optval);
@@ -737,18 +795,24 @@ mklocal(char *name)
     vp = find_var(name, &vpp, NULL);
     if (vp == NULL) {
       if (strchr(name, '='))
-        setvareq(savestr(name), VSTRFIXED | VNOLOCAL);
+        setvareq(savevar(name), VSTRFIXED | VNOLOCAL);
       else
         setvar(name, NULL, VSTRFIXED | VNOLOCAL);
       vp         = *vpp; /* the new variable */
       lvp->text  = NULL;
       lvp->flags = VUNSET;
+    } else if ((vp->flags & (VUNSET | VEXPORT | VREADONLY | VTEXTFIXED)) == VUNSET && !vp->func) {
+      // there is no value to keep, so the local one may be written over the text
+      lvp->text  = NULL;
+      lvp->flags = vp->flags;
+      if (name[vp->name_len] == '=')
+        setvareq(savevar(name), VNOLOCAL);
     } else {
       lvp->text  = vp->text;
       lvp->flags = vp->flags;
       vp->flags |= VSTRFIXED | VTEXTFIXED;
       if (name[vp->name_len] == '=')
-        setvareq(savestr(name), VNOLOCAL);
+        setvareq(savevar(name), VNOLOCAL);
     }
   }
   lvp->vp   = vp;
@@ -776,7 +840,7 @@ poplocalvars(void)
       memcpy(optval, lvp->text, sizeof optval);
       ckfree(lvp->text);
       optschanged();
-    } else if ((lvp->flags & (VUNSET | VSTRFIXED)) == VUNSET) {
+    } else if (!lvp->text) { // it had no value
       vp->flags &= ~VREADONLY;
       (void)unsetvar(vp->text);
     } else {
@@ -785,6 +849,7 @@ poplocalvars(void)
         ckfree(vp->text);
       vp->flags = lvp->flags;
       vp->text  = lvp->text;
+      vp->size  = room(strlen(vp->text) + 1);
       if (vp->func)
         (*vp->func)(vp->text + vp->name_len + 1);
       if (islocalevar) {
@@ -793,7 +858,7 @@ poplocalvars(void)
         updatecharset();
       }
     }
-    ckfree(lvp);
+    poolgive(&localvarpool, lvp);
   }
   INTON;
 }

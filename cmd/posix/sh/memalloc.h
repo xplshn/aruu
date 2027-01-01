@@ -46,6 +46,11 @@ extern char *stacknxt;
 extern int   stacknleft;
 extern char *sstrend;
 
+// the given back structs of one type, for pooltake
+struct pool {
+  struct pooled *first;
+};
+
 pointer ckmalloc(size_t);
 pointer ckrealloc(pointer, int);
 void    ckfree(pointer);
@@ -59,6 +64,8 @@ char   *growstackstr(void);
 char   *makestrspace(int, char *);
 char   *stputbin(const char *data, size_t len, char *p);
 char   *stputs(const char *data, char *p);
+pointer pooltake(struct pool *, size_t);
+void    poolgive(struct pool *, pointer);
 
 #define stackblock()      stacknxt
 #define stackblocksize()  stacknleft

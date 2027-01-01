@@ -36,6 +36,8 @@
  * shell variables
  */
 
+#include <stddef.h>
+
 /* flags */
 #define VEXPORT    0x01  /* variable is exported */
 #define VREADONLY  0x02  /* variable cannot be modified */
@@ -52,6 +54,7 @@ struct var {
   int         flags;    /* flags are defined above */
   int         name_len; /* length of name */
   char       *text;     /* name=value */
+  size_t      size;     // the room of a text that is ours, which a value that fits overwrites
   void (*func)(const char *);
   /* function to be called when */
   /* the variable gets set/unset */

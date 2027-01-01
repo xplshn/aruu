@@ -499,7 +499,7 @@ expbackq(union node *cmd, int quoted, int flag, struct worddest *dst)
   if (in.fd >= 0)
     close(in.fd);
   if (in.buf)
-    ckfree(in.buf);
+    memoutgive(in.buf, in.size);
   if (in.jp) {
     p          = grabstackstr(dest);
     exitstatus = waitforjob(in.jp, (int *)NULL);

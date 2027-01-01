@@ -118,11 +118,15 @@ savestr(const char *s)
 
 struct stack_block {
   struct stack_block *prev;
+  int                 size; // what was allocated, this included
   /* data follows */
 };
 #define SPACE(sp) ((char *)(sp) + ALIGN(sizeof(struct stack_block)))
 
 static struct stack_block *stackp;
+// one block that was popped is kept, so that a loop that needs one more than it had does not allocate it every time
+static struct stack_block *spare;
+#define SPARE_MAX (64 * 1024)
 char                      *stacknxt;
 int                        stacknleft;
 char                      *sstrend;
@@ -139,7 +143,14 @@ stnewblock(int nbytes)
   allocsize = ALIGN(sizeof(struct stack_block)) + ALIGN(nbytes);
 
   INTOFF;
-  sp         = ckmalloc(allocsize);
+  if (spare && spare->size >= allocsize) {
+    sp        = spare;
+    spare     = NULL;
+    allocsize = sp->size;
+  } else {
+    sp       = ckmalloc(allocsize);
+    sp->size = allocsize;
+  }
   sp->prev   = stackp;
   stacknxt   = SPACE(sp);
   stacknleft = allocsize - (stacknxt - (char *)sp);
@@ -205,7 +216,12 @@ popstackmark(struct stackmark *mark)
   while (stackp != mark->stackp) {
     sp     = stackp;
     stackp = sp->prev;
-    ckfree(sp);
+    if (sp->size <= SPARE_MAX && (!spare || spare->size < sp->size)) {
+      ckfree(spare);
+      spare = sp;
+    } else {
+      ckfree(sp);
+    }
   }
   stacknxt   = mark->stacknxt;
   stacknleft = mark->stacknleft;
@@ -253,6 +269,7 @@ growstackblock(int min)
     oldstackp  = stackp;
     stackp     = oldstackp->prev;
     sp         = ckrealloc((pointer)oldstackp, newlen);
+    sp->size   = newlen;
     sp->prev   = stackp;
     stackp     = sp;
     stacknxt   = SPACE(sp);
@@ -327,4 +344,29 @@ char *
 stputs(const char *data, char *p)
 {
   return (stputbin(data, strlen(data), p));
+}
+
+// structs that come and go with every file, redirection and function call: one given back is kept for the next
+struct pooled {
+  struct pooled *next;
+};
+
+pointer
+pooltake(struct pool *pool, size_t size)
+{
+  struct pooled *p = pool->first;
+
+  if (!p)
+    return ckmalloc(size);
+  pool->first = p->next;
+  return p;
+}
+
+void
+poolgive(struct pool *pool, pointer block)
+{
+  struct pooled *p = block;
+
+  p->next     = pool->first;
+  pool->first = p;
 }

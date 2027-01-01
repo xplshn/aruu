@@ -101,6 +101,7 @@ static struct parsefile basepf = {
     .bufsize = sizeof(basebuf),
 };
 static struct parsefile *parsefile = &basepf; /* current input file */
+static struct pool       parsefiles;
 int                      whichprompt;         /* 1 == PS1, 2 == PS2 */
 
 static void pushfile(void);
@@ -437,7 +438,7 @@ pushfile(void)
 {
   struct parsefile *pf;
 
-  pf               = (struct parsefile *)ckmalloc(sizeof(struct parsefile));
+  pf               = pooltake(&parsefiles, sizeof(struct parsefile));
   *pf              = (struct parsefile){.prev = parsefile, .fd = -1};
   parsefile->nleft = parsenleft;
   parsefile->lleft = parselleft;
@@ -459,7 +460,7 @@ popfile(void)
   while (pf->strpush)
     popstring();
   parsefile = pf->prev;
-  ckfree(pf);
+  poolgive(&parsefiles, pf);
   parsenleft = parsefile->nleft;
   parselleft = parsefile->lleft;
   parsenextc = parsefile->nextc;

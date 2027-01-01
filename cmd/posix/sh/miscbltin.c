@@ -247,8 +247,11 @@ readcmd(int argc __unused, char **argv __unused)
   }
   if (*(ap = argptr) == NULL)
     error("arg count");
+  // a copy, as IFS may be among the names read into
   if ((ifs = bltinlookup("IFS", 1)) == NULL)
     ifs = " \t\n";
+  else
+    ifs = stsavestr(ifs);
 
   if (timeout >= 0) {
     /*

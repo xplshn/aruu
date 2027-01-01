@@ -1140,12 +1140,7 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
     if (jp)
       exitshell(exitstatus);
     if (flags == EV_BACKCMD) {
-      backcmd->buf   = memout.buf;
-      backcmd->nleft = memout.buf != NULL ? memout.nextc - memout.buf : 0;
-      memout.buf     = NULL;
-      memout.nextc   = NULL;
-      memout.bufend  = NULL;
-      memout.bufsize = 64;
+      backcmd->buf = memouttake(&backcmd->nleft, &backcmd->size);
     }
   } else if (cmdentry.cmdtype == CMDBUILTIN) {
 #ifdef DEBUG
@@ -1203,12 +1198,7 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
     if (jp)
       exitshell(exitstatus);
     if (flags == EV_BACKCMD) {
-      backcmd->buf   = memout.buf;
-      backcmd->nleft = memout.buf != NULL ? memout.nextc - memout.buf : 0;
-      memout.buf     = NULL;
-      memout.nextc   = NULL;
-      memout.bufend  = NULL;
-      memout.bufsize = 64;
+      backcmd->buf = memouttake(&backcmd->nleft, &backcmd->size);
     }
     if (cmdentry.u.index != EXECCMD)
       popredir();

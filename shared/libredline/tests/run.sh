@@ -12,7 +12,8 @@ trap 'rm -rf "${tmp:?}"' EXIT
 "$cc" "$@" -o "$tmp/pty" "$tests/pty.c" || exit 2
 failed=0
 
-# run NAME: a shell in a directory of its own, driven by the script on stdin
+# run NAME: a shell in a directory of its own, driven by the script on stdin. after a command the script waits for the
+# next prompt: what is typed before the editor has the terminal goes through the terminals own line editing
 run() {
 	home=$tmp/$1
 	mkdir -p "$home/d" "$home/src/lib"
@@ -29,11 +30,14 @@ run utf8 <<'EOT'
 row 0 $
 > echo 漢字 é\r
 row 1 漢字 é
+row 2 $
 # backspace takes a whole character, and the arrows step over whole ones
 > echo 漢字abc\e[D\e[D\e[D\e[D\x7f\r
 row 3 字abc
+row 4 $
 > echo aé\x7fb\r
 row 5 ab
+row 6 $
 > exit 3\r
 exit 3
 EOT
@@ -41,7 +45,10 @@ EOT
 {
 	echo 'row 0 $'
 	printf '> x=%s\\r\n' "$(printf '%05000d' 0)"
+	echo 'row 23 $'
 	echo '> echo ${#x}\r'
+	echo 'row 22 5000'
+	echo 'row 23 $'
 	echo '> exit 0\r'
 	echo 'exit 0'
 } | run long
@@ -114,8 +121,10 @@ row 0 $
 row 1 $
 > abc\x03
 row 2 got
+row 3 $
 > echo still\r
 row 4 still
+row 5 $
 > \x04
 exit 0
 EOT
@@ -158,8 +167,10 @@ run history <<'EOT'
 row 0 $
 > echo one\r
 row 1 one
+row 2 $
 > echo two\r
 row 3 two
+row 4 $
 > \e[A\e[A
 row 4 $ echo one
 > \e[B
@@ -172,10 +183,12 @@ row 4 (reverse-i-search)`o': echo two
 row 4 (reverse-i-search)`one': echo one
 > \r
 row 5 one
+row 6 $
 > \x12zz
 row 6 (failed reverse-i-search)`zz':
 > \x07echo back\r
 row 7 back
+row 8 $
 > fc -l -2\r
 row 10     4 echo back
 EOT
@@ -184,12 +197,16 @@ EOT
 run saved <<'EOT'
 row 0 $
 > HISTSIZE=2\r
+row 1 $
 > echo first\r
 row 2 first
+row 3 $
 > echo second\r
 row 4 second
+row 5 $
 > echo third\r
 row 6 third
+row 7 $
 > \e[A\e[A\e[A\e[A
 row 7 $ echo second
 > \x15grep -c echo .sh_history\r
