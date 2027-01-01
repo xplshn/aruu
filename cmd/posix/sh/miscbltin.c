@@ -36,10 +36,9 @@
  * miscellaneous builtins
  */
 
-#if FEATURE_SH_EXT
+// read waits with ppoll, which some headers show only when everything is asked for
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
-#endif
 #endif
 #include <sys/resource.h>
 #include <sys/stat.h>

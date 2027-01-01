@@ -36,11 +36,6 @@
  * SUCH DAMAGE
  */
 
-#if FEATURE_SH_EXT
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
 #include <dirent.h>
 #include <errno.h>
 #include <inttypes.h>

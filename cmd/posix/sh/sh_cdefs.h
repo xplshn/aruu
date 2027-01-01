@@ -14,12 +14,6 @@
 #ifndef SH_CDEFS_H
 #define SH_CDEFS_H
 
-#if FEATURE_SH_EXT
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
-
 
 #ifndef __printf0like
 #define __printf0like(n, m) __attribute__((__format__(__printf__, n, m)))

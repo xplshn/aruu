@@ -387,6 +387,10 @@ main(int argc, char **argv)
 		if (!strncmp(line, "row ", 4)) {
 			a = (int)strtol(line + 4, &text, 10);
 			snprintf(want, sizeof(want), "%s", *text ? text + 1 : text);
+			if (a < 0 || a >= rows) {
+				fprintf(stderr, "pty: line %d: no such row: %s\n", lineno, line);
+				return 2;
+			}
 		}
 		do {
 			if (!strncmp(line, "row ", 4)) {

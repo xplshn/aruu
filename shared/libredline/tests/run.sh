@@ -138,6 +138,22 @@ row 2 1
 row 3 2
 EOT
 
+# the terminal is as it was while a command runs: ^Z stops the job and ^C ends it
+run jobs <<'EOT'
+row 0 $
+> sh -c 'echo up; exec sleep 30'\r
+row 1 up
+> \x1a
+row 3 $
+> fg\r
+row 4 sh -c echo up; exec sleep 30
+> \x03
+row 6 $
+> echo $?\r
+row 7 130
+row 8 $
+EOT
+
 run completion <<'EOT'
 row 0 $
 # in the middle of a line, to what the candidates share, then a list on the second tab

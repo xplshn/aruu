@@ -32,11 +32,6 @@
  * SUCH DAMAGE
  */
 
-#if FEATURE_SH_EXT
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h> /* defines BUFSIZ */
