@@ -88,4 +88,37 @@ check 0 -e <<'END'
 y2
 .
 END
+# a last line without its newline differs from the same one with it, and is kept that way
+printf 'a\nb\n' > old
+cp old mine
+printf 'a\nb' > yours
+check 0 <<'END'
+====3
+1:2c
+2:2c
+  b
+3:2c
+  b
+\ No newline at end of file
+END
+printf 'a\nb' > want
+"$diff3" -m mine old yours > got && cmp -s want got || { echo "diff3 test: -m adds a newline" >&2; failed=1; }
+printf 'a\nM' > mine
+printf 'a\nO' > old
+printf 'a\nY' > yours
+check 1 -m <<'END'
+a
+<<<<<<< mine
+M
+||||||| old
+O
+=======
+Y
+>>>>>>> yours
+END
+# two files with nothing in common, long enough that a table of every pair of lines would not fit
+seq 1 200000 > old
+seq 300000 500000 > mine
+cp old yours
+"$diff3" -m mine old yours > got && cmp -s mine got || { echo "diff3 test: wrong on two long files" >&2; failed=1; }
 exit $failed

@@ -38,9 +38,11 @@ static const struct apply apply_marked    = { TAKE, KEEP, MARK };          /* -E
 static const struct apply apply_overlaps  = { KEEP, KEEP, TAKE };          /* -x */
 static const struct apply apply_conflicts = { KEEP, KEEP, MARK };          /* -X */
 
-static struct difffile file[3];
-static const char     *label[3];
-static int             Tflag;
+static struct linebuf file[3];
+static const char    *label[3];
+static int            Tflag;
+/* the last line written had no newline, which what comes after it must add */
+static int midline;
 
 static void
 usage(void)
@@ -56,7 +58,7 @@ same_lines(int a, struct diffrange ra, int b, struct diffrange rb)
   if (ra.to - ra.from != rb.to - rb.from)
     return 0;
   for (i = 0; i < ra.to - ra.from; i++) {
-    const struct diffline *x = &file[a].lines[ra.from + i], *y = &file[b].lines[rb.from + i];
+    const struct line *x = &file[a].lines[ra.from + i], *y = &file[b].lines[rb.from + i];
     if (x->len != y->len || memcmp(x->data, y->data, x->len))
       return 0;
   }
@@ -115,11 +117,27 @@ merge_hunks(const struct diffhunks *mine, const struct diffhunks *yours, struct 
   return n;
 }
 
+static int
+has_newline(const struct line *l)
+{
+  return l->data[l->len - 1] == '\n';
+}
+
 static void
 put_line(int f, size_t i)
 {
-  fwrite(file[f].lines[i].data, 1, file[f].lines[i].len, stdout);
-  putchar('\n');
+  const struct line *l = &file[f].lines[i];
+
+  fwrite(l->data, 1, l->len, stdout);
+  midline = !has_newline(l);
+}
+
+static void
+end_line(void)
+{
+  if (midline)
+    putchar('\n');
+  midline = 0;
 }
 
 static void
@@ -159,6 +177,10 @@ format_normal(const struct hunk3 *h, size_t n)
       for (k = r.from; k < r.to; k++) {
         fputs(Tflag ? "\t" : "  ", stdout);
         put_line(f, k);
+        if (midline) {
+          end_line();
+          puts("\\ No newline at end of file");
+        }
       }
     }
   }
@@ -186,15 +208,24 @@ is_marked(enum action a)
 }
 
 #if FEATURE_DIFF3_EDSCRIPT
+static int
+is_dot(const struct line *l)
+{
+  return l->data[0] == '.' && l->len == 1 + (size_t)has_newline(l);
+}
+
 /* the lines of a text in an ed script, a lone dot written twice so that it does not end the input */
 static void
 put_input(int f, size_t from, size_t to)
 {
   for (; from < to; from++) {
-    if (file[f].lines[from].len == 1 && file[f].lines[from].data[0] == '.')
+    if (is_dot(&file[f].lines[from]))
       puts("..");
     else
       put_line(f, from);
+    if (!has_newline(&file[f].lines[from]))
+      weprintf("%s: no newline at end of file\n", label[f]);
+    end_line();
   }
 }
 
@@ -205,7 +236,7 @@ undot(int f, size_t from, size_t to, size_t at)
   size_t i;
 
   for (i = from; i < to; i++)
-    if (file[f].lines[i].len == 1 && file[f].lines[i].data[0] == '.')
+    if (is_dot(&file[f].lines[i]))
       printf("%zus/.//\n", at + (i - from));
 }
 
@@ -265,6 +296,17 @@ format_script(const struct apply *ap, const struct hunk3 *h, size_t n)
 #endif
 
 #if FEATURE_DIFF3_MERGE
+/* a marker is a line of its own */
+static void
+put_marker(const char *marker, const char *name)
+{
+  end_line();
+  if (name)
+    printf("%s %s\n", marker, name);
+  else
+    puts(marker);
+}
+
 /* mine with what the option applies, as ed would leave it */
 static void
 format_merge(const struct apply *ap, const struct hunk3 *h, size_t n)
@@ -280,25 +322,38 @@ format_merge(const struct apply *ap, const struct hunk3 *h, size_t n)
     put_lines(MINE, done, r[MINE].from);
     done = r[MINE].to;
     if (a == MARK_SAME) {
-      printf("<<<<<<< %s\n", label[OLD]);
+      put_marker("<<<<<<<", label[OLD]);
       put_lines(OLD, r[OLD].from, r[OLD].to);
-      puts("=======");
+      put_marker("=======", NULL);
     } else if (a != TAKE) {
-      printf("<<<<<<< %s\n", label[MINE]);
+      put_marker("<<<<<<<", label[MINE]);
       put_lines(MINE, r[MINE].from, r[MINE].to);
       if (a == MARK_OLD) {
-        printf("||||||| %s\n", label[OLD]);
+        put_marker("|||||||", label[OLD]);
         put_lines(OLD, r[OLD].from, r[OLD].to);
       }
-      puts("=======");
+      put_marker("=======", NULL);
     }
     put_lines(YOURS, r[YOURS].from, r[YOURS].to);
     if (a != TAKE)
-      printf(">>>>>>> %s\n", label[YOURS]);
+      put_marker(">>>>>>>", label[YOURS]);
   }
   put_lines(MINE, done, file[MINE].nlines);
 }
 #endif
+
+static int
+load(struct linebuf *b, const char *path)
+{
+  FILE *fp = strcmp(path, "-") ? fopen(path, "r") : stdin;
+
+  if (!fp) {
+    weprintf("open %s:", path);
+    return -1;
+  }
+  getlines_raw(fp, b);
+  return fshut(fp, path) ? -1 : 0;
+}
 
 // ?man diff3: compare three files line by line, and merge the changes of two of them
 // ?man arguments: mine old yours
@@ -307,7 +362,6 @@ main(int argc, char *argv[])
 {
   const struct apply *ap = NULL;
   struct diffhunks    mine, yours;
-  struct diffopts     opts;
   struct hunk3       *h;
   size_t              n, i;
   int                 iflag = 0, mflag = 0, nlabels = 0, marked = 0;
@@ -376,14 +430,11 @@ main(int argc, char *argv[])
   for (i = 0; i < 3; i++) {
     if (!label[i])
       label[i] = argv[i];
-    if (diff_load(&file[i], argv[i]) < 0)
+    if (load(&file[i], argv[i]) < 0)
       return 2;
   }
-  memset(&opts, 0, sizeof(opts));
-  opts.format = DIFF_NORMAL;
-  if (diff_compute(&mine, &file[OLD], &file[MINE], &opts) < 0 ||
-      diff_compute(&yours, &file[OLD], &file[YOURS], &opts) < 0)
-    return 2;
+  diff_compute(&mine, &file[OLD], &file[MINE]);
+  diff_compute(&yours, &file[OLD], &file[YOURS]);
   n = merge_hunks(&mine, &yours, &h);
 
   for (i = 0; ap && i < n; i++)
@@ -405,8 +456,6 @@ main(int argc, char *argv[])
   free(h);
   diff_hunks_free(&mine);
   diff_hunks_free(&yours);
-  for (i = 0; i < 3; i++)
-    diff_free(&file[i]);
   if (fshut(stdout, "<stdout>"))
     return 2;
   return marked;

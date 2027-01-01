@@ -2,18 +2,9 @@
 #ifndef ARUU_DIFFUTIL_H
 #define ARUU_DIFFUTIL_H
 
-#include <stdio.h>
-#include <sys/types.h>
+#include "text.h"
 
-struct diffline {
-  char  *data;
-  size_t len;
-};
-
-struct difffile {
-  struct diffline *lines;
-  size_t           nlines;
-};
+#include <stddef.h>
 
 struct diffrange {
   size_t from;
@@ -30,46 +21,8 @@ struct diffhunks {
   size_t           n;
 };
 
-enum diffformat {
-  DIFF_NORMAL,
-  DIFF_UNIFIED,
-  DIFF_CONTEXT,
-  DIFF_ED,
-  DIFF_RCSED,
-  DIFF_BRIEF,
-};
-
-struct diffopts {
-  enum diffformat format;
-  size_t          context;
-  int             ignore_case;
-  int             ignore_blanks;
-  int             strip_cr;
-  int             treat_binary;
-};
-
-#define DIFF_SAME   0
-#define DIFF_DIFFER 1
-#define DIFF_ERROR  2
-
-int  diff_load(struct difffile *df, const char *path);
-void diff_free(struct difffile *df);
-int  diff_compute(
-    struct diffhunks      *hunks,
-    const struct difffile *old,
-    const struct difffile *new,
-    const struct diffopts *opts
-);
-void diff_hunks_free(struct diffhunks *hunks);
-int  diff_format(
-    FILE                   *out,
-    const struct diffhunks *hunks,
-    const struct difffile  *old,
-    const struct difffile *new,
-    const char            *oldlabel,
-    const char            *newlabel,
-    const struct diffopts *opts
-);
-int diff_looks_binary(const struct difffile *df);
+/* the runs of lines that the two do not share, in order. a line with its newline differs from one without */
+void diff_compute(struct diffhunks *, const struct linebuf *old, const struct linebuf *new);
+void diff_hunks_free(struct diffhunks *);
 
 #endif
