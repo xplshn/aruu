@@ -2,27 +2,17 @@
 #ifndef LINEEDIT_H_
 #define LINEEDIT_H_
 
-#if FEATURE_SH_HISTEDIT
+// the shell side of line editing and history: lineedit_histedit.c where FEATURE_HISTEDIT is on, and
+// lineedit_other.c says there is none
 
-#include "redline.h"
+extern int sh_history_enabled; // what is typed is kept in the history
 
-extern int sh_history_enabled;
-extern int displayhist;
-
-void histedit(void);
+void histedit(void); // the options changed
 void sethistsize(const char *s);
-void setterm(const char *t);
 void histload(void);
 void histrecord(const char *line);
 
-#else
-
-#define histedit()     ((void)0)
-#define sethistsize(s) ((void)0)
-#define setterm(t)     ((void)0)
-#define histload()     ((void)0)
-#define histrecord(l)  ((void)0)
-
-#endif
+int         editable(void);                 // whether a line can be edited on stdin now
+const char *editline(const char *prompt); // as redline
 
 #endif /* LINEEDIT_H_ */

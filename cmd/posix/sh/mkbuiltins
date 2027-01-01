@@ -38,25 +38,6 @@ if grep '^#define[	 ]*JOBS[	 ]*1' $srcdir/shell.h > /dev/null
 then	havejobs=1
 fi
 
-feature_histedit=0
-feature_local=1
-feature_let=1
-feature_ulimit=1
-feature_setvar=1
-feature_wordexp=1
-feature_easter=1
-
-if [ -f ../../../scripts/mk/config.kv ]; then
-	. ../../../scripts/mk/config.kv
-	feature_histedit=$FEATURE_SH_HISTEDIT
-	feature_local=$FEATURE_SH_LOCAL
-	feature_let=$FEATURE_SH_LET
-	feature_ulimit=$FEATURE_SH_ULIMIT
-	feature_setvar=$FEATURE_SH_SETVAR
-	feature_wordexp=$FEATURE_SH_WORDEXP
-	feature_easter=$FEATURE_SH_EASTER
-fi
-
 exec > builtins.c
 cat <<\!
 /*
@@ -68,20 +49,20 @@ cat <<\!
 #include "builtins.h"
 
 !
-awk '/^[^#]/ {
-	if ($0 ~ /#FEATURE_SH_HISTEDIT/ && '$feature_histedit' != 1) next;
-	if ($0 ~ /#FEATURE_SH_LOCAL/ && '$feature_local' != 1) next;
-	if ($0 ~ /#FEATURE_SH_LET/ && '$feature_let' != 1) next;
-	if ($0 ~ /#FEATURE_SH_ULIMIT/ && '$feature_ulimit' != 1) next;
-	if ($0 ~ /#FEATURE_SH_SETVAR/ && '$feature_setvar' != 1) next;
-	if ($0 ~ /#FEATURE_SH_WORDEXP/ && '$feature_wordexp' != 1) next;
-	if ($0 ~ /#FEATURE_SH_EASTER/ && '$feature_easter' != 1) next;
+# an entry marked #FEATURE_NAME is in only where features.h has the switch on
+awk 'FNR == NR {
+	if ($1 == "#define" && $3 == 1) on["#" $2] = 1
+	next
+}
+/^[^#]/ {
+	for (i = 2; i <= NF; i++)
+		if ($i ~ /^#FEATURE_/ && !($i in on)) next
 
 	if ('$havejobs' || $2 != "-j") {
 		sub(/#[A-Z0-9_]*/, "");
 		print $0
 	}
-}' $srcdir/builtins.def | sed 's/-j//' > $temp
+}' $srcdir/../../../scripts/mk/features.h $srcdir/builtins.def | sed 's/-j//' > $temp
 echo 'int (*const builtinfunc[])(int, char **) = {'
 awk '/^[^#]/ {	printf "\t%s,\n", $1}' $temp
 echo '};

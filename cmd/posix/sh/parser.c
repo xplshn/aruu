@@ -67,10 +67,8 @@ size_t xstrlcpy(char *, const char *, size_t);
 #include "show.h"
 #include "syntax.h"
 #include "var.h"
-#ifndef NO_HISTORY
 #include "lineedit.h"
 #include "noreturn.h"
-#endif
 
 /*
  * shell command parser
@@ -1937,10 +1935,8 @@ setprompt(int which)
   if (which == 0)
     return;
 
-#ifndef NO_HISTORY
-  if (!sh_history_enabled)
-#endif
-  {
+  // the line editor draws the prompt itself
+  if (!(sh_history_enabled && editable())) {
     out2str(getprompt(NULL));
     flushout(out2);
   }

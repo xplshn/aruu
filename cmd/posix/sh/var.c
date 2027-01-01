@@ -48,9 +48,7 @@
 #include "parser.h"
 #include "shell.h"
 #include "syntax.h"
-#ifndef NO_HISTORY
 #include "lineedit.h"
-#endif
 
 #include <langinfo.h>
 #include <locale.h>
@@ -72,10 +70,7 @@ struct varinit {
   void (*func)(const char *);
 };
 
-#ifndef NO_HISTORY
 struct var vhistsize;
-struct var vterm;
-#endif
 struct var        vifs;
 struct var        vmail;
 struct var        vmpath;
@@ -90,9 +85,7 @@ struct localvar *localvars;
 int              forcelocal;
 
 static const struct varinit varinit[] = {
-#ifndef NO_HISTORY
     {&vhistsize, VUNSET, "HISTSIZE=", sethistsize},
-#endif
     {&vifs, 0, "IFS= \t\n", NULL},
     {&vmail, VUNSET, "MAIL=", NULL},
     {&vmpath, VUNSET, "MAILPATH=", NULL},
@@ -102,9 +95,6 @@ static const struct varinit varinit[] = {
      */
     {&vps2, 0, "PS2=> ", NULL},
     {&vps4, 0, "PS4=+ ", NULL},
-#ifndef NO_HISTORY
-    {&vterm, VUNSET, "TERM=", setterm},
-#endif
     {&voptind, 0, "OPTIND=1", getoptsreset},
     {&vdisvfork, VUNSET, "SH_DISABLE_VFORK=", NULL},
     {NULL, 0, NULL, NULL}
@@ -517,6 +507,19 @@ initcharset(void)
 {
   updatecharset();
   initial_localeisutf8 = localeisutf8;
+}
+
+// call fn with the name=value of each variable that is set
+void
+eachvar(void (*fn)(const char *, void *), void *arg)
+{
+  struct var **vpp;
+  struct var  *vp;
+
+  for (vpp = vartab; vpp < vartab + VTABSIZE; vpp++)
+    for (vp = *vpp; vp; vp = vp->next)
+      if (!(vp->flags & VUNSET))
+        fn(vp->text, arg);
 }
 
 /*

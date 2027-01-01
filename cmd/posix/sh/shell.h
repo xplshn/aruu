@@ -35,12 +35,6 @@
 #ifndef SHELL_H_
 #define SHELL_H_
 
-#if !defined(FEATURE_SH_HISTEDIT) || !FEATURE_SH_HISTEDIT
-#ifndef NO_HISTORY
-#define NO_HISTORY
-#endif
-#endif
-
 #include "sig.h"
 
 #include <fcntl.h>

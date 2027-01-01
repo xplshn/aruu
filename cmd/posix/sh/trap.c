@@ -46,9 +46,6 @@
 #include "shell.h"
 #include "show.h"
 #include "syntax.h"
-#ifndef NO_HISTORY
-#include "lineedit.h"
-#endif
 
 #include <signal.h>
 #include <stdlib.h>
@@ -512,8 +509,6 @@ exitshell_savedstatus(void)
     flushall();
 #if JOBS
     setjobctl(0);
-#endif
-#ifndef NO_HISTORY
 #endif
   }
   if (sig != 0 && sig != SIGSTOP && sig != SIGTSTP && sig != SIGTTIN && sig != SIGTTOU) {

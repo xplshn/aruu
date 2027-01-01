@@ -58,9 +58,7 @@
 #include "redir.h"
 #include "shell.h"
 #include "syntax.h"
-#ifndef NO_HISTORY
 #include "lineedit.h"
-#endif
 #include "trap.h"
 
 #define EOF_NLEFT -99 /* value of parsenleft when EOF pushed back */
@@ -133,11 +131,12 @@ preadfd(void)
   int nr;
 
 retry:
-#ifndef NO_HISTORY
-  if (parsefile->fd == 0 && sh_history_enabled) {
-    char *line;
+  if (parsefile->fd == 0 && sh_history_enabled && editable()) {
+    const char *line = editline(getprompt(NULL));
 
-    line = redline(getprompt(NULL));
+    // ^C with INT trapped or ignored: an empty line, so that the trap runs and a new prompt comes
+    if (!line && errno == EINTR)
+      line = "";
     if (line != NULL) {
       nr = strlen(line) + 1;
       if (parsefile->bufsize < (size_t)nr + 1) {
@@ -158,12 +157,10 @@ retry:
       memcpy(parsefile->buf, line, nr - 1);
       parsefile->buf[nr - 1] = '\n';
       parsefile->buf[nr]     = '\0';
-      free(line);
     } else {
       nr = 0;
     }
   } else
-#endif
     nr = read(parsefile->fd, parsefile->buf, parsefile->bufsize - 1);
 
   if (nr < 0)
@@ -255,20 +252,17 @@ again:
   savec = *q;
   *q    = '\0';
 
-#ifndef NO_HISTORY
   if (parsefile->fd == 0 && sh_history_enabled && parsenextc[strspn(parsenextc, " \t\n")] != '\0') {
-    char *histline = strdup(parsenextc);
-    if (histline) {
-      char *nl = strchr(histline, '\n');
-      if (nl)
-        *nl = '\0';
-      INTOFF;
-      histrecord(histline);
-      INTON;
-      free(histline);
-    }
+    // the line is cut at its newline for the history, then put back
+    char *nl   = (char *)parsenextc + strcspn(parsenextc, "\n");
+    char  kept = *nl;
+
+    INTOFF;
+    *nl = '\0';
+    histrecord(parsenextc);
+    *nl = kept;
+    INTON;
   }
-#endif
 
   if (vflag) {
     out2str(parsenextc);

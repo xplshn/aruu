@@ -51,9 +51,7 @@
 #include "output.h"
 #include "trap.h"
 #include "var.h"
-#ifndef NO_HISTORY
 #include "lineedit.h"
-#endif
 
 char          *arg0;           /* value of $0 */
 struct shparam shellparam;     /* current positional parameters */
@@ -133,9 +131,7 @@ void
 optschanged(void)
 {
   setinteractive();
-#ifndef NO_HISTORY
   histedit();
-#endif
   setjobctl(mflag);
 }
 

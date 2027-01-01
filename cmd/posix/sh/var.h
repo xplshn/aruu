@@ -75,10 +75,7 @@ extern struct var vps1;
 extern struct var vps2;
 extern struct var vps4;
 extern struct var vdisvfork;
-#ifndef NO_HISTORY
 extern struct var vhistsize;
-extern struct var vterm;
-#endif
 
 extern int localeisutf8;
 /* the parser uses the locale that was in effect at startup */
@@ -99,10 +96,7 @@ extern int initial_localeisutf8;
 #define ps2val()    (vps2.text + 4)
 #define ps4val()    (vps4.text + 4)
 #define optindval() (voptind.text + 7)
-#ifndef NO_HISTORY
 #define histsizeval() (vhistsize.text + 9)
-#define termval()     (vterm.text + 5)
-#endif
 
 #define mpathset()    ((vmpath.flags & VUNSET) == 0)
 #define disvforkset() ((vdisvfork.flags & VUNSET) == 0)
@@ -120,6 +114,7 @@ void   bltinunsetlocale(void);
 void   updatecharset(void);
 void   initcharset(void);
 char **environment(void);
+void   eachvar(void (*)(const char *, void *), void *);
 int    showvarscmd(int, char **);
 void   mklocal(char *);
 void   poplocalvars(void);

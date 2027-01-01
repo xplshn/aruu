@@ -63,9 +63,6 @@
 #include "syntax.h"
 #include "trap.h"
 #include "var.h"
-#ifndef NO_HISTORY
-#include "lineedit.h"
-#endif
 
 int        evalskip;      /* set if we are skipping commands */
 int        skipcount;     /* number of levels to skip */
@@ -193,9 +190,6 @@ evaltree(union node *n, int flags)
     next = NULL;
     if (nflag && !iflag) /* -n reads without running, which an interactive shell ignores */
       break;
-#ifndef NO_HISTORY
-    displayhist = 1; /* show history substitutions done with fc */
-#endif
     TRACE(("evaltree(%p: %d) called\n", (void *)n, n->type));
     switch (n->type) {
       case NSEMI:

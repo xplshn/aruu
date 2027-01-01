@@ -55,7 +55,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "redline.h"
+#include "lineedit.h"
 #include "shell.h"
 
 #ifndef timespeccmp
@@ -188,40 +188,25 @@ readcmd(int argc __unused, char **argv __unused)
   ssize_t         nread;
   int             sig;
   struct fdctx    fdctx;
-#if FEATURE_SH_HISTEDIT
-  int    eflag;
-  char  *rl_line;
-  char  *rl_line_ptr;
-  size_t rl_idx;
-#endif
+  int         eflag;
+  const char *edited; // what is left of a line of the editor
+  int         edited_end;
 
   rflag   = 0;
   prompt  = NULL;
   timeout = -1;
-#if FEATURE_SH_HISTEDIT
-  eflag       = 0;
-  rl_line     = NULL;
-  rl_line_ptr = NULL;
-  rl_idx      = 0;
-#endif
+  eflag      = 0;
+  edited     = NULL;
+  edited_end = 0;
 
-  while ((i = nextopt(
-#if FEATURE_SH_HISTEDIT
-              "erp:t:"
-#else
-              "rp:t:"
-#endif
-          ))
-         != '\0') {
+  while ((i = nextopt("erp:t:")) != '\0') {
     switch (i) {
       case 'p':
         prompt = shoptarg;
         break;
-#if FEATURE_SH_HISTEDIT
       case 'e':
         eflag = 1;
         break;
-#endif
       case 'r':
         rflag = 1;
         break;
@@ -251,13 +236,12 @@ readcmd(int argc __unused, char **argv __unused)
         break;
     }
   }
-#if FEATURE_SH_HISTEDIT
-  if (eflag && isatty(STDIN_FILENO) && isatty(STDOUT_FILENO)) {
-    rl_line     = redline(prompt ? prompt : "");
-    rl_line_ptr = rl_line;
-  } else
-#endif
-      if (prompt && isatty(0)) {
+  if (eflag && editable()) {
+    edited     = editline(prompt ? prompt : "");
+    edited_end = edited != NULL; // the newline that ends it, or the end of the input
+    if (!edited)
+      edited = "";
+  } else if (prompt && isatty(0)) {
     out2str(prompt);
     flushall();
   }
@@ -312,20 +296,16 @@ readcmd(int argc __unused, char **argv __unused)
   fdctx_init(STDIN_FILENO, &fdctx);
   for (;;) {
     c = 0;
-#if FEATURE_SH_HISTEDIT
-    if (rl_line_ptr) {
-      c = rl_line_ptr[rl_idx];
-      if (c == '\0') {
-        c           = '\n';
-        nread       = 1;
-        rl_line_ptr = NULL;
-      } else {
-        rl_idx++;
+    if (edited) {
+      if (*edited) {
+        c     = *edited++;
         nread = 1;
+      } else {
+        c      = '\n';
+        nread  = edited_end;
+        edited = NULL;
       }
-    } else
-#endif
-    {
+    } else {
       nread = fdgetc(&fdctx, &c);
     }
     if (nread == -1) {
@@ -428,9 +408,6 @@ readcmd(int argc __unused, char **argv __unused)
   /* set any remaining args to "" */
   while (*++ap != NULL)
     setvar(*ap, "", 0);
-#if FEATURE_SH_HISTEDIT
-  free(rl_line);
-#endif
   return status;
 }
 
