@@ -18,13 +18,32 @@ fail() { echo "abi: $*"; exit 1; }
 
 command -v clang > /dev/null 2>&1 || { echo "abi: clang is not installed, not run"; exit 0; }
 cd "$work" || exit 2
-clang -c -Wno-psabi -I "$src" -o clang-callee.o "$src/callee.c" || fail "clang fails on callee.c"
-clang -c -Wno-psabi -I "$src" -o clang-caller.o "$src/caller.c" || fail "clang fails on caller.c"
-"$cc" -c -I "$src" -o cc-callee.o "$src/callee.c" || fail "cc fails on callee.c"
-"$cc" -c -I "$src" -o cc-caller.o "$src/caller.c" || fail "cc fails on caller.c"
+machine=$("$cc" "$@" -dumpmachine) || fail "-dumpmachine"
+case $machine in
+x86_64-*) widths='-m64 -m32' ;;
+*) widths= ;;
+esac
 
-clang cc-caller.o clang-callee.o -o cc-caller-clang-callee || fail "link: cc caller, clang callee"
-./cc-caller-clang-callee || fail "cc caller and clang callee disagree (rc $?)"
-clang clang-caller.o cc-callee.o -o clang-caller-cc-callee || fail "link: clang caller, cc callee"
-./clang-caller-cc-callee || fail "clang caller and cc callee disagree (rc $?)"
+# both directions at one width, which is the flag given or none
+both() {
+	for side in callee caller; do
+		clang $1 -c -Wno-psabi -o clang-$side.o "$src/$side.c" || fail "$1 clang fails on $side.c"
+		"$cc" $1 -c -I "$src" -o cc-$side.o "$src/$side.c" || fail "$1 cc fails on $side.c"
+	done
+	clang $1 -no-pie cc-caller.o clang-callee.o -o cc-caller-clang-callee || fail "$1 link: cc caller, clang callee"
+	./cc-caller-clang-callee || fail "$1 cc caller and clang callee disagree (rc $?)"
+	clang $1 -no-pie clang-caller.o cc-callee.o -o clang-caller-cc-callee || fail "$1 link: clang caller, cc callee"
+	./clang-caller-cc-callee || fail "$1 clang caller and cc callee disagree (rc $?)"
+}
+
+if [ -z "$widths" ]; then
+	both ""
+fi
+for width in $widths; do
+	# a clang with no libc of the i386 cant say what it passes there
+	if [ "$width" = -m32 ] && ! echo 'int main(void) { return 0; }' | clang -m32 -x c -o probe - 2> /dev/null; then
+		continue
+	fi
+	both "$width"
+done
 echo "abi: ok"

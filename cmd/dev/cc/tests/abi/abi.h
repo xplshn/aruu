@@ -46,3 +46,16 @@ union longs {
 
 struct held4 rheld4(struct held4 a);
 int unions(union word a, union quads b, union longs c, struct pairs d, int k);
+
+/* the small ones, which the i386 passes each its own way */
+typedef float     v2f __attribute__((vector_size(8)));
+typedef short     v2s __attribute__((vector_size(4)));
+typedef long long v1l __attribute__((vector_size(8)));
+typedef double    v1d __attribute__((vector_size(8)));
+
+v2i rv2i(v2i a);
+v2f rv2f(v2f a);
+v2s rv2s(v2s a);
+v1l rv1l(v1l a);
+v1d rv1d(v1d a);
+int small(int k, v2i a, v2f b, v2s c, v1l d, v1d e, v2f f, v2i g, v2s h, v2f i, v4i j);

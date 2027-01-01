@@ -45,3 +45,14 @@ struct held8 rheld(struct held8 a)
 	a.v = a.v + 1;
 	return a;
 }
+v2i rv2i(v2i a) { return a + 1; }
+v2f rv2f(v2f a) { return a * 2; }
+v2s rv2s(v2s a) { return a + 1; }
+v1l rv1l(v1l a) { return a + 1; }
+v1d rv1d(v1d a) { return a * 2; }
+int small(int k, v2i a, v2f b, v2s c, v1l d, v1d e, v2f f, v2i g, v2s h, v2f i, v4i j)
+{
+	return k == 1 && a[0] == 2 && a[1] == 3 && b[0] == 4 && b[1] == 5 && c[0] == 6 && c[1] == 7 &&
+	       d[0] == 8 && e[0] == 9 && f[0] == 10 && f[1] == 11 && g[0] == 12 && g[1] == 13 &&
+	       h[0] == 14 && h[1] == 15 && i[0] == 16 && i[1] == 17 && j[0] == 18 && j[3] == 21;
+}

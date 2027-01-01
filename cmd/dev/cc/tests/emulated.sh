@@ -5,7 +5,8 @@
 # into static programs that the emulator runs. long double, which is binary128 on both, is run the
 # same way: float128/float128.c and emulated/quad.c, with the runtime of cc (shared/libccrt) compiled
 # by cc for the target. a target whose emulator is not installed is not
-# run, and it says so
+# run, and it says so. the calls of abi/ are run in both directions against clang, as abi.sh
+# does on the host
 set -u
 [ $# -gt 0 ] || { echo "emulated: a compiler is wanted" >&2; exit 2; }
 cc=$1
@@ -99,6 +100,19 @@ for arch in aarch64 riscv64; do
 	ld.lld $ldflags -static -e _start -o "$d/float128" "$d/start.o" "$d/float128.o" "$d/libc.o" $rt ||
 		fail "$arch: ld.lld fails on float128.c"
 	"$emu" "$d/float128" || fail "$arch: float128.c fails at line $? (mod 256)"
+
+	# the calling convention, which is llvm's for what the abi of the machine leaves open
+	for side in callee caller; do
+		clang --target="$triple" $isa -c -O1 -ffreestanding -fno-builtin -fno-stack-protector \
+			-Wno-psabi -o "$d/clang-$side.o" "$tests/abi/$side.c" || fail "$arch: clang fails on $side.c"
+		compile "$tests/abi/$side.c" "$arch" "$d" "cc-$side"
+	done
+	for pair in "cc clang" "clang cc"; do
+		set -- $pair
+		ld.lld $ldflags -static -e _start -o "$d/abi" "$d/start.o" "$d/$1-caller.o" "$d/$2-callee.o" \
+			"$d/libc.o" $rt || fail "$arch: ld.lld fails on a $1 caller and a $2 callee"
+		"$emu" "$d/abi" || fail "$arch: a $1 caller and a $2 callee disagree (rc $?)"
+	done
 	ran=$((ran + 1))
 done
 
