@@ -11,6 +11,7 @@ command -v clang >/dev/null && command -v llvm-ar >/dev/null || {
 }
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
+. "$src/../../../../scripts/tags.sh"
 cd "$tmp" || exit 1
 status=0
 failures=0
@@ -36,7 +37,8 @@ machine() {
 		echo "$target: skipped, no $runner"
 		return
 	fi
-	cc="clang --target=$triple $extra -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -fno-asynchronous-unwind-tables"
+	cp "$src/sys_$(tag_machine "$target").h" machine.h
+	cc="clang --target=$triple $extra -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -fno-asynchronous-unwind-tables -I."
 	$cc -c "$src/main.c" "$src/lib1.c" "$src/lib2.c" 2>cc.log || {
 		echo "$target: skipped, clang cannot compile for it"
 		return
@@ -206,7 +208,8 @@ done
 # the script, against lld when there is one. GNU ld also shares the tails of
 # strings, which moves what follows them
 target=script runner=
-clang -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
+cp "$src/sys_$(tag_machine "$(uname -m)").h" machine.h
+clang -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -I. -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
 if "$ld" -T "$src/script.lds" -o ours main.o lib1.o lib2.o && says ours; then
 	if command -v ld.lld >/dev/null; then
 		ld.lld -T "$src/script.lds" -o ref main.o lib1.o lib2.o

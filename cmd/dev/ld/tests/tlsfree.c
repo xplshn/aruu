@@ -13,34 +13,16 @@ struct Segment {
 };
 extern const char __ehdr_start[] __attribute__((visibility("hidden")));
 
-enum { PT_TLS_ = 7, PHOFF = 32, PHNUM = 56, DTV_BIAS = 0x800 };
+enum { PT_TLS_ = 7, PHOFF = 32, PHNUM = 56 };
 
 static _Alignas(16) char block[256];
 
-#if defined(__aarch64__)
-enum { TCB = 16 }; /* the block follows two words for the thread */
-
-static void
-set_thread_pointer(void *p)
-{
-  __asm__ volatile("msr tpidr_el0, %0" ::"r"(p));
-}
-#elif defined(__riscv)
-enum { TCB = 0 };
-
-static void
-set_thread_pointer(void *p)
-{
-  __asm__ volatile("mv tp, %0" ::"r"(p));
-}
-
-/* the loader keeps its pointer to a block some way into it */
+/* what a machine that asks for a thread local by a pair calls */
 void *
 __tls_get_addr(const unsigned long *pair)
 {
   return pair[0] == 1 ? block + TCB + DTV_BIAS + pair[1] : 0;
 }
-#endif
 
 __attribute__((noinline)) static int
 sum(void)
