@@ -964,8 +964,9 @@ declaratortypes(
         listinsert(ptr->prev, &t->link);
         break;
       case TLBRACK: /* array declarator */
+        /* what stands here is either [[ of an attribute, which peek takes, or [ of an array */
         if (peek(TLBRACK)) {
-          attributes(s, a);
+          stdattrlist(s, a);
           break;
         }
         next();

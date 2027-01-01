@@ -312,16 +312,23 @@ oneattr(struct scope *s, struct attr *a, bool gnu)
   return true;
 }
 
-static bool
-stdspec(struct scope *s, struct attr *a)
+/* what follows the [[ of a c23 attribute specifier */
+void
+stdattrlist(struct scope *s, struct attr *a)
 {
-  if (tok.kind != TLBRACK || !peek(TLBRACK))
-    return false;
-  next();
   while (oneattr(s, a, false) || consume(TCOMMA))
     ;
   expect(TRBRACK, "to end attribute specifier");
   expect(TRBRACK, "to end attribute specifier");
+}
+
+static bool
+stdspec(struct scope *s, struct attr *a)
+{
+  /* a peek that finds the second bracket takes both */
+  if (tok.kind != TLBRACK || !peek(TLBRACK))
+    return false;
+  stdattrlist(s, a);
   return true;
 }
 

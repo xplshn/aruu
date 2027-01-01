@@ -2325,6 +2325,7 @@ unaryexpr(struct scope *s)
   enum tokenkind op;
   struct expr   *e, *l;
   struct type   *t = NULL;
+  int            align;
 
   op = tok.kind;
   switch (op) {
@@ -2467,7 +2468,11 @@ unaryexpr(struct scope *s)
          * archs this needs to be considered if we gain support for
          * those archs
          */
-        e = mkconstexpr(typesize, op == TSIZEOF ? t->size : (uint64_t)t->align);
+        align = t->align;
+        /* an object may be declared stricter than its type, which its own alignment says */
+        if (e && e->kind == EXPRIDENT && e->u.ident.decl->kind == DECLOBJECT && e->u.ident.decl->u.obj.align > align)
+          align = e->u.ident.decl->u.obj.align;
+        e = mkconstexpr(typesize, op == TSIZEOF ? t->size : (uint64_t)align);
       }
       break;
     default:

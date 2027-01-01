@@ -15,6 +15,11 @@ typedef int __attribute__((mode(QI))) qi;
 typedef unsigned __attribute__((__mode__(__DI__))) udi;
 typedef unsigned long long __attribute__((aligned(4))) compat_u64;
 struct c1 { int a; compat_u64 b; };
+struct [[gnu::packed]] s1 { char a; int b; };
+static int sx [[gnu::aligned(128)]] = 1, sy [[maybe_unused]];
+[[deprecated("old")]] static void told(void);
+static void after(void) [[deprecated("old")]];
+[[nodiscard("why")]] static int used(int v[static 2] [[maybe_unused]]) { return 1; }
 
 static int x __attribute__((aligned(256))) = 1;
 int sec __attribute__((section("mysec"))) = 42;
@@ -101,6 +106,7 @@ int main(void)
   CHECK(other() == 5 && viaalias() == 9 && weakdef() == 1);
   CHECK(ctor == 11);
   CHECK(chain1() == 2 && tab[0]() == 4);
+  CHECK(sizeof(struct s1) == 5 && __alignof__(sx) == 128 && ((unsigned long)&sx & 127) == 0 && sx == 1 && sy == 0);
 #ifdef __x86_64__
   {
     int r = msabi(msweigh, 1);

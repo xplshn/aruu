@@ -656,6 +656,7 @@ struct scope;
 bool attributes(struct scope *, struct attr *);
 /* takes [[...]] lists where nothing may apply */
 void stdattributes(struct scope *);
+void stdattrlist(struct scope *, struct attr *);
 void attrmerge(struct attr *, const struct attr *);
 /* fails for an attribute that the place cannot honour */
 void attrallow(const struct attr *, unsigned, const char *);
