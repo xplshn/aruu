@@ -516,6 +516,39 @@
   (dep "cmd/dev/objcopy/tests/archive.sh" "cmd/dev/objcopy/objcopy" "cmd/dev/ar/ar" "cmd/dev/as/as" "cmd/dev/ld/ld")
   (exec sh cmd/dev/objcopy/tests/archive.sh cmd/dev/objcopy/objcopy cmd/dev/ar/ar cmd/dev/as/as cmd/dev/ld/ld))
 
+; the assembler, the linker, the archiver and the tools that read and rewrite objects, against what is wanted of
+; them. each says what it skips where the machine lacks the llvm or gnu tool it compares with
+(rule AR_TEST
+  (in test)
+  (phony)
+  (gate build_dev_ar)
+  (dep "cmd/dev/ar/tests/run.sh" "cmd/dev/ar/ar")
+  (exec sh cmd/dev/ar/tests/run.sh cmd/dev/ar/ar))
+(rule AS_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/as/tests/*" "cmd/dev/as/as")
+  (exec sh cmd/dev/as/tests/run.sh cmd/dev/as/as))
+(rule LD_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/ld/tests/*" "cmd/dev/ld/ld")
+  (exec sh cmd/dev/ld/tests/run.sh cmd/dev/ld/ld))
+(rule OBJ_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/obj/tests/*" "cmd/dev/nm/nm" "cmd/dev/objcopy/objcopy" "cmd/dev/readelf/readelf" "cmd/dev/as/as")
+  (exec sh cmd/dev/obj/tests/run.sh cmd/dev/nm/nm cmd/dev/objcopy/objcopy cmd/dev/readelf/readelf cmd/dev/as/as))
+(rule OBJTOOL_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/objtool/tests/*" "cmd/dev/objtool/objtool" "cmd/dev/objcopy/objcopy" "cmd/dev/readelf/readelf" "cmd/dev/as/as")
+  (exec sh cmd/dev/objtool/tests/run.sh cmd/dev/objtool/objtool cmd/dev/objcopy/objcopy cmd/dev/readelf/readelf cmd/dev/as/as))
+
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST
   (in test)

@@ -150,6 +150,11 @@ for bits in 64 32; do
 		echo "$target: skipped, no c library to run with"
 		continue
 	fi
+	# a clang that links statically unasked has no shared c library to offer
+	if ! readelf -l probe | grep -q INTERP; then
+		echo "$target: skipped, clang links statically here"
+		continue
+	fi
 	before=$failures
 	clang -m$bits -O1 -fPIC -c "$src/dynlib.c" && "$ld" -shared -Bsymbolic -o libdyn.so dynlib.o &&
 		clang -m$bits -O1 -fPIE -c "$src/dyn.c" &&
