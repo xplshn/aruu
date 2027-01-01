@@ -3,6 +3,7 @@
 
 int listed = 100;
 int pair[2] = {80, 90};
+__thread int marked = 500;
 int reads(int);
 
 int

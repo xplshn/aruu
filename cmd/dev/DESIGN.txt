@@ -116,10 +116,14 @@ refused by name.
 A thread local of a shared object is asked for: cc -fpic hands qbe "-m shared",
 which calls __tls_get_addr with a got pair naming the module and the offset in it,
 and a linker that makes a program rewrites the sequence to a fixed offset when the
-name is the program's. A program reaches one of a shared object, and a shared
+name is the program's. riscv64 has no such rewrite: the program calls
+__tls_get_addr all the same, with a pair the linker filled. arm64 asks by a
+descriptor, a got pair whose call gives the offset from the thread pointer,
+which a program turns into that offset or into a load of its got slot and a
+shared object keeps. A program reaches one of a shared object, and a shared
 object one it was compiled for with a fixed offset, by a got slot the loader
 fills (the latter marks the object DF_STATIC_TLS, which musl refuses to dlopen).
-Machines other than x86 refuse thread locals in shared objects by name.
+32 bit arm refuses thread locals in shared objects by name.
 
 With -pie a program may be put anywhere. One that has shared objects, names its
 loader or refers to _DYNAMIC is dynamic: it holds what a shared object holds, is
@@ -131,7 +135,7 @@ of these, as what the kernel unpacks itself with, holds no dynamic section and n
 relocation, and an address held in data or a got slot is refused. A program that
 is not position independent uses no shared object.
 
-Not made yet: thread local descriptors, --as-needed, symbol versions taken of a library, lazy
+Not made yet: thread local descriptors on x86 and riscv64, --as-needed, symbol versions taken of a library, lazy
 binding, tail merging of strings, relaxation on riscv and aarch64, unwind table
 search headers.
 

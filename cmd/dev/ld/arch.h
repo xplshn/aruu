@@ -34,6 +34,10 @@ enum {
   R_SIZE,       /* size of S + A */
   R_TLSGD,      /* general dynamic: a got pair, or turned into a fixed offset */
   R_TLSLD,      /* local dynamic, the same */
+  /* a descriptor, which a call turns into T: a got pair the loader fills */
+  R_TLSDESC_PAGE, /* page(its address) - page(P) */
+  R_TLSDESC_LOW,  /* its address, below a page */
+  R_TLSDESC_CALL, /* the call itself */
   R_PCREL_LO,   /* S names the place of a R_PC whose low part goes here */
 };
 
@@ -45,7 +49,8 @@ struct Arch {
   uint32_t absolute[2]; /* the word sized address relocations, which that can follow */
   /* what asks the loader for the module of a thread local, its offset there and
    * its offset from the thread pointer. 0 where shared objects have none yet */
-  uint32_t dtpmod, dtpoff, tpoff;
+  uint32_t dtpmod, dtpoff, tpoff, tlsdesc;
+  uint32_t dtv_offset; /* what the loader takes off an offset in a module */
   int      tls_pc; /* a dynamic sequence names its got pair from the place, not from the got */
   unsigned iplt_size;
   /* the call whose caller keeps the got where the stub of a position
@@ -67,6 +72,9 @@ struct Arch {
   /* rewrites a dynamic tls sequence at rel offset to use T directly,
    * returning how many relocations it took, 0 if it cannot */
   int (*relax_tls)(uint8_t *at, uint32_t type, uint32_t next, int64_t tp);
+  /* rewrites one instruction of a descriptor sequence for a program, which
+   * knows T or has it in a got slot. returns what is then to be relocated */
+  uint32_t (*relax_desc)(uint8_t *at, uint32_t type, int local);
 };
 
 const struct Arch *arch_find(int machine);

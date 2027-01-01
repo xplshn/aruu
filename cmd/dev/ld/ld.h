@@ -79,7 +79,7 @@ struct Symbol {
   uint8_t        strong_ref, ref, script, used;
   uint8_t        preemptible;      /* a name a program may define in its place */
   uint32_t       got, gottp, iplt; /* index + 1 */
-  uint32_t       tlsgd;            /* index + 1, of a got pair */
+  uint32_t       tlsgd, tlsdesc;   /* index + 1, of a got pair */
   uint32_t       stub;             /* index + 1, to call what is bound at load */
   uint32_t       dynindex;         /* in the dynamic symbols */
   uint32_t       out;              /* index in the output symbol table */

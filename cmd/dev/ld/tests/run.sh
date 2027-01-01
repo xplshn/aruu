@@ -62,6 +62,14 @@ machine() {
 	nm gc | grep -q lib_unused && fail "$target" "gc keeps what nothing uses"
 	$cc -fPIC -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
 	"$ld" -o pic main.o lib1.o lib2.o && says pic || fail "$target" "objects made with -fPIC"
+	# where no libc is to be had, thread locals of -fPIC code want a thread pointer of their own
+	case $target in
+		aarch64 | riscv64)
+			$cc -fPIC -c "$src/tlsfree.c" "$src/tlsfreedef.c" &&
+				"$ld" -o tlsfree tlsfree.o tlsfreedef.o && [ "$($runner ./tlsfree)" = "tls 19" ] ||
+				fail "$target" "thread locals of -fPIC code"
+			;;
+	esac
 	$cc -fPIE -c "$src/pie.c" &&
 		"$ld" -pie --no-dynamic-linker -o pie pie.o &&
 		[ "$($runner ./pie)" = "pie 42" ] &&
@@ -89,7 +97,7 @@ machine arm armv7-linux-gnueabi qemu-arm "-marm"
 
 # which names of a shared object the loader is left to find
 bound() {
-	readelf -rW "$1" | awk '/R_/ && !/RELATIVE/ { sub(/@.*/, "", $5); print $5 }' | sort -u | tr '\n' ' '
+	readelf -rW "$1" | awk 'NF > 4 && /R_/ && !/RELATIVE/ && $5 !~ /^__tls_get_addr/ { sub(/@.*/, "", $5); print $5 }' | sort -u | tr '\n' ' '
 }
 for triple in x86_64-linux-gnu aarch64-linux-gnu riscv64-linux-gnu; do
 	target=${triple%%-*}
@@ -98,7 +106,7 @@ for triple in x86_64-linux-gnu aarch64-linux-gnu riscv64-linux-gnu; do
 	before=$failures
 	rm -f libmember.a
 	llvm-ar rcs libmember.a member.o
-	"$ld" -shared -o pre.so preempt.o libmember.a && [ "$(bound pre.so)" = "kept listed member offered pair second " ] ||
+	"$ld" -shared -o pre.so preempt.o libmember.a && [ "$(bound pre.so)" = "kept listed marked member offered pair second " ] ||
 		fail "$target" "the names of a shared object are not left to the loader: $(bound pre.so)"
 	"$ld" -shared -Bsymbolic -o pre.so preempt.o libmember.a && [ -z "$(bound pre.so)" ] ||
 		fail "$target" "-Bsymbolic leaves $(bound pre.so)to the loader"
@@ -191,7 +199,7 @@ for bits in 64 32; do
 	clang -m$bits -O1 -fPIC -fsemantic-interposition -c "$src/preempt.c" "$src/member.c" && "$ld" -shared -o libpre.so preempt.o member.o &&
 		clang -m$bits -O1 -fPIE -c "$src/interpose.c" &&
 		clang -m$bits -pie --ld-path="$ld" -o interpose interpose.o -L. -lpre -Wl,-rpath,'$ORIGIN' &&
-		[ "$(./interpose)" = "1100 3006 21 90 1002 " ] || fail $target "a program does not take the place of names"
+		[ "$(./interpose)" = "1100 3006 21 590 1002 " ] || fail $target "a program does not take the place of names"
 	[ $failures = "$before" ] && echo "$target: ok"
 done
 

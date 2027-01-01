@@ -10,7 +10,7 @@ struct Slots {
   struct InSec   *sec;
 };
 
-static struct Slots  got, gottp, tlsgd, iplt, plt;
+static struct Slots  got, gottp, tlsgd, tlsdesc, iplt, plt;
 static int           tlsld;   /* the got pair of the module itself is made */
 static size_t        ntlsrel; /* the relocations of thread locals, after the stored ones */
 static struct InSec *igot, *rela_iplt, *rel_dyn;
@@ -112,8 +112,38 @@ need_pair(int kind, struct Symbol *sym)
     return;
   }
   got.sec->size += 2 * arch->wordsize;
-  /* the offset in this module is known here, the one in another is not */
-  need_tls_reloc(kind == R_TLSGD && bound_at_load(sym) ? 2 : 1);
+  /* a program without relaxation knows its own pair and fills it */
+  if (asked_of_loader(sym))
+    /* the offset in this module is known here, the one in another is not */
+    need_tls_reloc(kind == R_TLSGD && bound_at_load(sym) ? 2 : 1);
+}
+
+static void
+need_gottp(struct Symbol *sym)
+{
+  need_got();
+  if (!slot(&gottp, sym, &sym->gottp))
+    return;
+  got.sec->size += arch->wordsize;
+  if (asked_of_loader(sym))
+    need_tls_reloc(1);
+}
+
+/* a shared object keeps its descriptors, and a program turns them into T, which
+ * the loader puts in a slot if the name is not its own */
+static void
+need_desc(struct Symbol *sym)
+{
+  if (!opt.shared) {
+    if (bound_at_load(sym))
+      need_gottp(sym);
+    return;
+  }
+  need_got();
+  if (!slot(&tlsdesc, sym, &sym->tlsdesc))
+    return;
+  got.sec->size += 2 * arch->wordsize;
+  need_tls_reloc(1);
 }
 
 /* a shared object holds its thread locals at an offset the program fixes */
@@ -307,22 +337,18 @@ relocs_scan(void)
           case R_GOTTP_LOW:
           case R_GOTTP_PAGE:
           case R_GOTTP_OFF:
-            need_got();
-            if (slot(&gottp, sym, &sym->gottp)) {
-              got.sec->size += arch->wordsize;
-              if (asked_of_loader(sym))
-                need_tls_reloc(1);
-            }
+            need_gottp(sym);
+            break;
+          case R_TLSDESC_PAGE:
+            need_desc(sym);
             break;
           case R_TLSGD:
           case R_TLSLD:
-            if (asked_of_loader(sym)) {
+            if (asked_of_loader(sym) || !arch->relax_tls) {
               /* the call that follows is relocated like any other */
               need_pair(kind, sym);
               break;
             }
-            if (!arch->relax_tls)
-              error("%s: dynamic tls is not supported on this machine", o->name);
             /* the call that follows goes with it */
             ++k;
             break;
@@ -411,6 +437,15 @@ pair_slot(int kind, const struct Symbol *s)
   return got_address() + (uint64_t)at * arch->wordsize;
 }
 
+/* descriptors are pairs after those */
+static uint64_t
+desc_slot(const struct Symbol *s)
+{
+  size_t at = got.n + gottp.n + 2 * (tlsgd.n + tlsld + s->tlsdesc - 1);
+
+  return got_address() + (uint64_t)at * arch->wordsize;
+}
+
 /* the offset of a thread local in the block of its module */
 static uint64_t
 dtp(const struct Symbol *s)
@@ -476,6 +511,10 @@ value_of(int kind, struct Symbol *s, int64_t a, uint64_t p, int alloc)
     case R_TLSGD:
     case R_TLSLD:
       return pair_slot(kind, s) + a - (arch->tls_pc ? p : got_address());
+    case R_TLSDESC_PAGE:
+      return page(desc_slot(s) + a) - page(p);
+    case R_TLSDESC_LOW:
+      return desc_slot(s) + a;
     case R_SIZE:
       return s->size + a;
     default:
@@ -491,7 +530,7 @@ upper_part(const struct InSec *s, uint64_t at, uint64_t *v)
     const struct Rel *r    = &s->rel[k];
     int               kind = arch->kind(r->type);
 
-    if (r->offset != at || (kind != R_PC && kind != R_GOT_PC && kind != R_GOTTP_PC))
+    if (r->offset != at || (kind != R_PC && kind != R_GOT_PC && kind != R_GOTTP_PC && kind != R_TLSGD))
       continue;
     *v = value_of(kind, s->obj->sym[r->sym], r->addend, layout_address(s) + at, 1);
     return 1;
@@ -518,6 +557,7 @@ relocate_section(struct InSec *s, uint8_t *at)
     struct Symbol    *sym  = s->obj->sym[r->sym];
     int               kind = arch->kind(r->type);
     uint64_t          p    = layout_address(s) + r->offset, v = 0;
+    uint32_t          type = r->type;
 
     if (kind == R_SKIP || kind == R_UNKNOWN)
       continue;
@@ -528,7 +568,13 @@ relocate_section(struct InSec *s, uint8_t *at)
       undefined(sym, s);
       continue;
     }
-    if ((kind == R_TLSGD || kind == R_TLSLD) && !asked_of_loader(sym)) {
+    if (!opt.shared && (kind == R_TLSDESC_PAGE || kind == R_TLSDESC_LOW || kind == R_TLSDESC_CALL)) {
+      type = arch->relax_desc(at + r->offset, type, !bound_at_load(sym));
+      kind = arch->kind(type);
+      if (kind == R_SKIP)
+        continue;
+    }
+    if ((kind == R_TLSGD || kind == R_TLSLD) && !asked_of_loader(sym) && arch->relax_tls) {
       int n = k + 1 < s->nrel
                   ? arch->relax_tls(at + r->offset, r->type, s->rel[k + 1].type, tp(sym, 0))
                   : 0;
@@ -551,9 +597,9 @@ relocate_section(struct InSec *s, uint8_t *at)
     } else {
       v = value_of(kind, sym, r->addend, p, alloc);
     }
-    if (!arch->put(at + r->offset, r->type, v))
+    if (!arch->put(at + r->offset, type, v))
       error("%s: %s+0x%llx: %s is out of reach (relocation type %u, value 0x%llx)", s->obj->name, s->name,
-            (unsigned long long)r->offset, sym->name, r->type, (unsigned long long)v);
+            (unsigned long long)r->offset, sym->name, type, (unsigned long long)v);
   }
 }
 
@@ -615,6 +661,8 @@ fill_tls(void)
     const struct Symbol *s     = tlsgd.v[i];
     int                  other = bound_at_load(s);
 
+    if (!asked_of_loader(s))
+      continue;
     reloc_entry(r, pair_slot(R_TLSGD, s), other ? s->dynindex : 0, arch->dtpmod, 0);
     r += entry_size();
     if (other) {
@@ -622,8 +670,17 @@ fill_tls(void)
       r += entry_size();
     }
   }
-  if (tlsld)
+  if (tlsld) {
     reloc_entry(r, pair_slot(R_TLSLD, NULL), 0, arch->dtpmod, 0);
+    r += entry_size();
+  }
+  for (size_t i = 0; i < tlsdesc.n; ++i) {
+    const struct Symbol *s     = tlsdesc.v[i];
+    int                  other = bound_at_load(s);
+
+    reloc_entry(r, desc_slot(s), other ? s->dynindex : 0, arch->tlsdesc, other ? 0 : dtp(s));
+    r += entry_size();
+  }
 }
 
 static void
@@ -654,9 +711,17 @@ synthetic_fill(void)
       word(got.sec->data + (got.n + i) * ws,
            bound_at_load(s) ? 0 : asked_of_loader(s) ? dtp(s) : (uint64_t)tp(s, 0));
     }
-    for (size_t i = 0; i < tlsgd.n; ++i)
-      word(got.sec->data + (got.n + gottp.n + 2 * i + 1) * ws,
-           bound_at_load(tlsgd.v[i]) ? 0 : dtp(tlsgd.v[i]));
+    for (size_t i = 0; i < tlsgd.n; ++i) {
+      const struct Symbol *s    = tlsgd.v[i];
+      uint8_t             *pair = got.sec->data + (got.n + gottp.n + 2 * i) * ws;
+
+      if (bound_at_load(s))
+        continue;
+      /* a program is the first module */
+      if (!asked_of_loader(s))
+        word(pair, 1);
+      word(pair + ws, dtp(s) - arch->dtv_offset);
+    }
   }
   fill_relative();
   fill_tls();
