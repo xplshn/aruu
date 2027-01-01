@@ -1266,6 +1266,8 @@ primaryexpr(struct scope *s)
         e->qual         = d->qual;
         e->lvalue       = d->kind == DECLOBJECT;
         e->u.ident.decl = d;
+        if (d->kind == DECLOBJECT)
+          d->u.obj.uses++;
         if (d->kind != DECLBUILTIN)
           e = decay(e);
         next();
@@ -2557,6 +2559,9 @@ castexpr(struct scope *s)
 done:
   if (ct && ct != &typevoid && e->type->kind != TYPECOMPLEX && !(e->type->prop & PROPSCALAR))
     error(&tok.loc, "cast operand must have scalar type");
+  /* (void)x says that x is not used, which is no use of it */
+  if (ct == &typevoid && e->kind == EXPRIDENT && e->u.ident.decl->kind == DECLOBJECT)
+    e->u.ident.decl->u.obj.uses--;
   *end = e;
   return r;
 }

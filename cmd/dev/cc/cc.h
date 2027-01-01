@@ -284,6 +284,8 @@ struct decl {
       struct expr *fixed;
       /* declared constexpr, so that fixed is its value in a constant expression too */
       bool isconstexpr;
+      /* the expressions that name it for its value or itself */
+      int uses;
     } obj;
     struct {
       /* the function might have an "inline definition"
@@ -295,6 +297,9 @@ struct decl {
       /* defined with nothing in it and not replaceable, so a call does
        * nothing but work out its arguments */
       bool isempty;
+      /* of the first 64 parameters, those that its body never names and that no other definition can take
+       * its place to read */
+      uint64_t ignored;
     } func;
     /* what a typedef asks of the objects and members it names */
     int                typealign;

@@ -2084,6 +2084,26 @@ funcatomic(struct func *f, struct expr *e)
   return atomicop(f, kind, t, obj, val, expected);
 }
 
+/* whether working a value out does nothing but give it */
+static bool
+silent(const struct expr *e)
+{
+  switch (e->kind) {
+    case EXPRCONST:
+      return true;
+    case EXPRIDENT:
+      return !(e->qual & QUALVOLATILE);
+    case EXPRCAST:
+      return silent(e->base);
+    case EXPRUNARY:
+      if (e->op == TBAND)
+        return e->base->kind == EXPRIDENT || e->base->kind == EXPRSTRING;
+      return e->op != TMUL && silent(e->base);
+    default:
+      return false;
+  }
+}
+
 struct value *
 funcexpr(struct func *f, struct expr *e)
 {
@@ -2173,15 +2193,21 @@ funcexpr(struct func *f, struct expr *e)
       return e->u.incdec.post ? l : v;
     case EXPRCALL:
       d = (struct decl *)callee(e);
+      /* an address nothing reads is not named, or the object it is of has to be written and what that
+       * refers to linked in */
       if (d && d->u.func.isempty) {
         for (arg = e->u.call.args; arg; arg = arg->next)
-          funcexpr(f, arg);
+          if (!silent(arg))
+            funcexpr(f, arg);
         return NULL;
       }
       argvals = xreallocarray(NULL, e->u.call.nargs, sizeof(argvals[0]));
       for (arg = e->u.call.args, i = 0; arg; arg = arg->next, ++i) {
         emittype(arg->type);
-        argvals[i] = funcexpr(f, arg);
+        if (d && i < 64 && d->u.func.ignored >> i & 1 && arg->type->kind == TYPEPOINTER && silent(arg))
+          argvals[i] = mkintconst(0);
+        else
+          argvals[i] = funcexpr(f, arg);
       }
       t = e->type;
       emittype(t);

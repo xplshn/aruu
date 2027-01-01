@@ -1602,6 +1602,19 @@ constexprinit(struct decl *d, struct init *init)
     d->u.obj.fixed = init->expr;
 }
 
+static uint64_t
+unnamedparams(const struct type *t)
+{
+  const struct decl *p;
+  uint64_t           set = 0;
+  int                i;
+
+  for (p = t->u.func.params, i = 0; p && i < 64; p = p->next, i++)
+    if (!p->name || !p->u.obj.uses)
+      set |= UINT64_C(1) << i;
+  return set;
+}
+
 bool
 decl(struct scope *s, struct func *f)
 {
@@ -1620,6 +1633,7 @@ decl(struct scope *s, struct func *f)
   enum declkind     kind;
   struct scope     *funcscope;
   int               align;
+  bool              final;
 
   if (staticassert(s))
     return true;
@@ -1905,12 +1919,14 @@ decl(struct scope *s, struct func *f)
           /* what was declared before may have said more than the definition does */
           t = keepconvention(t, d->type);
           f = mkfunc(d, name, t, s);
+          /* nothing else can be linked in its place */
+          final = !(d->attrs & ATTRWEAK)
+                  && (d->linkage == LINKINTERN || direct || pieflag || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
           if (peek(TRBRACE))
-            d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)
-                                && (d->linkage == LINKINTERN || direct || pieflag
-                                    || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
+            d->u.func.isempty = t->base == &typevoid && final;
           else
             stmt(f, s);
+          d->u.func.ignored = final && !d->u.func.inlinedefn ? unnamedparams(t) : 0;
           if (d->u.func.isnoreturn)
             funchlt(f);
           funcgotos(f);
