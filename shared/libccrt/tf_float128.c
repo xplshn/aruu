@@ -1,7 +1,6 @@
-/* tf.c: what a compiler calls the arithmetic, comparisons and conversions of __float128, by the names that the
+/* tf_float128.c: what a compiler calls the arithmetic, comparisons and conversions of __float128, by the names that the
  * libraries it did not build call. quad.c does the work, in the rounding mode of the sse unit, and what it
  * reports is raised there */
-#ifdef __SIZEOF_FLOAT128__
 #include <stdbool.h>
 #include <stdint.h>
 #include "quad.h"
@@ -220,9 +219,4 @@ __floatuntitf(u128 a)
 {
   return fromint((uint64_t)(a >> 64), (uint64_t)a, false);
 }
-#endif
-
-#else
-/* a translation unit holds a declaration */
-typedef int tfnone;
 #endif
