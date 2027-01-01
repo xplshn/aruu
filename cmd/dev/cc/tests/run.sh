@@ -10,7 +10,8 @@ trap 'rm -rf "${work:?}"' EXIT
 bad=0
 for src in "$dir"/*.c; do
 	name=$(basename "$src" .c)
-	if ! "$@" -I "$dir" -o "$work/$name" "$src" > "$work/log" 2>&1; then
+	# libm is a library of its own where the libc is not musl
+	if ! "$@" -I "$dir" -o "$work/$name" "$src" -lm > "$work/log" 2>&1; then
 		echo "$name: does not compile"
 		sed 's/^/	/' "$work/log" | head -5
 		bad=$((bad+1))
