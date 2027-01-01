@@ -330,6 +330,23 @@ d_align(const char *p, int power)
   emit_align(n, value, has, max);
 }
 
+/* .prefalign log2, end, fill: the alignment clang would like the function up to end to have. it is a wish,
+ * so it is given whole, without working out that a short function could do with less */
+static void
+d_prefalign(const char *p, int unused)
+{
+  int64_t n;
+
+  UNUSED(unused);
+  if (!expr_absolute(&p, &n))
+    return;
+  if (n < 0 || n > 31) {
+    as_error("alignment out of range");
+    return;
+  }
+  emit_align((int64_t)1 << n, 0, 0, 0);
+}
+
 static void
 d_org(const char *p, int unused)
 {
@@ -882,6 +899,7 @@ static const struct Directive {
     {"org", d_org, 0},
     {"p2align", d_align, 1},
     {"popsection", d_previous, 1},
+    {"prefalign", d_prefalign, 0},
     {"previous", d_previous, 0},
     {"print", d_message, 2},
     {"private_extern", d_private_extern, 0},
