@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "config.h"
 #include "make.h"
@@ -67,7 +68,7 @@ static void
 usage(void)
 {
   fputs(
-      "usage: make [-eiknprSstd] [-f file] [-j jobs] "
+      "usage: make [-eiknprSstd] [-C dir] [-f file] [-j jobs] "
       "[macro=value ...] [target ...]\n",
       stderr
   );
@@ -147,7 +148,7 @@ flagword(char **list)
 static int
 hasargs(int c)
 {
-  return c == 'f' || c == 'j';
+  return c == 'C' || c == 'f' || c == 'j';
 }
 
 // gmake compat: a bare -j, with nothing after it or something that is
@@ -171,10 +172,17 @@ takesarg(int c, char **args, char ***argv)
 static void
 parseflag(int flag, char **args, char ***argv)
 {
+  char *arg = NULL;
+
   if (takesarg(flag, args, argv))
-    getarg(args, argv);
+    arg = getarg(args, argv);
 
   switch (flag) {
+    case 'C':
+      /* ?man -C:directory: change to directory first, each one from the one before */
+      if (chdir(arg))
+        error("%s: %s", arg, strerror(errno));
+      break;
     case 'j':
       /* ?man -j:jobs: number of parallel jobs (accepted, runs
        * serially) */
