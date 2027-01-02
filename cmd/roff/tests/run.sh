@@ -1,8 +1,8 @@
 #!/bin/sh
 # the typesetter on documents of its own device, against the output kept beside them
-# usage: run.sh troff eqn refer dpost; UPDATE=1 writes the output anew
+# usage: run.sh troff eqn refer dpost mkfn; UPDATE=1 writes the output anew
 set -u
-troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4")
+troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4") mkfn=$(realpath "$5")
 cd "$(dirname "$0")" || exit 1
 [ "${UPDATE:-0}" = 1 ] && mkdir -p want
 tmp=$(mktemp -d) || exit 1
@@ -46,7 +46,20 @@ want doc.pdf
 "$dpost" -F font -f ps <"$tmp/doc.z" >"$tmp/doc.ps" || status=1
 want doc.ps
 
+# the font is kept as hex bytes, so it can be read and changed
+for b in $(sed 's/#.*//' test.ttf.hex); do
+	printf "\\$(printf %o "0x$b")"
+done >"$tmp/test.ttf"
+"$mkfn" -o -b -t T <"$tmp/test.ttf" >"$tmp/font.ttf" || status=1
+want font.ttf
+"$mkfn" -b -t T -f test.afm <test.afm >"$tmp/font.afm" || status=1
+want font.afm
+
 # what cannot be done is said, and the status says so
+head -c 200 "$tmp/test.ttf" | "$mkfn" -o >/dev/null 2>"$tmp/err"
+says 1 'cut short or damaged'
+"$mkfn" </dev/null >/dev/null 2>"$tmp/err"
+says 1 'not an afm font'
 echo '.so nofile' | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
 says 1 'nofile'
 echo text | "$troff" -F font -T none >/dev/null 2>"$tmp/err"

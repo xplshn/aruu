@@ -313,7 +313,8 @@
 (use ROFF ROFF_TROFF troff)
 (use ROFF ROFF_EQN eqn)
 (use ROFF ROFF_DPOST dpost)
-(join roff ROFF_TROFF ROFF_EQN ROFF_DPOST)
+(use ROFF ROFF_MKFN mkfn)
+(join roff ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN)
 
 ; dev: the aruu toolchain. ar, as and ld are standalone and cc shares one object pool linked into three frontends,
 ; every one static: these tools run inside whatever rootfs they target, not just the host that built
@@ -492,6 +493,7 @@
   (cmd/roff/troff 1)
   (cmd/roff/eqn 1)
   (cmd/roff/dpost 1)
+  (cmd/roff/mkfn 1)
   (cmd/dev 1)
   (cmd/dev/nm 1)
   (cmd/dev/xelf 1)
@@ -694,9 +696,10 @@
 (rule ROFF_TEST
   (in test)
   (phony)
-  (gate (and build_roff_troff build_roff_eqn build_roff_refer build_roff_dpost))
-  (dep "glob:cmd/roff/tests/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost")
-  (exec sh cmd/roff/tests/run.sh cmd/roff/troff/troff cmd/roff/eqn/eqn cmd/roff/refer cmd/roff/dpost/dpost))
+  (gate (and build_roff_troff build_roff_eqn build_roff_refer build_roff_dpost build_roff_mkfn))
+  (dep "glob:cmd/roff/tests/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost"
+       "cmd/roff/mkfn/mkfn")
+  (exec sh cmd/roff/tests/run.sh cmd/roff/troff/troff cmd/roff/eqn/eqn cmd/roff/refer cmd/roff/dpost/dpost cmd/roff/mkfn/mkfn))
 
 (rule DD_TEST
   (in test)
@@ -952,7 +955,7 @@
 
 (use INSTALL INSTALL install "" (ALL_BINS CCRT LIBUTIL MAN_MDOC MAN_TXT))
 (use INSTALL INSTALL_BASE install-base "! -path 'cmd/dev/*'"
-     (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST POSIX_BC POSIX_AWK POSIX_SH
+     (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN POSIX_BC POSIX_AWK POSIX_SH
       POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
 
 ; remove exactly what install would have copied
@@ -1081,7 +1084,7 @@
   (phony)
   (after LIBUTIL LIBUTF LIBREDLINE
          POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
-         PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST
+         PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN
          POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
          AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV)
   (exec true))

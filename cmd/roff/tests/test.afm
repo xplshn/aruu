@@ -1,0 +1,17 @@
+StartFontMetrics 4.1
+Comment the adobe metrics mkfn is tested on
+FontName Test-Roman
+StartCharMetrics 5
+C 32 ; WX 250 ; N space ; B 0 0 0 0 ;
+C 65 ; WX 722 ; N A ; B 15 0 706 674 ;
+C 86 ; WX 722 ; N V ; B 16 -11 697 662 ;
+C 174 ; WX 556 ; N fi ; B 31 0 521 683 ; L i fi ;
+C -1 ; WX 500 ; N eacute ; B 25 -10 424 678 ;
+EndCharMetrics
+StartKernData
+StartKernPairs 2
+KPX A V -135
+KPX V A -135
+EndKernPairs
+EndKernData
+EndFontMetrics
