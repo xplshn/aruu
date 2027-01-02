@@ -44,6 +44,22 @@ map(char *s)
   return MAPBEG + i;
 }
 
+int
+map_req(char *s)
+{
+  char name[2 * UTFmax + 1];
+  int  len = 0, chars = 0;
+  if (!n_short || s[0] == ROFF_MARKC)
+    return map(s);
+  while (s[len] && len < 2 * UTFmax && (chars < 2 || (s[len] & 0xc0) == 0x80)) {
+    chars += (s[len] & 0xc0) != 0x80;
+    name[len] = s[len];
+    len++;
+  }
+  name[len] = '\0';
+  return map(name);
+}
+
 /* return the name mapped to id; returns a static buffer */
 char *
 map_name(int id)

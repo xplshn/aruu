@@ -27,17 +27,23 @@
 #define SZLEN  32   /* point size length */
 #define LNLEN  1000 /* line length */
 #define NMLEN  32   /* macro name length */
-#define RLEN   8    /* register name length */
+#define RLEN   12   // a read of a marked register: \n[, the mark, four digits and ]
 #define NPILES 32   /* number of piled items */
 #define NSIZES 8    /* number of bracket sizes */
 #define GNLEN  32   /* glyph name length */
 #define BRLEN  64   /* bracket definition length */
 
 /* registers used by neateqn */
-#define EQNSZ ".eqnsz" /* register for surrounding point size */
-#define EQNFN ".eqnfn" /* register for surrounding font */
-#define EQNS  "10"     /* eqn-collected line register */
-#define EQNMK ".eqnmk" /* eqn horizontal mark */
+#define EQNSZ   ROFF_MARK "z" /* register for surrounding point size */
+#define EQNFN   ROFF_MARK "f" /* register for surrounding font */
+#define EQNSZIN ROFF_MARK "Z" // those of an equation within a line
+#define EQNFNIN ROFF_MARK "F"
+#define EQNS    "10"          /* eqn-collected line register */
+#define EQNMK   ROFF_MARK "m" /* eqn horizontal mark */
+#define EQNBEG  "eb"          // the strings a document may wrap each equation in
+#define EQNEND  "ee"
+// the escape which no level of copy mode interprets, as eqn nests its strings to any depth
+#define EQNE ROFF_OWN "E"
 
 /* helpers */
 

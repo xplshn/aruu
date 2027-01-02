@@ -82,10 +82,8 @@ wb_bbox(struct wb *wb, int llx, int lly, int urx, int ury)
 static int
 wb_pendingfont(struct wb *wb)
 {
-#if FEATURE_TROFF_COLOR
-  if (!n_cp && wb->m != R_M(wb))
+  if (wb->m != R_M(wb))
     return 1;
-#endif
   return wb->f != R_F(wb) || wb->s != R_S(wb);
 }
 
@@ -108,15 +106,13 @@ wb_flushfont(struct wb *wb)
     if (R_S(wb) < 100)
       sbuf_printf(&wb->sbuf, "%cs(%02d", c_ec, R_S(wb));
     else
-      sbuf_printf(&wb->sbuf, "%cs[%d]", c_ec, R_S(wb));
+      sbuf_printf(&wb->sbuf, "%cs[" ROFF_MARK "%d]", c_ec, R_S(wb));
     wb->s = R_S(wb);
   }
-#if FEATURE_TROFF_COLOR
-  if (!n_cp && wb->m != R_M(wb)) {
-    sbuf_printf(&wb->sbuf, "%cm[%s]", c_ec, clr_str(R_M(wb)));
+  if (wb->m != R_M(wb)) {
+    sbuf_printf(&wb->sbuf, "%c" ROFF_MARK "m[" ROFF_MARK "%s]", c_ec, clr_str(R_M(wb)));
     wb->m = R_M(wb);
   }
-#endif
   wb_stsb(wb);
 }
 
@@ -213,7 +209,7 @@ wb_putbuf(struct wb *wb, char *c)
       sbuf_printf(&wb->sbuf, "%cC'%s'", c_ec, c);
   }
   if (!zerowidth) {
-    if (!n_cp && g) {
+    if (g) {
       if (g->llx || g->lly || g->urx || g->ury) {
         int llx = font_wid(g->font, wb->s, g->llx);
         int lly = font_wid(g->font, wb->s, g->lly);

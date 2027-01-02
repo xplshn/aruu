@@ -225,6 +225,26 @@ cmdmac(char *dir, char *arg)
 // ?man `\#`
 // ?man : A comment which takes the end of its line with it.
 #endif
+#if FEATURE_TROFF_DEFERRED_ESCAPE
+// ?man
+// ?man `\E`
+// ?man : The escape character, which copy mode does not interpret.
+#endif
+#if FEATURE_TROFF_INLINE_REGISTER
+// ?man
+// ?man `\R'name n'`
+// ?man : Sets a register within a line, as `.nr` does.
+#endif
+#if FEATURE_TROFF_ITALIC_CORRECTION
+// ?man
+// ?man `\/`, `\,`
+// ?man : The space a slanted character needs after it, and before it.
+#endif
+#if FEATURE_TROFF_GLYPH_BOUNDS
+// ?man
+// ?man `.nr bbllx`, `bblly`, `bburx`, `bbury`
+// ?man : The registers `\w` leaves the bounds of the ink in.
+#endif
 #if FEATURE_TROFF_CONDITION_ESCAPE
 // ?man
 // ?man `\?'n@a@b@'`
@@ -423,6 +443,9 @@ main(int argc, char *argv[])
 #endif
 #if FEATURE_TROFF_ARG_LISTS
   num_set(map("}R"), 1);
+#endif
+#if FEATURE_TROFF_LONG_NAMES
+  num_set(map("}N"), 1);
 #endif
   for (i = 0; i < nmacs; i++)
     if (strchr(macs[i], '/') || (cmdmac(mdir, macs[i]) && cmdmac(".", macs[i])))

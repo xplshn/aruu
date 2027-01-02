@@ -18,8 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define NREGS   2048
-#define EPREFIX ""
+#define NREGS 2048
 
 static int  sreg_max;         /* maximum allocated string register */
 static int  sreg_free[NREGS]; /* free string registers */
@@ -33,13 +32,20 @@ static int  nreg_n;
 static char nreg_name[NREGS][RLEN];
 static char nreg_read[NREGS][RLEN];
 
+// troff names have two characters, so a longer number is marked
+static void
+regname(char *name, int id)
+{
+  snprintf(name, RLEN, "%s%02d", id > 99 ? ROFF_MARK : "", id);
+}
+
 /* allocate a troff string register */
 int
 sregmk(void)
 {
   int id = sreg_n ? sreg_free[--sreg_n] : ++sreg_max;
-  sprintf(sreg_name[id], "%s%02d", EPREFIX, id);
-  sprintf(sreg_read[id], "\\*%s", escarg(sreg_name[id]));
+  regname(sreg_name[id], id);
+  snprintf(sreg_read[id], RLEN, "\\*%s", escarg(sreg_name[id]));
   return id;
 }
 
@@ -67,8 +73,8 @@ int
 nregmk(void)
 {
   int id = nreg_n ? nreg_free[--nreg_n] : ++nreg_max;
-  sprintf(nreg_name[id], "%s%02d", EPREFIX, id);
-  sprintf(nreg_read[id], "\\n%s", escarg(nreg_name[id]));
+  regname(nreg_name[id], id);
+  snprintf(nreg_read[id], RLEN, "\\n%s", escarg(nreg_name[id]));
   return id;
 }
 
@@ -111,6 +117,6 @@ escarg(char *arg)
   else if (!arg[2])
     sprintf(buf, "(%c%c", arg[0], arg[1]);
   else
-    sprintf(buf, "[%s]", arg);
+    sprintf(buf, "[%s%s]", arg[0] == ROFF_MARKC ? "" : ROFF_MARK, arg);
   return buf;
 }

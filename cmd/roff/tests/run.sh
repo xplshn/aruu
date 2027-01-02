@@ -97,6 +97,13 @@ printf '.pi grep "x T" >%s\ntext\n' "$tmp/piped" | "$troff" -F $roff/font -T ter
 want piped
 printf '.ds a hello\n.de b\nx\n..\n.pm\n' | "$troff" -F $roff/font -T term 2>&1 >/dev/null | grep '^[ab] ' >"$tmp/names"
 want names
+# names of two characters: a longer one is cut without its rest being read as anything else,
+# and what a preprocessor marks is kept whole. -C is how a build with every switch has it
+own=$(printf '\002')
+printf '.de abc\nin \\\\$1\n..\n.nr xyz 3\n.nr %slong 5\n.ab x\nafter \\n(xy \\%sn[%slong]\n.EQ\ndelim $$\n.EN\n$a sub 1$\n' "$own" "$own" "$own" |
+	"$eqn" -F $roff/font -T term | "$troff" -C -F $roff/font -T term | "$dpost" -F $roff/font -f txt -d style=none |
+	grep . >"$tmp/short"
+want short
 # the height and slant of characters, down to the matrix a page is drawn with
 printf "\\\\S'20'a\\\\S'0' \\\\H'+10'b\\\\H'0' c\n" | "$troff" -F font -T test >"$tmp/shape.z" || status=1
 {

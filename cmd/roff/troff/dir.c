@@ -80,7 +80,7 @@ static void
 setsize(int s)
 {
   char cmd[32];
-  sprintf(cmd, s <= 99 ? "%cs(%02d" : "%cs[%d]", c_ec, s);
+  sprintf(cmd, s <= 99 ? "%cs(%02d" : "%cs[" ROFF_MARK "%d]", c_ec, s);
   if (s >= 0)
     dir_append(cmd);
 }
@@ -89,7 +89,7 @@ static void
 setcolor(int m)
 {
   char cmd[32];
-  sprintf(cmd, "%cm[%s]", c_ec, clr_str(m));
+  sprintf(cmd, "%c" ROFF_MARK "m[" ROFF_MARK "%s]", c_ec, clr_str(m));
   if (m >= 0)
     dir_append(cmd);
 }

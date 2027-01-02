@@ -1,13 +1,13 @@
 .EQ
-.nr .eqnsz \n(.s
-.nr .eqnfn \n(.f
-.nr 02 \n[.eqnsz]
+.nr z \n(.s
+.nr f \n(.f
+.nr 02 \n(z
 .nr 04 0+\n(.vu-\n(02p+(\n(02p*70u/100u)
 .nr 05 0+\n(.vu-\n(02p+(\n(02p*25u/100u)
 .ds 12 "
 .nr 03 0\w'\*(12'
-.if -\n[bbury]>\n(04 .as 12 "\x'\n[bbury]u+\n(04u'
-.if \n[bblly]>\n(05 .as 12 "\x'\n[bblly]u-\n(05u'
+.if -\n(t>\n(04 .as 12 "\x'\n(tu+\n(04u'
+.if \n(b>\n(05 .as 12 "\x'\n(bu-\n(05u'
 .nr MK 0
 .lf 4
 .EN
@@ -15,22 +15,22 @@
 .eo
 .ds 10 "Inline 
 .ec
-.nr .eqnsz \n(.s
-.nr .eqnfn \n(.f
-.nr 02 \n[.eqnsz]
+.nr z \n(.s
+.nr f \n(.f
+.nr 02 \n(z
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
-.ds 12 "\s[\n(02]\,\f2x
+.ds 12 "\s[\n(02]\,\f2x
 .nr 05 0\w'\*(12'
-.as 12 "\/
+.as 12 "\/
 .ps \n(02
 .nr 04 0\w'\*(12'
-.nr 07 0-\n[bbury]
-.nr 06 0\n[bblly]
+.nr 07 0-\n(t
+.nr 06 0\n(b
 .as 12 "\h'5m/100u'
-.ds 13 "\s[\n(03]\f11
+.ds 13 "\s[\n(03]\f11
 .nr 08 0\w'\*(13'
-.nr 12 0-\n[bbury]
+.nr 12 0-\n(t
 .nr 14 0\n(06u+(5m/100u)
 .if \n(14<(20m/100u) .nr 14 (20m/100u)
 .if \n(14<(\n(12-(45m/100u*4/5)) .nr 14 0\n(12-(45m/100u*4/5)
@@ -42,43 +42,43 @@
 .as 12 "\h'12m/100u'
 .ds 13 "
 .as 13 "\*(12
-.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
-.ds 12 "\s[\n(02]\f1\(pl
+.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.ds 12 "\s[\n(02]\f1\(pl
 .as 13 "\*(12
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
 .ps \n(02
-.ds 12 "\s[\n(02]\,\f2y\/
+.ds 12 "\s[\n(02]\,\f2y\/
 .nr 16 0\w'\*(12'
-.nr 13 0-\n[bbury]
-.nr 14 0\n[bblly]
+.nr 13 0-\n(t
+.nr 14 0\n(b
 .as 12 "\h'5m/100u'
-.ds 14 "\s[\n(03]\f12
+.ds 14 "\s[\n(03]\f12
 .nr 11 0\w'\*(14'
-.nr 09 0\n[bblly]
+.nr 09 0\n(b
 .nr 07 0\n(13u-(38m/100u)
 .if \n(07<(37m/100u) .nr 07 (37m/100u)
 .if \n(07<(\n(09+(45m/100u/4)) .nr 07 0\n(09+(45m/100u/4)
 .as 12 "\v'-\n(07u'\*(14\v'\n(07u'
 .as 12 "\h'12m/100u'
-.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 13 "\*(12
-.as 13 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
-.ds 12 "\s[\n(02]\f1=
+.as 13 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.ds 12 "\s[\n(02]\f1=
 .as 13 "\*(12
 .ft 1
-.ds 12 "\s[\n(02]\f11
+.ds 12 "\s[\n(02]\f11
 .nr 03 0\w'\*(12'
-.nr 04 0\n[bblly]
-.ds 14 "\s[\n(02]\f12
+.nr 04 0\n(b
+.ds 14 "\s[\n(02]\f12
 .nr 05 0\w'\*(14'
-.nr 06 0-\n[bbury]
+.nr 06 0-\n(t
 .ie \n(03>=\n(05 .nr 07 0+\n(03
 .el .nr 07 0+\n(05
 .ps \n(02
 .nr 10 0\w'\(ru'
-.nr 11 0\n[bblly]-1
-.nr 12 0-\n[bbury]-1
+.nr 11 0\n(b-1
+.nr 12 0-\n(t-1
 .nr 08 040m/100u
 .nr 09 036m/100u
 .nr 14 (\n(08-\n(04)-((23m/100u)+(4m/100u/2))
@@ -87,36 +87,36 @@
 .if \n(14<(6m/100u) .nr 09 +(6m/100u)-\n(14
 .nr 13 0-\n(11+\n(12/2-(23m/100u)
 .nr 07 +2*(7m/100u)
-.ds 15 "\h'\n(02p*12u/100u'\v'\n(13u'\f[\n(.f]\s[\n(02]\l'\n(07u'\v'-\n(13u'\h'-\n(07u/2u'\h'-\n(03u/2u'\v'-\n(08u'\*(12\v'\n(08u'\h'-\n(03u/2u'\h'-\n(05u/2u'\v'\n(09u'\*(14\v'-\n(09u'\h'(-\n(05u+\n(07u)/2u'\h'\n(02p*12u/100u'
-.as 13 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.ds 15 "\h'\n(02p*12u/100u'\v'\n(13u'\f[\n(.f]\s[\n(02]\l'\n(07u'\v'-\n(13u'\h'-\n(07u/2u'\h'-\n(03u/2u'\v'-\n(08u'\*(12\v'\n(08u'\h'-\n(03u/2u'\h'-\n(05u/2u'\v'\n(09u'\*(14\v'-\n(09u'\h'(-\n(05u+\n(07u)/2u'\h'\n(02p*12u/100u'
+.as 13 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 13 "\*(15
 .nr 13 0+\n(.vu-\n(02p+(\n(02p*70u/100u)
 .nr 12 0+\n(.vu-\n(02p+(\n(02p*25u/100u)
 .nr 14 0\w'\*(13'
-.if -\n[bbury]>\n(13 .as 13 "\x'\n[bbury]u+\n(13u'
-.if \n[bblly]>\n(12 .as 13 "\x'\n[bblly]u-\n(12u'
+.if -\n(t>\n(13 .as 13 "\x'\n(tu+\n(13u'
+.if \n(b>\n(12 .as 13 "\x'\n(bu-\n(12u'
 .nr MK 0
-.as 10 "\E*[.eqnbeg]\R'.eqnfn0 \En(.f'\R'.eqnsz0 \En(.s'\*(13\f[\En[.eqnfn0]]\s[\En[.eqnsz0]]\E*[.eqnend]
-.ps \n[.eqnsz]
-.ft \n[.eqnfn]
+.as 10 "\E*(eb\R'F \En(.f'\R'Z \En(.s'\*(13\f[\En(F]\s[\En(Z]\E*(ee
+.ps \n(z
+.ft \n(f
 .lf 6
 .eo
 .as 10 " and 
 .ec
-.nr .eqnsz \n(.s
-.nr .eqnfn \n(.f
-.nr 02 \n[.eqnsz]
+.nr z \n(.s
+.nr f \n(.f
+.nr 02 \n(z
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
 .ps \n(02
-.ds 12 "\s[\n(02]\,\f2a\/
+.ds 12 "\s[\n(02]\,\f2a\/
 .nr 04 0\w'\*(12'
-.nr 07 0-\n[bbury]
-.nr 06 0\n[bblly]
+.nr 07 0-\n(t
+.nr 06 0\n(b
 .as 12 "\h'5m/100u'
-.ds 13 "\s[\n(03]\f12
+.ds 13 "\s[\n(03]\f12
 .nr 09 0\w'\*(13'
-.nr 11 0\n[bblly]
+.nr 11 0\n(b
 .nr 13 0\n(07u-(38m/100u)
 .if \n(13<(28m/100u) .nr 13 (28m/100u)
 .if \n(13<(\n(11+(45m/100u/4)) .nr 13 0\n(11+(45m/100u/4)
@@ -125,19 +125,19 @@
 .ds 13 "
 .as 13 "\*(12
 .as 13 "\h'22u*\n(02p/100u'
-.ds 12 "\s[\n(02]\f1\(pl
+.ds 12 "\s[\n(02]\f1\(pl
 .as 13 "\*(12
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
 .ps \n(02
-.ds 12 "\s[\n(02]\,\f2b\/
+.ds 12 "\s[\n(02]\,\f2b\/
 .nr 16 0\w'\*(12'
-.nr 13 0-\n[bbury]
-.nr 14 0\n[bblly]
+.nr 13 0-\n(t
+.nr 14 0\n(b
 .as 12 "\h'5m/100u'
-.ds 14 "\s[\n(03]\f12
+.ds 14 "\s[\n(03]\f12
 .nr 11 0\w'\*(14'
-.nr 09 0\n[bblly]
+.nr 09 0\n(b
 .nr 07 0\n(13u-(38m/100u)
 .if \n(07<(28m/100u) .nr 07 (28m/100u)
 .if \n(07<(\n(09+(45m/100u/4)) .nr 07 0\n(09+(45m/100u/4)
@@ -147,32 +147,32 @@
 .as 13 "\*(12
 .ft 1
 .nr 05 0\w'\*(13'
-.nr 06 0\n[bblly]-\n[bbury]-2
-.nr 08 0\n[bblly]-1
-.nr 07 0-\n[bbury]-1
+.nr 06 0\n(b-\n(t-2
+.nr 08 0\n(b-1
+.nr 07 0-\n(t-1
 .ps \n(02
 .nr 04 0\n(07+\n(08+(2*4m/100u)+(4m/100u/4)
 .nr 13 0\n(04/2*11/10
 .ds 14 "
-.if '\*(14'' .if \w'\(sr' .if (\n(13+\n(13)<=(-\n[bbury]+\n[bblly]) .ds 14 "\(sr
-.if '\*(14'' .if \w'\N'radical'' .if (\n(13+\n(13)<=(-\n[bbury]+\n[bblly]) .ds 14 "\N'radical'
-.if '\*(14'' .if \w'\N'radicalbig'' .if (\n(13+\n(13)<=(-\n[bbury]+\n[bblly]) .ds 14 "\N'radicalbig'
-.if '\*(14'' .if \w'\N'radicalBig'' .if (\n(13+\n(13)<=(-\n[bbury]+\n[bblly]) .ds 14 "\N'radicalBig'
-.if '\*(14'' .if \w'\N'radicalbigg'' .if (\n(13+\n(13)<=(-\n[bbury]+\n[bblly]) .ds 14 "\N'radicalbigg'
-.if '\*(14'' .if \w'\N'radicalBigg'' .if (\n(13+\n(13)<=(-\n[bbury]+\n[bblly]) .ds 14 "\N'radicalBigg'
+.if '\*(14'' .if \w'\(sr' .if (\n(13+\n(13)<=(-\n(t+\n(b) .ds 14 "\(sr
+.if '\*(14'' .if \w'\N'radical'' .if (\n(13+\n(13)<=(-\n(t+\n(b) .ds 14 "\N'radical'
+.if '\*(14'' .if \w'\N'radicalbig'' .if (\n(13+\n(13)<=(-\n(t+\n(b) .ds 14 "\N'radicalbig'
+.if '\*(14'' .if \w'\N'radicalBig'' .if (\n(13+\n(13)<=(-\n(t+\n(b) .ds 14 "\N'radicalBig'
+.if '\*(14'' .if \w'\N'radicalbigg'' .if (\n(13+\n(13)<=(-\n(t+\n(b) .ds 14 "\N'radicalbigg'
+.if '\*(14'' .if \w'\N'radicalBigg'' .if (\n(13+\n(13)<=(-\n(t+\n(b) .ds 14 "\N'radicalBigg'
 .if \w'\N'radicalvertex'' .if '\*(14'' \{\
 .nr 17 0\w'\N'radicaltp''
-.nr 18 0\n[bblly]-\n[bbury]-2
-.nr 20 0\n[bblly]-1
-.nr 19 0-\n[bbury]-1
+.nr 18 0\n(b-\n(t-2
+.nr 20 0\n(b-1
+.nr 19 0-\n(t-1
 .nr 21 0\w'\N'radicalvertex''
-.nr 22 0\n[bblly]-\n[bbury]-2
-.nr 24 0\n[bblly]-1
-.nr 23 0-\n[bbury]-1
+.nr 22 0\n(b-\n(t-2
+.nr 24 0\n(b-1
+.nr 23 0-\n(t-1
 .nr 25 0\w'\N'radicalbt''
-.nr 26 0\n[bblly]-\n[bbury]-2
-.nr 28 0\n[bblly]-1
-.nr 27 0-\n[bbury]-1
+.nr 26 0\n(b-\n(t-2
+.nr 28 0\n(b-1
+.nr 27 0-\n(t-1
 .nr 14 \n(13*2-\n(18-\n(26*11/10/\n(22
 .if \n(14<0 .nr 14 0
 .de 15
@@ -188,31 +188,31 @@
 .  \}
 .if '\*(14'' \{\
 .nr 16 0\w'\(sr'
-.nr 15 0\n[bblly]-\n[bbury]-2
-.nr 28 0\n[bblly]-1
-.nr 14 0-\n[bbury]-1
+.nr 15 0\n(b-\n(t-2
+.nr 28 0\n(b-1
+.nr 14 0-\n(t-1
 .ie \n(04<(\n(14+\n(28) .nr 09 0\n(.s
 .el .nr 09 0\n(04*\n(.s/(\n(14+\n(28-(4m/100u))+1
 .ps \n(09
 .ds 14 "\(sr
 .  \}
 .nr 28 0\w'\*(14'
-.nr 14 0\n[bblly]-\n[bbury]-2
-.nr 16 0\n[bblly]-1
-.nr 15 0-\n[bbury]-1
-.nr 11 \n[bburx]
+.nr 14 0\n(b-\n(t-2
+.nr 16 0\n(b-1
+.nr 15 0-\n(t-1
+.nr 11 \n(r
 .nr 27 0\w'\(rn'
-.nr 26 0\n[bblly]-\n[bbury]-2
-.nr 24 0\n[bblly]-1
-.nr 25 0-\n[bbury]-1
-.nr 12 0\n(11-\n[bbllx]-(4m/100u)
+.nr 26 0\n(b-\n(t-2
+.nr 24 0\n(b-1
+.nr 25 0-\n(t-1
+.nr 12 0\n(11-\n(l-(4m/100u)
 .nr 10 0
 .if \n(05<\n(27 .nr 10 0\n(27-\n(05
-.ds 12 "\s[\n(.s]\f[\n(.f]\v'\n(25u'\h'\n(12u'\l'\n(05u+\n(10u\(rn'\h'-\n(12u'\v'-\n(25u'\h'-\n(05u-\n(10u'\v'\n(15u'\*(14\v'-\n(15u'\h'\n(05u+\n(10u'
+.ds 12 "\s[\n(.s]\f[\n(.f]\v'\n(25u'\h'\n(12u'\l'\n(05u+\n(10u\(rn'\h'-\n(12u'\v'-\n(25u'\h'-\n(05u-\n(10u'\v'\n(15u'\*(14\v'-\n(15u'\h'\n(05u+\n(10u'
 .nr 12 0\w'\*(12'
-.nr 11 0\n[bblly]-\n[bbury]-2
-.nr 09 0\n[bblly]-1
-.nr 10 0-\n[bbury]-1
+.nr 11 0\n(b-\n(t-2
+.nr 09 0\n(b-1
+.nr 10 0-\n(t-1
 .nr 03 0(4m/100u)+(4m/100u/4)
 .if \n(09>(\n(07+\n(08+\n(03) .nr 03 (\n(03+\n(09-\n(07-\n(08)/2
 .nr 03 +\n(07
@@ -222,24 +222,24 @@
 .nr 03 0+\n(.vu-\n(02p+(\n(02p*70u/100u)
 .nr 09 0+\n(.vu-\n(02p+(\n(02p*25u/100u)
 .nr 04 0\w'\*(13'
-.if -\n[bbury]>\n(03 .as 13 "\x'\n[bbury]u+\n(03u'
-.if \n[bblly]>\n(09 .as 13 "\x'\n[bblly]u-\n(09u'
+.if -\n(t>\n(03 .as 13 "\x'\n(tu+\n(03u'
+.if \n(b>\n(09 .as 13 "\x'\n(bu-\n(09u'
 .nr MK 0
-.as 10 "\E*[.eqnbeg]\R'.eqnfn0 \En(.f'\R'.eqnsz0 \En(.s'\*(13\f[\En[.eqnfn0]]\s[\En[.eqnsz0]]\E*[.eqnend]
-.ps \n[.eqnsz]
-.ft \n[.eqnfn]
+.as 10 "\E*(eb\R'F \En(.f'\R'Z \En(.s'\*(13\f[\En(F]\s[\En(Z]\E*(ee
+.ps \n(z
+.ft \n(f
 .lf 6
 .lf 7
 \*(10.
 .EQ (1)
-.nr .eqnsz \n(.s
-.nr .eqnfn \n(.f
-.nr 02 \n[.eqnsz]
+.nr z \n(.s
+.nr f \n(.f
+.nr 02 \n(z
 .nr 03 \n(02+2
-.ds 12 "\s[\n(03]\f1\(su
+.ds 12 "\s[\n(03]\f1\(su
 .nr 04 0\w'\*(12'
-.nr 05 0-\n[bbury]
-.nr 06 0\n[bblly]
+.nr 05 0-\n(t
+.nr 06 0\n(b
 .nr 07 0-\n(06+\n(05/2-(\n(02p*23u/100u)
 .ds 13 "\v'\n(07u'\*(12\v'-\n(07u'
 .ds 12 "
@@ -249,15 +249,15 @@
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
 .nr 07 0\w'\*(12'
-.nr 06 0-\n[bbury]
-.nr 05 0\n[bblly]
+.nr 06 0-\n(t
+.nr 05 0\n(b
 .ps \n(02
-.ds 13 "\s[\n(03]\,\f2n
+.ds 13 "\s[\n(03]\,\f2n
 .nr 08 0\w'\*(13'
-.nr 09 0\n[bblly]
-.ds 14 "\s[\n(03]\,\f2i\/\f1=\f10
+.nr 09 0\n(b
+.ds 14 "\s[\n(03]\,\f2i\/\f1=\f10
 .nr 04 0\w'\*(14'
-.nr 10 0-\n[bbury]
+.nr 10 0-\n(t
 .ie \n(04>=\n(08 .nr 13 0+\n(04
 .el .nr 13 0+\n(08
 .if \n(07>\n(13 .nr 13 0\n(07
@@ -277,17 +277,17 @@
 .as 13 "\*(15
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
-.ds 15 "\s[\n(02]\,\f2x
+.ds 15 "\s[\n(02]\,\f2x
 .nr 12 0\w'\*(15'
-.as 15 "\/
+.as 15 "\/
 .ps \n(02
 .nr 13 0\w'\*(15'
-.nr 10 0-\n[bbury]
-.nr 11 0\n[bblly]
+.nr 10 0-\n(t
+.nr 11 0\n(b
 .as 15 "\h'5m/100u'
-.ds 14 "\s[\n(03]\,\f2i\/
+.ds 14 "\s[\n(03]\,\f2i\/
 .nr 09 0\w'\*(14'
-.nr 06 0-\n[bbury]
+.nr 06 0-\n(t
 .nr 14 0\n(11u+(5m/100u)
 .if \n(14<(20m/100u) .nr 14 (20m/100u)
 .if \n(14<(\n(06-(45m/100u*4/5)) .nr 14 0\n(06-(45m/100u*4/5)
@@ -298,24 +298,24 @@
 .as 15 "\v'\n(14u'\*(14\v'-\n(14u'
 .as 15 "\h'12m/100u'
 .ds 14 "
-.ds 12 "\s[\n(02]\f11
+.ds 12 "\s[\n(02]\f11
 .as 14 "\*(12
 .as 14 "\h'22u*\n(02p/100u'
-.ds 12 "\s[\n(02]\f1\(pl
+.ds 12 "\s[\n(02]\f1\(pl
 .as 14 "\*(12
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
-.ds 12 "\s[\n(02]\,\f2x
+.ds 12 "\s[\n(02]\,\f2x
 .nr 15 0\w'\*(12'
-.as 12 "\/
+.as 12 "\/
 .ps \n(02
 .nr 16 0\w'\*(12'
-.nr 07 0-\n[bbury]
-.nr 14 0\n[bblly]
+.nr 07 0-\n(t
+.nr 14 0\n(b
 .as 12 "\h'5m/100u'
-.ds 16 "\s[\n(03]\,\f2i\/
+.ds 16 "\s[\n(03]\,\f2i\/
 .nr 06 0\w'\*(16'
-.nr 09 0-\n[bbury]
+.nr 09 0-\n(t
 .nr 11 0\n(14u+(5m/100u)
 .if \n(11<(20m/100u) .nr 11 (20m/100u)
 .if \n(11<(\n(09-(45m/100u*4/5)) .nr 11 0\n(09-(45m/100u*4/5)
@@ -329,15 +329,15 @@
 .as 14 "\*(12
 .ft 1
 .nr 03 0\w'\*(15'
-.nr 13 0\n[bblly]
+.nr 13 0\n(b
 .nr 12 0\w'\*(14'
-.nr 11 0-\n[bbury]
+.nr 11 0-\n(t
 .ie \n(03>=\n(12 .nr 10 0+\n(03
 .el .nr 10 0+\n(12
 .ps \n(02
 .nr 04 0\w'\(ru'
-.nr 05 0\n[bblly]-1
-.nr 06 0-\n[bbury]-1
+.nr 05 0\n(b-1
+.nr 06 0-\n(t-1
 .nr 09 070m/100u
 .nr 08 070m/100u
 .nr 14 (\n(09-\n(13)-((23m/100u)+(4m/100u/2))
@@ -346,20 +346,20 @@
 .if \n(14<(14m/100u) .nr 08 +(14m/100u)-\n(14
 .nr 07 0-\n(05+\n(06/2-(23m/100u)
 .nr 10 +2*(7m/100u)
-.ds 12 "\h'\n(02p*12u/100u'\v'\n(07u'\f[\n(.f]\s[\n(02]\l'\n(10u'\v'-\n(07u'\h'-\n(10u/2u'\h'-\n(03u/2u'\v'-\n(09u'\*(15\v'\n(09u'\h'-\n(03u/2u'\h'-\n(12u/2u'\v'\n(08u'\*(14\v'-\n(08u'\h'(-\n(12u+\n(10u)/2u'\h'\n(02p*12u/100u'
-.as 13 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.ds 12 "\h'\n(02p*12u/100u'\v'\n(07u'\f[\n(.f]\s[\n(02]\l'\n(10u'\v'-\n(07u'\h'-\n(10u/2u'\h'-\n(03u/2u'\v'-\n(09u'\*(15\v'\n(09u'\h'-\n(03u/2u'\h'-\n(12u/2u'\v'\n(08u'\*(14\v'-\n(08u'\h'(-\n(12u+\n(10u)/2u'\h'\n(02p*12u/100u'
+.as 13 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 13 "\*(12
 .ds 12 "\h'28u*\n(02p/100u'
 .as 13 "\*(12
-.ds 12 "\s[\n(02]\f1=
+.ds 12 "\s[\n(02]\f1=
 .as 13 "\*(12
 .ds 12 "\h'28u*\n(02p/100u'
 .as 13 "\*(12
 .nr 14 \n(02+2
-.ds 12 "\s[\n(14]\f1\(is
+.ds 12 "\s[\n(14]\f1\(is
 .nr 07 0\w'\*(12'
-.nr 06 0-\n[bbury]
-.nr 05 0\n[bblly]
+.nr 06 0-\n(t
+.nr 05 0\n(b
 .nr 04 0-\n(05+\n(06/2-(\n(02p*23u/100u)
 .ds 14 "\v'\n(04u'\*(12\v'-\n(04u'
 .ds 12 "
@@ -369,15 +369,15 @@
 .nr 14 \n(02*7/10
 .if \n(14<5 .nr 14 5
 .nr 04 0\w'\*(12'
-.nr 05 0-\n[bbury]
-.nr 06 0\n[bblly]
+.nr 05 0-\n(t
+.nr 06 0\n(b
 .ps \n(02
-.ds 14 "\s[\n(14]\,\f2\(if
+.ds 14 "\s[\n(14]\,\f2\(if
 .nr 08 0\w'\*(14'
-.nr 09 0\n[bblly]
-.ds 15 "\s[\n(14]\f10
+.nr 09 0\n(b
+.ds 15 "\s[\n(14]\f10
 .nr 07 0\w'\*(15'
-.nr 10 0-\n[bbury]
+.nr 10 0-\n(t
 .ie \n(07>=\n(08 .nr 13 0+\n(07
 .el .nr 13 0+\n(08
 .if \n(04>\n(13 .nr 13 0\n(04
@@ -397,19 +397,19 @@
 .nr 14 \n(02*7/10
 .if \n(14<5 .nr 14 5
 .ds 16 "
-.ds 14 "\s[\n(14]\f1\(mi
+.ds 14 "\s[\n(14]\f1\(mi
 .as 16 "\*(14
 .nr 13 \n(14*7/10
 .if \n(13<5 .nr 13 5
 .ps \n(14
-.ds 14 "\s[\n(14]\,\f2t\/
+.ds 14 "\s[\n(14]\,\f2t\/
 .nr 12 0\w'\*(14'
-.nr 09 0-\n[bbury]
-.nr 10 0\n[bblly]
+.nr 09 0-\n(t
+.nr 10 0\n(b
 .as 14 "\h'5m/100u'
-.ds 15 "\s[\n(13]\f12
+.ds 15 "\s[\n(13]\f12
 .nr 07 0\w'\*(15'
-.nr 05 0\n[bblly]
+.nr 05 0\n(b
 .nr 03 0\n(09u-(38m/100u)
 .if \n(03<(28m/100u) .nr 03 (28m/100u)
 .if \n(03<(\n(05+(45m/100u/4)) .nr 03 0\n(05+(45m/100u/4)
@@ -417,64 +417,64 @@
 .as 14 "\h'12m/100u'
 .as 16 "\*(14
 .ps \n(02
-.ds 14 "\s[\n(02]\,\f2e\/
+.ds 14 "\s[\n(02]\,\f2e\/
 .nr 13 0\w'\*(14'
-.nr 15 0-\n[bbury]
-.nr 16 0\n[bblly]
+.nr 15 0-\n(t
+.nr 16 0\n(b
 .as 14 "\h'5m/100u'
 .nr 04 0\w'\*(16'
-.nr 06 0\n[bblly]
+.nr 06 0\n(b
 .nr 08 0\n(15u-(38m/100u)
 .if \n(08<(42m/100u) .nr 08 (42m/100u)
 .if \n(08<(\n(06+(45m/100u/4)) .nr 08 0\n(06+(45m/100u/4)
 .as 14 "\v'-\n(08u'\*(16\v'\n(08u'
 .as 14 "\h'12m/100u'
-.as 13 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.as 13 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 13 "\*(14
-.ds 14 "\s[\n(02]\,\f2d\f2t
+.ds 14 "\s[\n(02]\,\f2d\f2t
 .as 13 "\*(14
-.as 13 "\/
+.as 13 "\/
 .nr 11 0+\n(.vu-\n(02p+(\n(02p*70u/100u)
 .nr 10 0+\n(.vu-\n(02p+(\n(02p*25u/100u)
 .nr 14 0\w'\*(13'
-.if -\n[bbury]>\n(11 .as 13 "\x'\n[bbury]u+\n(11u'
-.if \n[bblly]>\n(10 .as 13 "\x'\n[bblly]u-\n(10u'
+.if -\n(t>\n(11 .as 13 "\x'\n(tu+\n(11u'
+.if \n(b>\n(10 .as 13 "\x'\n(bu-\n(10u'
 .nr MK 0
-.ds 10 "\E*[.eqnbeg]\R'.eqnfn0 \En(.f'\R'.eqnsz0 \En(.s'\*(13\f[\En[.eqnfn0]]\s[\En[.eqnsz0]]\E*[.eqnend]
+.ds 10 "\E*(eb\R'F \En(.f'\R'Z \En(.s'\*(13\f[\En(F]\s[\En(Z]\E*(ee
 .lf 8
 \&\*(10
-.ps \n[.eqnsz]
-.ft \n[.eqnfn]
+.ps \n(z
+.ft \n(f
 .lf 9
 .EN
 .EQ
-.nr .eqnsz \n(.s
-.nr .eqnfn \n(.f
-.nr 02 \n[.eqnsz]
+.nr z \n(.s
+.nr f \n(.f
+.nr 02 \n(z
 .ds 12 "
-.ds 13 "\s[\n(02]\,\f2a
+.ds 13 "\s[\n(02]\,\f2a
 .as 12 "\*(13
 .ds 13 "
-.ds 14 "\s[\n(02]\,\f2b
+.ds 14 "\s[\n(02]\,\f2b
 .as 13 "\*(14
 .ds 14 "
-.ds 15 "\s[\n(02]\,\f2c
+.ds 15 "\s[\n(02]\,\f2c
 .as 14 "\*(15
-.as 12 "\/
-.as 13 "\/
-.as 14 "\/
+.as 12 "\/
+.as 13 "\/
+.as 14 "\/
 .nr 05 0\w'\*(12'
-.nr 06 0\n[bblly]-\n[bbury]-2
-.nr 08 0\n[bblly]-1
-.nr 07 0-\n[bbury]-1
+.nr 06 0\n(b-\n(t-2
+.nr 08 0\n(b-1
+.nr 07 0-\n(t-1
 .nr 09 0\w'\*(13'
-.nr 10 0\n[bblly]-\n[bbury]-2
-.nr 12 0\n[bblly]-1
-.nr 11 0-\n[bbury]-1
+.nr 10 0\n(b-\n(t-2
+.nr 12 0\n(b-1
+.nr 11 0-\n(t-1
 .nr 13 0\w'\*(14'
-.nr 14 0\n[bblly]-\n[bbury]-2
-.nr 16 0\n[bblly]-1
-.nr 15 0-\n[bbury]-1
+.nr 14 0\n(b-\n(t-2
+.nr 16 0\n(b-1
+.nr 15 0-\n(t-1
 .nr 03 0\n(05
 .nr 04 0\n(07
 .if \n(09>\n(03 .nr 03 0+\n(09
@@ -488,31 +488,31 @@
 .as 14 "\*(15
 .ft 1
 .nr 04 0\w'\*(14'
-.nr 03 0\n[bblly]-\n[bbury]-2
-.nr 15 0\n[bblly]-1
-.nr 16 0-\n[bbury]-1
+.nr 03 0\n(b-\n(t-2
+.nr 15 0\n(b-1
+.nr 16 0-\n(t-1
 .ps \n(02
 .ie \n(16>=\n(15 .nr 14 0+\n(16
 .el .nr 14 0+\n(15
 .ds 15 "
-.if '\*(15'' .if \w'[' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "[
-.if '\*(15'' .if \w'\N'bracketleftbig'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketleftbig'
-.if '\*(15'' .if \w'\N'bracketleftBig'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketleftBig'
-.if '\*(15'' .if \w'\N'bracketleftbigg'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketleftbigg'
-.if '\*(15'' .if \w'\N'bracketleftBigg'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketleftBigg'
+.if '\*(15'' .if \w'[' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "[
+.if '\*(15'' .if \w'\N'bracketleftbig'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketleftbig'
+.if '\*(15'' .if \w'\N'bracketleftBig'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketleftBig'
+.if '\*(15'' .if \w'\N'bracketleftbigg'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketleftbigg'
+.if '\*(15'' .if \w'\N'bracketleftBigg'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketleftBigg'
 .if '\*(15'' \{\
 .nr 09 0\w'\(lc'
-.nr 08 0\n[bblly]-\n[bbury]-2
-.nr 06 0\n[bblly]-1
-.nr 07 0-\n[bbury]-1
+.nr 08 0\n(b-\n(t-2
+.nr 06 0\n(b-1
+.nr 07 0-\n(t-1
 .nr 05 0\w'\(lx'
-.nr 17 0\n[bblly]-\n[bbury]-2
-.nr 19 0\n[bblly]-1
-.nr 18 0-\n[bbury]-1
+.nr 17 0\n(b-\n(t-2
+.nr 19 0\n(b-1
+.nr 18 0-\n(t-1
 .nr 20 0\w'\(lf'
-.nr 21 0\n[bblly]-\n[bbury]-2
-.nr 23 0\n[bblly]-1
-.nr 22 0-\n[bbury]-1
+.nr 21 0\n(b-\n(t-2
+.nr 23 0\n(b-1
+.nr 22 0-\n(t-1
 .nr 12 \n(14*2-\n(08-\n(21*11/10/\n(17
 .if \n(12<0 .nr 12 0
 .de 13
@@ -527,33 +527,33 @@
 .as 15 "\h'\n(05u'
 .  \}
 .nr 10 0\w'\*(15'
-.nr 11 0\n[bblly]-\n[bbury]-2
-.nr 23 0\n[bblly]-1
-.nr 12 0-\n[bbury]-1
+.nr 11 0\n(b-\n(t-2
+.nr 23 0\n(b-1
+.nr 12 0-\n(t-1
 .nr 13 0-\n(23+\n(12/2-(\n(02p*23u/100u)
-.ds 13 "\f[\n(.f]\s[\n(.s]\v'\n(13u'\*(15\v'-\n(13u'
+.ds 13 "\f[\n(.f]\s[\n(.s]\v'\n(13u'\*(15\v'-\n(13u'
 .as 13 "\*(14
 .ie \n(16>=\n(15 .nr 13 0+\n(16
 .el .nr 13 0+\n(15
 .ds 15 "
-.if '\*(15'' .if \w']' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "]
-.if '\*(15'' .if \w'\N'bracketrightbig'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketrightbig'
-.if '\*(15'' .if \w'\N'bracketrightBig'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketrightBig'
-.if '\*(15'' .if \w'\N'bracketrightbigg'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketrightbigg'
-.if '\*(15'' .if \w'\N'bracketrightBigg'' .if (\n(16-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(15*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 15 "\N'bracketrightBigg'
+.if '\*(15'' .if \w']' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "]
+.if '\*(15'' .if \w'\N'bracketrightbig'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketrightbig'
+.if '\*(15'' .if \w'\N'bracketrightBig'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketrightBig'
+.if '\*(15'' .if \w'\N'bracketrightbigg'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketrightbigg'
+.if '\*(15'' .if \w'\N'bracketrightBigg'' .if (\n(16-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(15*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 15 "\N'bracketrightBigg'
 .if '\*(15'' \{\
 .nr 10 0\w'\(rc'
-.nr 22 0\n[bblly]-\n[bbury]-2
-.nr 20 0\n[bblly]-1
-.nr 21 0-\n[bbury]-1
+.nr 22 0\n(b-\n(t-2
+.nr 20 0\n(b-1
+.nr 21 0-\n(t-1
 .nr 19 0\w'\(rx'
-.nr 18 0\n[bblly]-\n[bbury]-2
-.nr 05 0\n[bblly]-1
-.nr 17 0-\n[bbury]-1
+.nr 18 0\n(b-\n(t-2
+.nr 05 0\n(b-1
+.nr 17 0-\n(t-1
 .nr 06 0\w'\(rf'
-.nr 07 0\n[bblly]-\n[bbury]-2
-.nr 09 0\n[bblly]-1
-.nr 08 0-\n[bbury]-1
+.nr 07 0\n(b-\n(t-2
+.nr 09 0\n(b-1
+.nr 08 0-\n(t-1
 .nr 23 \n(13*2-\n(22-\n(07*11/10/\n(18
 .if \n(23<0 .nr 23 0
 .de 12
@@ -568,48 +568,48 @@
 .as 15 "\h'\n(19u'
 .  \}
 .nr 11 0\w'\*(15'
-.nr 12 0\n[bblly]-\n[bbury]-2
-.nr 09 0\n[bblly]-1
-.nr 23 0-\n[bbury]-1
+.nr 12 0\n(b-\n(t-2
+.nr 09 0\n(b-1
+.nr 23 0-\n(t-1
 .nr 14 0-\n(09+\n(23/2-(\n(02p*23u/100u)
-.as 13 "\f[\n(.f]\s[\n(.s]\v'\n(14u'\*(15\v'-\n(14u'
+.as 13 "\f[\n(.f]\s[\n(.s]\v'\n(14u'\*(15\v'-\n(14u'
 .ds 14 "
 .as 14 "\*(13
 .ds 13 "\h'28u*\n(02p/100u'
 .as 14 "\*(13
 .ds 13 "
-.ds 15 "\s[\n(02]\f11
+.ds 15 "\s[\n(02]\f11
 .as 13 "\*(15
 .ds 15 "
-.ds 12 "\s[\n(02]\f12
+.ds 12 "\s[\n(02]\f12
 .as 15 "\*(12
 .ds 12 "
-.ds 16 "\s[\n(02]\f13
+.ds 16 "\s[\n(02]\f13
 .as 12 "\*(16
 .ds 16 "
-.ds 17 "\s[\n(02]\f14
+.ds 17 "\s[\n(02]\f14
 .as 16 "\*(17
 .nr 09 0\w'\*(13'
-.nr 23 0\n[bblly]-\n[bbury]-2
-.nr 11 0\n[bblly]-1
-.nr 12 0-\n[bbury]-1
+.nr 23 0\n(b-\n(t-2
+.nr 11 0\n(b-1
+.nr 12 0-\n(t-1
 .nr 08 0\w'\*(15'
-.nr 07 0\n[bblly]-\n[bbury]-2
-.nr 05 0\n[bblly]-1
-.nr 06 0-\n[bbury]-1
+.nr 07 0\n(b-\n(t-2
+.nr 05 0\n(b-1
+.nr 06 0-\n(t-1
 .nr 03 0\n(09
 .nr 14 0\n(12
 .if \n(08>\n(03 .nr 03 0+\n(08
 .if \n(11+\n(06>\n(14 .nr 14 0+\n(11+\n(06
 .if \n(05>\n(14 .nr 14 0+\n(05
 .nr 17 0\w'\*(12'
-.nr 18 0\n[bblly]-\n[bbury]-2
-.nr 20 0\n[bblly]-1
-.nr 19 0-\n[bbury]-1
+.nr 18 0\n(b-\n(t-2
+.nr 20 0\n(b-1
+.nr 19 0-\n(t-1
 .nr 21 0\w'\*(16'
-.nr 22 0\n[bblly]-\n[bbury]-2
-.nr 24 0\n[bblly]-1
-.nr 10 0-\n[bbury]-1
+.nr 22 0\n(b-\n(t-2
+.nr 24 0\n(b-1
+.nr 10 0-\n(t-1
 .nr 04 0\n(17
 .nr 13 0\n(19
 .if \n(21>\n(04 .nr 04 0+\n(21
@@ -623,39 +623,39 @@
 .ds 17 "\v'-1u*\n(15u/2u'\h'\n(16u-\n(09u/2u'\v'0u'\*(13\h'-\n(16u+(\n(16u-\n(09u/2u)'\h'\n(16u-\n(08u/2u'\v'\n(15u'\*(15\h'-\n(16u+(\n(16u-\n(08u/2u)'\v'-1u*\n(15u/2u'\h'\n(16u'\h'\n(02p*100u/100u'\v'-1u*\n(15u/2u'\h'\n(16u-\n(17u/2u'\v'0u'\*(12\h'-\n(16u+(\n(16u-\n(17u/2u)'\h'\n(16u-\n(21u/2u'\v'\n(15u'\*(16\h'-\n(16u+(\n(16u-\n(21u/2u)'\v'-1u*\n(15u/2u'\h'\n(16u'
 .as 14 "\*(17
 .ds 17 "
-.ds 16 "\s[\n(02]\,\f2x
+.ds 16 "\s[\n(02]\,\f2x
 .as 17 "\*(16
 .ft 1
 .nr 15 0\w'\*(17'
-.nr 16 0\n[bblly]-\n[bbury]-2
-.nr 03 0\n[bblly]-1
-.nr 04 0-\n[bbury]-1
+.nr 16 0\n(b-\n(t-2
+.nr 03 0\n(b-1
+.nr 04 0-\n(t-1
 .ps \n(02
 .ie \n(04>=\n(03 .nr 13 0+\n(04
 .el .nr 13 0+\n(03
 .ds 16 "
-.if '\*(16'' .if \w'{' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "{
-.if '\*(16'' .if \w'\N'braceleftbig'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'braceleftbig'
-.if '\*(16'' .if \w'\N'braceleftBig'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'braceleftBig'
-.if '\*(16'' .if \w'\N'braceleftbigg'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'braceleftbigg'
-.if '\*(16'' .if \w'\N'braceleftBigg'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'braceleftBigg'
+.if '\*(16'' .if \w'{' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "{
+.if '\*(16'' .if \w'\N'braceleftbig'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'braceleftbig'
+.if '\*(16'' .if \w'\N'braceleftBig'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'braceleftBig'
+.if '\*(16'' .if \w'\N'braceleftbigg'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'braceleftbigg'
+.if '\*(16'' .if \w'\N'braceleftBigg'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'braceleftBigg'
 .if '\*(16'' \{\
 .nr 21 0\w'\(lt'
-.nr 20 0\n[bblly]-\n[bbury]-2
-.nr 18 0\n[bblly]-1
-.nr 19 0-\n[bbury]-1
+.nr 20 0\n(b-\n(t-2
+.nr 18 0\n(b-1
+.nr 19 0-\n(t-1
 .nr 17 0\w'\(bv'
-.nr 05 0\n[bblly]-\n[bbury]-2
-.nr 07 0\n[bblly]-1
-.nr 06 0-\n[bbury]-1
+.nr 05 0\n(b-\n(t-2
+.nr 07 0\n(b-1
+.nr 06 0-\n(t-1
 .nr 08 0\w'\(lb'
-.nr 11 0\n[bblly]-\n[bbury]-2
-.nr 23 0\n[bblly]-1
-.nr 12 0-\n[bbury]-1
+.nr 11 0\n(b-\n(t-2
+.nr 23 0\n(b-1
+.nr 12 0-\n(t-1
 .nr 09 0\w'\(lk'
-.nr 25 0\n[bblly]-\n[bbury]-2
-.nr 27 0\n[bblly]-1
-.nr 26 0-\n[bbury]-1
+.nr 25 0\n(b-\n(t-2
+.nr 27 0\n(b-1
+.nr 26 0-\n(t-1
 .nr 22 \n(13-(\n(25+\n(20+\n(11/2)*11/10/\n(05
 .if \n(22<0 .nr 22 0
 .nr 24 0\n(22*2
@@ -672,34 +672,34 @@
 .as 16 "\h'\n(09u'
 .  \}
 .nr 22 0\w'\*(16'
-.nr 10 0\n[bblly]-\n[bbury]-2
-.nr 27 0\n[bblly]-1
-.nr 24 0-\n[bbury]-1
+.nr 10 0\n(b-\n(t-2
+.nr 27 0\n(b-1
+.nr 24 0-\n(t-1
 .nr 14 0-\n(27+\n(24/2-(\n(02p*23u/100u)
-.ds 12 "\f[\n(.f]\s[\n(.s]\v'\n(14u'\*(16\v'-\n(14u'
+.ds 12 "\f[\n(.f]\s[\n(.s]\v'\n(14u'\*(16\v'-\n(14u'
 .as 12 "\*(17
-.as 12 "\/
+.as 12 "\/
 .ie \n(04>=\n(03 .nr 14 0+\n(04
 .el .nr 14 0+\n(03
 .ds 16 "
-.if '\*(16'' .if \w')' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 ")
-.if '\*(16'' .if \w'\N'parenrightbig'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'parenrightbig'
-.if '\*(16'' .if \w'\N'parenrightBig'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'parenrightBig'
-.if '\*(16'' .if \w'\N'parenrightbigg'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'parenrightbigg'
-.if '\*(16'' .if \w'\N'parenrightBigg'' .if (\n(04-(4m/100)*2)<=(-\n[bbury]+\n[bblly]+(23m/100*2)) .if (\n(03*2)<=(-\n[bbury]+\n[bblly]-(23m/100*2)) .ds 16 "\N'parenrightBigg'
+.if '\*(16'' .if \w')' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 ")
+.if '\*(16'' .if \w'\N'parenrightbig'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'parenrightbig'
+.if '\*(16'' .if \w'\N'parenrightBig'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'parenrightBig'
+.if '\*(16'' .if \w'\N'parenrightbigg'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'parenrightbigg'
+.if '\*(16'' .if \w'\N'parenrightBigg'' .if (\n(04-(4m/100)*2)<=(-\n(t+\n(b+(23m/100*2)) .if (\n(03*2)<=(-\n(t+\n(b-(23m/100*2)) .ds 16 "\N'parenrightBigg'
 .if '\*(16'' \{\
 .nr 22 0\w'\(RT'
-.nr 26 0\n[bblly]-\n[bbury]-2
-.nr 09 0\n[bblly]-1
-.nr 25 0-\n[bbury]-1
+.nr 26 0\n(b-\n(t-2
+.nr 09 0\n(b-1
+.nr 25 0-\n(t-1
 .nr 23 0\w'\(RX'
-.nr 12 0\n[bblly]-\n[bbury]-2
-.nr 08 0\n[bblly]-1
-.nr 11 0-\n[bbury]-1
+.nr 12 0\n(b-\n(t-2
+.nr 08 0\n(b-1
+.nr 11 0-\n(t-1
 .nr 07 0\w'\(RB'
-.nr 06 0\n[bblly]-\n[bbury]-2
-.nr 17 0\n[bblly]-1
-.nr 05 0-\n[bbury]-1
+.nr 06 0\n(b-\n(t-2
+.nr 17 0\n(b-1
+.nr 05 0-\n(t-1
 .nr 27 \n(14*2-\n(26-\n(06*11/10/\n(12
 .if \n(27<0 .nr 27 0
 .de 15
@@ -714,47 +714,47 @@
 .as 16 "\h'\n(23u'
 .  \}
 .nr 10 0\w'\*(16'
-.nr 24 0\n[bblly]-\n[bbury]-2
-.nr 17 0\n[bblly]-1
-.nr 27 0-\n[bbury]-1
+.nr 24 0\n(b-\n(t-2
+.nr 17 0\n(b-1
+.nr 27 0-\n(t-1
 .nr 13 0-\n(17+\n(27/2-(\n(02p*23u/100u)
-.as 12 "\f[\n(.f]\s[\n(.s]\v'\n(13u'\*(16\v'-\n(13u'
-.as 14 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.as 12 "\f[\n(.f]\s[\n(.s]\v'\n(13u'\*(16\v'-\n(13u'
+.as 14 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 14 "\*(12
 .nr 04 0+\n(.vu-\n(02p+(\n(02p*70u/100u)
 .nr 16 0+\n(.vu-\n(02p+(\n(02p*25u/100u)
 .nr 03 0\w'\*(14'
-.if -\n[bbury]>\n(04 .as 14 "\x'\n[bbury]u+\n(04u'
-.if \n[bblly]>\n(16 .as 14 "\x'\n[bblly]u-\n(16u'
+.if -\n(t>\n(04 .as 14 "\x'\n(tu+\n(04u'
+.if \n(b>\n(16 .as 14 "\x'\n(bu-\n(16u'
 .nr MK 0
-.ds 10 "\E*[.eqnbeg]\R'.eqnfn0 \En(.f'\R'.eqnsz0 \En(.s'\*(14\f[\En[.eqnfn0]]\s[\En[.eqnsz0]]\E*[.eqnend]
+.ds 10 "\E*(eb\R'F \En(.f'\R'Z \En(.s'\*(14\f[\En(F]\s[\En(Z]\E*(ee
 .lf 11
 \&\*(10
-.ps \n[.eqnsz]
-.ft \n[.eqnfn]
+.ps \n(z
+.ft \n(f
 .lf 12
 .EN
 .EQ L
-.nr .eqnsz \n(.s
-.nr .eqnfn \n(.f
-.nr 02 \n[.eqnsz]
+.nr z \n(.s
+.nr f \n(.f
+.nr 02 \n(z
 .nr 03 \n(02*7/10
 .if \n(03<5 .nr 03 5
 .ds 12 "
-.ds 13 "\s[\n(03]\,\f2x
+.ds 13 "\s[\n(03]\,\f2x
 .as 12 "\*(13
-.as 12 "\/
-.ds 13 "\s[\n(03]\f1\(->
+.as 12 "\/
+.ds 13 "\s[\n(03]\f1\(->
 .as 12 "\*(13
-.ds 13 "\s[\n(03]\f10
+.ds 13 "\s[\n(03]\f10
 .as 12 "\*(13
-.ds 13 "\s[\n(02]\f1lim
+.ds 13 "\s[\n(02]\f1lim
 .nr 04 0\w'\*(13'
-.nr 05 0-\n[bbury]
-.nr 06 0\n[bblly]
+.nr 05 0-\n(t
+.nr 06 0\n(b
 .ps \n(02
 .nr 07 0\w'\*(12'
-.nr 10 0-\n[bbury]
+.nr 10 0-\n(t
 .nr 13 \n(07
 .if \n(04>\n(13 .nr 13 0\n(04
 .ds 14 "\h'\n(13u-\n(04u/2u'
@@ -768,23 +768,23 @@
 .ds 12 "
 .as 12 "\*(14
 .ds 14 "
-.ds 13 "\s[\n(02]\f1sin
+.ds 13 "\s[\n(02]\f1sin
 .as 14 "\*(13
-.ds 13 "\s[\n(02]\,\f2x
+.ds 13 "\s[\n(02]\,\f2x
 .as 14 "\*(13
 .ft 1
-.as 14 "\/
+.as 14 "\/
 .nr 03 0\w'\*(14'
-.nr 13 0\n[bblly]
-.ds 13 "\s[\n(02]\,\f2x\/
+.nr 13 0\n(b
+.ds 13 "\s[\n(02]\,\f2x\/
 .nr 12 0\w'\*(13'
-.nr 11 0-\n[bbury]
+.nr 11 0-\n(t
 .ie \n(03>=\n(12 .nr 10 0+\n(03
 .el .nr 10 0+\n(12
 .ps \n(02
 .nr 07 0\w'\(ru'
-.nr 06 0\n[bblly]-1
-.nr 05 0-\n[bbury]-1
+.nr 06 0\n(b-1
+.nr 05 0-\n(t-1
 .nr 09 070m/100u
 .nr 08 070m/100u
 .nr 14 (\n(09-\n(13)-((23m/100u)+(4m/100u/2))
@@ -793,127 +793,127 @@
 .if \n(14<(14m/100u) .nr 08 +(14m/100u)-\n(14
 .nr 04 0-\n(06+\n(05/2-(23m/100u)
 .nr 10 +2*(7m/100u)
-.ds 15 "\h'\n(02p*12u/100u'\v'\n(04u'\f[\n(.f]\s[\n(02]\l'\n(10u'\v'-\n(04u'\h'-\n(10u/2u'\h'-\n(03u/2u'\v'-\n(09u'\*(14\v'\n(09u'\h'-\n(03u/2u'\h'-\n(12u/2u'\v'\n(08u'\*(13\v'-\n(08u'\h'(-\n(12u+\n(10u)/2u'\h'\n(02p*12u/100u'
-.as 12 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.ds 15 "\h'\n(02p*12u/100u'\v'\n(04u'\f[\n(.f]\s[\n(02]\l'\n(10u'\v'-\n(04u'\h'-\n(10u/2u'\h'-\n(03u/2u'\v'-\n(09u'\*(14\v'\n(09u'\h'-\n(03u/2u'\h'-\n(12u/2u'\v'\n(08u'\*(13\v'-\n(08u'\h'(-\n(12u+\n(10u)/2u'\h'\n(02p*12u/100u'
+.as 12 "\s[\En(.s*17u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 12 "\*(15
-.as 12 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
-.nr .eqnmk 0\w'\*(12'
-.ds 15 "\s[\n(02]\f1=
+.as 12 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.nr m 0\w'\*(12'
+.ds 15 "\s[\n(02]\f1=
 .as 12 "\*(15
-.as 12 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
-.ds 15 "\s[\n(02]\f11
+.as 12 "\s[\En(.s*28u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.ds 15 "\s[\n(02]\f11
 .as 12 "\*(15
 .nr 04 0+\n(.vu-\n(02p+(\n(02p*70u/100u)
 .nr 05 0+\n(.vu-\n(02p+(\n(02p*25u/100u)
 .nr 14 0\w'\*(12'
-.if -\n[bbury]>\n(04 .as 12 "\x'\n[bbury]u+\n(04u'
-.if \n[bblly]>\n(05 .as 12 "\x'\n[bblly]u-\n(05u'
+.if -\n(t>\n(04 .as 12 "\x'\n(tu+\n(04u'
+.if \n(b>\n(05 .as 12 "\x'\n(bu-\n(05u'
 .nr MK 1
-.ds 10 "\E*[.eqnbeg]\R'.eqnfn0 \En(.f'\R'.eqnsz0 \En(.s'\*(12\f[\En[.eqnfn0]]\s[\En[.eqnsz0]]\E*[.eqnend]
+.ds 10 "\E*(eb\R'F \En(.f'\R'Z \En(.s'\*(12\f[\En(F]\s[\En(Z]\E*(ee
 .lf 14
 \&\*(10
-.ps \n[.eqnsz]
-.ft \n[.eqnfn]
+.ps \n(z
+.ft \n(f
 .lf 15
 .EN
 .EQ L
-.nr .eqnsz \n(.s
-.nr .eqnfn \n(.f
-.nr 02 \n[.eqnsz]
+.nr z \n(.s
+.nr f \n(.f
+.nr 02 \n(z
 .ft 1
 .ps \n(02
 .nr 06 0\w'.'
-.nr 07 0\n[bblly]-1
-.ds 12 "\s[\n(02]\f1=
+.nr 07 0\n(b-1
+.ds 12 "\s[\n(02]\f1=
 .nr 03 0\w'\*(12'
-.nr 04 0-\n[bbury]
+.nr 04 0-\n(t
 .if \n(04u<(45m/100u) .nr 04 045m/100u
 .nr 05 0\n(04u+\n(07u+(\n(02p*10u/100u)
-.as 12 "\v'-\n(05u'\h'-\n(03u-\n(06u/2u'\s[\n(02]\f[\n(.f].\h'\n(03u-\n(06u/2u'\v'\n(05u'
+.as 12 "\v'-\n(05u'\h'-\n(03u-\n(06u/2u'\s[\n(02]\f[\n(.f].\h'\n(03u-\n(06u/2u'\v'\n(05u'
 .ds 13 "
 .nr 01 0\w'\*(13'
 .as 13 "\*(12
 .ft 1
 .ps \n(02
 .nr 05 0\w'\(ru'
-.nr 04 0\n[bblly]-1
-.ds 12 "\s[\n(02]\,\f2x\/
+.nr 04 0\n(b-1
+.ds 12 "\s[\n(02]\,\f2x\/
 .nr 07 0\w'\*(12'
-.nr 06 0-\n[bbury]
+.nr 06 0-\n(t
 .if \n(06u<(45m/100u) .nr 06 045m/100u
 .nr 03 0\n(06u+\n(04u+(3*4m/100u)
-.as 12 "\v'-\n(03u'\s[\n(02]\f[\n(.f]\l'-\n(07u\(ru'\v'\n(03u'
+.as 12 "\v'-\n(03u'\s[\n(02]\f[\n(.f]\l'-\n(07u\(ru'\v'\n(03u'
 .as 13 "\*(12
 .ft 1
 .ps \n(02
-.nr 06 0\w'\s[\n(.s/2u]\(->\s0'
-.nr 07 0\n[bblly]-1
-.ds 12 "\s[\n(02]\f1\(pl
+.nr 06 0\w'\s[\n(.s/2u]\(->\s0'
+.nr 07 0\n(b-1
+.ds 12 "\s[\n(02]\f1\(pl
 .nr 03 0\w'\*(12'
-.nr 04 0-\n[bbury]
+.nr 04 0-\n(t
 .if \n(04u<(45m/100u) .nr 04 045m/100u
 .nr 05 0\n(04u+\n(07u+(\n(02p*10u/100u)
-.as 12 "\v'-\n(05u'\h'-\n(03u-\n(06u/2u'\s[\n(02]\f[\n(.f]\s[\n(.s/2u]\(->\s0\h'\n(03u-\n(06u/2u'\v'\n(05u'
-.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.as 12 "\v'-\n(05u'\h'-\n(03u-\n(06u/2u'\s[\n(02]\f[\n(.f]\s[\n(.s/2u]\(->\s0\h'\n(03u-\n(06u/2u'\v'\n(05u'
+.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 13 "\*(12
 .ft 1
 .ps \n(02
 .nr 04 0\w'\(ab'
-.nr 03 0\n[bblly]-1
-.ds 12 "\s[\n(02]\,\f2y\/
+.nr 03 0\n(b-1
+.ds 12 "\s[\n(02]\,\f2y\/
 .nr 07 0\w'\*(12'
-.nr 06 0-\n[bbury]
+.nr 06 0-\n(t
 .if \n(06u<(45m/100u) .nr 06 045m/100u
 .nr 05 0\n(06u+\n(03u+(\n(02p*10u/100u)
-.as 12 "\v'-\n(05u'\h'-\n(07u-\n(04u/2u'\s[\n(02]\f[\n(.f]\(ab\h'\n(07u-\n(04u/2u'\v'\n(05u'
-.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
+.as 12 "\v'-\n(05u'\h'-\n(07u-\n(04u/2u'\s[\n(02]\f[\n(.f]\(ab\h'\n(07u-\n(04u/2u'\v'\n(05u'
+.as 13 "\s[\En(.s*22u*\n(02p/100u/\w' 'u]\j'100000' \s0
 .as 13 "\*(12
 .ds 12 "\h'28u*\n(02p/100u'
 .as 13 "\*(12
 .ft 1
 .ps \n(02
 .nr 06 0\w'ˆ'
-.nr 07 0\n[bblly]-1
+.nr 07 0\n(b-1
 .ds 12 "
 .nr 03 0\w'\*(12'
-.nr 04 0-\n[bbury]
+.nr 04 0-\n(t
 .if \n(04u<(45m/100u) .nr 04 045m/100u
 .nr 05 0\n(04u+\n(07u+(\n(02p*10u/100u)
-.as 12 "\v'-\n(05u'\h'-\n(03u-\n(06u/2u'\s[\n(02]\f[\n(.f]ˆ\h'\n(03u-\n(06u/2u'\v'\n(05u'
+.as 12 "\v'-\n(05u'\h'-\n(03u-\n(06u/2u'\s[\n(02]\f[\n(.f]ˆ\h'\n(03u-\n(06u/2u'\v'\n(05u'
 .as 13 "\*(12
 .ft 1
 .ps \n(02
-.nr 04 0\w'\s[\n(.s*3u/4u]\(ap\s0'
-.nr 03 0\n[bblly]-1
-.ds 12 "\s[\n(02]\,\f2z\/
+.nr 04 0\w'\s[\n(.s*3u/4u]\(ap\s0'
+.nr 03 0\n(b-1
+.ds 12 "\s[\n(02]\,\f2z\/
 .nr 07 0\w'\*(12'
-.nr 06 0-\n[bbury]
+.nr 06 0-\n(t
 .if \n(06u<(45m/100u) .nr 06 045m/100u
 .nr 05 0\n(06u+\n(03u+(\n(02p*10u/100u)
-.as 12 "\v'-\n(05u'\h'-\n(07u-\n(04u/2u'\s[\n(02]\f[\n(.f]\s[\n(.s*3u/4u]\(ap\s0\h'\n(07u-\n(04u/2u'\v'\n(05u'
+.as 12 "\v'-\n(05u'\h'-\n(07u-\n(04u/2u'\s[\n(02]\f[\n(.f]\s[\n(.s*3u/4u]\(ap\s0\h'\n(07u-\n(04u/2u'\v'\n(05u'
 .as 13 "\*(12
-.ds 12 "\s[\n(02]\f1a\f1b\f1c
+.ds 12 "\s[\n(02]\f1a\f1b\f1c
 .as 13 "\*(12
-.ds 12 "\s[\n(02]\f3d\f3e\f3f
+.ds 12 "\s[\n(02]\f3d\f3e\f3f
 .as 13 "\*(12
-.ds 12 "\s[\n(02]\,\f2g
+.ds 12 "\s[\n(02]\,\f2g
 .as 13 "\*(12
 .nr 03 \n(02+2
-.ds 12 "\s[\n(03]\f2b\f2i\f2g
+.ds 12 "\s[\n(03]\f2b\f2i\f2g
 .as 13 "\*(12
-.as 13 "\/
-.ds 12 "\v'-5u*\n(02p/100u'\s[\n(02]\fRh\v'5u*\n(02p/100u'
+.as 13 "\/
+.ds 12 "\v'-5u*\n(02p/100u'\s[\n(02]\fRh\v'5u*\n(02p/100u'
 .as 13 "\*(12
 .nr 04 0+\n(.vu-\n(02p+(\n(02p*70u/100u)
 .nr 05 0+\n(.vu-\n(02p+(\n(02p*25u/100u)
 .nr 03 0\w'\*(13'
-.if -\n[bbury]>\n(04 .as 13 "\x'\n[bbury]u+\n(04u'
-.if \n[bblly]>\n(05 .as 13 "\x'\n[bblly]u-\n(05u'
+.if -\n(t>\n(04 .as 13 "\x'\n(tu+\n(04u'
+.if \n(b>\n(05 .as 13 "\x'\n(bu-\n(05u'
 .nr MK 2
-.ds 10 "\E*[.eqnbeg]\R'.eqnfn0 \En(.f'\R'.eqnsz0 \En(.s'\h'\n[.eqnmk]u-\n(01u'\*(13\f[\En[.eqnfn0]]\s[\En[.eqnsz0]]\E*[.eqnend]
+.ds 10 "\E*(eb\R'F \En(.f'\R'Z \En(.s'\h'\n(mu-\n(01u'\*(13\f[\En(F]\s[\En(Z]\E*(ee
 .lf 17
 \&\*(10
-.ps \n[.eqnsz]
-.ft \n[.eqnfn]
+.ps \n(z
+.ft \n(f
 .lf 18
 .EN

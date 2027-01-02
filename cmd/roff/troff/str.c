@@ -24,7 +24,7 @@ void
 tr_ds(char **args)
 {
   if (args[1])
-    str_set(map(args[1]), args[2] ? args[2] : "");
+    str_set(map_req(args[1]), args[2] ? args[2] : "");
 }
 
 void
@@ -32,7 +32,7 @@ tr_as(char **args)
 {
   int   reg;
   char *s1, *s2, *s;
-  reg = map(args[1]);
+  reg = map_req(args[1]);
   s1  = str_get(reg) ? str_get(reg) : "";
   s2  = args[2] ? args[2] : "";
   s   = emalloc(strlen(s1) + strlen(s2) + 1);
@@ -47,7 +47,7 @@ tr_rm(char **args)
 {
   int i;
   for (i = 1; args[i]; i++)
-    str_rm(map(args[i]));
+    str_rm(map_req(args[i]));
 }
 
 void
@@ -55,7 +55,7 @@ tr_rn(char **args)
 {
   if (!args[2])
     return;
-  str_rn(map(args[1]), map(args[2]));
+  str_rn(map_req(args[1]), map_req(args[2]));
 }
 
 static void
@@ -75,7 +75,7 @@ macrobody(struct sbuf *sbuf, char *end)
         cp_back(c);
         continue;
       }
-      req = args_readname(n_cp);
+      req = args_readname(0);
       if (!strcmp(end, req)) {
         in_push(end, NULL);
         cp_back(c_cc);
@@ -100,7 +100,7 @@ tr_de(char **args)
   int         id;
   if (!args[1])
     return;
-  id = map(args[1]);
+  id = map_req(args[1]);
   sbuf_init(&sbuf);
   if (args[0][1] == 'a' && args[0][2] == 'm' && str_get(id))
     sbuf_append(&sbuf, str_get(id));
@@ -108,7 +108,7 @@ tr_de(char **args)
   str_set(id, sbuf_buf(&sbuf));
   sbuf_done(&sbuf);
   if (!n_cp && args[3]) /* parse the arguments as request argv[3] */
-    str_dset(id, str_dget(map(args[3])));
+    str_dset(id, str_dget(map_req(args[3])));
 }
 
 void
@@ -123,7 +123,7 @@ tr_chop(char **args)
 {
   struct sbuf sbuf;
   int         id;
-  id = map(args[1]);
+  id = map_req(args[1]);
   if (str_get(id)) {
     sbuf_init(&sbuf);
     sbuf_append(&sbuf, str_get(id));
@@ -140,8 +140,8 @@ tr_co(char **args)
 {
   char *src = args[1];
   char *dst = args[2];
-  if (src && dst && str_get(map(src)))
-    str_set(map(dst), str_get(map(src)));
+  if (src && dst && str_get(map_req(src)))
+    str_set(map_req(dst), str_get(map_req(src)));
 }
 
 void
@@ -149,13 +149,13 @@ tr_coa(char **args)
 {
   char *src = args[1];
   char *dst = args[2];
-  if (src && dst && str_get(map(src))) {
+  if (src && dst && str_get(map_req(src))) {
     struct sbuf sb;
     sbuf_init(&sb);
-    if (str_get(map(dst)))
-      sbuf_append(&sb, str_get(map(dst)));
-    sbuf_append(&sb, str_get(map(src)));
-    str_set(map(dst), sbuf_buf(&sb));
+    if (str_get(map_req(dst)))
+      sbuf_append(&sb, str_get(map_req(dst)));
+    sbuf_append(&sb, str_get(map_req(src)));
+    str_set(map_req(dst), sbuf_buf(&sb));
     sbuf_done(&sb);
   }
 }

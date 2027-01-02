@@ -67,10 +67,15 @@ args_readname(int two)
   sbuf_init(&sbuf);
   while (c == ' ' || c == '\t' || c == c_ni)
     c = cp_next();
-  while (c > 0 && c != ' ' && c != '\t' && c != '\n' && (!two || i < 2)) {
+  if (c == ROFF_MARKC)
+    two = 0;
+  while (c > 0 && c != ' ' && c != '\t' && c != '\n') {
     if (c != c_ni) {
+      // two characters, which may be more than two bytes
+      if (two && i == 2 && (c & 0xc0) != 0x80)
+        break;
+      i += (c & 0xc0) != 0x80;
       sbuf_add(&sbuf, c);
-      i++;
     }
     c = cp_next();
   }
@@ -187,7 +192,7 @@ args_words(struct sbuf *sbuf)
 void
 args_string(struct sbuf *sbuf)
 {
-  char *s = args_readname(n_cp);
+  char *s = args_readname(0);
   sbuf_append(sbuf, s);
   sbuf_add(sbuf, 0);
   free(s);
@@ -215,7 +220,7 @@ args_ochar(struct sbuf *sbuf)
 void
 args_name(struct sbuf *sbuf)
 {
-  char *s = args_readname(n_cp);
+  char *s = args_readname(0);
   sbuf_append(sbuf, s);
   sbuf_add(sbuf, 0);
   free(s);

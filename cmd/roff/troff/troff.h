@@ -89,10 +89,20 @@ noreturn void tr_full(const char *what, int max);
 #else
 #define ESC_BIDI ""
 #endif
+#if FEATURE_TROFF_ITALIC_CORRECTION
+#define ESC_ITALIC "/,"
+#else
+#define ESC_ITALIC ""
+#endif
+#if FEATURE_TROFF_PARAGRAPH_ADJUST
+#define ESC_COST "j"
+#else
+#define ESC_COST ""
+#endif
 /* \X'ccc' quoted escape sequences */
 #define ESC_Q "bCDhHjlLNoRSvwxX" ESC_ZERO_WIDTH ESC_CONDITION
 /* \Xc \X(cc \X[ccc] escape sequences */
-#define ESC_P "*fgkns" ESC_COLOR
+#define ESC_P "*fgkmns"
 
 /* special characters */
 extern int  c_ec;     /* escape character (\) */
@@ -446,15 +456,18 @@ void  sstr_back(int c);
 
 int   map(char *s);     /* map name s to an index */
 char *map_name(int id); /* return the name mapped to id */
+int   map_req(char *s); // map the name a request was given
 void  map_done(void);
 
 void dir_fix(struct sbuf *sbuf, char *s);
 void dir_done(void);
 
 /* builtin number registers; n_X for .X register */
-#define n_a        (*nreg(DOTMAP('a')))
-#define n_cp       (*nreg(DOTMAP('C')))
-#define n_d        (*nreg(DOTMAP('d')))
+#define n_a  (*nreg(DOTMAP('a')))
+#define n_cp (*nreg(DOTMAP('C')))
+#define n_d  (*nreg(DOTMAP('d')))
+// names are two characters, as troff had them, unless they start with ROFF_MARK
+#define n_short    (!FEATURE_TROFF_LONG_NAMES || n_cp)
 #define n_f        (*nreg(DOTMAP('f')))
 #define n_h        (*nreg(DOTMAP('h')))
 #define n_i        (*nreg(DOTMAP('i')))
@@ -523,10 +536,10 @@ void dir_done(void);
 #define n_lt       (*nreg(map(".lt")))       /* .lt value */
 #define n_lt0      (*nreg(map(".lt0")))      /* previous .lt value */
 #define n_v0       (*nreg(map(".v0")))       /* last .v */
-#define n_llx      (*nreg(map("bbllx")))     /* \w bounding box */
-#define n_lly      (*nreg(map("bblly")))     /* \w bounding box */
-#define n_urx      (*nreg(map("bburx")))     /* \w bounding box */
-#define n_ury      (*nreg(map("bbury")))     /* \w bounding box */
+#define n_llx      (*nreg(map(ROFF_LLX)))    /* \w bounding box */
+#define n_lly      (*nreg(map(ROFF_LLY)))    /* \w bounding box */
+#define n_urx      (*nreg(map(ROFF_URX)))    /* \w bounding box */
+#define n_ury      (*nreg(map(ROFF_URY)))    /* \w bounding box */
 
 /* functions for implementing read-only registers */
 int f_nexttrap(void); /* .t */

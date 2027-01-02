@@ -42,8 +42,13 @@ cparg(char *d, int len)
   if (c == '(') {
     i += utf8next(d + i, cp_noninext);
     i += utf8next(d + i, cp_noninext);
-  } else if (!n_cp && c == '[') {
+  } else if (c == '[') {
     c = cp_noninext();
+    if (n_short && c != ROFF_MARKC) {
+      cp_back(c);
+      strcpy(d, "[");
+      return 0;
+    }
     while (c >= 0 && c != ']' && c != ' ') {
       if (i + 1 < len)
         d[i++] = c;
@@ -185,7 +190,7 @@ cp_numdef(void)
     return;
   }
   *s++ = '\0';
-  num_set(map(arg), eval_re(s, num_get(map(arg)), 'u'));
+  num_set(map_req(arg), eval_re(s, num_get(map_req(arg)), 'u'));
   free(arg);
 }
 
@@ -276,8 +281,10 @@ cp_next(void)
     return in_next();
   c = cp_raw();
   if (c == c_ec) {
-    c = cp_raw();
-    if (c == 'E' && !cp_cpmode)
+    int marked = (c = cp_raw()) == ROFF_MARKC;
+    if (marked)
+      c = cp_raw();
+    if (c == 'E' && !cp_cpmode && (FEATURE_TROFF_DEFERRED_ESCAPE || marked))
       c = cp_next();
     if (c == '"') {
       while (c >= 0 && c != '\n')
@@ -309,11 +316,13 @@ cp_next(void)
       cp_cond();
       c = cp_next();
 #endif
-    } else if (c == 'R' && !cp_cpmode) {
+    } else if (c == 'R' && !cp_cpmode && (FEATURE_TROFF_INLINE_REGISTER || marked)) {
       cp_numdef();
       c = cp_next();
     } else {
       cp_back(c);
+      if (marked)
+        cp_back(ROFF_MARKC);
       c = c_ec;
     }
   }

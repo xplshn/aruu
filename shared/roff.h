@@ -20,6 +20,18 @@
 #include "utf.h"
 #include "util.h"
 
+// a control character no document holds. the preprocessors put it in front of a name or an
+// escape letter, and the typesetter reads that in the full language whatever the switches say
+#define ROFF_MARK  "\002"
+#define ROFF_MARKC '\002'
+// an escape a preprocessor writes
+#define ROFF_OWN "\\" ROFF_MARK
+// the registers \w leaves the bounds of the ink in
+#define ROFF_LLX ROFF_MARK "l"
+#define ROFF_LLY ROFF_MARK "b"
+#define ROFF_URX ROFF_MARK "r"
+#define ROFF_URY ROFF_MARK "t"
+
 // where fonts and macros are, and the variables which say otherwise
 #define ROFF_FONTS      PREFIX "/share/roff/font"
 #define ROFF_MACROS     PREFIX "/share/roff/tmac"

@@ -78,7 +78,7 @@ tr_di(char **args)
     cdiv = cdiv ? cdiv + 1 : divs;
     memset(cdiv, 0, sizeof(*cdiv));
     sbuf_init(&cdiv->sbuf);
-    cdiv->reg  = map(args[1]);
+    cdiv->reg  = map_req(args[1]);
     cdiv->treg = -1;
     if (args[0][2] == 'a' && str_get(cdiv->reg)) /* .da */
       sbuf_append(&cdiv->sbuf, str_get(cdiv->reg));
@@ -546,7 +546,7 @@ void
 tr_mk(char **args)
 {
   if (args[1])
-    num_set(map(args[1]), n_d);
+    num_set(map_req(args[1]), n_d);
   else
     n_mk = n_d;
 }
@@ -784,7 +784,6 @@ tr_fc(char **args)
   }
 }
 
-#if FEATURE_TROFF_COLOR
 static void
 ren_cl(char *s)
 {
@@ -798,7 +797,6 @@ tr_cl(char **args)
 {
   ren_cl(args[1]);
 }
-#endif
 
 void
 tr_ab(char **args)
@@ -836,7 +834,7 @@ ren_cmd(struct wb *wb, int c, char *arg)
       wb_setcost(wb, eval(arg, 0));
       break;
     case 'k':
-      num_set(map(arg), wb == cwb ? f_hpos() - n_lb : wb_wid(wb));
+      num_set(map_req(arg), wb == cwb ? f_hpos() - n_lb : wb_wid(wb));
       break;
     case 'L':
       ren_vlcmd(wb, arg);
@@ -844,11 +842,9 @@ ren_cmd(struct wb *wb, int c, char *arg)
     case 'l':
       ren_hlcmd(wb, arg);
       break;
-#if FEATURE_TROFF_COLOR
     case 'm':
       ren_cl(arg);
       break;
-#endif
     case 'o':
       ren_ocmd(wb, arg);
       break;
@@ -935,6 +931,10 @@ ren_put(struct wb *wb, char *c, int (*next)(void), void (*back)(int))
     return;
   }
   if (c[0] == c_ec) {
+    // a preprocessor marks the escapes it writes, which the switches dont take away
+    int marked = c[1] == ROFF_MARKC;
+    if (marked)
+      c[1] = next();
     if (c[1] == 'z') {
       w = wb_wid(wb);
       ren_char(wb, next, back);
@@ -942,8 +942,8 @@ ren_put(struct wb *wb, char *c, int (*next)(void), void (*back)(int))
       return;
     }
     /* \< and \> are the characters until a document has asked for a direction */
-    if (strchr(" bCcDdefHhjkLlNoprSsuvXxz0^|!{}&/," ESC_ZERO_WIDTH ESC_COLOR, c[1])
-        || (dir_do && strchr(ESC_BIDI, c[1]))) {
+    if (strchr(" bCcDdefHhkLlNoprSsuvXxz0^|!{}&" ESC_ITALIC ESC_COST ESC_ZERO_WIDTH ESC_COLOR, c[1])
+        || (marked && strchr("/,jm", c[1])) || (dir_do && strchr(ESC_BIDI, c[1]))) {
       char *arg = NULL;
       if (strchr(ESC_P, c[1]))
         arg = unquotednext(c[1], next, back);
@@ -1017,6 +1017,12 @@ ren_wid(int (*next)(void), void (*back)(int))
   odiv_end();
   n = wb_wid(&wb);
   wb_wconf(&wb, &n_ct, &n_st, &n_sb, &n_llx, &n_lly, &n_urx, &n_ury);
+#if FEATURE_TROFF_GLYPH_BOUNDS
+  num_set(map("bbllx"), n_llx);
+  num_set(map("bblly"), n_lly);
+  num_set(map("bburx"), n_urx);
+  num_set(map("bbury"), n_ury);
+#endif
   wb_done(&wb);
   return n;
 }
@@ -1321,7 +1327,7 @@ tr_wh(char **args)
       treg[id] = -1;
     return;
   }
-  reg = map(args[2]);
+  reg = map_req(args[2]);
   if (id < 0) /* find an unused position in treg[] */
     id = trap_byreg(-1);
   if (id < 0 && ntraps == NTRAPS)
@@ -1339,7 +1345,7 @@ tr_ch(char **args)
   int id;
   if (!args[1])
     return;
-  reg = map(args[1]);
+  reg = map_req(args[1]);
   id  = trap_byreg(reg);
   if (id >= 0) {
     if (args[2])
@@ -1356,7 +1362,7 @@ tr_dt(char **args)
     return;
   if (args[2]) {
     cdiv->tpos = eval(args[1], 'v');
-    cdiv->treg = map(args[2]);
+    cdiv->treg = map_req(args[2]);
   } else {
     cdiv->treg = -1;
   }
@@ -1365,7 +1371,7 @@ tr_dt(char **args)
 void
 tr_em(char **args)
 {
-  trap_em = args[1] ? map(args[1]) : -1;
+  trap_em = args[1] ? map_req(args[1]) : -1;
 }
 
 static int

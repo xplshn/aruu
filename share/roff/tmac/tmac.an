@@ -38,7 +38,7 @@
 .nr }D 0
 .nr }1 0
 .nr }X 1000000
-.ds }q I
+.ds }q \fI
 .lt \n(LLu
 .if \n(}G \{\
 .  if r LT .lt \n(LTu
@@ -52,7 +52,8 @@
 .  if r TS .nr }t \n(TSu
 .  if r FT .nr }f \n(FTu
 .  if d HF .ds }K \*(HF
-.  if d MF .ds }q \*(MF
+.  if d MF .ie \n(}N .ds }q \f[\*(MF]
+.  if d MF .el .ds }q \f(\*(MF
 .  if r S .if t .nr }S \nS
 .  if r P .pn \nP
 .  if r CS .nr }C \n(CS
@@ -99,13 +100,15 @@
 .  ds rq \(rq
 .  ds Tm \(tm \}
 .\" pages made from other formats read the edge the text has
-.nr an-margin \n(}eu
+.if \n(}N .nr an-margin \n(}eu
 .\"
 .\" the edge and the indent as a section starts with them
 .de }0
+.\" }z is a depth as a letter, which makes the names of an indent two characters long
+.af }z a
 .nr }d 0
 .nr }b \\n(}eu
-.nr an-margin \\n(}eu
+.if \\n(}N .nr an-margin \\n(}eu
 .nr }p \\n(}Iu
 ..
 .\" roman, filled, at the left edge of the text
@@ -154,7 +157,7 @@
 .if \\n(}a .}N
 .nr }n 1
 .ds }1 \\$1(\\$2)
-.if \\n(}G .if d MF .ds }1 \\f[\\*(MF]\\$1\\fP(\\$2)
+.if \\n(}G .if d MF .ds }1 \\*(}q\\$1\\fP(\\$2)
 .ds }2 "\\$3
 .ds }3 "\\$4
 .ds }4 "\\$5
@@ -197,7 +200,7 @@
 .}i
 .sp |1i
 .\" the heading rows of a table which goes on, as tbl defines them
-.  tbl.head \}
+.  T^ \}
 ..
 .\" the number of the page, with a letter after it past the one -r X names
 .de }P
@@ -314,8 +317,9 @@
 .de RS
 .br
 .nr }d +1
-.nr }o\\n(}d \\n(}b
-.nr }q\\n(}d \\n(}p
+.nr }z \\n(}d
+.nr {\\n(}z \\n(}b
+.nr ]\\n(}z \\n(}p
 .ie \\n(.$ .nr }b +\\$1n
 .el .nr }b +\\n(}pu
 .nr }p \\n(}Iu
@@ -330,8 +334,9 @@
 .nr }l \\$1
 .if \\n(}l<1 .nr }l 1
 .if \\n(}l<=\\n(}d \{\
-.  nr }b \\n[}o\\n(}l]
-.  nr }p \\n[}q\\n(}l]
+.  nr }z \\n(}l
+.  nr }b \\n({\\n(}z
+.  nr }p \\n(]\\n(}z
 .  nr }d \\n(}l-1 \}
 .in \\n(}bu
 ..
@@ -481,15 +486,17 @@
 ..
 .\" .MR page section punctuation: a reference to another page
 .de MR
-\\f[\\*(}q]\\$1\\fP(\\$2)\\$3
+\\*(}q\\$1\\fP(\\$2)\\$3
 ..
-.\" .URL address text punctuation, and .MTO for mail
+.\" .URL address text punctuation, and .MTO for mail. names of two characters would make
+.\" them .UR and .MT
+.if \n(}N \{\
 .de URL
 \\$2 <\\$1>\\$3
 ..
 .de MTO
 \\$2 <\\$1>\\$3
-..
+.. \}
 .\" .OP flag argument: an option of a synopsis
 .de OP
 .ie \\n(.$>1 [\\fB\\$1\\fP \\fI\\$2\\fP]

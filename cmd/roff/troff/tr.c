@@ -94,7 +94,7 @@ tr_nr(char **args)
 
   if (!args[2])
     return;
-  id = map(args[1]);
+  id = map_req(args[1]);
   num_set(id, eval_re(args[2], num_get(id), 'u'));
   if (args[3])
     num_setinc(id, eval(args[3], 'u'));
@@ -106,14 +106,14 @@ tr_rr(char **args)
   int i;
 
   for (i = 1; args[i]; i++)
-    num_del(map(args[i]));
+    num_del(map_req(args[i]));
 }
 
 static void
 tr_af(char **args)
 {
   if (args[2])
-    num_setfmt(map(args[1]), args[2]);
+    num_setfmt(map_req(args[1]), args[2]);
 }
 
 static void
@@ -437,7 +437,7 @@ static void
 tr_it(char **args)
 {
   if (args[2]) {
-    n_it  = map(args[2]);
+    n_it  = map_req(args[2]);
     n_itn = eval(args[1], 0);
   } else {
     n_it = 0;
@@ -461,13 +461,13 @@ tr_mc(char **args)
 static void
 tr_blm(char **args)
 {
-  tr_bm = args[1] ? map(args[1]) : -1;
+  tr_bm = args[1] ? map_req(args[1]) : -1;
 }
 
 static void
 tr_lsm(char **args)
 {
-  tr_sm = args[1] ? map(args[1]) : -1;
+  tr_sm = args[1] ? map_req(args[1]) : -1;
 }
 #endif
 
@@ -759,7 +759,7 @@ tr_nextreq(void)
     arg0  = dotted(mac, '.');
     tr_nextreq_exec(mac, arg0, 0);
   } else {
-    mac  = args_readname(n_cp);
+    mac  = args_readname(n_short);
     arg0 = dotted(mac, c);
     tr_nextreq_exec(mac, arg0, 1);
   }

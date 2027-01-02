@@ -22,8 +22,11 @@
 
 #define T_BIN(c1, c2) (((c1) << 8) | (c2))
 #define T_SOFTSEP     ("^~{}(),\"\n\t =:|.+-*/\\,()[]<>!")
-#define ESAVE         "\\E*[.eqnbeg]\\R'" EQNFN "0 \\En(.f'\\R'" EQNSZ "0 \\En(.s'"
-#define ELOAD         "\\f[\\En[" EQNFN "0]]\\s[\\En[" EQNSZ "0]]\\E*[.eqnend]"
+// the font and size around an equation are saved and put back where its string lands
+#define ESAVE                                                                                      \
+  EQNE "*(" EQNBEG ROFF_OWN "R'" EQNFNIN " " EQNE "n(.f'" ROFF_OWN "R'" EQNSZIN " " EQNE "n(.s'"
+#define ELOAD                                                                                      \
+  "\\f[" ROFF_MARK EQNE "n(" EQNFNIN "]\\s[" ROFF_MARK EQNE "n(" EQNSZIN "]" EQNE "*(" EQNEND
 
 static char *kwds[] = {
     "fwd",          "down",          "back",      "up",    "bold", "italic",   "roman", "font",

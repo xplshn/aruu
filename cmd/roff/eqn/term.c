@@ -109,7 +109,7 @@ term_gap(struct box *box, int gap, int cur, int breakable)
   if (gap == S_S1 && !(T_ATOM(box->tcur) == T_INNER && cur == T_INNER))
     return;
   if (breakable)
-    box_putf(box, "\\j'%d' ", def_brcost(T_ATOM(box->tcur)));
+    box_putf(box, ROFF_OWN "j'%d' ", def_brcost(T_ATOM(box->tcur)));
   else
     box_putf(box, "\\h'%du'", dev_cell);
 }

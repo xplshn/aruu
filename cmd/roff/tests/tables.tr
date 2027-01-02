@@ -116,7 +116,7 @@ T};up
 .TE
 set TW \n(TW
 .de hd
-.if d tbl.head .tbl.head
+.T^
 ..
 .wh 0 hd
 .bp

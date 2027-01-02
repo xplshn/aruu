@@ -29,7 +29,7 @@
 static char gfont[FNLEN]  = "2";
 static char grfont[FNLEN] = "1";
 static char gbfont[FNLEN] = "3";
-static char gsize[FNLEN]  = "\\n[" EQNSZ "]";
+static char gsize[FNLEN]  = "\\n(" EQNSZ;
 static char eqn_lineup[128]; /* the lineup horizontal request */
 static int  eqn_lineupreg;   /* the number register holding lineup width */
 static int  eqn_mk;          /* the value of MK */
@@ -457,10 +457,10 @@ eqn_left(int flg, struct box *pre, int sz0, char *fn0)
       box_under(box);
     } else if (!tok_jmp("vec")) {
       printf(".ft %s\n", grfont);
-      box_accent(box, "\\s[\\n(.s/2u]\\(->\\s0");
+      box_accent(box, "\\s[" ROFF_MARK "\\n(.s/2u]\\(->\\s0");
     } else if (!tok_jmp("tilde")) {
       printf(".ft %s\n", grfont);
-      box_accent(box, "\\s[\\n(.s*3u/4u]\\(ap\\s0");
+      box_accent(box, "\\s[" ROFF_MARK "\\n(.s*3u/4u]\\(ap\\s0");
     } else if (!tok_jmp("hat")) {
       printf(".ft %s\n", grfont);
       box_accent(box, "ˆ");
@@ -575,6 +575,9 @@ eqn_read(int style)
 // ?man A terminal cannot move by less than a line, so there eqn gives every part of
 // ?man a fraction, a script, a limit or a pile lines of its own, and builds brackets
 // ?man and roots of characters.
+// ?man
+// ?man A document which defines the strings eb and ee has them set around every
+// ?man equation.
 // ?man ## ENVIRONMENT
 // ?man `ROFF_DEVICE`
 // ?man : The device, when no -T names one.

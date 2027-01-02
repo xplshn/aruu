@@ -5,6 +5,9 @@
 
 #include "roff.h"
 
+// the start of every name tbl defines, which is longer than troff's own
+#define TBL ROFF_MARK "tbl."
+
 /* what a line of a format says of one column */
 struct key {
   char type; /* l r c n a s ^ - = */
@@ -62,7 +65,7 @@ struct row {
 };
 
 struct table {
-  int center, expand, box, allbox, doublebox;
+  int  center, expand, box, allbox, doublebox;
   int  tab, point;
   int  nospaces, nowarn;
   char linesize[8]; /* the weight of the rules in points, "" for that of the type */

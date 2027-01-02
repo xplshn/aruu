@@ -41,12 +41,12 @@ hy_cget(char *d, char *s)
   int i = 0;
   if (s[0] != '\\')
     return utf8read(&s, d);
-  if (s[1] == '[') {
-    s += 2;
-    while (*s && *s != ']' && i < GNLEN - 1)
-      d[i++] = *s++;
+  if (s[1] == '[' && (!n_short || s[2] == ROFF_MARKC)) {
+    char *r = s + (s[2] == ROFF_MARKC ? 3 : 2);
+    while (*r && *r != ']' && i < GNLEN - 1)
+      d[i++] = *r++;
     d[i] = '\0';
-    return *s ? i + 3 : i + 2;
+    return (int)(r - s) + (*r == ']');
   }
   if (s[1] == '(') {
     s += 2;
@@ -75,7 +75,7 @@ hy_cput(char *d, char *s)
   else if (s[0] == '\\')
     strcpy(d, s);
   else if (!s[2])
-    snprintf(d, GNLEN, "\\[%s]", s);
+    snprintf(d, GNLEN, "\\C'%s'", s);
   return strlen(d);
 }
 

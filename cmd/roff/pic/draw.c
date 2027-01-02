@@ -37,14 +37,14 @@ at(struct point p)
 {
   printf("\\h'%.3fi'\\v'%.3fi-1v'", px(p.x), py(p.y));
   if (ink)
-    printf("\\m[%s]", ink);
+    printf(ROFF_OWN "m[" ROFF_MARK "%s]", ink);
 }
 
 static void
 done(void)
 {
   if (ink)
-    fputs("\\m[]", stdout);
+    fputs(ROFF_OWN "m[" ROFF_MARK "]", stdout);
   fputs("\n.sp -1\n", stdout);
 }
 
@@ -421,7 +421,7 @@ texts(const struct object *o)
       continue;
     printf("\\h'%.3fi'", px(o->c.x));
     if (o->stroke) /* the colour of the lines is that of the strings */
-      printf("\\m[%s]", o->stroke);
+      printf(ROFF_OWN "m[" ROFF_MARK "%s]", o->stroke);
     if (angle)
       printf("\\v'%.3fi-1v'\\X'rotate %d'\\v'1v-%.3fi'", py(o->c.y), angle, py(o->c.y));
     if (!t->just)
@@ -432,7 +432,7 @@ texts(const struct object *o)
     if (angle)
       fputs("\\X'rotate 0'", stdout);
     if (o->stroke)
-      fputs("\\m[]", stdout);
+      fputs(ROFF_OWN "m[" ROFF_MARK "]", stdout);
     fputs("\n.sp -1\n", stdout);
   }
 }
@@ -560,10 +560,10 @@ draw(const struct scope *s, double maxwidth, double maxheight)
   origin.y = hi.y;
 
   printf(".PS %.3fi %.3fi\n", height * f, width * f);
-  puts(".br\n.nr pic.u \\n(.u\n.nf");
+  puts(".br\n.nr " ROFF_MARK "u \\n(.u\n.nf");
   printf(".ne %.3fi+1v\n.rs\n", height * f);
   puts(".if n .sp"); /* the top line of a box on a terminal takes a row of its own */
   objects(s);
   printf(".sp %.3fi\n", height * f);
-  puts(".if \\n[pic.u] .fi\n.br");
+  puts(".if \\n(" ROFF_MARK "u .fi\n.br");
 }

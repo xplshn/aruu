@@ -112,7 +112,7 @@ filter(FILE *f, const char *name)
 // ?man above and \\Rx repeats x over the column.
 // ?man
 // ?man The rows before a line .TH head the table: tbl defines them as the macro
-// ?man tbl.head, which a macro package calls at the top of each new page, as that
+// ?man T^, which a macro package calls at the top of each new page, as that
 // ?man of man(1) does. The register TW holds the width of the table set last.
 // ?man ## EXAMPLES
 // ?man `tbl doc.1 | troff -T term -man | dpost -f txt`

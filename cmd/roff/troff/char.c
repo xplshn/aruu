@@ -36,6 +36,17 @@ quotednext(int (*next)(void), void (*back)(int))
   return sbuf_out(&sb);
 }
 
+// [ after an escape opens a name while long names are on, and always before ROFF_MARK, which is
+// dropped unless the name it starts is kept, as of a register or a string
+static int
+bracket(int cmd, int (*next)(void), void (*back)(int))
+{
+  int c = next();
+  if (c != ROFF_MARKC || strchr("*gkn", cmd))
+    back(c);
+  return !n_short || c == ROFF_MARKC;
+}
+
 /* read unquoted arguments of escape sequences (ESC_P) */
 char *
 unquotednext(int cmd, int (*next)(void), void (*back)(int))
@@ -51,7 +62,7 @@ unquotednext(int cmd, int (*next)(void), void (*back)(int))
   if (c == '(') {
     sbuf_add(&sb, next());
     sbuf_add(&sb, next());
-  } else if (!n_cp && c == '[') {
+  } else if (c == '[' && bracket(cmd, next, back)) {
     c = next();
     while (c > 0 && c != '\n' && c != ']') {
       sbuf_add(&sb, c);
@@ -97,7 +108,7 @@ charnext(char *c, int (*next)(void), void (*back)(int))
       l = utf8next(c, next);
       l += utf8next(c + l, next);
       return '(';
-    } else if (!n_cp && c[1] == '[') {
+    } else if (c[1] == '[' && bracket('[', next, back)) {
       l = 0;
       n = next();
       while (n >= 0 && n != '\n' && n != ']' && l < GNLEN - 1) {
@@ -185,8 +196,8 @@ unquotedread(char **sp, char *d)
     s++;
     *d++ = *s++;
     *d++ = *s++;
-  } else if (!n_cp && *s == '[') {
-    s++;
+  } else if (*s == '[' && (!n_short || s[1] == ROFF_MARKC)) {
+    s += s[1] == ROFF_MARKC ? 2 : 1;
     while (*s && *s != ']')
       *d++ = *s++;
     if (*s == ']')
@@ -220,16 +231,20 @@ escread(char **s, char **d)
   utf8read(s, r);
   if (r[0] == c_ec) {
     utf8read(s, r + 1);
+    if (r[1] == ROFF_MARKC)
+      utf8read(s, r + 1);
     if (r[1] == '(') {
       utf8read(s, r);
       utf8read(s, r + strlen(r));
-    } else if (!n_cp && r[1] == '[') {
+    } else if (r[1] == '[' && (!n_short || **s == ROFF_MARKC)) {
+      if (**s == ROFF_MARKC)
+        (*s)++;
       while (**s && **s != ']')
         *r++ = *(*s)++;
       *r = '\0';
       if (**s == ']')
         (*s)++;
-    } else if (strchr("CDfHhSsvXx" ESC_COLOR, r[1]) || (dir_do && strchr(ESC_BIDI, r[1]))) {
+    } else if (strchr("CDfHhmSsvXx", r[1]) || (dir_do && strchr(ESC_BIDI, r[1]))) {
       int c = r[1];
       r[0]  = '\0';
       if (strchr(ESC_P, c))

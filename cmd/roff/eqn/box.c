@@ -133,7 +133,7 @@ static void
 box_italiccorrection(struct box *box)
 {
   if (box->atoms && (box->tcur & T_ITALIC))
-    box_put(box, "\\/");
+    box_put(box, ROFF_OWN "/");
   box->tcur &= ~T_ITALIC;
 }
 
@@ -164,7 +164,7 @@ box_beforeput(struct box *box, int type, int breakable)
       } else if (breakable) { /* enlarge a space to match autogaps */
         box_putf(
             box,
-            "\\s[\\En(.s*%du*%sp/100u/\\w' 'u]\\j'%d' \\s0",
+            "\\s[" ROFF_MARK EQNE "n(.s*%du*%sp/100u/\\w' 'u]" ROFF_OWN "j'%d' \\s0",
             autogaps,
             nreg(box->szreg),
             def_brcost(T_ATOM(box->tcur))
@@ -201,7 +201,7 @@ box_puttext(struct box *box, int type, char *s, ...)
   va_end(ap);
   box_beforeput(box, type, 0);
   if (!(box->tcur & T_ITALIC) && (type & T_ITALIC))
-    box_put(box, "\\,");
+    box_put(box, ROFF_OWN ",");
   box_put(box, buf);
   box_afterput(box, type);
   if (dev_cell)
@@ -244,9 +244,9 @@ tok_dim(char *s, int wd, int ht, int dp)
 {
   printf(".nr %s 0\\w'%s'\n", nregname(wd), s);
   if (ht)
-    printf(".nr %s 0-\\n[bbury]\n", nregname(ht));
+    printf(".nr %s 0-\\n(" ROFF_URY "\n", nregname(ht));
   if (dp)
-    printf(".nr %s 0\\n[bblly]\n", nregname(dp));
+    printf(".nr %s 0\\n(" ROFF_LLY "\n", nregname(dp));
 }
 
 static int
@@ -503,11 +503,11 @@ tok_len(char *s, int wd, int len, int ht, int dp)
 {
   printf(".nr %s 0\\w'%s'\n", nregname(wd), s);
   if (len)
-    printf(".nr %s 0\\n[bblly]-\\n[bbury]-2\n", nregname(len));
+    printf(".nr %s 0\\n(" ROFF_LLY "-\\n(" ROFF_URY "-2\n", nregname(len));
   if (dp)
-    printf(".nr %s 0\\n[bblly]-1\n", nregname(dp));
+    printf(".nr %s 0\\n(" ROFF_LLY "-1\n", nregname(dp));
   if (ht)
-    printf(".nr %s 0-\\n[bbury]-1\n", nregname(ht));
+    printf(".nr %s 0-\\n(" ROFF_URY "-1\n", nregname(ht));
 }
 
 /* len[0]: width, len[1]: vertical length, len[2]: height, len[3]: depth */
@@ -606,7 +606,7 @@ box_over(struct box *box, struct box *num, struct box *den)
   /* drawing the bar */
   box_putf(
       box,
-      "\\v'%su'\\f[\\n(.f]\\s[%s]\\l'%su'\\v'-%su'\\h'-%su/2u'",
+      "\\v'%su'\\f[" ROFF_MARK "\\n(.f]\\s[" ROFF_MARK "%s]\\l'%su'\\v'-%su'\\h'-%su/2u'",
       nreg(bar_fall),
       nreg(box->szreg),
       nreg(all_wd),
@@ -648,14 +648,16 @@ box_bracketsel(int dst, int ht, int dp, char **br, int any, int both)
     printf(".if \\w'%s' ", br[i]); /* is this bracket available? */
     if (both) {                    /* check both the height and the depth */
       printf(
-          ".if (%s-(%dm/100)*2)<=(-\\n[bbury]+\\n[bblly]+(%dm/100*2)) ",
+          ".if (%s-(%dm/100)*2)<=(-\\n(" ROFF_URY "+\\n(" ROFF_LLY "+(%dm/100*2)) ",
           nreg(ht),
           e_rulethickness,
           e_axisheight
       );
-      printf(".if (%s*2)<=(-\\n[bbury]+\\n[bblly]-(%dm/100*2)) ", nreg(dp), e_axisheight);
+      printf(
+          ".if (%s*2)<=(-\\n(" ROFF_URY "+\\n(" ROFF_LLY "-(%dm/100*2)) ", nreg(dp), e_axisheight
+      );
     } else {
-      printf(".if (%s+%s)<=(-\\n[bbury]+\\n[bblly]) ", nreg(ht), nreg(dp));
+      printf(".if (%s+%s)<=(-\\n(" ROFF_URY "+\\n(" ROFF_LLY ") ", nreg(ht), nreg(dp));
     }
     printf(".ds %s \"%s\n", sregname(dst), br[i]);
   }
@@ -803,7 +805,13 @@ box_bracket(struct box *box, char *brac, int ht, int dp)
       e_axisheight
   );
   /* printing the output */
-  box_putf(box, "\\f[\\n(.f]\\s[\\n(.s]\\v'%su'%s\\v'-%su'", nreg(fall), sreg(dst), nreg(fall));
+  box_putf(
+      box,
+      "\\f[" ROFF_MARK "\\n(.f]\\s[" ROFF_MARK "\\n(.s]\\v'%su'%s\\v'-%su'",
+      nreg(fall),
+      sreg(dst),
+      nreg(fall)
+  );
   box_toreg(box);
   blen_rm(parlen);
   sregrm(dst);
@@ -903,9 +911,9 @@ sqrt_rad(int dst, int len, int wd)
   printf(".  \\}\n");
   /* adding the handle */
   blen_mk(sreg(rad), srlen);
-  printf(".nr %s \\n[bburx]\n", nregname(sr_rx));
+  printf(".nr %s \\n(" ROFF_URX "\n", nregname(sr_rx));
   blen_mk("\\(rn", rnlen);
-  printf(".nr %s 0%s-\\n[bbllx]-(%dm/100u)\n", nregname(rn_dx), nreg(sr_rx), e_rulethickness);
+  printf(".nr %s 0%s-\\n(" ROFF_LLX "-(%dm/100u)\n", nregname(rn_dx), nreg(sr_rx), e_rulethickness);
   printf(".nr %s 0\n", nregname(wd_diff));
   printf(
       ".if %s<%s .nr %s 0%s-%s\n",
@@ -917,7 +925,7 @@ sqrt_rad(int dst, int len, int wd)
   );
   /* output the radical; align the top of the radical to the baseline */
   printf(
-      ".ds %s \"\\s[\\n(.s]\\f[\\n(.f]"
+      ".ds %s \"\\s[" ROFF_MARK "\\n(.s]\\f[" ROFF_MARK "\\n(.f]"
       "\\v'%su'\\h'%su'\\l'%su+%su\\(rn'\\h'-%su'\\v'-%su'"
       "\\h'-%su-%su'\\v'%su'%s\\v'-%su'\\h'%su+%su'\n",
       nregname(dst),
@@ -1038,7 +1046,7 @@ box_bar(struct box *box)
   );
   box_putf(
       box,
-      "\\v'-%su'\\s%s\\f[\\n(.f]\\l'-%su\\(ru'\\v'%su'",
+      "\\v'-%su'\\s%s\\f[" ROFF_MARK "\\n(.f]\\l'-%su\\(ru'\\v'%su'",
       nreg(bar_rise),
       escarg(nreg(box->szreg)),
       nreg(box_wd),
@@ -1079,7 +1087,7 @@ box_accent(struct box *box, char *c)
   );
   box_putf(
       box,
-      "\\v'-%su'\\h'-%su-%su/2u'\\s%s\\f[\\n(.f]%s\\h'%su-%su/2u'\\v'%su'",
+      "\\v'-%su'\\h'-%su-%su/2u'\\s%s\\f[" ROFF_MARK "\\n(.f]%s\\h'%su-%su/2u'\\v'%su'",
       nreg(ac_rise),
       nreg(box_wd),
       nreg(ac_wd),
@@ -1122,7 +1130,7 @@ box_under(struct box *box)
   );
   box_putf(
       box,
-      "\\v'%su'\\s%s\\f[\\n(.f]\\l'-%su\\(ul'\\v'-%su'",
+      "\\v'%su'\\s%s\\f[" ROFF_MARK "\\n(.f]\\l'-%su\\(ul'\\v'-%su'",
       nreg(bar_fall),
       escarg(nreg(box->szreg)),
       nreg(box_wd),
@@ -1212,13 +1220,13 @@ box_vertspace(struct box *box)
   /* appending \x requests */
   tok_dim(box_toreg(box), box_wd, 0, 0);
   printf(
-      ".if -\\n[bbury]>%s .as %s \"\\x'\\n[bbury]u+%su'\n",
+      ".if -\\n(" ROFF_URY ">%s .as %s \"\\x'\\n(" ROFF_URY "u+%su'\n",
       nreg(htroom),
       sregname(box->reg),
       nreg(htroom)
   );
   printf(
-      ".if \\n[bblly]>%s .as %s \"\\x'\\n[bblly]u-%su'\n",
+      ".if \\n(" ROFF_LLY ">%s .as %s \"\\x'\\n(" ROFF_LLY "u-%su'\n",
       nreg(dproom),
       sregname(box->reg),
       nreg(dproom)

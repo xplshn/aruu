@@ -132,9 +132,9 @@ if_cond(int (*next)(void), void (*back)(int))
   switch (c) {
 #if FEATURE_TROFF_IF_DEFINED
     case 'd':
-      return str_get(map(name)) || str_dget(map(name));
+      return str_get(map_req(name)) || str_dget(map_req(name));
     case 'r':
-      return num_has(map(name));
+      return num_has(map_req(name));
 #endif
 #if FEATURE_TROFF_IF_COLOR_FONT
     case 'm':
