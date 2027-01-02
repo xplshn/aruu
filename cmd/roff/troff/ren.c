@@ -941,7 +941,9 @@ ren_put(struct wb *wb, char *c, int (*next)(void), void (*back)(int))
       wb_hmov(wb, w - wb_wid(wb));
       return;
     }
-    if (strchr(" bCcDdefHhjkLlNoprSsuvXxz0^|!{}&/," ESC_ZERO_WIDTH ESC_COLOR ESC_BIDI, c[1])) {
+    /* \< and \> are the characters until a document has asked for a direction */
+    if (strchr(" bCcDdefHhjkLlNoprSsuvXxz0^|!{}&/," ESC_ZERO_WIDTH ESC_COLOR, c[1])
+        || (dir_do && strchr(ESC_BIDI, c[1]))) {
       char *arg = NULL;
       if (strchr(ESC_P, c[1]))
         arg = unquotednext(c[1], next, back);

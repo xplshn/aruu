@@ -258,7 +258,8 @@ cmdmac(char *dir, char *arg)
 #if FEATURE_TROFF_BIDI
 // ?man
 // ?man `>>`, `<<`
-// ?man : Sets text from the left, or from the right.
+// ?man : Sets text from the left, or from the right. After either, `\<` and `\>` do so
+// ?man within a line, and before both they are the characters.
 #endif
 #if FEATURE_TROFF_PARAGRAPH_ADJUST
 // ?man
