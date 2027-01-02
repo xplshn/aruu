@@ -594,12 +594,27 @@ option_order(const void *a, const void *b)
   return -strcmp(x, y);
 }
 
+// whether an option which is not built is of the group
+static int
+gated_out(const char *group)
+{
+  struct buf mark = {0};
+
+  put(&mark, "{", 1);
+  put(&mark, group, strlen(group));
+  put(&mark, "}", 1);
+  for (size_t i = 0; i < at.src->unbuilt.n; i++)
+    if (strstr(at.src->unbuilt.v[i], mark.s))
+      return 1;
+  return 0;
+}
+
 static void
-check_groups(const struct page *page)
+check_groups(struct page *page)
 {
   for (size_t i = 0; i < page->options.n; i++) {
-    const struct option *o = &page->options.v[i];
-    int                  members = 0;
+    struct option *o       = &page->options.v[i];
+    int            members = 0;
 
     if (!o->group)
       continue;
@@ -612,8 +627,11 @@ check_groups(const struct page *page)
       if (m->required != o->required)
         die_at(at.src->path, m->line, "the group %s has options required and not", o->group);
     }
-    if (members < 2)
+    if (members >= 2)
+      continue;
+    if (!gated_out(o->group))
       die_at(at.src->path, o->line, "the group %s has one option", o->group);
+    o->group = NULL; // what it excludes is not built
   }
 }
 

@@ -350,8 +350,13 @@ comment(struct source *src, const frames_t *frames, const struct ctoken *t)
     die_at(src->path, no, "a man comment does not end");
   if (undecided(frames))
     die_at(src->path, undecided(frames), "a man comment is inside this condition, which cannot be read");
-  if (!active(frames, frames->n))
+  if (!active(frames, frames->n)) {
+    struct buf text = {0};
+
+    put(&text, s, (size_t)(end - s));
+    PUSH(src->unbuilt, text.s);
     return;
+  }
   for (;;) {
     const char *eol = memchr(s, '\n', (size_t)(end - s));
 

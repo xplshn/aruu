@@ -98,6 +98,7 @@ struct source {
   const char *path;
   char       *text;
   lines_t     man;
+  strs_t      unbuilt; /* man comments in what is not built, which only a group looks at */
   ctokens_t   code; /* only what the configuration builds, without comments and directives */
 };
 

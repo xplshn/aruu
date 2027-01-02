@@ -42,7 +42,13 @@ wrong() {
 wrong 'is not a section' '// ?man a: b\n// ?man ## Nonsense\n'
 wrong 'is described twice' '// ?man a: b\n// ?man -a: One.\n// ?man -a: Two.\n'
 wrong 'no ?man comment' 'int x;\n'
+wrong 'has one option' '// ?man a: b\n// ?man -a{x}: One.\n'
 wrong 'defines no nothing' '// ?man a: b\n// ?man code: #nothing\n'
+
+# a group with one option built is no group, when the others are gated out
+printf '// ?man a: b\n// ?man -a{x}: One.\n#if FEATURE_OFF\n// ?man -b{x}: Two.\n#endif\n' > "$dir/g.c"
+"$mkman" -c $here/config.kv "$dir/g.c" > "$dir/g.8" 2> /dev/null || fail "a group gated down to one option is refused"
+grep -q 'Fl b' "$dir/g.8" && fail "an option which is not built is in the page"
 
 # a tracked piece of code is stamped, and a change of it is said
 printf '// ?man a: b\n// ?man It is.\n// ?man tracks: #f\nint f(void) { return 1; }\n' > "$dir/t.c"
