@@ -18,7 +18,7 @@
 
 enum {
   WIDTH_MAX = 78, /* lines of text wider than this are hard to read */
-  STAGES    = 5   /* mdoc, what sets tables, the formatter, what writes pages and the pager */
+  STAGES    = 6   /* mdoc, pictures, tables, the formatter, what writes pages and the pager */
 };
 
 /* the sections in the order a name is looked for in them */
@@ -485,6 +485,7 @@ show(const struct page *p)
   const char *s;
   char        ll[32];
   char       *mdoc[]  = {"mdoc", NULL};
+  char       *pic[]   = {"pic", NULL};
   char       *tbl[]   = {"tbl", NULL};
   char       *troff[] = {"troff", "-T", "term", "-man", ll, NULL};
   char       *dpost[] = {"dpost", "-f", "txt", NULL, NULL, NULL};
@@ -510,6 +511,8 @@ show(const struct page *p)
   n = 0;
   if (macros)
     stages[n++] = mdoc;
+  if (uses(src.s, "PS"))
+    stages[n++] = pic;
   if (macros || uses(src.s, "TS"))
     stages[n++] = tbl;
   stages[n++] = troff;
@@ -556,7 +559,7 @@ issection(const char *s)
 // ?man arguments: [section] name ...
 // ?man Man finds the page of each name, formats it with troff(1) for the terminal
 // ?man and pages it. A page in the mdoc macros goes through mdoc(1) first, and
-// ?man one with tables through tbl(1). A name holding a slash is the file of a page. Without a
+// ?man one with pictures or tables through pic(1) or tbl(1). A name holding a slash is the file of a page. Without a
 // ?man section the sections are looked through in the order 1, 8, 2 to 7 and 9,
 // ?man and the first page found is shown. A page in the directory of the language
 // ?man of LC_MESSAGES is taken before the one which has none.
@@ -576,7 +579,7 @@ issection(const char *s)
 // ?man MANPAGER
 // ?man : The pager, before PAGER and more(1).
 // ?man ## SEE ALSO
-// ?man dpost(1), mdoc(1), tbl(1), troff(1)
+// ?man dpost(1), mdoc(1), pic(1), tbl(1), troff(1)
 // ?man ## DIAGNOSTICS
 // ?man The exit status is 1 when a name has no page, nothing matches, or a page
 // ?man cannot be shown.

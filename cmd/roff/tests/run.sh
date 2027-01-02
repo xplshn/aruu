@@ -1,8 +1,8 @@
 #!/bin/sh
 # the typesetter on documents of its own device, against the output kept beside them
-# usage: run.sh troff eqn refer dpost mkfn tbl mdoc; UPDATE=1 writes the output anew
+# usage: run.sh troff eqn refer dpost mkfn tbl mdoc pic; UPDATE=1 writes the output anew
 set -u
-troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4") mkfn=$(realpath "$5") tbl=$(realpath "$6") mdoc=$(realpath "$7")
+troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4") mkfn=$(realpath "$5") tbl=$(realpath "$6") mdoc=$(realpath "$7") pic=$(realpath "$8")
 cd "$(dirname "$0")" || exit 1
 [ "${UPDATE:-0}" = 1 ] && mkdir -p want
 tmp=$(mktemp -d) || exit 1
@@ -72,6 +72,18 @@ want narrow.txt
 want tables.txt
 "$troff" -F font -T test "$tmp/tables.roff" >"$tmp/tables.drawn" || status=1
 want tables.drawn
+# pictures, as the requests which draw them and as a terminal shows them
+"$pic" pictures.pic >"$tmp/pictures.tr" || status=1
+want pictures.tr
+"$troff" -F $roff/font -M $roff/tmac -T term <"$tmp/pictures.tr" >"$tmp/pictures.z" || status=1
+"$dpost" -F $roff/font -f txt -d style=none <"$tmp/pictures.z" >"$tmp/pictures.txt" || status=1
+want pictures.txt
+printf '.PS\nbox\n' | "$pic" >/dev/null 2>"$tmp/err"
+says 1 'does not end with .PE'
+printf '.PS\nwheel\n.PE\n' | "$pic" >/dev/null 2>"$tmp/err"
+says 1 'wheel begins no statement'
+printf '.PS\nbox at Nowhere\n.PE\n' | "$pic" >/dev/null 2>"$tmp/err"
+says 1 'nothing is labelled Nowhere'
 # a page in the mdoc macros
 "$mdoc" mdoc.1 >"$tmp/mdoc.man" || status=1
 want mdoc.man
@@ -114,4 +126,6 @@ done | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
 says 1 'nested diversions'
 "$dpost" -F font -p folio </dev/null >/dev/null 2>"$tmp/err"
 says 1 'no paper is called folio'
+"$dpost" -F $roff/font -f pdf <"$tmp/page.z" >/dev/null 2>"$tmp/err"
+says 1 'have no shapes for a PDF'
 exit $status

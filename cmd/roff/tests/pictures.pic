@@ -1,0 +1,22 @@
+Pictures of the typesetter.
+.PS
+A: box "in"; arrow; B: circle "out"; arrow; ellipse "two" "lines"
+define pair { box $1 dashed; box $2 }
+move to A.s - (0, 0.7); right; pair("a", "b")
+arrow from B.s down 0.5 then left 1 chop 0
+for i = 1 to 3 do { circle rad i/20 at (i/3, -2) }
+if "a" == "a" then { "equal" at (2, -2) } else { "not" }
+C: [ box wid .5; arrow down .3; box wid .5 ] with .nw at (2.5, -.5)
+line dotted from C.sw to C.se
+spline -> from A.w left .3 then down 1 then right .3
+.PE
+Between them.
+.PS 3i
+copy thru % box wid $1 ht .3 "$1" % until "END"
+.5
+.75
+END
+box invis fill .5; arc -> ; line <-> aligned "along" up 1 right 1
+box color "red" rad .1 thickness 2 "red"; plot 3 "%g left"
+.PE
+After them.
