@@ -113,19 +113,27 @@ sbuf_append(struct sbuf *sb, const char *s)
 }
 
 void
+sbuf_vprintf(struct sbuf *sb, const char *fmt, va_list ap)
+{
+  va_list again;
+  int     len;
+
+  va_copy(again, ap);
+  len = vsnprintf(NULL, 0, fmt, ap);
+  sbuf_grow(sb, len);
+  vsnprintf(sb->s + sb->n, len + 1, fmt, again);
+  va_end(again);
+  sb->n += len;
+}
+
+void
 sbuf_printf(struct sbuf *sb, const char *fmt, ...)
 {
   va_list ap;
-  int     len;
 
   va_start(ap, fmt);
-  len = vsnprintf(NULL, 0, fmt, ap);
+  sbuf_vprintf(sb, fmt, ap);
   va_end(ap);
-  sbuf_grow(sb, len);
-  va_start(ap, fmt);
-  vsnprintf(sb->s + sb->n, len + 1, fmt, ap);
-  va_end(ap);
-  sb->n += len;
 }
 
 void

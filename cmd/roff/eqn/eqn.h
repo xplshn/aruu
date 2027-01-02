@@ -1,5 +1,7 @@
 /*
- * Copyright (C) 2012-2026 Ali Gholami Rudi <ali at rudi dot ir> et al.
+ * NEATEQN NEATROFF PREPROCESSOR
+ *
+ * Copyright (C) 2014-2024 Ali Gholami Rudi <ali at rudi dot ir> et al.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
@@ -13,27 +15,11 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
+#include <stdio.h>
+
 #include "roff.h"
 
-/*
- * NEATEQN MAIN HEADER
- *
- * In Neateqn equations are recursively decomposed into boxes.  eqn.c
- * reads the input and makes eqn boxes by calling appropriate functions
- * from box.c.
- */
-/* predefined array sizes */
-#define FNLEN  32   /* font name length */
-#define SZLEN  32   /* point size length */
-#define LNLEN  1000 /* line length */
-#define NMLEN  32   /* macro name length */
-#define RLEN   12   // a read of a marked register: \n[, the mark, four digits and ]
-#define NPILES 32   /* number of piled items */
-#define NSIZES 8    /* number of bracket sizes */
-#define GNLEN  32   /* glyph name length */
-#define BRLEN  64   /* bracket definition length */
-
-/* registers used by neateqn */
+/* registers used by eqn */
 #define EQNSZ   ROFF_MARK "z" /* register for surrounding point size */
 #define EQNFN   ROFF_MARK "f" /* register for surrounding font */
 #define EQNSZIN ROFF_MARK "Z" // those of an equation within a line
@@ -45,7 +31,9 @@
 // the escape which no level of copy mode interprets, as eqn nests its strings to any depth
 #define EQNE ROFF_OWN "E"
 
-/* helpers */
+// the word for centring on the axis as eqn's own definitions write it, which works whether
+// or not documents may
+#define VCENTER_OWN ROFF_MARK "vcenter"
 
 /* token and atom types */
 #define T_TOK(t)     ((t) & 0x00ff)
@@ -77,48 +65,122 @@
 #define S_S2 e_mediumspace /* medium space */
 #define S_S3 e_thickspace  /* thick space */
 
-/* small helper functions */
+// the words eqn knows
+enum kw {
+  K_NONE,
+  K_FWD,
+  K_DOWN,
+  K_BACK,
+  K_UP,
+  K_BOLD,
+  K_ITALIC,
+  K_ROMAN,
+  K_FONT,
+  K_FAT,
+  K_SIZE,
+  K_BAR,
+  K_DOT,
+  K_DOTDOT,
+  K_DYAD,
+  K_HAT,
+  K_UNDER,
+  K_VEC,
+  K_TILDE,
+  K_SUB,
+  K_SUP,
+  K_FROM,
+  K_TO,
+  K_LEFT,
+  K_RIGHT,
+  K_OVER,
+  K_SQRT,
+  K_PILE,
+  K_LPILE,
+  K_CPILE,
+  K_RPILE,
+  K_ABOVE,
+  K_MATRIX,
+  K_COL,
+  K_CCOL,
+  K_LCOL,
+  K_RCOL,
+  K_DELIM,
+  K_DEFINE,
+  K_TDEFINE,
+  K_NDEFINE,
+  K_GFONT,
+  K_GSIZE,
+  K_MARK,
+  K_LINEUP,
+  K_INCLUDE,
+  K_COPY,
+  K_IFDEF,
+  K_VCENTER,
+  K_TYPE,
+  K_CHARTYPE,
+  K_GRFONT,
+  K_GBFONT,
+  K_SET,
+  K_BRACKETSIZES,
+  K_BRACKETPIECES,
+  K_BREAKCOST,
+  NKWDS
+};
 
 /* reading the source */
-int  src_next(void);
-void src_back(int c);
-void src_define(char *name, char *def);
-int  src_expand(char *name, char **args);
-int  src_macro(char *name);
-int  src_arg(int i);
-int  src_top(void);
-int  src_lineget(void);
-void src_lineset(int n);
-void src_done(void);
+void        src_init(char **files); // the operands, ended by NULL
+int         src_next(void);
+void        src_back(int c);
+void        src_define(const char *name, const char *def);
+int         src_defined(const char *name);
+void        src_expand(const char *name, char *const *args, int nargs); // pushes a defined macro
+int         src_arg(int i); // pushes argument i of the macro being read. -1 outside one
+void        src_include(const char *path);
+void        src_string(const char *s); // pushes s
+int         src_top(void);             // nothing but the operands is being read
+int         src_lineget(void);
+void        src_lineset(int n);
+const char *src_newfile(void); // the name of an operand just started, else NULL
+void        src_done(void);
+void        eqn_error(const char *fmt, ...); // says what is wrong and where
+extern int  eqn_errors;
 
 /* tokenizer */
-int   tok_eqn(void);
-void  tok_eqnout(char *s);
-char *tok_get(void);
-char *tok_pop(void);
-char *tok_poptext(int sep);
-int   tok_jmp(char *kwd);
-int   tok_type(void);
-int   tok_chops(int soft);
-void  tok_delim(void);
-void  tok_macro(void);
-int   tok_inline(void);
+void        tok_init(void);
+void        tok_done(void);
+int         tok_eqn(void);
+void        tok_eqnout(const char *s);
+const char *tok_get(void); // the token being looked at, NULL at the end
+enum kw     tok_kw(void);  // which word it is
+const char *tok_pop(void); // the token, reading the next
+const char *tok_poptext(int sep);
+int         tok_word(enum kw kw); // skips the word if it is next
+int         tok_punct(char c);    // the same for one of { } ~ ^ and tab
+int         tok_type(void);
+int         tok_chops(int soft);
+void        tok_delim(void);
+void        tok_delimset(const char *delim);
+void        tok_macro(int keep);
+void        tok_ifdef(void);
+void        tok_include(void);
+int         tok_inline(void);
 
 /* default definitions and operators */
-int          def_type(char *s);
-void         def_typeput(char *s, int type);
-int          def_chopped(int c);
-void         def_choppedset(char *s);
-void         def_pieces(char *sign, char **top, char **mid, char **bot, char **cen);
-void         def_sizes(char *sign, char *sizes[]);
-int          def_brcost(int type);
-void         def_piecesput(char *sign, char *top, char *mid, char *bot, char *cen);
-void         def_sizesput(char *sign, char *sizes[]);
-void         def_brcostput(int type, int cost);
-extern char *def_macros[][2];
-extern char *def_termmacros[][2];
-
-/* variable length string buffer */
+void   def_init(void);
+void   def_done(void);
+int    def_type(const char *s); // -1 for an ordinary token
+void   def_typeput(const char *s, int type);
+int    def_chopped(int c);
+void   def_choppedset(const char *s);
+void   def_pieces(const char *sign, char **top, char **mid, char **bot, char **cen);
+char **def_sizes(const char *sign); // the glyphs of a bracket, smallest first, NULL ended
+int    def_brcost(int type);
+void   def_piecesput(const char *sign, const char *const piece[4]);
+void   def_sizesput(const char *sign, const char *const *glyph, int n);
+void   def_brcostput(int type, int cost);
+void   def_set(const char *name, int val);
+extern const char *const def_macros[][2];
+extern const char *const def_termmacros[][2];
 
 /* tex styles */
 #define TS_D   0x00
@@ -135,12 +197,9 @@ extern char *def_termmacros[][2];
 #define TS_MK0(s)   ((s) | 0x01) /* make style primed */
 #define TS_SZ(s)    ((s) >> 4)   /* character size */
 #define TS_DX(s)    ((s) == TS_D || (s) == TS_D0)
-#define TS_TXT(s)   ((s) & 0x02) /* text style */
 
 int ts_sup(int style);
 int ts_sub(int style);
-int ts_denom(int style);
-int ts_num(int style);
 
 /* equations */
 struct box {
@@ -150,39 +209,47 @@ struct box {
   int         atoms;        /* the number of atoms inserted */
   int         tbeg, tcur;   /* type of the first and the last atoms */
   int         style;        /* tex style (TS_*) */
-  char       *tomark;       /* register for saving box width */
+  const char *tomark;       /* register for saving box width */
   int         ht, dp;       /* on a terminal: lines above and below the baseline */
   int         at;           /* on a terminal: lines up and down have moved to */
 };
 
+// the entries of a pile, or of a column of a matrix
+struct boxes {
+  struct box **v;
+  int          n, cap;
+  int          adj; /* l, c or r */
+};
+
+void boxes_add(struct boxes *list, struct box *box);
+void boxes_free(struct boxes *list); // and the boxes in it
+
 struct box *box_alloc(int szreg, int at_pre, int style);
 void        box_free(struct box *box);
-void        box_puttext(struct box *box, int type, char *s, ...);
-void        box_putf(struct box *box, char *s, ...);
-int         box_size(struct box *box, char *val);
+void        box_puttext(struct box *box, int type, const char *s, ...);
+void        box_putf(struct box *box, const char *s, ...);
+int         box_size(struct box *box, const char *val);
 void        box_merge(struct box *box, struct box *sub, int breakable);
 void        box_sub(struct box *box, struct box *sub, struct box *sup);
 void        box_from(struct box *box, struct box *lim, struct box *llim, struct box *ulim);
 void        box_over(struct box *box, struct box *num, struct box *denom);
+void        box_fat(struct box *box);
 void        box_sqrt(struct box *box, struct box *sub);
 void        box_bar(struct box *box);
 void        box_under(struct box *box);
-void        box_accent(struct box *box, char *c);
-void        box_wrap(struct box *box, struct box *sub, char *left, char *right);
+void        box_accent(struct box *box, const char *c);
+void        box_wrap(struct box *box, struct box *sub, const char *left, const char *right);
 void        box_move(struct box *box, int dy, int dx);
-char       *box_buf(struct box *box);
-char       *box_toreg(struct box *box);
+const char *box_toreg(struct box *box);
 void        box_vertspace(struct box *box);
 int         box_empty(struct box *box);
-void        box_markpos(struct box *box, char *regname);
+void        box_markpos(struct box *box, const char *regname);
 void        box_vcenter(struct box *box, struct box *sub);
-void        box_pile(struct box *box, struct box **pile, int adj, int rowspace);
-void        box_matrix(
-           struct box *box, int ncols, struct box *cols[][NPILES], int *adj, int colspace, int rowspace
-       );
+void        box_pile(struct box *box, struct boxes *pile, int adj, int rowspace);
+void        box_matrix(struct box *box, struct boxes *cols, int ncols, int colspace, int rowspace);
 
 // shared with the layout for a terminal, which dev_cell selects
-void tok_dim(char *s, int wd, int ht, int dp);
+void tok_dim(const char *s, int wd, int ht, int dp);
 void term_move(struct box *box, int dy, int dx);
 void term_text(struct box *box);
 void term_gap(struct box *box, int gap, int cur, int breakable);
@@ -192,26 +259,27 @@ void term_limits(struct box *box, struct box *op, struct box *llim, struct box *
 void term_sqrt(struct box *box, struct box *sub);
 void term_bar(struct box *box);
 void term_under(struct box *box);
-void term_accent(struct box *box, char *c);
-void term_bracket(struct box *box, char *sign, struct box *sub);
+void term_accent(struct box *box, const char *c);
+void term_bracket(struct box *box, const char *sign, struct box *sub);
 void term_vcenter(struct box *box, struct box *sub);
 void term_vertspace(struct box *box);
-void term_pile(struct box *box, struct box **pile, int adj, int rowspace);
-void term_matrix(
-    struct box *box, int ncols, struct box *cols[][NPILES], int *adj, int colspace, int rowspace
-);
+void term_pile(struct box *box, struct boxes *pile, int adj, int rowspace);
+void term_matrix(struct box *box, struct boxes *cols, int ncols, int colspace, int rowspace);
 
 /* managing registers */
-char *escarg(char *arg);
-int   sregmk(void);
-void  sregrm(int id);
-int   nregmk(void);
-void  nregrm(int id);
-char *nreg(int id);
-char *sreg(int id);
-char *nregname(int id);
-char *sregname(int id);
-void  reg_reset(void);
+const char *escarg(const char *name); // as the argument of an escape which takes a name
+int         sregmk(void);
+void        sregrm(int id);
+int         nregmk(void);
+void        nregrm(int id);
+int         nreg_mark(void);        // number registers taken from here on
+void        nreg_release(int mark); // are all given back
+const char *nreg(int id);           // reads the register
+const char *sreg(int id);
+const char *nregname(int id);
+const char *sregname(int id);
+void        reg_reset(void);
+void        reg_done(void);
 
 /* eqn global variables */
 extern int e_axisheight;
@@ -239,9 +307,7 @@ extern int e_bigopspacing1;
 extern int e_bigopspacing2;
 extern int e_bigopspacing3;
 extern int e_bigopspacing4;
-extern int e_bigopspacing5;
 extern int e_columnsep;
 extern int e_baselinesep;
 extern int e_bodyheight;
 extern int e_bodydepth;
-void       def_set(char *name, int val);

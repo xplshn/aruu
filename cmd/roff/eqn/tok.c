@@ -14,11 +14,11 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 /* the preprocessor and tokenizer */
-#include "eqn.h"
 #include <ctype.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "eqn.h"
 
 #define T_BIN(c1, c2) (((c1) << 8) | (c2))
 #define T_SOFTSEP     ("^~{}(),\"\n\t =:|.+-*/\\,()[]<>!")
@@ -28,48 +28,144 @@
 #define ELOAD                                                                                      \
   "\\f[" ROFF_MARK EQNE "n(" EQNFNIN "]\\s[" ROFF_MARK EQNE "n(" EQNSZIN "]" EQNE "*(" EQNEND
 
-static char *kwds[] = {
-    "fwd",          "down",          "back",      "up",    "bold", "italic",   "roman", "font",
-    "fat",          "size",          "type",      "bar",   "dot",  "dotdot",   "dyad",  "hat",
-    "under",        "vec",           "tilde",     "sub",   "sup",  "from",     "to",    "vcenter",
-    "left",         "right",         "over",      "sqrt",  "pile", "lpile",    "cpile", "rpile",
-    "above",        "matrix",        "col",       "ccol",  "lcol", "rcol",     "delim", "define",
-    "gfont",        "grfont",        "gbfont",    "gsize", "set",  "chartype", "mark",  "lineup",
-    "bracketsizes", "bracketpieces", "breakcost",
+// a word switched off has no name here and is set as any other
+static const char *const kwds[NKWDS] = {
+    [K_FWD]     = "fwd",
+    [K_DOWN]    = "down",
+    [K_BACK]    = "back",
+    [K_UP]      = "up",
+    [K_BOLD]    = "bold",
+    [K_ITALIC]  = "italic",
+    [K_ROMAN]   = "roman",
+    [K_FONT]    = "font",
+    [K_FAT]     = "fat",
+    [K_SIZE]    = "size",
+    [K_BAR]     = "bar",
+    [K_DOT]     = "dot",
+    [K_DOTDOT]  = "dotdot",
+    [K_DYAD]    = "dyad",
+    [K_HAT]     = "hat",
+    [K_UNDER]   = "under",
+    [K_VEC]     = "vec",
+    [K_TILDE]   = "tilde",
+    [K_SUB]     = "sub",
+    [K_SUP]     = "sup",
+    [K_FROM]    = "from",
+    [K_TO]      = "to",
+    [K_LEFT]    = "left",
+    [K_RIGHT]   = "right",
+    [K_OVER]    = "over",
+    [K_SQRT]    = "sqrt",
+    [K_PILE]    = "pile",
+    [K_LPILE]   = "lpile",
+    [K_CPILE]   = "cpile",
+    [K_RPILE]   = "rpile",
+    [K_ABOVE]   = "above",
+    [K_MATRIX]  = "matrix",
+    [K_COL]     = "col",
+    [K_CCOL]    = "ccol",
+    [K_LCOL]    = "lcol",
+    [K_RCOL]    = "rcol",
+    [K_DELIM]   = "delim",
+    [K_DEFINE]  = "define",
+    [K_TDEFINE] = "tdefine",
+    [K_NDEFINE] = "ndefine",
+    [K_GFONT]   = "gfont",
+    [K_GSIZE]   = "gsize",
+    [K_MARK]    = "mark",
+    [K_LINEUP]  = "lineup",
+#if FEATURE_EQN_INCLUDE
+    [K_INCLUDE] = "include",
+    [K_COPY]    = "copy",
+#endif
+#if FEATURE_EQN_IFDEF
+    [K_IFDEF] = "ifdef",
+#endif
+#if FEATURE_EQN_VCENTER
+    [K_VCENTER] = "vcenter",
+#endif
+#if FEATURE_EQN_ATOM_TYPE
+    [K_TYPE]     = "type",
+    [K_CHARTYPE] = "chartype",
+#endif
+#if FEATURE_EQN_CLASS_FONTS
+    [K_GRFONT] = "grfont",
+    [K_GBFONT] = "gbfont",
+#endif
+#if FEATURE_EQN_PARAMETERS
+    [K_SET] = "set",
+#endif
+#if FEATURE_EQN_BRACKET_GLYPHS
+    [K_BRACKETSIZES]  = "bracketsizes",
+    [K_BRACKETPIECES] = "bracketpieces",
+#endif
+#if FEATURE_EQN_BREAK_COST
+    [K_BREAKCOST] = "breakcost",
+#endif
 };
 
-static int  tok_eqen;         /* non-zero if inside .EQ/.EN */
-static int  tok_line;         /* inside inline eqn block */
-static int  tok_part;         /* partial line with inline eqn blocks */
-static char tok[LNLEN];       /* current token */
-static char tok_prev[LNLEN];  /* previous token */
-static int  tok_curtype;      /* type of current token */
-static int  tok_cursep;       /* current character is a separator */
-static int  tok_prevsep;      /* previous character was a separator */
-static int  eqn_beg, eqn_end; /* inline eqn delimiters */
+static struct dict *kwdict;
+static int          tok_eqen;    /* non-zero if inside .EQ/.EN */
+static int          tok_line;    /* inside inline eqn block */
+static int          tok_part;    /* partial line with inline eqn blocks */
+static struct sbuf  cur;         /* the token being looked at */
+static struct sbuf  prev;        /* the one before it, or text collected */
+static int          tok_curtype; /* type of current token */
+static enum kw      tok_curkw;
+static int          tok_cursep;       /* current character is a separator */
+static int          tok_prevsep;      /* previous character was a separator */
+static int          eqn_beg, eqn_end; /* inline eqn delimiters */
 
-/* return zero if troff request .ab is read */
+void
+tok_init(void)
+{
+  int i;
+  kwdict = dict_make(256, 0);
+  for (i = 0; i < NKWDS; i++)
+    if (kwds[i])
+      dict_put(kwdict, (char *)kwds[i], i);
+  dict_put(kwdict, VCENTER_OWN, K_VCENTER);
+  sbuf_init(&cur);
+  sbuf_init(&prev);
+}
+
+void
+tok_done(void)
+{
+  dict_free(kwdict);
+  sbuf_done(&cur);
+  sbuf_done(&prev);
+}
+
+// reads a byte into line, to be pushed back with the rest of it
+static int
+peek(struct sbuf *line)
+{
+  int c = src_next();
+  if (c > 0)
+    sbuf_add(line, c);
+  return c;
+}
+
+// whether the line being read is the request ab. nothing is consumed
 static int
 tok_req(int a, int b)
 {
-  int eqln[LNLEN];
-  int i     = 0;
-  int ret   = 0;
-  eqln[i++] = src_next();
-  if (eqln[i - 1] != '.')
-    goto failed;
-  eqln[i++] = src_next();
-  while (eqln[i - 1] == ' ' && i < (int)sizeof(eqln) - 4)
-    eqln[i++] = src_next();
-  if (eqln[i - 1] != a)
-    goto failed;
-  eqln[i++] = src_next();
-  if (eqln[i - 1] != b)
-    goto failed;
-  ret = 1;
-failed:
-  while (i > 0)
-    src_back(eqln[--i]);
+  struct sbuf line;
+  const char *s;
+  int         c, n, ret = 0;
+  sbuf_init(&line);
+  if (peek(&line) == '.') {
+    do {
+      c = peek(&line);
+    } while (c == ' ');
+    if (c == a)
+      ret = peek(&line) == b;
+  }
+  s = sbuf_buf(&line);
+  for (n = sbuf_len(&line); n > 0; n--)
+    src_back((unsigned char)s[n - 1]);
+  sbuf_done(&line);
   return ret;
 }
 
@@ -80,32 +176,29 @@ tok_en(void)
   return tok_req('E', 'N');
 }
 
-/* does the line start with eq */
-static int
-tok_eq(char *s)
+// what follows the request name on a line, or NULL when the line is another
+static const char *
+request(const char *s, const char *name)
 {
   if (*s++ != '.')
-    return 0;
+    return NULL;
   while (isspace((unsigned char)*s))
     s++;
-  return s[0] == 'E' && s[1] == 'Q';
+  if (s[0] != name[0] || s[1] != name[1])
+    return NULL;
+  return s + 2;
 }
 
 /* read an lf request */
-static int
-tok_lf(char *s)
+static void
+tok_lf(const char *s)
 {
-  if (*s++ != '.')
-    return 0;
-  while (isspace((unsigned char)*s))
-    s++;
-  if (*s++ != 'l' || *s++ != 'f')
-    return 0;
+  if (!(s = request(s, "lf")))
+    return;
   while (isspace((unsigned char)*s))
     s++;
   if (isdigit((unsigned char)*s))
     src_lineset(atoi(s));
-  return 1;
 }
 
 /* read the next input character */
@@ -122,6 +215,10 @@ tok_next(void)
     tok_line = 0;
     return 0;
   }
+  if (c < 0) {
+    eqn_error("the equation is not ended");
+    tok_eqen = tok_line = 0;
+  }
   return c;
 }
 
@@ -133,75 +230,70 @@ tok_back(int c)
     src_back(c);
 }
 
-static int
-readchar(char *dst)
+// one character or escape sequence
+static void
+readchar(struct sbuf *dst)
 {
-  int c  = src_next();
-  dst[0] = c;
-  if (c == '\\') {
-    c      = src_next();
-    dst[1] = c;
-    if (c == '(') {
-      dst[2] = src_next();
-      dst[3] = src_next();
-      return 4;
-    }
-    if (c == '[') {
-      int n = 2;
-      while (c > 0 && c != ']') {
-        c        = src_next();
-        dst[n++] = c;
-      }
-      return n;
-    }
-    return 2;
+  int c = peek(dst);
+  if (c != '\\')
+    return;
+  c = peek(dst);
+  if (c == '(') {
+    peek(dst);
+    peek(dst);
+  } else if (c == '[') {
+    while (c > 0 && c != ']')
+      c = peek(dst);
   }
-  return c > 0;
 }
 
 /* read the next word; if opstop, stop at open parenthesis */
 static void
-tok_preview(char *s, int opstop)
+tok_preview(struct sbuf *s, int opstop)
 {
   int c = src_next();
-  int n = 0;
+  sbuf_cut(s, 0);
   if (c > 0 && def_chopped(c)) {
     src_back(c);
-    n = readchar(s);
-  } else {
-    while (c > 0 && (!def_chopped(c) && (!opstop || c != '('))
-           && (!tok_line || (!src_top() || c != eqn_end))) {
-      src_back(c);
-      n += readchar(s + n);
-      c = src_next();
-    }
-    src_back(c);
+    readchar(s);
+    return;
   }
-  s[n] = '\0';
+  while (c > 0 && (!def_chopped(c) && (!opstop || c != '('))
+         && (!tok_line || (!src_top() || c != eqn_end))) {
+    src_back(c);
+    readchar(s);
+    c = src_next();
+  }
+  src_back(c);
 }
 
 /* push back the given word */
 static void
-tok_unpreview(char *s)
+tok_unpreview(struct sbuf *s)
 {
-  int n = strlen(s);
+  const char *text = sbuf_buf(s);
+  int         n    = sbuf_len(s);
   while (n > 0)
-    src_back((unsigned char)s[--n]);
+    src_back((unsigned char)text[--n]);
+  sbuf_cut(s, 0);
 }
 
-/* read a keyword; return zero on success */
+/* read a keyword; return zero if the next word is none */
 static int
 tok_keyword(void)
 {
   int i;
-  tok_preview(tok, 0);
-  for (i = 0; i < NELEM(kwds); i++)
-    if (!strcmp(kwds[i], tok))
-      return 0;
-  tok_unpreview(tok);
-  return 1;
+  tok_preview(&cur, 0);
+  i = sbuf_empty(&cur) ? -1 : dict_get(kwdict, sbuf_buf(&cur));
+  if (i >= 0) {
+    tok_curkw = i;
+    return 1;
+  }
+  tok_unpreview(&cur);
+  return 0;
 }
 
+#if FEATURE_EQN_MACRO_ARGUMENTS
 /* read the next argument of a macro call; return zero if read a ',' */
 static int
 tok_readarg(struct sbuf *sbuf)
@@ -218,49 +310,55 @@ tok_readarg(struct sbuf *sbuf)
     if (c == '"')
       quotes = 1 - quotes;
     if (c == '\\') {
-      sbuf_add(sbuf, c = src_next());
+      c = peek(sbuf);
       if (c == '*' || c == 'n')
-        sbuf_add(sbuf, c = src_next());
+        c = peek(sbuf);
       if (c == '(') {
-        sbuf_add(sbuf, c = src_next());
-        sbuf_add(sbuf, c = src_next());
+        peek(sbuf);
+        peek(sbuf);
       } else if (c == '[') {
         while (c > 0 && c != ']')
-          sbuf_add(sbuf, c = src_next());
+          c = peek(sbuf);
       }
     }
     c = src_next();
   }
+  if (c <= 0)
+    eqn_error("the arguments of a macro are not ended");
   return c == ',' ? 0 : 1;
 }
+#endif
 
-/* expand a macro; return zero on success */
+// expands the macro call which is next, if one is
 static int
 tok_expand(void)
 {
-  char       *args[10] = {NULL};
-  struct sbuf sbufs[10];
+  enum { NARGS = 9 }; // $1 to $9
+  char       *args[NARGS];
+  struct sbuf sbufs[NARGS];
   int         i, n = 0;
-  tok_preview(tok, 1);
-  if (src_macro(tok)) {
-    int c = src_next();
-    src_back(c);
-    if (c == '(') { /* macro arguments follow */
-      src_next();
-      while (n <= 9) {
-        sbuf_init(&sbufs[n]);
-        if (tok_readarg(&sbufs[n++]))
-          break;
-      }
-    }
-    for (i = 0; i < n; i++)
-      args[i] = sbuf_buf(&sbufs[i]);
-    src_expand(tok, args);
-    for (i = 0; i < n; i++)
-      sbuf_done(&sbufs[i]);
+  tok_preview(&cur, 1);
+  if (!src_defined(sbuf_buf(&cur))) {
+    tok_unpreview(&cur);
     return 0;
   }
-  tok_unpreview(tok);
+#if FEATURE_EQN_MACRO_ARGUMENTS
+  int c = src_next();
+  src_back(c);
+  if (c == '(') { /* macro arguments follow */
+    src_next();
+    while (n < NARGS) {
+      sbuf_init(&sbufs[n]);
+      if (tok_readarg(&sbufs[n++]))
+        break;
+    }
+  }
+#endif
+  for (i = 0; i < n; i++)
+    args[i] = sbuf_buf(&sbufs[i]);
+  src_expand(sbuf_buf(&cur), args, n);
+  for (i = 0; i < n; i++)
+    sbuf_done(&sbufs[i]);
   return 1;
 }
 
@@ -269,10 +367,13 @@ int
 tok_eqn(void)
 {
   struct sbuf ln;
+  const char *name;
   int         c;
   tok_cursep = 1;
   sbuf_init(&ln);
   while ((c = src_next()) > 0) {
+    if ((name = src_newfile()))
+      printf(".lf 1 %s\n", name);
     if (c == eqn_beg) {
       printf(".eo\n");
       printf(".%s %s \"%s\n", tok_part ? "as" : "ds", EQNS, sbuf_buf(&ln));
@@ -284,9 +385,9 @@ tok_eqn(void)
     }
     sbuf_add(&ln, c);
     if (c == '\n' && !tok_part) {
-      printf("%s", sbuf_buf(&ln));
+      fputs(sbuf_buf(&ln), stdout);
       tok_lf(sbuf_buf(&ln));
-      if (tok_eq(sbuf_buf(&ln)) && !tok_en()) {
+      if (request(sbuf_buf(&ln), "EQ") && !tok_en()) {
         tok_eqen = 1;
         sbuf_done(&ln);
         return 0;
@@ -300,13 +401,19 @@ tok_eqn(void)
     if (c == '\n')
       sbuf_cut(&ln, 0);
   }
+  // a last line which no newline ends
+  if (!tok_part)
+    fputs(sbuf_buf(&ln), stdout);
+  else
+    printf("\\*%s%s", escarg(EQNS), sbuf_buf(&ln));
+  tok_part = 0;
   sbuf_done(&ln);
   return 1;
 }
 
 /* collect the output of this eqn block */
 void
-tok_eqnout(char *s)
+tok_eqnout(const char *s)
 {
   if (!tok_part) {
     printf(".ds %s \"%s%s%s\n", EQNS, ESAVE, s, ELOAD);
@@ -319,7 +426,7 @@ tok_eqnout(char *s)
 
 /* return the type of a token */
 static int
-char_type(char *s)
+char_type(const char *s)
 {
   int c = (unsigned char)s[0];
   int t;
@@ -327,7 +434,7 @@ char_type(char *s)
     return T_NUMBER;
   if (c == '"')
     return T_STRING;
-  if ((t = def_type(s)) >= 0)
+  if (c && (t = def_type(s)) >= 0)
     return t;
   if (c == '~' || c == '^')
     return T_GAP;
@@ -336,168 +443,139 @@ char_type(char *s)
   return T_LETTER;
 }
 
-/* read the next token */
-static int
-tok_read(void)
+// an escape, a quoted string or an operator, which end the word before them
+static void
+read_separator(int c)
 {
-  char *s = tok;
-  char *first;
-  char *e = tok + sizeof(tok) - 2;
-  int   c, c2;
-  *s = '\0';
-  c  = tok_next();
-  if (c <= 0)
-    return 1;
-  tok_prevsep = tok_cursep;
-  tok_cursep  = def_chopped(c);
-  if (tok_cursep)
-    tok_prevsep = 1;
-  if (c == ' ' || c == '\n') {
-    while (c > 0 && (c == ' ' || c == '\n'))
-      c = tok_next();
-    tok_back(c);
-    *s++        = ' ';
-    *s          = '\0';
-    tok_curtype = T_SPACE;
-    return 0;
-  }
-  if (c == '\t') {
-    *s++        = '\t';
-    *s          = '\0';
-    tok_curtype = T_TAB;
-    return 0;
-  }
-  if (tok_prevsep) {
-    if (c == '$') {
-      c2 = tok_next();
-      if (c2 >= '1' && c2 <= '9' && !src_arg(c2 - '0')) {
-        tok_cursep = 1;
-        return tok_read();
-      }
-      tok_back(c2);
-    }
-    tok_back(c);
-    if (!tok_keyword()) {
-      tok_curtype = T_KEYWORD;
-      tok_cursep  = 1;
-      return 0;
-    }
-    if (!tok_expand()) {
-      tok_cursep = 1;
-      return tok_read();
-    }
+  int c2;
+  sbuf_add(&cur, c);
+  if (c == '\\') {
     c = tok_next();
-  }
-  if (strchr(T_SOFTSEP, c)) {
-    *s++ = c;
-    if (c == '\\') {
-      c = tok_next();
-      if (c == '(') {
-        *s++ = c;
-        *s++ = tok_next();
-        *s++ = tok_next();
-      } else if (c == '[') {
-        while (c && c != ']') {
-          if (s < e)
-            *s++ = c;
-          c = tok_next();
-        }
-        *s++ = ']';
-      }
-    } else if (c == '"') {
-      c = tok_next();
-      while (c > 0 && c != '"') {
-        if (c == '\\') {
-          c2 = tok_next();
-          if (c2 == '"')
-            c = '"';
-          else
-            tok_back(c2);
-        }
-        if (s < e)
-          *s++ = c;
+    if (c == '(') {
+      sbuf_add(&cur, c);
+      sbuf_add(&cur, tok_next());
+      sbuf_add(&cur, tok_next());
+    } else if (c == '[') {
+      while (c > 0 && c != ']') {
+        sbuf_add(&cur, c);
         c = tok_next();
       }
-      *s++ = '"';
-    } else {
-      /* two-character operators */
-      c2 = tok_next();
-      switch (T_BIN(c, c2)) {
-        case T_BIN('<', '='):
-        case T_BIN('>', '='):
-        case T_BIN('=', '='):
-        case T_BIN('!', '='):
-        case T_BIN('>', '>'):
-        case T_BIN('<', '<'):
-        case T_BIN(':', '='):
-        case T_BIN('-', '>'):
-        case T_BIN('<', '-'):
-        case T_BIN('-', '+'):
-          *s++ = c2;
-          break;
-        default:
+      sbuf_add(&cur, ']');
+    }
+  } else if (c == '"') {
+    c = tok_next();
+    while (c > 0 && c != '"') {
+      if (c == '\\') {
+        c2 = tok_next();
+        if (c2 == '"')
+          c = '"';
+        else
           tok_back(c2);
       }
+      sbuf_add(&cur, c);
+      c = tok_next();
     }
-    *s          = '\0';
-    tok_curtype = char_type(tok);
-    return 0;
+    if (c != '"')
+      eqn_error("a quoted string is not ended");
+    sbuf_add(&cur, '"');
+  } else {
+    /* two-character operators */
+    c2 = tok_next();
+    switch (T_BIN(c, c2)) {
+      case T_BIN('<', '='):
+      case T_BIN('>', '='):
+      case T_BIN('=', '='):
+      case T_BIN('!', '='):
+      case T_BIN('>', '>'):
+      case T_BIN('<', '<'):
+      case T_BIN(':', '='):
+      case T_BIN('-', '>'):
+      case T_BIN('<', '-'):
+      case T_BIN('-', '+'):
+        sbuf_add(&cur, c2);
+        break;
+      default:
+        tok_back(c2);
+    }
   }
-  first = s;
-  *s++  = c;
-  while (!fullrune(first, s - first) && s < e)
-    *s++ = tok_next();
-  *s          = '\0';
-  tok_curtype = char_type(tok);
-  return 0;
 }
 
-/* current token */
-char *
-tok_get(void)
-{
-  return tok[0] ? tok : NULL;
-}
-
-/* current token type */
 int
 tok_type(void)
 {
-  return tok[0] ? tok_curtype : 0;
+  return sbuf_empty(&cur) ? 0 : tok_curtype;
 }
 
-/* return nonzero if current token chops the equation */
-int
-tok_chops(int soft)
+/* read the next token */
+static void
+tok_read(void)
 {
-  if (!tok_get() || tok_curtype == T_KEYWORD)
-    return 1;
-  if (soft)
-    return strchr(T_SOFTSEP, (unsigned char)tok_get()[0]) != NULL;
-  return def_chopped((unsigned char)tok_get()[0]);
+  int  c, i, n;
+  char rune[UTFmax + 1];
+  for (;;) {
+    sbuf_cut(&cur, 0);
+    tok_curkw = K_NONE;
+    c         = tok_next();
+    if (c <= 0)
+      return;
+    tok_prevsep = tok_cursep;
+    tok_cursep  = def_chopped(c);
+    if (tok_cursep)
+      tok_prevsep = 1;
+    if (c == ' ' || c == '\n') {
+      while (c > 0 && (c == ' ' || c == '\n'))
+        c = tok_next();
+      tok_back(c);
+      sbuf_add(&cur, ' ');
+      tok_curtype = T_SPACE;
+      return;
+    }
+    if (c == '\t') {
+      sbuf_add(&cur, '\t');
+      tok_curtype = T_TAB;
+      return;
+    }
+    if (!tok_prevsep)
+      break;
+#if FEATURE_EQN_MACRO_ARGUMENTS
+    if (c == '$') {
+      int c2 = tok_next();
+      if (c2 >= '1' && c2 <= '9' && !src_arg(c2 - '0')) {
+        tok_cursep = 1;
+        continue;
+      }
+      tok_back(c2);
+    }
+#endif
+    tok_back(c);
+    if (tok_keyword()) {
+      tok_curtype = T_KEYWORD;
+      tok_cursep  = 1;
+      return;
+    }
+    if (tok_expand()) {
+      tok_cursep = 1;
+      continue;
+    }
+    c = tok_next();
+    break;
+  }
+  if (c && strchr(T_SOFTSEP, c)) {
+    read_separator(c);
+  } else {
+    rune[0] = c;
+    for (n = 1; !fullrune(rune, n) && n < UTFmax; n++)
+      rune[n] = tok_next();
+    for (i = 0; i < n; i++)
+      sbuf_add(&cur, rune[i]);
+  }
+  tok_curtype = char_type(sbuf_buf(&cur));
 }
 
-/* read the next token, return the previous */
-char *
-tok_pop(void)
+const char *
+tok_get(void)
 {
-  strcpy(tok_prev, tok);
-  tok_read();
-  return tok_prev[0] ? tok_prev : NULL;
-}
-
-/* like tok_pop() but ignore T_SPACE tokens; if sep, read until chopped */
-char *
-tok_poptext(int sep)
-{
-  while (tok_type() == T_SPACE)
-    tok_read();
-  tok_prev[0] = '\0';
-  do {
-    strcat(tok_prev, tok);
-    tok_read();
-  } while (tok[0] && !tok_chops(!sep));
-  return tok_prev[0] ? tok_prev : NULL;
+  return sbuf_empty(&cur) ? NULL : sbuf_buf(&cur);
 }
 
 /* skip spaces */
@@ -505,68 +583,160 @@ static void
 tok_blanks(void)
 {
   while (tok_type() == T_SPACE)
-    tok_pop();
+    tok_read();
 }
 
-/* if the next token is s, return zero and skip it */
-int
-tok_jmp(char *s)
+enum kw
+tok_kw(void)
 {
   tok_blanks();
-  if (tok_get() && !s[1] && strchr("{}~^\t", s[0]) && !strcmp(s, tok_get())) {
-    tok_pop();
-    return 0;
-  }
-  if (tok_type() != T_KEYWORD || !tok_get() || strcmp(s, tok_get()))
+  return tok_get() && tok_curtype == T_KEYWORD ? tok_curkw : K_NONE;
+}
+
+/* return nonzero if current token chops the equation */
+int
+tok_chops(int soft)
+{
+  int c;
+  if (!tok_get() || tok_curtype == T_KEYWORD)
     return 1;
+  c = (unsigned char)*tok_get();
+  return soft ? strchr(T_SOFTSEP, c) != NULL : def_chopped(c);
+}
+
+/* read the next token, return the previous */
+const char *
+tok_pop(void)
+{
+  sbuf_cut(&prev, 0);
+  sbuf_append(&prev, sbuf_buf(&cur));
+  tok_read();
+  return sbuf_empty(&prev) ? NULL : sbuf_buf(&prev);
+}
+
+/* like tok_pop() but ignore T_SPACE tokens; if sep, read until chopped */
+const char *
+tok_poptext(int sep)
+{
+  tok_blanks();
+  sbuf_cut(&prev, 0);
+  do {
+    sbuf_append(&prev, sbuf_buf(&cur));
+    tok_read();
+  } while (tok_get() && !tok_chops(!sep));
+  return sbuf_empty(&prev) ? NULL : sbuf_buf(&prev);
+}
+
+int
+tok_word(enum kw kw)
+{
+  if (tok_kw() != kw)
+    return 0;
   tok_pop();
-  return 0;
+  return 1;
+}
+
+int
+tok_punct(char c)
+{
+  tok_blanks();
+  if (!tok_get() || tok_get()[0] != c || tok_get()[1])
+    return 0;
+  tok_pop();
+  return 1;
+}
+
+void
+tok_delimset(const char *delim)
+{
+  if (!strcmp("off", delim)) {
+    eqn_beg = 0;
+    eqn_end = 0;
+  } else if (delim[0] && delim[1]) {
+    eqn_beg = (unsigned char)delim[0];
+    eqn_end = (unsigned char)delim[1];
+  } else {
+    eqn_error("delim wants two characters, or off");
+  }
 }
 
 /* read delim command */
 void
 tok_delim(void)
 {
-  char delim[NMLEN];
-  tok_preview(delim, 0);
-  if (!strcmp("off", delim)) {
-    eqn_beg = 0;
-    eqn_end = 0;
-  } else {
-    eqn_beg = delim[0];
-    eqn_end = delim[1];
-  }
+  struct sbuf delim;
+  sbuf_init(&delim);
+  tok_preview(&delim, 0);
+  tok_delimset(sbuf_buf(&delim));
+  sbuf_done(&delim);
 }
 
-/* read macro definition */
+// a name and the text between the next character and the one which matches it
 static void
-tok_macrodef(struct sbuf *def)
+tok_definition(struct sbuf *name, struct sbuf *def)
 {
-  int c;
-  int delim;
-  c = src_next();
-  while (c > 0 && isspace(c))
+  int c, delim;
+  sbuf_init(name);
+  sbuf_init(def);
+  tok_preview(name, 0);
+  do {
     c = src_next();
+  } while (c > 0 && isspace(c));
   delim = c;
-  c     = src_next();
-  while (c > 0 && c != delim) {
+  while ((c = src_next()) > 0 && c != delim)
     sbuf_add(def, c);
-    c = src_next();
-  }
+  if (c != delim || delim <= 0)
+    eqn_error("a definition is not ended");
 }
 
-/* read the next macro command */
+// a definition, which is read and dropped unless keep
 void
-tok_macro(void)
+tok_macro(int keep)
 {
-  char        name[NMLEN];
-  struct sbuf def;
-  tok_preview(name, 0);
-  sbuf_init(&def);
-  tok_macrodef(&def);
-  src_define(name, sbuf_buf(&def));
+  struct sbuf name, def;
+  tok_definition(&name, &def);
+  if (sbuf_empty(&name))
+    eqn_error("a definition needs a name");
+  else if (keep)
+    src_define(sbuf_buf(&name), sbuf_buf(&def));
+  sbuf_done(&name);
   sbuf_done(&def);
 }
+
+#if FEATURE_EQN_INCLUDE
+// include "file", or copy: the file is read here
+void
+tok_include(void)
+{
+  struct sbuf path;
+  int         c = tok_next();
+  sbuf_init(&path);
+  if (c == '"') {
+    while ((c = tok_next()) > 0 && c != '"' && c != '\n')
+      sbuf_add(&path, c);
+  } else {
+    for (; c > 0 && !isspace(c); c = tok_next())
+      sbuf_add(&path, c);
+    tok_back(c);
+  }
+  src_include(sbuf_buf(&path));
+  sbuf_done(&path);
+}
+#endif
+
+#if FEATURE_EQN_IFDEF
+// ifdef name %body%: the body is read if name is defined
+void
+tok_ifdef(void)
+{
+  struct sbuf name, def;
+  tok_definition(&name, &def);
+  if (src_defined(sbuf_buf(&name)))
+    src_string(sbuf_buf(&def));
+  sbuf_done(&name);
+  sbuf_done(&def);
+}
+#endif
 
 /* return 1 if inside inline equations */
 int

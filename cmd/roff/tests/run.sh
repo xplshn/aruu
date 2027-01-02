@@ -61,6 +61,21 @@ roff=../../../share/roff
 	"$troff" -F $roff/font -M $roff/tmac -T term |
 	"$dpost" -F $roff/font -f txt -d style=none >"$tmp/terminal.txt" || status=1
 want terminal.txt
+# what eqn says of an equation which is wrong, going on where it can, with a status of 1
+for e in 'x right )' 'a above b' 'x }' '{ a' 'pile { a' 'define' '{ x mark = y }' 'x sub' '"open' \
+	'define a %a%\na' 'x'; do
+	printf '.EQ\n%b\n.EN\n' "$e" | "$eqn" -F $roff/font -T term >/dev/null 2>"$tmp/said"
+	printf '%s ' $?
+	sed 's/^.*<stdin>:[0-9]*: //' "$tmp/said" | tr '\n' ' '
+	echo
+done >"$tmp/wrong"
+want wrong
+# words of its own: a definition for a terminal only, and a file read into an equation
+printf 'define k %%K sup 2%%\n' >"$tmp/included"
+printf '.EQ\ninclude "%s"\ntdefine t %%typeset%%\nndefine t %%terminal%%\nk + t\n.EN\n' "$tmp/included" |
+	"$eqn" -F $roff/font -T term | "$troff" -F $roff/font -T term |
+	"$dpost" -F $roff/font -f txt -d style=none | grep . >"$tmp/words" || status=1
+want words
 "$eqn" -F font -T none </dev/null >/dev/null 2>"$tmp/err"
 says 1 'cannot open the device none'
 "$troff" -F $roff/font -M $roff/tmac -T term -man page.1 >"$tmp/page.z" || status=1

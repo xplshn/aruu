@@ -16,3 +16,6 @@ lim from { x -> 0 } { sin x } over x mark = 1
 .EQ L
 lineup = dot x bar + vec y dyad ~ hat z tilde roman abc bold def fat g size +2 big font R up 5 h
 .EN
+.EQ
+fat {a + b}
+.EN

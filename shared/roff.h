@@ -20,6 +20,8 @@
 #include "utf.h"
 #include "util.h"
 
+#include <stdarg.h>
+
 // a control character no document holds. the preprocessors put it in front of a name or an
 // escape letter, and the typesetter reads that in the full language whatever the switches say
 #define ROFF_MARK  "\002"
@@ -167,6 +169,7 @@ void         sbuf_add(struct sbuf *, int c);
 void         sbuf_mem(struct sbuf *, const char *s, int len);
 void         sbuf_append(struct sbuf *, const char *s);
 void         sbuf_printf(struct sbuf *, const char *fmt, ...);
+void         sbuf_vprintf(struct sbuf *, const char *fmt, va_list ap);
 void         sbuf_cut(struct sbuf *, int n);
 int          sbuf_len(struct sbuf *);
 int          sbuf_empty(struct sbuf *);

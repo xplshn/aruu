@@ -3,9 +3,9 @@
  * layout for a terminal: a character fills a cell and nothing moves by less than a line, so
  * every part of an equation gets whole lines of its own and troff is asked only for widths
  */
-#include "eqn.h"
+#include <stdlib.h>
 
-#include <stdio.h>
+#include "eqn.h"
 
 // em/100 as the nearest whole number of steps of the given length in units. a
 // terminal has one size, which its widths are given at
@@ -26,7 +26,7 @@ grow(struct box *box, int up, int down)
 
 // a register holding the width of s
 static int
-width(char *s)
+width(const char *s)
 {
   int wd = nregmk();
   tok_dim(s, wd, 0, 0);
@@ -35,7 +35,7 @@ width(char *s)
 
 // raise the register all to the width of each box of list
 static void
-widest(int all, struct box **list, int n)
+widest(int all, struct box *const *list, int n)
 {
   int i, wd;
   printf(".nr %s 0\n", nregname(all));
@@ -51,7 +51,7 @@ widest(int all, struct box **list, int n)
 // s, up lines above the baseline and placed in a field of all units as adj
 // says, leaving the position where it was
 static void
-place(struct box *box, char *s, int up, int adj, int all)
+place(struct box *box, const char *s, int up, int adj, int all)
 {
   // what the box has so far still names registers which may be taken again here
   box_toreg(box);
@@ -72,10 +72,18 @@ place(struct box *box, char *s, int up, int adj, int all)
 
 // one glyph in each line from the top to the bottom, in one column
 static void
-column(struct box *box, char *top, char *mid, char *bot, char *cen, int up, int down)
+column(
+    struct box *box,
+    const char *top,
+    const char *mid,
+    const char *bot,
+    const char *cen,
+    int         up,
+    int         down
+)
 {
-  int   i;
-  char *g;
+  int         i;
+  const char *g;
   for (i = up; i >= -down; i--) {
     g = i == up ? top : i == -down ? bot : cen && i == (up - down) / 2 ? cen : mid;
     box_putf(box, "\\v'%dv'%s\\h'-%du'\\v'%dv'", -i, g, dev_cell, i);
@@ -222,7 +230,7 @@ term_under(struct box *box)
 }
 
 void
-term_accent(struct box *box, char *c)
+term_accent(struct box *box, const char *c)
 {
   int wd = width(box_toreg(box));
   box_putf(box, "\\h'-%su'", nreg(wd));
@@ -235,7 +243,7 @@ term_accent(struct box *box, char *c)
 
 // a bracket as tall as sub: one character, or pieces of one a line each
 void
-term_bracket(struct box *box, char *sign, struct box *sub)
+term_bracket(struct box *box, const char *sign, struct box *sub)
 {
   char *top = NULL, *mid = NULL, *bot = NULL, *cen = NULL;
   def_pieces(sign, &top, &mid, &bot, &cen);
@@ -269,32 +277,52 @@ term_vertspace(struct box *box)
 
 // rows of ht[] and dp[] lines, extra blank lines apart, centred on the baseline
 struct rows {
-  int ht[NPILES], dp[NPILES];
-  int n, extra;
-  int top, height;
+  int *ht, *dp;
+  int  n, extra;
+  int  top, height;
 };
 
-static void
-rows_measure(struct rows *r, int rowspace)
+// the rows which the entries of the columns need
+static struct rows
+rows_measure(struct boxes *cols, int ncols, int rowspace)
 {
-  int i;
-  r->extra  = MAX((rowspace + 50) / 100, 0);
-  r->height = (r->n - 1) * r->extra;
-  for (i = 0; i < r->n; i++)
-    r->height += r->ht[i] + 1 + r->dp[i];
-  r->top = r->height / 2;
+  struct rows r = {0};
+  int         i, j;
+  for (i = 0; i < ncols; i++)
+    r.n = MAX(r.n, cols[i].n);
+  r.ht = ecalloc(r.n, sizeof(*r.ht));
+  r.dp = ecalloc(r.n, sizeof(*r.dp));
+  for (i = 0; i < ncols; i++) {
+    for (j = 0; j < cols[i].n; j++) {
+      r.ht[j] = MAX(r.ht[j], cols[i].v[j]->ht);
+      r.dp[j] = MAX(r.dp[j], cols[i].v[j]->dp);
+    }
+  }
+  r.extra  = MAX((rowspace + 50) / 100, 0);
+  r.height = (r.n - 1) * r.extra;
+  for (i = 0; i < r.n; i++)
+    r.height += r.ht[i] + 1 + r.dp[i];
+  r.top = r.height / 2;
+  return r;
 }
 
 static void
-rows_put(struct box *box, struct box **col, struct rows *r, int adj)
+rows_free(struct rows *r)
+{
+  free(r->ht);
+  free(r->dp);
+}
+
+static void
+rows_put(struct box *box, struct boxes *col, struct rows *r, int adj)
 {
   int all = nregmk();
   int up  = r->top;
   int i;
-  widest(all, col, r->n);
+  widest(all, col->v, col->n);
   for (i = 0; i < r->n; i++) {
-    if (col[i])
-      place(box, box_toreg(col[i]), up - r->ht[i], adj, all);
+    if (i < col->n)
+      place(box, box_toreg(col->v[i]), up - r->ht[i], adj, all);
     up -= r->ht[i] + 1 + r->dp[i] + r->extra;
   }
   box_putf(box, "\\h'%su'", nreg(all));
@@ -304,39 +332,22 @@ rows_put(struct box *box, struct box **col, struct rows *r, int adj)
 }
 
 void
-term_pile(struct box *box, struct box **pile, int adj, int rowspace)
+term_pile(struct box *box, struct boxes *pile, int adj, int rowspace)
 {
-  struct rows r = {0};
-  for (; r.n < NPILES && pile[r.n]; r.n++) {
-    r.ht[r.n] = pile[r.n]->ht;
-    r.dp[r.n] = pile[r.n]->dp;
-  }
-  if (!r.n)
-    return;
-  rows_measure(&r, rowspace);
+  struct rows r = rows_measure(pile, 1, rowspace);
   rows_put(box, pile, &r, adj);
+  rows_free(&r);
 }
 
 void
-term_matrix(
-    struct box *box, int ncols, struct box *cols[][NPILES], int *adj, int colspace, int rowspace
-)
+term_matrix(struct box *box, struct boxes *cols, int ncols, int colspace, int rowspace)
 {
-  struct rows r = {0};
-  int         i, j;
-  for (i = 0; i < ncols; i++) {
-    for (j = 0; j < NPILES && cols[i][j]; j++) {
-      r.ht[j] = MAX(r.ht[j], cols[i][j]->ht);
-      r.dp[j] = MAX(r.dp[j], cols[i][j]->dp);
-    }
-    r.n = MAX(r.n, j);
-  }
-  if (!r.n)
-    return;
-  rows_measure(&r, rowspace);
+  struct rows r = rows_measure(cols, ncols, rowspace);
+  int         i;
   for (i = 0; i < ncols; i++) {
     if (i) // columns half an em apart would read as one
       box_putf(box, "\\h'%du'", MAX((e_columnsep + colspace + 25) / 50, 1) * dev_cell);
-    rows_put(box, cols[i], &r, adj[i]);
+    rows_put(box, &cols[i], &r, cols[i].adj);
   }
+  rows_free(&r);
 }

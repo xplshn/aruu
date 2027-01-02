@@ -13,110 +13,173 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-#include "eqn.h"
-#include <stdio.h>
+/* the troff registers an equation takes and gives back */
 #include <stdlib.h>
 #include <string.h>
 
-#define NREGS 2048
+#include "eqn.h"
 
-static int  sreg_max;         /* maximum allocated string register */
-static int  sreg_free[NREGS]; /* free string registers */
-static int  sreg_n;           /* number of items in sreg_free[] */
-static char sreg_name[NREGS][RLEN];
-static char sreg_read[NREGS][RLEN];
+// string registers below this are the one lines are collected in and what may be near it
+enum { SREG_FIRST = 12 };
 
-static int  nreg_max;
-static int  nreg_free[NREGS];
-static int  nreg_n;
-static char nreg_name[NREGS][RLEN];
-static char nreg_read[NREGS][RLEN];
+struct reg {
+  char name[12]; // the number, marked when troff would cut it
+  char num[16];  // \n of it
+  char str[16];  // \* of it
+};
 
-// troff names have two characters, so a longer number is marked
+// numbers handed out, and those given back which go out again first
+struct pool {
+  int  max;
+  int *free, nfree, freecap;
+  int *live, nlive, livecap;
+};
+
+static struct reg **regs;
+static int          nregs;
+static struct pool  numbers, strings;
+
 static void
-regname(char *name, int id)
+push(int **v, int *n, int *cap, int val)
 {
-  snprintf(name, RLEN, "%s%02d", id > 99 ? ROFF_MARK : "", id);
+  if (*n == *cap) {
+    *cap = *cap ? 2 * *cap : 64;
+    *v   = ereallocarray(*v, *cap, sizeof(**v));
+  }
+  (*v)[(*n)++] = val;
 }
 
-/* allocate a troff string register */
+static struct reg *
+reg_get(int id)
+{
+  while (id >= nregs) {
+    struct reg *r = emalloc(sizeof(*r));
+    regs          = ereallocarray(regs, nregs + 1, sizeof(*regs));
+    // troff names have two characters, so a longer number is marked
+    snprintf(r->name, sizeof(r->name), "%s%02d", nregs > 99 ? ROFF_MARK : "", nregs);
+    snprintf(r->num, sizeof(r->num), "\\n%s", escarg(r->name));
+    snprintf(r->str, sizeof(r->str), "\\*%s", escarg(r->name));
+    regs[nregs++] = r;
+  }
+  return regs[id];
+}
+
+static int
+take(struct pool *p)
+{
+  int id = p->nfree ? p->free[--p->nfree] : ++p->max;
+  reg_get(id);
+  push(&p->live, &p->nlive, &p->livecap, id);
+  return id;
+}
+
+static void
+give(struct pool *p, int id)
+{
+  int i;
+  for (i = p->nlive - 1; i >= 0; i--) {
+    if (p->live[i] == id) {
+      memmove(p->live + i, p->live + i + 1, (--p->nlive - i) * sizeof(*p->live));
+      break;
+    }
+  }
+  push(&p->free, &p->nfree, &p->freecap, id);
+}
+
 int
 sregmk(void)
 {
-  int id = sreg_n ? sreg_free[--sreg_n] : ++sreg_max;
-  regname(sreg_name[id], id);
-  snprintf(sreg_read[id], RLEN, "\\*%s", escarg(sreg_name[id]));
-  return id;
+  return take(&strings);
 }
 
-/* free a troff string register */
 void
 sregrm(int id)
 {
-  sreg_free[sreg_n++] = id;
+  give(&strings, id);
 }
 
-char *
-sregname(int id)
-{
-  return sreg_name[id];
-}
-
-char *
-sreg(int id)
-{
-  return sreg_read[id];
-}
-
-/* allocate a troff number register */
 int
 nregmk(void)
 {
-  int id = nreg_n ? nreg_free[--nreg_n] : ++nreg_max;
-  regname(nreg_name[id], id);
-  snprintf(nreg_read[id], RLEN, "\\n%s", escarg(nreg_name[id]));
-  return id;
+  return take(&numbers);
 }
 
-/* free a troff number register */
 void
 nregrm(int id)
 {
-  nreg_free[nreg_n++] = id;
+  give(&numbers, id);
 }
 
-char *
+int
+nreg_mark(void)
+{
+  return numbers.nlive;
+}
+
+// in the order they were taken, so the last taken goes out first again
+void
+nreg_release(int mark)
+{
+  int i;
+  for (i = mark; i < numbers.nlive; i++)
+    push(&numbers.free, &numbers.nfree, &numbers.freecap, numbers.live[i]);
+  numbers.nlive = MIN(numbers.nlive, mark);
+}
+
+const char *
+sregname(int id)
+{
+  return reg_get(id)->name;
+}
+
+const char *
+sreg(int id)
+{
+  return reg_get(id)->str;
+}
+
+const char *
 nregname(int id)
 {
-  return nreg_name[id];
+  return reg_get(id)->name;
 }
 
-char *
+const char *
 nreg(int id)
 {
-  return nreg_read[id];
+  return reg_get(id)->num;
 }
 
 /* free all allocated registers */
 void
 reg_reset(void)
 {
-  nreg_max = 0;
-  nreg_n   = 0;
-  sreg_max = 11;
-  sreg_n   = 0;
+  numbers.max = numbers.nfree = numbers.nlive = 0;
+  strings.nfree = strings.nlive = 0;
+  strings.max                   = SREG_FIRST - 1;
 }
 
-/* format the argument of a troff escape like \s or \f */
-char *
-escarg(char *arg)
+void
+reg_done(void)
 {
-  static char buf[256];
-  if (!arg[1])
-    sprintf(buf, "%c", arg[0]);
-  else if (!arg[2])
-    sprintf(buf, "(%c%c", arg[0], arg[1]);
+  while (nregs)
+    free(regs[--nregs]);
+  free(regs);
+  free(numbers.free);
+  free(numbers.live);
+  free(strings.free);
+  free(strings.live);
+}
+
+const char *
+escarg(const char *name)
+{
+  static char buf[64];
+  if (!name[1])
+    snprintf(buf, sizeof(buf), "%c", name[0]);
+  else if (!name[2])
+    snprintf(buf, sizeof(buf), "(%c%c", name[0], name[1]);
   else
-    sprintf(buf, "[%s%s]", arg[0] == ROFF_MARKC ? "" : ROFF_MARK, arg);
+    snprintf(buf, sizeof(buf), "[%s%s]", name[0] == ROFF_MARKC ? "" : ROFF_MARK, name);
   return buf;
 }

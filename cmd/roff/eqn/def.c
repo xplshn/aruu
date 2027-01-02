@@ -13,12 +13,18 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-#include "eqn.h"
-#include <stdio.h>
+/* what eqn knows of words, glyphs and brackets, and the sizes it lays them out with */
+#include <stdlib.h>
 #include <string.h>
 
+#include "eqn.h"
+
+// the word for centring on the axis as these definitions write it, which works whether or
+// not documents may
+#define VCENTER ROFF_MARK "vcenter "
+
 /* null-terminated list of default macros */
-char *def_macros[][2] = {
+const char *const def_macros[][2] = {
     {"<-", "\\(<-"},
     {"<=", "\\(<="},
     {">=", "\\(>="},
@@ -26,32 +32,19 @@ char *def_macros[][2] = {
     {"->", "\\(->"},
     {"!=", "\\(!="},
     {"+-", "\\(+-"},
-    {"...", "vcenter roman \"\\ .\\ .\\ .\\ \""},
+    {"...", VCENTER "roman \"\\ .\\ .\\ .\\ \""},
     {",...,", "roman \",\\ .\\ .\\ .\\ ,\\|\""},
-    {"ALPHA", "\\(*A"},
-    {"BETA", "\\(*B"},
-    {"CHI", "\\(*X"},
     {"DELTA", "\\(*D"},
-    {"EPSILON", "\\(*E"},
-    {"ETA", "\\(*Y"},
     {"GAMMA", "\\(*G"},
-    {"IOTA", "\\(*I"},
-    {"KAPPA", "\\(*K"},
     {"LAMBDA", "\\(*L"},
-    {"MU", "\\(*M"},
-    {"NU", "\\(*N"},
     {"OMEGA", "\\(*W"},
-    {"OMICRON", "\\(*O"},
     {"PHI", "\\(*F"},
     {"PI", "\\(*P"},
     {"PSI", "\\(*Q"},
-    {"RHO", "\\(*R"},
     {"SIGMA", "\\(*S"},
-    {"TAU", "\\(*T"},
     {"THETA", "\\(*H"},
     {"UPSILON", "\\(*U"},
     {"XI", "\\(*C"},
-    {"ZETA", "\\(*Z"},
     {"alpha", "\\(*a"},
     {"beta", "\\(*b"},
     {"chi", "\\(*x"},
@@ -87,15 +80,13 @@ char *def_macros[][2] = {
     {"coth", "roman \"coth\""},
     {"del", "\\(gr"},
     {"det", "roman \"det\""},
-    {"dollar", "roman $"},
     {"exp", "roman \"exp\""},
     {"for", "roman \"for\""},
     {"grad", "\\(gr"},
     {"half", "roman \\(12"},
     {"if", "roman \"if\""},
     {"inf", "\\(if"},
-    {"infinity", "\\(if"},
-    {"int", "{vcenter roman size +2 \\(is}"},
+    {"int", "{" VCENTER "roman size +2 \\(is}"},
     {"inter", "roman size +2 \\(ca"},
     {"lim", "roman \"lim\""},
     {"ln", "roman \"ln\""},
@@ -105,126 +96,92 @@ char *def_macros[][2] = {
     {"nothing", ""},
     {"partial", "\\(pd"},
     {"prime", "roman \\(fm"},
-    {"prod", "{vcenter roman size +2 \\(pr}"},
+    {"prod", "{" VCENTER "roman size +2 \\(pr}"},
     {"sin", "roman \"sin\""},
     {"sinh", "roman \"sinh\""},
-    {"sum", "{vcenter roman size +2 \\(su}"},
+    {"sum", "{" VCENTER "roman size +2 \\(su}"},
     {"tan", "roman \"tan\""},
     {"tanh", "roman \"tanh\""},
     {"times", "\\(mu"},
     {"union", "roman size +2 \\(cu"},
+#if FEATURE_EQN_EXTRA_NAMES
+    {"ALPHA", "\\(*A"},
+    {"BETA", "\\(*B"},
+    {"CHI", "\\(*X"},
+    {"EPSILON", "\\(*E"},
+    {"ETA", "\\(*Y"},
+    {"IOTA", "\\(*I"},
+    {"KAPPA", "\\(*K"},
+    {"MU", "\\(*M"},
+    {"NU", "\\(*N"},
+    {"OMICRON", "\\(*O"},
+    {"RHO", "\\(*R"},
+    {"TAU", "\\(*T"},
+    {"ZETA", "\\(*Z"},
+    {"dollar", "roman $"},
+    {"infinity", "\\(if"},
+#endif
     {NULL, NULL}
 };
 
 // what a terminal sets otherwise: it cant set one glyph over another
-char *def_termmacros[][2] = {{"approx", "\\(~~"}, {NULL, NULL}};
+const char *const def_termmacros[][2] = {{"approx", "\\(~~"}, {NULL, NULL}};
 
-/* list of binary operations */
-static char *binops[] = {
+// what is a binary operator, a relation, punctuation or a bracket
+static const char *const binops[] = {
     "+",     "\\(pl", "−",     "-",     "\\(mi", "÷",     "\\(-:", "\\(di", "×",
     "xx",    "\\(mu", "±",     "\\(+-", "⊗",     "\\(Ox", "⊕",     "\\(O+", "∧",
     "\\(l&", "∨",     "\\(l|", "∩",     "\\(ca", "∪",     "\\(cu", "⋅",     "\\(c.",
 };
-
-/* list of relations */
-static char *relops[] = {
+static const char *const relops[] = {
     "<",     ">", ":=",    "=", "\\(eq", "≅", "\\(cg", "≤", "\\(<=", "≥", "\\(>=", "≠",
     "\\(!=", "≡", "\\(==", "≈", "\\(~~", "⊃", "\\(sp", "⊇", "\\(ip", "⊄", "\\(!b", "⊂",
     "\\(sb", "⊆", "\\(ib", "∈", "\\(mo", "∉", "\\(!m", "↔", "\\(ab", "←", "\\(<-", "↑",
     "\\(ua", "→", "\\(->", "↓", "\\(da",
 };
+static const char *const puncs[]        = {".", ",", ";", ":", "!"};
+static const char *const bracketleft[]  = {"(", "[", "{", "\\(lc", "\\(lf", "\\(la"};
+static const char *const bracketright[] = {")", "]", "}", "\\(rc", "\\(rf", "\\(ra"};
 
-/* list of punctuations */
-static char *puncs[] = {".", ",", ";", ":", "!"};
+// the type of each glyph which is not ordinary
+static struct dict *types;
 
-/* left and right brackets */
-static char *bracketleft[]  = {"(", "[", "{", "\\(lc", "\\(lf", "\\(la"};
-static char *bracketright[] = {")", "]", "}", "\\(rc", "\\(rf", "\\(ra"};
-
-/* glyphs for different bracket sizes */
-static char bracketsizes[32][NSIZES][BRLEN] = {
-    {"(", "(", "\\N'parenleftbig'", "\\N'parenleftBig'", "\\N'parenleftbigg'", "\\N'parenleftBigg'"
-    },
-    {")",
-     ")",
-     "\\N'parenrightbig'",
-     "\\N'parenrightBig'",
-     "\\N'parenrightbigg'",
-     "\\N'parenrightBigg'"},
-    {"[",
-     "[",
-     "\\N'bracketleftbig'",
-     "\\N'bracketleftBig'",
-     "\\N'bracketleftbigg'",
-     "\\N'bracketleftBigg'"},
-    {"]",
-     "]",
-     "\\N'bracketrightbig'",
-     "\\N'bracketrightBig'",
-     "\\N'bracketrightbigg'",
-     "\\N'bracketrightBigg'"},
-    {"{", "{", "\\N'braceleftbig'", "\\N'braceleftBig'", "\\N'braceleftbigg'", "\\N'braceleftBigg'"
-    },
-    {"}",
-     "}",
-     "\\N'bracerightbig'",
-     "\\N'bracerightBig'",
-     "\\N'bracerightbigg'",
-     "\\N'bracerightBigg'"},
-    {"\\(lc",
-     "\\N'ceilingleft'",
-     "\\N'ceilingleftbig'",
-     "\\N'ceilingleftBig'",
-     "\\N'ceilingleftbigg'",
-     "\\N'ceilingleftBigg'",
-     "\\(lc"},
-    {"\\(rc",
-     "\\N'ceilingright'",
-     "\\N'ceilingrightbig'",
-     "\\N'ceilingrightBig'",
-     "\\N'ceilingrightbigg'",
-     "\\N'ceilingrightBigg'",
-     "\\(rc"},
-    {"\\(lf",
-     "\\N'floorleft'",
-     "\\N'floorleftbig'",
-     "\\N'floorleftBig'",
-     "\\N'floorleftbigg'",
-     "\\N'floorleftBigg'",
-     "\\(lf"},
-    {"\\(rf",
-     "\\N'floorright'",
-     "\\N'floorrightbig'",
-     "\\N'floorrightBig'",
-     "\\N'floorrightbigg'",
-     "\\N'floorrightBigg'",
-     "\\(rf"},
-    {"\\(la",
-     "\\(la",
-     "\\N'angbracketleft'",
-     "\\N'angbracketleftbig'",
-     "\\N'angbracketleftBig'",
-     "\\N'angbracketleftbigg'",
-     "\\N'angbracketleftBigg'"},
-    {"\\(ra",
-     "\\(ra",
-     "\\N'angbracketright'",
-     "\\N'angbracketrightbig'",
-     "\\N'angbracketrightBig'",
-     "\\N'angbracketrightbigg'",
-     "\\N'angbracketrightBigg'"},
-    {"|", "|", "|", "|", "|"},
-    {"\\(sr",
-     "\\(sr",
-     "\\N'radical'",
-     "\\N'radicalbig'",
-     "\\N'radicalBig'",
-     "\\N'radicalbigg'",
-     "\\N'radicalBigg'"},
+// the glyphs a bracket comes in, smallest first
+struct sizes {
+  char  *sign;
+  char **glyph; // NULL ended
 };
 
-/* large glyph pieces: name, top, mid, bot, centre */
-static char bracketpieces[32][8][BRLEN] = {
+// what a bracket is built of when no glyph of it is tall enough
+struct pieces {
+  char *sign, *top, *mid, *bot, *cen;
+};
+
+static struct sizes  *sizes;
+static int            nsizes;
+static struct pieces *pieces;
+static int            npieces;
+
+#define BIG(name) "\\N'" name "big'", "\\N'" name "Big'", "\\N'" name "bigg'", "\\N'" name "Bigg'"
+
+static const char *const defsizes[][8] = {
+    {"(", "(", BIG("parenleft")},
+    {")", ")", BIG("parenright")},
+    {"[", "[", BIG("bracketleft")},
+    {"]", "]", BIG("bracketright")},
+    {"{", "{", BIG("braceleft")},
+    {"}", "}", BIG("braceright")},
+    {"\\(lc", "\\N'ceilingleft'", BIG("ceilingleft"), "\\(lc"},
+    {"\\(rc", "\\N'ceilingright'", BIG("ceilingright"), "\\(rc"},
+    {"\\(lf", "\\N'floorleft'", BIG("floorleft"), "\\(lf"},
+    {"\\(rf", "\\N'floorright'", BIG("floorright"), "\\(rf"},
+    {"\\(la", "\\(la", "\\N'angbracketleft'", BIG("angbracketleft")},
+    {"\\(ra", "\\(ra", "\\N'angbracketright'", BIG("angbracketright")},
+    {"|", "|", "|", "|", "|"},
+    {"\\(sr", "\\(sr", "\\N'radical'", BIG("radical")},
+};
+
+static const char *const defpieces[][5] = {
     {"(", "\\(LT", "\\(LX", "\\(LB"},
     {")", "\\(RT", "\\(RX", "\\(RB"},
     {"[", "\\(lc", "\\(lx", "\\(lf"},
@@ -239,125 +196,106 @@ static char bracketpieces[32][8][BRLEN] = {
     {"\\(sr", "\\N'radicaltp'", "\\N'radicalvertex'", "\\N'radicalbt'"},
 };
 
-/* custom glyph types */
-static struct gtype {
-  char g[GNLEN];
-  int  type;
-} gtypes[128];
-
 void
-def_typeput(char *s, int type)
+def_typeput(const char *s, int type)
 {
-  int i;
-  for (i = 0; i < NELEM(gtypes) && gtypes[i].g[0]; i++)
-    if (!strcmp(s, gtypes[i].g))
-      break;
-  if (i < NELEM(gtypes)) {
-    strcpy(gtypes[i].g, s);
-    gtypes[i].type = type;
-  }
-}
-
-/* find an entry in an array */
-static char *
-alookup(char **a, int len, char *s)
-{
-  int i;
-  for (i = 0; i < len; i++)
-    if (!strcmp(s, a[i]))
-      return a[i];
-  return NULL;
+  // the newest entry of a name is the one found
+  dict_put(types, (char *)s, type);
 }
 
 int
-def_type(char *s)
+def_type(const char *s)
 {
-  int i;
-  for (i = 0; i < NELEM(gtypes) && gtypes[i].g[0]; i++)
-    if (!strcmp(s, gtypes[i].g))
-      return gtypes[i].type;
-  if (alookup(puncs, LEN(puncs), s))
-    return T_PUNC;
-  if (alookup(binops, LEN(binops), s))
-    return T_BINOP;
-  if (alookup(relops, LEN(relops), s))
-    return T_RELOP;
-  if (alookup(bracketleft, LEN(bracketleft), s))
-    return T_LEFT;
-  if (alookup(bracketright, LEN(bracketright), s))
-    return T_RIGHT;
-  return -1;
+  return dict_get(types, (char *)s);
 }
 
-static int
-pieces_find(char *sign)
+static void
+typeall(const char *const *list, int n, int type)
 {
   int i;
-  for (i = 0; i < NELEM(bracketpieces); i++)
-    if (!strcmp(bracketpieces[i][0], sign))
-      return i;
-  return -1;
+  for (i = 0; i < n; i++)
+    def_typeput(list[i], type);
+}
+
+static struct sizes *
+sizes_find(const char *sign)
+{
+  int i;
+  for (i = 0; i < nsizes; i++)
+    if (!strcmp(sizes[i].sign, sign))
+      return &sizes[i];
+  return NULL;
+}
+
+void
+def_sizesput(const char *sign, const char *const *glyph, int n)
+{
+  struct sizes *s = sizes_find(sign);
+  int           i;
+  if (!s) {
+    sizes    = ereallocarray(sizes, nsizes + 1, sizeof(*sizes));
+    s        = &sizes[nsizes++];
+    s->sign  = estrdup(sign);
+    s->glyph = NULL;
+  }
+  for (i = 0; s->glyph && s->glyph[i]; i++)
+    free(s->glyph[i]);
+  s->glyph = ereallocarray(s->glyph, n + 1, sizeof(*s->glyph));
+  for (i = 0; i < n; i++)
+    s->glyph[i] = estrdup(glyph[i]);
+  s->glyph[n] = NULL;
+}
+
+char **
+def_sizes(const char *sign)
+{
+  static char  *alone[2];
+  struct sizes *s = sizes_find(sign);
+  if (s)
+    return s->glyph;
+  alone[0] = (char *)sign;
+  return alone;
+}
+
+static struct pieces *
+pieces_find(const char *sign)
+{
+  int i;
+  for (i = 0; i < npieces; i++)
+    if (!strcmp(pieces[i].sign, sign))
+      return &pieces[i];
+  return NULL;
+}
+
+void
+def_piecesput(const char *sign, const char *const piece[4])
+{
+  struct pieces *p = pieces_find(sign);
+  if (!p) {
+    pieces = ereallocarray(pieces, npieces + 1, sizeof(*pieces));
+    p      = &pieces[npieces++];
+    memset(p, 0, sizeof(*p));
+    p->sign = estrdup(sign);
+  }
+  char **field[] = {&p->top, &p->mid, &p->bot, &p->cen};
+  int    i;
+  for (i = 0; i < 4; i++) {
+    free(*field[i]);
+    *field[i] = piece[i] && *piece[i] ? estrdup(piece[i]) : NULL;
+  }
 }
 
 /* find the pieces for creating the given bracket */
 void
-def_pieces(char *sign, char **top, char **mid, char **bot, char **cen)
+def_pieces(const char *sign, char **top, char **mid, char **bot, char **cen)
 {
-  int i = pieces_find(sign);
-  if (i >= 0) {
-    *top = bracketpieces[i][1][0] ? bracketpieces[i][1] : NULL;
-    *mid = bracketpieces[i][2][0] ? bracketpieces[i][2] : NULL;
-    *bot = bracketpieces[i][3][0] ? bracketpieces[i][3] : NULL;
-    *cen = bracketpieces[i][4][0] ? bracketpieces[i][4] : NULL;
-  }
-}
-
-void
-def_piecesput(char *sign, char *top, char *mid, char *bot, char *cen)
-{
-  int i = pieces_find(sign);
-  if (i < 0 && (i = pieces_find("")) < 0)
+  struct pieces *p = pieces_find(sign);
+  if (!p)
     return;
-  snprintf(bracketpieces[i][0], sizeof(bracketpieces[i][0]), "%s", sign);
-  snprintf(bracketpieces[i][1], sizeof(bracketpieces[i][1]), "%s", top);
-  snprintf(bracketpieces[i][2], sizeof(bracketpieces[i][2]), "%s", mid);
-  snprintf(bracketpieces[i][3], sizeof(bracketpieces[i][3]), "%s", bot);
-  snprintf(bracketpieces[i][4], sizeof(bracketpieces[i][4]), "%s", cen);
-}
-
-static int
-sizes_find(char *sign)
-{
-  int i;
-  for (i = 0; i < NELEM(bracketsizes); i++)
-    if (!strcmp(bracketsizes[i][0], sign))
-      return i;
-  return -1;
-}
-
-/* return different sizes of the given bracket */
-void
-def_sizes(char *sign, char *sizes[])
-{
-  int idx = sizes_find(sign);
-  int i;
-  sizes[0] = sign;
-  for (i = 1; idx >= 0 && i < NSIZES; i++)
-    sizes[i - 1] = bracketsizes[idx][i][0] ? bracketsizes[idx][i] : NULL;
-}
-
-void
-def_sizesput(char *sign, char *sizes[])
-{
-  int idx = sizes_find(sign);
-  int i;
-  if (idx < 0 && (idx = sizes_find("")) < 0)
-    return;
-  snprintf(bracketsizes[idx][0], sizeof(bracketsizes[idx][0]), "%s", sign);
-  for (i = 1; i < NSIZES; i++)
-    snprintf(
-        bracketsizes[idx][i], sizeof(bracketsizes[idx][i]), "%s", sizes[i - 1] ? sizes[i - 1] : ""
-    );
+  *top = p->top;
+  *mid = p->mid;
+  *bot = p->bot;
+  *cen = p->cen;
 }
 
 /* global variables */
@@ -386,15 +324,15 @@ int e_bigopspacing1 = 11;
 int e_bigopspacing2 = 17;
 int e_bigopspacing3 = 20;
 int e_bigopspacing4 = 60;
-int e_bigopspacing5 = 10;
 int e_columnsep     = 100;
 int e_baselinesep   = 140;
 int e_bodyheight    = 70;
 int e_bodydepth     = 25;
 
-static struct gvar {
-  char *name;
-  int  *ref;
+#if FEATURE_EQN_PARAMETERS
+static const struct gvar {
+  const char *name;
+  int        *ref;
 } gvars[] = {
     {"axis_height", &e_axisheight},
     {"minimum_size", &e_minimumsize},
@@ -421,7 +359,6 @@ static struct gvar {
     {"big_op_spacing2", &e_bigopspacing2},
     {"big_op_spacing3", &e_bigopspacing3},
     {"big_op_spacing4", &e_bigopspacing4},
-    {"big_op_spacing5", &e_bigopspacing5},
     {"column_sep", &e_columnsep},
     {"baseline_sep", &e_baselinesep},
     {"body_height", &e_bodyheight},
@@ -429,13 +366,18 @@ static struct gvar {
 };
 
 void
-def_set(char *name, int val)
+def_set(const char *name, int val)
 {
   int i;
-  for (i = 0; i < NELEM(gvars); i++)
-    if (!strcmp(gvars[i].name, name))
+  for (i = 0; i < NELEM(gvars); i++) {
+    if (!strcmp(gvars[i].name, name)) {
       *gvars[i].ref = val;
+      return;
+    }
+  }
+  eqn_error("set: no parameter is called %s", name);
 }
+#endif
 
 /* superscript style */
 int
@@ -453,71 +395,82 @@ ts_sub(int style)
   return TS_MK(sz, 1);
 }
 
-/* numerator style */
-int
-ts_num(int style)
-{
-  int sz;
-  if (TS_DX(style))
-    return TS_0(style) ? TS_T0 : TS_T;
-  sz = MIN(2, TS_SZ(style) + 1);
-  return TS_MK(sz, TS_0(style));
-}
-
-/* denominator style */
-int
-ts_denom(int style)
-{
-  int sz;
-  if (TS_DX(style))
-    return TS_T0;
-  sz = MIN(2, TS_SZ(style) + 1);
-  return TS_MK(sz, 1);
-}
-
-/* extra line-break cost */
-static int brcost_type[32];
-static int brcost_cost[32];
-static int brcost_n;
+// extra line-break cost of each atom type
+static int brcost[16];
 
 int
 def_brcost(int type)
 {
-  int i;
-  for (i = 0; i < brcost_n; i++)
-    if (brcost_type[i] == type && brcost_cost[i] > 0)
-      return brcost_cost[i];
-  return 100000;
+  int cost = type ? brcost[T_ATOMIDX(type) + 1] : 0;
+  return cost > 0 ? cost : 100000;
 }
 
+// a cost for no type clears them all
 void
 def_brcostput(int type, int cost)
 {
-  int i;
-  if (type == 0)
-    brcost_n = 0;
-  for (i = 0; i < brcost_n; i++)
-    if (brcost_type[i] == type)
-      break;
-  if (type <= 0 || i + (i >= brcost_n) >= NELEM(brcost_type))
-    return;
-  brcost_type[i] = type;
-  brcost_cost[i] = cost;
-  if (i >= brcost_n)
-    brcost_n = i + 1;
+  if (!type)
+    memset(brcost, 0, sizeof(brcost));
+  else
+    brcost[T_ATOMIDX(type) + 1] = cost;
 }
 
-/* at which characters equations are chopped */
-static char chopped[256] = "^~\"\t";
+// the characters which end a word of an equation, besides blanks and braces
+static char *chopped;
 
 int
 def_chopped(int c)
 {
-  return strchr("\n {}", c) != NULL || strchr(chopped, c) != NULL;
+  return c > 0 && (strchr("\n {}", c) != NULL || strchr(chopped, c) != NULL);
 }
 
 void
-def_choppedset(char *c)
+def_choppedset(const char *c)
 {
-  strcpy(chopped, c);
+  free(chopped);
+  chopped = estrdup(c);
+}
+
+void
+def_init(void)
+{
+  int i, n;
+  types = dict_make(256, 1);
+  typeall(bracketright, NELEM(bracketright), T_RIGHT);
+  typeall(bracketleft, NELEM(bracketleft), T_LEFT);
+  typeall(relops, NELEM(relops), T_RELOP);
+  typeall(binops, NELEM(binops), T_BINOP);
+  typeall(puncs, NELEM(puncs), T_PUNC);
+  for (i = 0; i < NELEM(defsizes); i++) {
+    for (n = 1; n < NELEM(defsizes[i]) && defsizes[i][n]; n++)
+      ;
+    def_sizesput(defsizes[i][0], defsizes[i] + 1, n - 1);
+  }
+  for (i = 0; i < NELEM(defpieces); i++)
+    def_piecesput(defpieces[i][0], defpieces[i] + 1);
+  if (!chopped)
+    def_choppedset("^~\"\t");
+}
+
+void
+def_done(void)
+{
+  int i, j;
+  for (i = 0; i < nsizes; i++) {
+    for (j = 0; sizes[i].glyph[j]; j++)
+      free(sizes[i].glyph[j]);
+    free(sizes[i].glyph);
+    free(sizes[i].sign);
+  }
+  for (i = 0; i < npieces; i++) {
+    free(pieces[i].sign);
+    free(pieces[i].top);
+    free(pieces[i].mid);
+    free(pieces[i].bot);
+    free(pieces[i].cen);
+  }
+  free(sizes);
+  free(pieces);
+  free(chopped);
+  dict_free(types);
 }

@@ -15,40 +15,149 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-#include "eqn.h"
+/* the language of equations */
 #include <ctype.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "arg.h"
+#include "eqn.h"
 
 /* flags passed to eqn_box() */
 #define EQN_TSMASK 0x00ffff /* style mask */
 #define EQN_SUB    0x020000 /* this is a subscript */
 #define EQN_FROM   0x040000 /* this is a from block */
 
-static char gfont[FNLEN]  = "2";
-static char grfont[FNLEN] = "1";
-static char gbfont[FNLEN] = "3";
-static char gsize[FNLEN]  = "\\n(" EQNSZ;
-static char eqn_lineup[128]; /* the lineup horizontal request */
-static int  eqn_lineupreg;   /* the number register holding lineup width */
-static int  eqn_mk;          /* the value of MK */
+static const char  *gfont  = "2";  // of letters
+static const char  *grfont = "1";  // of everything else
+static const char  *gbfont = "3";  // of bold
+static char        *gsize;         /* the point size of an equation */
+static struct dict *fonts;         // the font names, each kept once
+static struct sbuf  eqn_lineup;    /* the lineup horizontal request */
+static int          eqn_lineupreg; /* the number register holding lineup width */
+static int          eqn_mk;        /* the value of MK */
+static int          subreduce;     // points scripts are smaller by, 0: in proportion
 
-static struct box *eqn_box(int flg, struct box *pre, int sz0, char *fn0);
+static struct box *eqn_box(int flg, struct box *pre, int sz0, const char *fn0);
+static struct box *eqn_left(int flg, struct box *pre, int sz0, const char *fn0);
+static int         eqn_commands(void);
 
-/* read equations until delim is read */
+// why reading a run of boxes ended
+enum stop { STOP_FOUND, STOP_BRACE, STOP_END };
+
+static const char *
+intern(const char *s)
+{
+  int i = *s ? dict_idx(fonts, (char *)s) : -1;
+  if (!*s)
+    return "";
+  if (i < 0) {
+    dict_put(fonts, (char *)s, 0);
+    i = dict_idx(fonts, (char *)s);
+  }
+  return dict_key(fonts, i);
+}
+
+// the next word as a copy, without the quotes around it
+static char *
+word(int sep)
+{
+  const char *s = tok_poptext(sep);
+  size_t      n;
+  if (!s)
+    return estrdup("");
+  n = strlen(s);
+  if (s[0] == '"')
+    return estrndup(s + 1, n > 1 ? n - 2 : 0);
+  return estrdup(s);
+}
+
 static int
-eqn_boxuntil(struct box *box, int sz0, char *fn0, char *delim)
+number(void)
+{
+  char *s = word(1);
+  int   n = atoi(s);
+  free(s);
+  return n;
+}
+
+static void
+set_font(const char **font)
+{
+  char *s = word(1);
+  *font   = intern(s);
+  free(s);
+}
+
+static void
+set_size(const char *val)
+{
+  struct sbuf sb;
+  sbuf_init(&sb);
+  if (!*val || val[0] == '-' || val[0] == '+') // from that of the text around
+    sbuf_printf(&sb, "\\n%s", escarg(EQNSZ));
+  sbuf_append(&sb, val);
+  free(gsize);
+  gsize = estrdup(sbuf_buf(&sb));
+  sbuf_done(&sb);
+}
+
+// stops the reading of a run: at the word given, or at the brace for stop K_NONE
+static int
+stops(enum kw stop)
+{
+  return stop == K_NONE ? tok_punct('}') : tok_word(stop);
+}
+
+// a word which only means something after another, met where an equation goes on
+static int
+stray(int nested)
+{
+  enum kw kw = tok_kw();
+  switch (kw) {
+    case K_RIGHT:
+    case K_ABOVE:
+    case K_COL:
+    case K_CCOL:
+    case K_LCOL:
+    case K_RCOL:
+      eqn_error("%s has nothing to belong to", tok_get());
+      break;
+    case K_MARK:
+    case K_LINEUP:
+      if (!nested)
+        return 0;
+      eqn_error("%s only works outside braces", tok_get());
+      break;
+    default:
+      if (!tok_get() || strcmp(tok_get(), "}"))
+        return 0;
+      eqn_error("} has no { before it");
+  }
+  tok_pop();
+  return 1;
+}
+
+/* read equations until stop is read */
+static enum stop
+eqn_boxuntil(struct box *box, int sz0, const char *fn0, enum kw stop)
 {
   struct box *sub = NULL;
-  while (tok_get() && tok_jmp(delim)) {
+  for (;;) {
+    while (eqn_commands())
+      ;
+    if (!tok_get())
+      return STOP_END;
+    if (stops(stop))
+      return STOP_FOUND;
     if (!strcmp("}", tok_get()))
-      return 1;
+      return STOP_BRACE;
+    if (stray(1))
+      continue;
     sub = eqn_box(box->style, sub ? box : NULL, sz0, fn0);
     box_merge(box, sub, 0);
     box_free(sub);
   }
-  return 0;
 }
 
 /* subscript size */
@@ -56,166 +165,201 @@ static void
 sizesub(int dst, int src, int style, int src_style)
 {
   if (TS_SZ(style) > TS_SZ(src_style)) {
-    printf(".nr %s %s*7/10\n", nregname(dst), nreg(src));
+    if (subreduce)
+      printf(".nr %s %s-%d\n", nregname(dst), nreg(src), subreduce);
+    else
+      printf(".nr %s %s*7/10\n", nregname(dst), nreg(src));
     printf(".if %s<%d .nr %s %d\n", nreg(dst), e_minimumsize, nregname(dst), e_minimumsize);
   } else {
     printf(".nr %s %s\n", nregname(dst), nreg(src));
   }
 }
 
-static char *
-tok_quotes(char *s)
+#if FEATURE_EQN_ATOM_TYPE || FEATURE_EQN_BREAK_COST
+// the atom type of a name, or -1
+static int
+typenum(const char *s)
 {
-  if (s && s[0] == '"') {
-    s[strlen(s) - 1] = '\0';
-    return s + 1;
-  }
-  return s ? s : "";
+  static const struct {
+    const char *brief, *full;
+    int         type;
+  } types[] = {
+      {"ord", "ordinary", T_ORD},
+      {"op", "operator", T_BIGOP},
+      {"bin", "binary", T_BINOP},
+      {"rel", "relation", T_RELOP},
+      {"open", "opening", T_LEFT},
+      {"close", "closing", T_RIGHT},
+      {"punct", "punctuation", T_PUNC},
+      {"inner", "inner", T_INNER},
+  };
+  int i;
+  for (i = 0; i < NELEM(types); i++)
+    if (!strcmp(types[i].brief, s) || !strcmp(types[i].full, s))
+      return types[i].type;
+  eqn_error("%s is no type of atom", s);
+  return -1;
 }
 
-static char *
-tok_improve(char *s)
+// the type named next
+static int
+type_word(void)
 {
-  if (s && s[0] == '-' && s[1] == '\0')
-    return "\\(mi";
-  if (s && s[0] == '+' && s[1] == '\0')
-    return "\\(pl";
-  if (s && s[0] == '\'' && s[1] == '\0')
-    return "\\(fm";
-  return tok_quotes(s);
+  char *s    = word(1);
+  int   type = typenum(s);
+  free(s);
+  return type;
 }
+#endif
 
+#if FEATURE_EQN_ATOM_TYPE
+/* read chartype command arguments and perform it */
+static void
+eqn_chartype(void)
+{
+  int   type = type_word();
+  char *gl   = word(1);
+  if (type >= 0 && *gl)
+    def_typeput(gl, type);
+  free(gl);
+}
+#endif
+
+#if FEATURE_EQN_BREAK_COST
+/* read breakcost command arguments and perform it */
+static void
+eqn_breakcost(void)
+{
+  char *name = word(1);
+  int   type = strcmp("any", name) ? typenum(name) : 0;
+  int   cost = number();
+  if (type >= 0)
+    def_brcostput(type, cost);
+  free(name);
+}
+#endif
+
+#if FEATURE_EQN_BRACKET_GLYPHS
 static void
 eqn_bracketsizes(void)
 {
-  char  sign[BRLEN];
-  char  bufs[NSIZES][BRLEN];
-  char *sizes[NSIZES] = {NULL};
-  int   n, i;
-  snprintf(sign, sizeof(sign), "%s", tok_quotes(tok_poptext(1)));
-  n = atoi(tok_poptext(1));
-  for (i = 0; i < n; i++) {
-    char *size = tok_quotes(tok_poptext(1));
-    if (i < NSIZES) {
-      snprintf(bufs[i], sizeof(bufs[i]), "%s", size);
-      sizes[i] = bufs[i];
-    }
-  }
-  def_sizesput(sign, sizes);
+  char  *sign = word(1);
+  int    n    = number();
+  char **size = n > 0 ? ecalloc(n, sizeof(*size)) : NULL;
+  int    i;
+  for (i = 0; i < n; i++)
+    size[i] = word(1);
+  def_sizesput(sign, (const char *const *)size, MAX(n, 0));
+  for (i = 0; i < n; i++)
+    free(size[i]);
+  free(size);
+  free(sign);
 }
 
 static void
 eqn_bracketpieces(void)
 {
-  char sign[BRLEN], top[BRLEN], mid[BRLEN], bot[BRLEN], cen[BRLEN];
-  snprintf(sign, sizeof(sign), "%s", tok_quotes(tok_poptext(1)));
-  snprintf(top, sizeof(top), "%s", tok_quotes(tok_poptext(1)));
-  snprintf(mid, sizeof(mid), "%s", tok_quotes(tok_poptext(1)));
-  snprintf(bot, sizeof(bot), "%s", tok_quotes(tok_poptext(1)));
-  snprintf(cen, sizeof(cen), "%s", tok_quotes(tok_poptext(1)));
-  def_piecesput(sign, top, mid, bot, cen);
+  char *sign = word(1);
+  char *piece[4];
+  int   i;
+  for (i = 0; i < 4; i++)
+    piece[i] = word(1);
+  def_piecesput(sign, (const char *const *)piece);
+  for (i = 0; i < 4; i++)
+    free(piece[i]);
+  free(sign);
 }
-
-static int
-typenum(char *s)
-{
-  if (!strcmp("ord", s) || !strcmp("ordinary", s))
-    return T_ORD;
-  if (!strcmp("op", s) || !strcmp("operator", s))
-    return T_BIGOP;
-  if (!strcmp("bin", s) || !strcmp("binary", s))
-    return T_BINOP;
-  if (!strcmp("rel", s) || !strcmp("relation", s))
-    return T_RELOP;
-  if (!strcmp("open", s) || !strcmp("opening", s))
-    return T_LEFT;
-  if (!strcmp("close", s) || !strcmp("closing", s))
-    return T_RIGHT;
-  if (!strcmp("punct", s) || !strcmp("punctuation", s))
-    return T_PUNC;
-  if (!strcmp("inner", s))
-    return T_INNER;
-  return T_ORD;
-}
-
-/* read chartype command arguments and perform it */
-static void
-eqn_chartype(void)
-{
-  char gl[GNLEN], type[NMLEN];
-  snprintf(type, sizeof(type), "%s", tok_quotes(tok_poptext(1)));
-  snprintf(gl, sizeof(gl), "%s", tok_quotes(tok_poptext(1)));
-  if (typenum(type) >= 0)
-    def_typeput(gl, typenum(type));
-}
-
-/* read breakcost command arguments and perform it */
-static void
-eqn_breakcost(void)
-{
-  char tok[NMLEN];
-  int  cost, type;
-  snprintf(tok, sizeof(tok), "%s", tok_quotes(tok_poptext(1)));
-  cost = atoi(tok_poptext(1));
-  type = !strcmp("any", tok) ? 0 : typenum(tok);
-  if (type >= 0)
-    def_brcostput(type, cost);
-}
+#endif
 
 /* read general eqn commands */
 static int
 eqn_commands(void)
 {
-  char  var[LNLEN];
-  char *sz;
-  if (!tok_jmp("delim")) {
-    tok_delim();
-    return 0;
-  }
-  if (!tok_jmp("define")) {
-    tok_macro();
-    return 0;
-  }
-  if (!tok_jmp("gfont")) {
-    strcpy(gfont, tok_quotes(tok_poptext(1)));
-    return 0;
-  }
-  if (!tok_jmp("grfont")) {
-    strcpy(grfont, tok_quotes(tok_poptext(1)));
-    return 0;
-  }
-  if (!tok_jmp("gbfont")) {
-    strcpy(gbfont, tok_quotes(tok_poptext(1)));
-    return 0;
-  }
-  if (!tok_jmp("gsize")) {
-    sz = tok_quotes(tok_poptext(1));
-    if (sz[0] == '-' || sz[0] == '+')
-      sprintf(gsize, "\\n%s%s", escarg(EQNSZ), sz);
-    else
-      strcpy(gsize, sz);
-    return 0;
-  }
-  if (!tok_jmp("set")) {
-    strcpy(var, tok_poptext(1));
-    def_set(var, atoi(tok_poptext(1)));
-    return 0;
-  }
-  if (!tok_jmp("bracketsizes")) {
-    eqn_bracketsizes();
-    return 0;
-  }
-  if (!tok_jmp("bracketpieces")) {
-    eqn_bracketpieces();
-    return 0;
-  }
-  if (!tok_jmp("chartype")) {
-    eqn_chartype();
-    return 0;
-  }
-  if (!tok_jmp("breakcost")) {
-    eqn_breakcost();
-    return 0;
+  switch (tok_kw()) {
+    case K_DELIM:
+      tok_pop();
+      tok_delim();
+      break;
+    case K_DEFINE:
+      tok_pop();
+      tok_macro(1);
+      break;
+    case K_TDEFINE:
+      tok_pop();
+      tok_macro(!dev_cell);
+      break;
+    case K_NDEFINE:
+      tok_pop();
+      tok_macro(dev_cell != 0);
+      break;
+#if FEATURE_EQN_INCLUDE
+    case K_INCLUDE:
+    case K_COPY:
+      tok_pop();
+      tok_include();
+      tok_pop();
+      break;
+#endif
+#if FEATURE_EQN_IFDEF
+    case K_IFDEF:
+      tok_pop();
+      tok_ifdef();
+      break;
+#endif
+    case K_GFONT:
+      tok_pop();
+      set_font(&gfont);
+      break;
+#if FEATURE_EQN_CLASS_FONTS
+    case K_GRFONT:
+      tok_pop();
+      set_font(&grfont);
+      break;
+    case K_GBFONT:
+      tok_pop();
+      set_font(&gbfont);
+      break;
+#endif
+    case K_GSIZE: {
+      tok_pop();
+      char *s = word(1);
+      set_size(s);
+      free(s);
+      break;
+    }
+#if FEATURE_EQN_PARAMETERS
+    case K_SET: {
+      tok_pop();
+      char *name = word(1);
+      def_set(name, number());
+      free(name);
+      break;
+    }
+#endif
+#if FEATURE_EQN_BRACKET_GLYPHS
+    case K_BRACKETSIZES:
+      tok_pop();
+      eqn_bracketsizes();
+      break;
+    case K_BRACKETPIECES:
+      tok_pop();
+      eqn_bracketpieces();
+      break;
+#endif
+#if FEATURE_EQN_ATOM_TYPE
+    case K_CHARTYPE:
+      tok_pop();
+      eqn_chartype();
+      break;
+#endif
+#if FEATURE_EQN_BREAK_COST
+    case K_BREAKCOST:
+      tok_pop();
+      eqn_breakcost();
+      break;
+#endif
+    default:
+      return 0;
   }
   return 1;
 }
@@ -234,262 +378,338 @@ eqn_space(struct box *box, int szreg, int wd, int cells)
 static int
 eqn_gaps(struct box *box, int szreg)
 {
-  if (!tok_jmp("~")) {
+  if (tok_punct('~'))
     eqn_space(box, szreg, S_S3, 1);
-    return 0;
-  }
-  if (!tok_jmp("^")) {
+  else if (tok_punct('^'))
     eqn_space(box, szreg, S_S1, 0);
-    return 0;
-  }
-  if (!tok_jmp("\t")) {
+  else if (tok_punct('\t'))
     box_puttext(box, T_GAP, "\t");
+  else
     return 0;
-  }
   return 1;
 }
 
 /* return the font of the given token type */
-static char *
-tok_font(int tok, char *fn)
+static const char *
+tok_font(int type, const char *fn)
 {
   if (fn && fn[0])
     return fn;
-  if (tok == T_LETTER || tok == T_STRING)
+  if (type == T_LETTER || type == T_STRING)
     return gfont;
   return grfont;
 }
 
-/* check the next token */
-static void
-tok_expect(char *s)
+// the brace which opens a pile or a column, and the spacing asked for before it
+static int
+eqn_open(void)
 {
-  if (tok_jmp(s)) {
-    fprintf(stderr, "neateqn: expected %s bot got %s\n", s, tok_get());
-    exit(1);
-  }
+  int space = 0;
+  if (tok_punct('{'))
+    return 0;
+#if FEATURE_EQN_ROW_SPACING
+  space = number();
+  if (tok_punct('{'))
+    return space;
+#endif
+  eqn_error("a { is expected");
+  return space;
+}
+
+// the entries between the braces of a pile or a column, which above separates
+static void
+eqn_entries(struct boxes *list, int sz0, const char *fn0, int style)
+{
+  enum stop stop;
+  do {
+    boxes_add(list, box_alloc(sz0, 0, style));
+    stop = eqn_boxuntil(list->v[list->n - 1], sz0, fn0, K_ABOVE);
+  } while (stop == STOP_FOUND);
+  if (!tok_punct('}'))
+    eqn_error("a pile or a column is not ended");
 }
 
 /* read pile command */
 static void
-eqn_pile(struct box *box, int sz0, char *fn0, int adj)
+eqn_pile(struct box *box, int sz0, const char *fn0, int adj)
 {
-  struct box *pile[NPILES] = {NULL};
-  int         i;
-  int         n        = 0;
-  int         rowspace = 0;
-  if (tok_jmp("{")) {
-    rowspace = atoi(tok_poptext(1));
-    tok_expect("{");
-  }
-  do {
-    if (!tok_get())
-      eprintf("unterminated pile\n");
-    pile[n++] = box_alloc(sz0, 0, box->style);
-  } while (!eqn_boxuntil(pile[n - 1], sz0, fn0, "above"));
-  tok_expect("}");
-  box_pile(box, pile, adj, rowspace);
-  for (i = 0; i < n; i++)
-    box_free(pile[i]);
+  struct boxes pile     = {.adj = adj};
+  int          rowspace = eqn_open();
+  eqn_entries(&pile, sz0, fn0, box->style);
+  box_pile(box, &pile, adj, rowspace);
+  boxes_free(&pile);
+}
+
+// the alignment of the column which starts here, or 0
+static int
+eqn_col(void)
+{
+  if (tok_word(K_COL) || tok_word(K_CCOL))
+    return 'c';
+  if (tok_word(K_LCOL))
+    return 'l';
+  return tok_word(K_RCOL) ? 'r' : 0;
 }
 
 /* read matrix command */
 static void
-eqn_matrix(struct box *box, int sz0, char *fn0)
+eqn_matrix(struct box *box, int sz0, const char *fn0)
 {
-  struct box *cols[NPILES][NPILES] = {{NULL}};
-  int         adj[NPILES];
-  int         nrows;
-  int         ncols    = 0;
-  int         colspace = 0;
-  int         rowspace = 0;
-  int         i, j;
-  if (tok_jmp("{")) {
-    colspace = atoi(tok_poptext(1));
-    tok_expect("{");
+  struct boxes *cols  = NULL;
+  int           ncols = 0, rowspace = 0;
+  int           colspace = eqn_open();
+  int           adj, i;
+  while ((adj = eqn_col())) {
+    cols        = ereallocarray(cols, ncols + 1, sizeof(*cols));
+    cols[ncols] = (struct boxes){.adj = adj};
+    i           = eqn_open();
+    rowspace    = MAX(rowspace, i);
+    eqn_entries(&cols[ncols++], sz0, fn0, box->style);
   }
-  while (1) {
-    if (!tok_jmp("col") || !tok_jmp("ccol"))
-      adj[ncols] = 'c';
-    else if (!tok_jmp("lcol"))
-      adj[ncols] = 'l';
-    else if (!tok_jmp("rcol"))
-      adj[ncols] = 'r';
-    else
-      break;
-    nrows = 0;
-    if (tok_jmp("{")) {
-      i = atoi(tok_poptext(1));
-      if (i > rowspace)
-        rowspace = i;
-      tok_expect("{");
-    }
-    do {
-      if (!tok_get())
-        eprintf("unterminated matrix col\n");
-      cols[ncols][nrows++] = box_alloc(sz0, 0, box->style);
-    } while (!eqn_boxuntil(cols[ncols][nrows - 1], sz0, fn0, "above"));
-    tok_expect("}");
-    ncols++;
-  }
-  tok_expect("}");
-  box_matrix(box, ncols, cols, adj, colspace, rowspace);
+  if (!tok_punct('}'))
+    eqn_error("a matrix is not ended");
+  if (ncols)
+    box_matrix(box, cols, ncols, colspace, rowspace);
   for (i = 0; i < ncols; i++)
-    for (j = 0; j < NPILES; j++)
-      if (cols[i][j])
-        box_free(cols[i][j]);
+    boxes_free(&cols[i]);
+  free(cols);
 }
 
 /* return nonzero if fn is italic */
 static int
-italic(char *fn)
+italic(const char *fn)
 {
-  return (!strcmp("I", fn) || !strcmp("2", fn) || gfont == fn || !strcmp(gfont, fn)) ? T_ITALIC : 0;
+  return (!strcmp("I", fn) || !strcmp("2", fn) || !strcmp(gfont, fn)) ? T_ITALIC : 0;
+}
+
+// a left bracket, what it opens, and the right one if there is one
+static void
+eqn_brackets(struct box *box, int sz, const char *fn, int style)
+{
+  struct box *inner = box_alloc(sz, 0, style);
+  char       *left  = word(0);
+  char       *right;
+  right = eqn_boxuntil(inner, sz, fn, K_RIGHT) == STOP_FOUND ? word(0) : estrdup("");
+  printf(".ft %s\n", grfont);
+  box_wrap(box, inner, *left ? left : NULL, *right ? right : NULL);
+  box_free(inner);
+  free(left);
+  free(right);
+}
+
+// the text up to what splits it, as one box
+static void
+eqn_run(struct box *box, int sz, const char *fn)
+{
+  int chops;
+  box_putf(box, "\\s%s", escarg(nreg(sz)));
+  do {
+    const char *cfn = tok_font(tok_type(), fn);
+    const char *s   = tok_get();
+    int         len = strlen(s);
+    if (!strcmp(s, "-")) {
+      s = "\\(mi", len = 4;
+    } else if (!strcmp(s, "+")) {
+      s = "\\(pl", len = 4;
+    } else if (!strcmp(s, "'")) {
+      s = "\\(fm", len = 4;
+    } else if (s[0] == '"' && len > 1) {
+      s++, len -= 2;
+    }
+    box_puttext(box, tok_type() | italic(cfn), "\\f%s%.*s", escarg(cfn), len, s);
+    chops = tok_chops(0);
+    tok_pop();
+    if (chops) /* what we read was a splitting */
+      break;
+  } while (!tok_chops(0)); /* the next token is splitting */
+}
+
+// the mark over a box which a word asks for, or NULL
+static const char *
+accent(enum kw kw)
+{
+  switch (kw) {
+    case K_DYAD:
+      return "\\(ab";
+    case K_VEC:
+      return "\\s[" ROFF_MARK "\\n(.s/2u]\\(->\\s0";
+    case K_TILDE:
+      return "\\s[" ROFF_MARK "\\n(.s*3u/4u]\\(ap\\s0";
+    case K_HAT:
+      return "ˆ";
+    case K_DOT:
+      return ".";
+    case K_DOTDOT:
+      return "..";
+    default:
+      return NULL;
+  }
+}
+
+// bars and marks over and under what was read
+static void
+eqn_accents(struct box *box)
+{
+  for (;;) {
+    enum kw     kw   = tok_kw();
+    const char *mark = accent(kw);
+    if (!mark && kw != K_BAR && kw != K_UNDER)
+      return;
+    tok_pop();
+    printf(".ft %s\n", grfont);
+    if (mark)
+      box_accent(box, mark);
+    else if (kw == K_BAR)
+      box_bar(box);
+    else
+      box_under(box);
+  }
+}
+
+// what an equation is made of, after the words which say how it is set
+static void
+eqn_primary(int flg, struct box *box, struct box *pre, int sz, const char *fn, int dy, int dx)
+{
+  struct box *inner;
+  int         style = EQN_TSMASK & flg;
+  switch (tok_kw()) {
+    case K_SQRT:
+      tok_pop();
+      inner = eqn_left(TS_MK0(style), NULL, sz, fn);
+      printf(".ft %s\n", grfont);
+      box_sqrt(box, inner);
+      box_free(inner);
+      break;
+#if FEATURE_EQN_ATOM_TYPE
+    case K_TYPE: {
+      tok_pop();
+      int type = type_word();
+      inner    = eqn_left(flg, pre, sz, fn);
+      if (type >= 0)
+        inner->tbeg = inner->tcur = type;
+      box_merge(box, inner, 1);
+      box->tcur = inner->tcur;
+      box_free(inner);
+      break;
+    }
+#endif
+    case K_PILE:
+    case K_CPILE:
+      tok_pop();
+      eqn_pile(box, sz, fn, 'c');
+      break;
+    case K_LPILE:
+      tok_pop();
+      eqn_pile(box, sz, fn, 'l');
+      break;
+    case K_RPILE:
+      tok_pop();
+      eqn_pile(box, sz, fn, 'r');
+      break;
+    case K_MATRIX:
+      tok_pop();
+      eqn_matrix(box, sz, fn);
+      break;
+    case K_VCENTER:
+      tok_pop();
+      inner = eqn_left(flg, pre, sz, fn);
+      box_vcenter(box, inner);
+      box_free(inner);
+      break;
+    case K_LEFT:
+      tok_pop();
+      eqn_brackets(box, sz, fn, style);
+      break;
+    case K_NONE:
+      if (tok_punct('{')) {
+        if (eqn_boxuntil(box, sz, fn, K_NONE) == STOP_END)
+          eqn_error("a { is not ended");
+      } else if (tok_get()) {
+        if (dx || dy)
+          box_move(box, dy, dx);
+        eqn_run(box, sz, fn);
+        if (dx || dy)
+          box_move(box, -dy, -dx);
+      }
+      break;
+    default:
+      // a word which applies to what is before it
+      break;
+  }
 }
 
 /* read a box without fractions */
 static struct box *
-eqn_left(int flg, struct box *pre, int sz0, char *fn0)
+eqn_left(int flg, struct box *pre, int sz0, const char *fn0)
 {
   struct box *box     = NULL;
   struct box *sub_sub = NULL, *sub_sup = NULL;
   struct box *sub_from = NULL, *sub_to = NULL;
-  struct box *sqrt, *inner;
-  char        left[NMLEN] = "", right[NMLEN] = "";
-  char        fn[FNLEN] = "";
-  int         sz        = sz0;
+  struct box *inner;
+  const char *fn = fn0 ? fn0 : "";
+  int         sz = sz0;
   int         subsz;
-  int         type, dx = 0, dy = 0;
+  int         dx = 0, dy = 0;
+  int         fat   = 0;
   int         style = EQN_TSMASK & flg;
-  if (fn0)
-    strcpy(fn, fn0);
-  while (!eqn_commands())
+  while (eqn_commands())
     ;
   box = box_alloc(sz, pre ? pre->tcur : 0, style);
-  if (!eqn_gaps(box, sz)) {
-    while (!eqn_gaps(box, sz))
+  if (eqn_gaps(box, sz)) {
+    while (eqn_gaps(box, sz))
       ;
     return box;
   }
-  while (1) {
-    if (!tok_jmp("fat")) {
-    } else if (!tok_jmp("roman")) {
-      strcpy(fn, grfont);
-    } else if (!tok_jmp("italic")) {
-      strcpy(fn, gfont);
-    } else if (!tok_jmp("bold")) {
-      strcpy(fn, gbfont);
-    } else if (!tok_jmp("font")) {
-      strcpy(fn, tok_poptext(1));
-    } else if (!tok_jmp("size")) {
-      sz = box_size(box, tok_poptext(1));
-    } else if (!tok_jmp("fwd")) {
-      dx += atoi(tok_poptext(1));
-    } else if (!tok_jmp("back")) {
-      dx -= atoi(tok_poptext(1));
-    } else if (!tok_jmp("down")) {
-      dy += atoi(tok_poptext(1));
-    } else if (!tok_jmp("up")) {
-      dy -= atoi(tok_poptext(1));
-    } else {
-      break;
-    }
-  }
-  if (!tok_jmp("sqrt")) {
-    sqrt = eqn_left(TS_MK0(style), NULL, sz, fn);
-    printf(".ft %s\n", grfont);
-    box_sqrt(box, sqrt);
-    box_free(sqrt);
-  } else if (!tok_jmp("type")) {
-    type        = typenum(tok_poptext(1));
-    inner       = eqn_left(flg, pre, sz, fn);
-    inner->tbeg = inner->tcur = type;
-    box_merge(box, inner, 1);
-    box_free(inner);
-    box->tcur = type;
-  } else if (!tok_jmp("pile") || !tok_jmp("cpile")) {
-    eqn_pile(box, sz, fn, 'c');
-  } else if (!tok_jmp("lpile")) {
-    eqn_pile(box, sz, fn, 'l');
-  } else if (!tok_jmp("rpile")) {
-    eqn_pile(box, sz, fn, 'r');
-  } else if (!tok_jmp("matrix")) {
-    eqn_matrix(box, sz, fn);
-  } else if (!tok_jmp("vcenter")) {
-    inner = eqn_left(flg, pre, sz, fn);
-    box_vcenter(box, inner);
-    box_free(inner);
-  } else if (!tok_jmp("{")) {
-    eqn_boxuntil(box, sz, fn, "}");
-  } else if (!tok_jmp("left")) {
-    inner = box_alloc(sz, 0, style);
-    snprintf(left, sizeof(left), "%s", tok_quotes(tok_poptext(0)));
-    eqn_boxuntil(inner, sz, fn, "right");
-    snprintf(right, sizeof(right), "%s", tok_quotes(tok_poptext(0)));
-    printf(".ft %s\n", grfont);
-    box_wrap(box, inner, left[0] ? left : NULL, right[0] ? right : NULL);
-    box_free(inner);
-  } else if (tok_get() && tok_type() != T_KEYWORD) {
-    if (dx || dy)
-      box_move(box, dy, dx);
-    box_putf(box, "\\s%s", escarg(nreg(sz)));
-    do {
-      char *cfn = tok_font(tok_type(), fn);
-      int   chops;
-      box_puttext(box, tok_type() | italic(cfn), "\\f%s%s", escarg(cfn), tok_improve(tok_get()));
-      chops = tok_chops(0);
+  if (!tok_get())
+    eqn_error("the equation ends where more of it is expected");
+  for (;;) {
+    enum kw kw = tok_kw();
+    if (kw == K_FAT) {
       tok_pop();
-      if (chops) /* what we read was a splitting */
-        break;
-    } while (!tok_chops(0)); /* the next token is splitting */
-    if (dx || dy)
-      box_move(box, -dy, -dx);
-  }
-  while (tok_get()) {
-    if (!tok_jmp("dyad")) {
-      printf(".ft %s\n", grfont);
-      box_accent(box, "\\(ab");
-    } else if (!tok_jmp("bar")) {
-      printf(".ft %s\n", grfont);
-      box_bar(box);
-    } else if (!tok_jmp("under")) {
-      printf(".ft %s\n", grfont);
-      box_under(box);
-    } else if (!tok_jmp("vec")) {
-      printf(".ft %s\n", grfont);
-      box_accent(box, "\\s[" ROFF_MARK "\\n(.s/2u]\\(->\\s0");
-    } else if (!tok_jmp("tilde")) {
-      printf(".ft %s\n", grfont);
-      box_accent(box, "\\s[" ROFF_MARK "\\n(.s*3u/4u]\\(ap\\s0");
-    } else if (!tok_jmp("hat")) {
-      printf(".ft %s\n", grfont);
-      box_accent(box, "ˆ");
-    } else if (!tok_jmp("dot")) {
-      printf(".ft %s\n", grfont);
-      box_accent(box, ".");
-    } else if (!tok_jmp("dotdot")) {
-      printf(".ft %s\n", grfont);
-      box_accent(box, "..");
+      fat = 1;
+    } else if (kw == K_ROMAN || kw == K_ITALIC || kw == K_BOLD) {
+      tok_pop();
+      fn = kw == K_ROMAN ? grfont : kw == K_ITALIC ? gfont : gbfont;
+    } else if (kw == K_FONT) {
+      tok_pop();
+      set_font(&fn);
+    } else if (kw == K_SIZE) {
+      tok_pop();
+      char *s = word(1);
+      sz      = box_size(box, s);
+      free(s);
+    } else if (kw == K_FWD || kw == K_BACK) {
+      tok_pop();
+      dx += (kw == K_FWD ? 1 : -1) * number();
+    } else if (kw == K_DOWN || kw == K_UP) {
+      tok_pop();
+      dy += (kw == K_DOWN ? 1 : -1) * number();
     } else {
       break;
     }
   }
+  if (fat && dev_cell) // a terminal has bold to be fat with
+    fn = gbfont;
+  eqn_primary(flg, box, pre, sz, fn, dy, dx);
+  if (fat && !dev_cell && !box_empty(box))
+    box_fat(box);
+  eqn_accents(box);
   subsz = nregmk();
-  if (!tok_jmp("sub")) {
+  if (tok_word(K_SUB)) {
     sizesub(subsz, sz0, ts_sup(style), style);
     sub_sub = eqn_left(ts_sup(style) | EQN_SUB, NULL, subsz, fn0);
   }
-  if ((sub_sub || !(flg & EQN_SUB)) && !tok_jmp("sup")) {
+  if ((sub_sub || !(flg & EQN_SUB)) && tok_word(K_SUP)) {
     sizesub(subsz, sz0, ts_sub(style), style);
     sub_sup = eqn_left(ts_sub(style), NULL, subsz, fn0);
   }
   if (sub_sub || sub_sup)
     box_sub(box, sub_sub, sub_sup);
-  if (!tok_jmp("from")) {
+  if (tok_word(K_FROM)) {
     sizesub(subsz, sz0, ts_sub(style), style);
     sub_from = eqn_left(ts_sub(style) | EQN_FROM, NULL, subsz, fn0);
   }
-  if ((sub_from || !(flg & EQN_FROM)) && !tok_jmp("to")) {
+  if ((sub_from || !(flg & EQN_FROM)) && tok_word(K_TO)) {
     sizesub(subsz, sz0, ts_sup(style), style);
     sub_to = eqn_left(ts_sup(style), NULL, subsz, fn0);
   }
@@ -513,13 +733,13 @@ eqn_left(int flg, struct box *pre, int sz0, char *fn0)
 
 /* read a box */
 static struct box *
-eqn_box(int flg, struct box *pre, int sz0, char *fn0)
+eqn_box(int flg, struct box *pre, int sz0, const char *fn0)
 {
   struct box *box;
   struct box *sub_num = NULL, *sub_den = NULL;
   int         style = flg & EQN_TSMASK;
   box               = eqn_left(flg, pre, sz0, fn0);
-  while (!tok_jmp("over")) {
+  while (tok_word(K_OVER)) {
     sub_num = box;
     sub_den = eqn_left(TS_MK0(style), NULL, sz0, fn0);
     box     = box_alloc(sz0, pre ? pre->tcur : 0, style);
@@ -539,18 +759,26 @@ eqn_read(int style)
   int         szreg = nregmk();
   printf(".nr %s %s\n", nregname(szreg), gsize);
   box = box_alloc(szreg, 0, style);
-  while (tok_get()) {
-    if (!tok_jmp("mark")) {
+  for (;;) {
+    while (eqn_commands())
+      ;
+    if (!tok_get())
+      break;
+    if (tok_word(K_MARK)) {
       eqn_mk = !eqn_mk ? 1 : eqn_mk;
       box_markpos(box, EQNMK);
       continue;
     }
-    if (!tok_jmp("lineup")) {
+    if (tok_word(K_LINEUP)) {
       eqn_mk = 2;
       box_markpos(box, nregname(eqn_lineupreg));
-      sprintf(eqn_lineup, "\\h'\\n%su-%su'", escarg(EQNMK), nreg(eqn_lineupreg));
+      sbuf_cut(&eqn_lineup, 0);
+      sbuf_printf(&eqn_lineup, "\\h'\\n%su", escarg(EQNMK));
+      sbuf_printf(&eqn_lineup, "-%su'", nreg(eqn_lineupreg));
       continue;
     }
+    if (stray(0))
+      continue;
     sub = eqn_box(style, box, szreg, NULL);
     box_merge(box, sub, 1);
     box_free(sub);
@@ -560,79 +788,12 @@ eqn_read(int style)
   return box;
 }
 
-// ?man eqn: set mathematics for troff
-// ?man Eqn copies its standard input, replacing the equations between .EQ and .EN,
-// ?man or between the delimiters a document declares, with the requests which make
-// ?man troff(1) set them.
-// ?man
-// ?man -c chars: Let these characters end a word of an equation, as punctuation
-// ?man does.
-// ?man -T device: Set the mathematics for this device, which is the one troff is
-// ?man given. Without it the ROFF_DEVICE environment variable names one.
-// ?man -F fontdir: Find the devices here, as the ROFF_FONTS environment variable
-// ?man says otherwise.
-// ?man
-// ?man A terminal cannot move by less than a line, so there eqn gives every part of
-// ?man a fraction, a script, a limit or a pile lines of its own, and builds brackets
-// ?man and roots of characters.
-// ?man
-// ?man A document which defines the strings eb and ee has them set around every
-// ?man equation.
-// ?man ## ENVIRONMENT
-// ?man `ROFF_DEVICE`
-// ?man : The device, when no -T names one.
-// ?man
-// ?man `ROFF_FONTS`
-// ?man : The directory of the devices, when no -F names one.
-// ?man ## SEE ALSO
-// ?man dpost(1), refer(1), troff(1)
-// ?man ## HISTORY
-// ?man Eqn was written by Brian W. Kernighan and Lorinda L. Cherry, who described
-// ?man it in Typesetting Mathematics. This one descends from neateqn, by Ali Gholami
-// ?man Rudi.
+// sets the mathematics of the input, until its end
 static void
-usage(void)
-{
-  eprintf("usage: %s [-c chars] [-T device] [-F fontdir]\n", argv0);
-}
-
-int
-main(int argc, char *argv[])
+eqn_run_input(void)
 {
   struct box *box;
-  char        eqnblk[128];
-  char       *fdir = getenv(ROFF_FONTS_ENV);
-  char       *dev  = getenv(ROFF_DEVICE_ENV);
-  int         i;
-
-  if (!dev)
-    dev = ROFF_DEVICE;
-  if (!fdir)
-    fdir = ROFF_FONTS;
-
-  ARGBEGIN
-  {
-    case 'c':
-      def_choppedset(EARGF(usage()));
-      break;
-    case 'T':
-      dev = EARGF(usage());
-      break;
-    case 'F':
-      fdir = EARGF(usage());
-      break;
-    default:
-      usage();
-  }
-  ARGEND
-  if (argc)
-    usage();
-  if (desc_read(fdir, dev, NULL, 0, NULL) < 0)
-    eprintf("cannot open the device %s of %s\n", dev, fdir);
-  for (i = 0; def_macros[i][0]; i++)
-    src_define(def_macros[i][0], def_macros[i][1]);
-  for (i = 0; dev_cell && def_termmacros[i][0]; i++)
-    src_define(def_termmacros[i][0], def_termmacros[i][1]);
+  struct sbuf line;
   while (!tok_eqn()) {
     reg_reset();
     eqn_mk = 0;
@@ -643,16 +804,225 @@ main(int argc, char *argv[])
     box           = eqn_read(tok_inline() ? TS_T : TS_D);
     printf(".nr MK %d\n", eqn_mk);
     if (!box_empty(box)) {
-      sprintf(eqnblk, "%s%s", eqn_lineup, box_toreg(box));
-      tok_eqnout(eqnblk);
+      sbuf_init(&line);
+      sbuf_append(&line, sbuf_buf(&eqn_lineup));
+      sbuf_append(&line, box_toreg(box));
+      tok_eqnout(sbuf_buf(&line));
+      sbuf_done(&line);
       printf(".ps \\n%s\n", escarg(EQNSZ));
       printf(".ft \\n%s\n", escarg(EQNFN));
     }
     printf(".lf %d\n", src_lineget());
-    eqn_lineup[0] = '\0';
+    sbuf_cut(&eqn_lineup, 0);
     nregrm(eqn_lineupreg);
     box_free(box);
   }
+}
+
+// ?man eqn: set mathematics for troff
+// ?man Eqn copies its operands, or the standard input for none or for -, replacing the
+// ?man equations between .EQ and .EN, or between the delimiters a document declares, with
+// ?man the requests which make troff(1) set them.
+// ?man
+// ?man A terminal cannot move by less than a line, so there eqn gives every part of a
+// ?man fraction, a script, a limit or a pile lines of its own, and builds brackets and
+// ?man roots of characters.
+// ?man
+// ?man A document which defines the strings eb and ee has them set around every equation.
+// ?man
+// ?man Mistakes are reported with the file and line, what can be set is still set, and the
+// ?man exit status is 1.
+// ?man
+#if FEATURE_EQN_WORD_CHARS
+// ?man -c chars: Let these characters end a word of an equation, as punctuation does.
+#endif
+// ?man -d xy: Start equations within a line at x and end them at y, as delim does.
+// ?man -f font: Set letters in this font, as gfont does.
+// ?man -F fontdir: Find the devices here, as the ROFF_FONTS environment variable says
+// ?man otherwise.
+// ?man -p points: Make subscripts and superscripts this many points smaller, in place of
+// ?man seven tenths of the size.
+// ?man -s size: Set equations in this point size, as gsize does.
+// ?man -T device: Set the mathematics for this device, which is the one troff is given.
+// ?man Without it the ROFF_DEVICE environment variable names one.
+// ?man ### Words and spacing
+// ?man Spaces, tabs and newlines split words and are not set. Braces make one part of
+// ?man several, and text between double quotes is set as written. A ~ is a space, a ^ half
+// ?man of one, and a tab goes to the next tab stop.
+// ?man ### Layout
+// ?man `x sub a`, `x sup b`
+// ?man : A subscript and a superscript.
+// ?man `a over b`
+// ?man : A fraction.
+// ?man `sqrt a`
+// ?man : A square root.
+// ?man `x from a to b`
+// ?man : Limits under and over x.
+// ?man `left x a right y`
+// ?man : Brackets as tall as what they hold. Each of x and y is one of ( ) [ ] { } | floor ceiling
+// ?man < > or "" for none, and the right one may be left out.
+// ?man `pile { a above b }`
+// ?man : Parts one over the other. The words lpile, cpile and rpile say how they are aligned.
+// ?man `matrix { col { a above b } col { c above d } }`
+// ?man : Columns side by side. The words ccol, lcol and rcol say how one is aligned.
+// ?man `x bar`, `under`, `dot`, `dotdot`, `hat`, `tilde`, `vec`, `dyad`
+// ?man : A mark over or under x.
+// ?man `mark`, `lineup`
+// ?man : Mark a place in one equation and put a place of a later one under it. Both work
+// ?man only outside braces.
+// ?man ### Type
+// ?man `roman a`, `italic a`, `bold a`, `font name a`
+// ?man : The font of a part.
+// ?man `fat a`
+// ?man : A part printed twice, a little apart, and in bold on a terminal.
+// ?man `size n a`, `size +n a`
+// ?man : The point size of a part.
+// ?man `fwd n`, `back n`, `up n`, `down n`
+// ?man : A part moved by hundredths of an em.
+// ?man `gfont name`, `gsize n`
+// ?man : The font of letters and the size of equations from here on.
+#if FEATURE_EQN_CLASS_FONTS
+// ?man `grfont name`, `gbfont name`
+// ?man : The fonts of roman and of bold from here on.
+#endif
+// ?man ### Definitions and input
+// ?man `delim xy`, `delim off`
+// ?man : The characters which start and end an equation within a line.
+// ?man `define name %body%`
+// ?man : Name stands for body from here on. Any character may stand for %.
+// ?man `tdefine name %body%`, `ndefine name %body%`
+// ?man : A definition for a typesetter only, or for a terminal only.
+#if FEATURE_EQN_MACRO_ARGUMENTS
+// ?man `name(a, b)`
+// ?man : A call with arguments, which the definition reads as $1 to $9.
+#endif
+#if FEATURE_EQN_INCLUDE
+// ?man `include file`, `copy file`
+// ?man : Read a file here.
+#endif
+#if FEATURE_EQN_IFDEF
+// ?man `ifdef name %body%`
+// ?man : Read body if name is defined.
+#endif
+// ?man ### Further words
+#if FEATURE_EQN_ROW_SPACING
+// ?man A number before the brace of a pile, a column or a matrix sets its parts further
+// ?man apart, in hundredths of an em.
+#endif
+#if FEATURE_EQN_VCENTER
+// ?man `vcenter a`
+// ?man : A part centred on the axis.
+#endif
+#if FEATURE_EQN_ATOM_TYPE
+// ?man `type t a`, `chartype t glyph`
+// ?man : How a part, or a glyph, is spaced: as ord, op, bin, rel, open, close, punct or inner.
+#endif
+#if FEATURE_EQN_PARAMETERS
+// ?man `set name value`
+// ?man : A distance of the layout, such as axis_height or num1.
+#endif
+#if FEATURE_EQN_BRACKET_GLYPHS
+// ?man `bracketsizes sign n glyphs`, `bracketpieces sign top middle bottom centre`
+// ?man : What a bracket is drawn with.
+#endif
+#if FEATURE_EQN_BREAK_COST
+// ?man `breakcost t cost`
+// ?man : How readily a line breaks before an atom of a type.
+#endif
+// ?man ### Names
+// ?man The Greek letters are named in lower case, and in capitals those which differ from
+// ?man Latin ones, as alpha and GAMMA. The signs are >= <= == != += -> <- +- inf partial
+// ?man half prime approx nothing cdot times del grad ... and ,..., and the large ones sum
+// ?man int prod union inter. Set in roman are sin cos tan sinh cosh tanh coth arc det exp
+// ?man ln log lim max min Im Re and if for.
+#if FEATURE_EQN_EXTRA_NAMES
+// ?man
+// ?man Every Greek capital has a name, and so have dollar and infinity.
+#endif
+// ?man ## ENVIRONMENT
+// ?man `ROFF_DEVICE`
+// ?man : The device, when no -T names one.
+// ?man
+// ?man `ROFF_FONTS`
+// ?man : The directory of the devices, when no -F names one.
+// ?man ## SEE ALSO
+// ?man dpost(1), refer(1), troff(1)
+// ?man ## HISTORY
+// ?man Eqn was written by Brian W. Kernighan and Lorinda L. Cherry, who described it in
+// ?man Typesetting Mathematics. This one descends from neateqn, by Ali Gholami Rudi.
+static void
+usage(void)
+{
+  eprintf(
+      "usage: %s [-T device] [-F fontdir] [-d xy] [-f font] [-s size] [-p points]%s [file ...]\n",
+      argv0,
+      FEATURE_EQN_WORD_CHARS ? " [-c chars]" : ""
+  );
+}
+
+int
+main(int argc, char *argv[])
+{
+  char *fdir  = getenv(ROFF_FONTS_ENV);
+  char *dev   = getenv(ROFF_DEVICE_ENV);
+  char *delim = NULL;
+  int   i;
+
+  if (!dev)
+    dev = ROFF_DEVICE;
+  if (!fdir)
+    fdir = ROFF_FONTS;
+  fonts = dict_make(64, 1);
+  set_size("");
+
+  ARGBEGIN
+  {
+#if FEATURE_EQN_WORD_CHARS
+    case 'c':
+      def_choppedset(EARGF(usage()));
+      break;
+#endif
+    case 'T':
+      dev = EARGF(usage());
+      break;
+    case 'F':
+      fdir = EARGF(usage());
+      break;
+    case 'd':
+      delim = EARGF(usage());
+      break;
+    case 'f':
+      gfont = EARGF(usage());
+      break;
+    case 's':
+      set_size(EARGF(usage()));
+      break;
+    case 'p':
+      subreduce = estrtonum(EARGF(usage()), 0, 100);
+      break;
+    default:
+      usage();
+  }
+  ARGEND
+  if (desc_read(fdir, dev, NULL, 0, NULL) < 0)
+    eprintf("cannot open the device %s of %s\n", dev, fdir);
+  def_init();
+  src_init(argv);
+  tok_init();
+  sbuf_init(&eqn_lineup);
+  if (delim)
+    tok_delimset(delim);
+  for (i = 0; def_macros[i][0]; i++)
+    src_define(def_macros[i][0], def_macros[i][1]);
+  for (i = 0; dev_cell && def_termmacros[i][0]; i++)
+    src_define(def_termmacros[i][0], def_termmacros[i][1]);
+  eqn_run_input();
   src_done();
-  return fshut(stdout, "<stdout>");
+  tok_done();
+  def_done();
+  reg_done();
+  sbuf_done(&eqn_lineup);
+  dict_free(fonts);
+  free(gsize);
+  return fshut(stdout, "<stdout>") || eqn_errors;
 }

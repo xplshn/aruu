@@ -13,12 +13,19 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-/* equation boxes */
-#include "eqn.h"
+/*
+ * equation boxes: a box is a troff string and what is known of its ends. troff measures the
+ * strings, and the rules by which parts are placed are those of appendix G of the TeXbook
+ */
 #include <stdarg.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "eqn.h"
+
+// the current font, and the point size kept in a register, as arguments of \f and \s
+#define CUR_FONT "\\f[" ROFF_MARK "\\n(.f]"
+#define CUR_SIZE "\\s[" ROFF_MARK "\\n(.s]"
 
 struct box *
 box_alloc(int szreg, int pre, int style)
@@ -26,10 +33,8 @@ box_alloc(int szreg, int pre, int style)
   struct box *box = ecalloc(1, sizeof(*box));
   sbuf_init(&box->raw);
   box->szreg = szreg;
-  box->atoms = 0;
   box->style = style;
-  if (pre)
-    box->tcur = pre;
+  box->tcur  = pre;
   return box;
 }
 
@@ -44,34 +49,119 @@ box_free(struct box *box)
   free(box);
 }
 
+void
+boxes_add(struct boxes *list, struct box *box)
+{
+  if (list->n == list->cap) {
+    list->cap = list->cap ? 2 * list->cap : 8;
+    list->v   = ereallocarray(list->v, list->cap, sizeof(*list->v));
+  }
+  list->v[list->n++] = box;
+}
+
+void
+boxes_free(struct boxes *list)
+{
+  int i;
+  for (i = 0; i < list->n; i++)
+    box_free(list->v[i]);
+  free(list->v);
+}
+
 static void
-box_put(struct box *box, char *s)
+box_put(struct box *box, const char *s)
 {
   sbuf_append(&box->raw, s);
   if (box->reg)
     printf(".as %s \"%s\n", sregname(box->reg), s);
 }
 
-void
-box_putf(struct box *box, char *s, ...)
+static void
+box_vput(struct box *box, const char *fmt, va_list ap)
 {
-  char    buf[LNLEN];
-  va_list ap;
-  va_start(ap, s);
-  vsnprintf(buf, sizeof(buf), s, ap);
-  va_end(ap);
-  box_put(box, buf);
+  struct sbuf sb;
+  sbuf_init(&sb);
+  sbuf_vprintf(&sb, fmt, ap);
+  box_put(box, sbuf_buf(&sb));
+  sbuf_done(&sb);
 }
 
-char *
-box_buf(struct box *box)
+void
+box_putf(struct box *box, const char *fmt, ...)
 {
-  return sbuf_buf(&box->raw);
+  va_list ap;
+  va_start(ap, fmt);
+  box_vput(box, fmt, ap);
+  va_end(ap);
+}
+
+// s moved up by what the register rise reads, and down again after it
+static void
+raised(struct box *box, const char *rise, const char *s)
+{
+  box_putf(box, "\\v'-%su'%s\\v'%su'", rise, s, rise);
+}
+
+static void
+lowered(struct box *box, const char *fall, const char *s)
+{
+  box_putf(box, "\\v'%su'%s\\v'-%su'", fall, s, fall);
+}
+
+// a horizontal move of em hundredths of the size of the box
+static void
+hspace(struct box *box, int em)
+{
+  box_putf(box, "\\h'%sp*%du/100u'", nreg(box->szreg), em);
+}
+
+// .nr reg, with the expression given
+static void
+nr(int reg, const char *fmt, ...)
+{
+  va_list ap;
+  printf(".nr %s ", nregname(reg));
+  va_start(ap, fmt);
+  vprintf(fmt, ap);
+  va_end(ap);
+  putchar('\n');
+}
+
+// reg is at least em hundredths of an em
+static void
+atleast(int reg, int em)
+{
+  printf(".if %s<(%dm/100u) ", nreg(reg), em);
+  nr(reg, "(%dm/100u)", em);
+}
+
+// reg is at least what other reads
+static void
+largest(int reg, int other)
+{
+  printf(".if %s>%s ", nreg(other), nreg(reg));
+  nr(reg, "0+%s", nreg(other));
+}
+
+const char *
+box_toreg(struct box *box)
+{
+  if (!box->reg) {
+    box->reg = sregmk();
+    printf(".ds %s \"%s\n", sregname(box->reg), sbuf_buf(&box->raw));
+  }
+  return sreg(box->reg);
+}
+
+int
+box_empty(struct box *box)
+{
+  return sbuf_empty(&box->raw);
 }
 
 /* change box's point size; return the number register storing it */
 int
-box_size(struct box *box, char *val)
+box_size(struct box *box, const char *val)
 {
   int szreg = box->szreg;
   if (!val || !*val)
@@ -80,10 +170,7 @@ box_size(struct box *box, char *val)
     box->szown = 1;
     box->szreg = nregmk();
   }
-  if (val[0] == '-' || val[0] == '+')
-    printf(".nr %s %s%s\n", nregname(box->szreg), nreg(szreg), val);
-  else
-    printf(".nr %s %s\n", nregname(box->szreg), val);
+  nr(box->szreg, "%s%s", val[0] == '-' || val[0] == '+' ? nreg(szreg) : "", val);
   return box->szreg;
 }
 
@@ -101,7 +188,7 @@ box_move(struct box *box, int dy, int dx)
 }
 
 /* T_ORD, T_BIGOP, T_BINOP, T_RELOP, T_LEFT, T_RIGHT, T_PUNC, T_INNER */
-static int spacing[][8] = {
+static const int spacing[][8] = {
     {0, 1, 2, 3, 0, 0, 0, 1},
     {1, 1, 0, 3, 0, 0, 0, 1},
     {2, 2, 0, 0, 2, 0, 0, 2},
@@ -192,17 +279,19 @@ box_afterput(struct box *box, int type)
 
 /* insert s with the given type */
 void
-box_puttext(struct box *box, int type, char *s, ...)
+box_puttext(struct box *box, int type, const char *fmt, ...)
 {
-  char    buf[LNLEN];
-  va_list ap;
-  va_start(ap, s);
-  vsnprintf(buf, sizeof(buf), s, ap);
+  struct sbuf sb;
+  va_list     ap;
+  sbuf_init(&sb);
+  va_start(ap, fmt);
+  sbuf_vprintf(&sb, fmt, ap);
   va_end(ap);
   box_beforeput(box, type, 0);
   if (!(box->tcur & T_ITALIC) && (type & T_ITALIC))
     box_put(box, ROFF_OWN ",");
-  box_put(box, buf);
+  box_put(box, sbuf_buf(&sb));
+  sbuf_done(&sb);
   box_afterput(box, type);
   if (dev_cell)
     term_text(box);
@@ -230,27 +319,62 @@ box_merge(struct box *box, struct box *sub, int breakable)
   }
 }
 
-/* put the maximum of number registers a and b into register dst */
-static void
-roff_max(int dst, int a, int b)
+// the width of s, and the height and depth of its ink, where asked for
+void
+tok_dim(const char *s, int wd, int ht, int dp)
 {
-  printf(".ie %s>=%s .nr %s 0+%s\n", nreg(a), nreg(b), nregname(dst), nreg(a));
-  printf(".el .nr %s 0+%s\n", nregname(dst), nreg(b));
+  nr(wd, "0\\w'%s'", s);
+  if (ht)
+    nr(ht, "0-\\n(" ROFF_URY);
+  if (dp)
+    nr(dp, "0\\n(" ROFF_LLY);
 }
 
-/* return the width, height and depth of a string */
-void
-tok_dim(char *s, int wd, int ht, int dp)
+// the dimensions of a glyph or a string
+struct len {
+  int wd, len, ht, dp; /* width, height and depth, height, depth */
+};
+
+// those of a glyph, with the room left around one: registers not wanted are 0
+static void
+glyph_len(const char *s, struct len l)
 {
-  printf(".nr %s 0\\w'%s'\n", nregname(wd), s);
-  if (ht)
-    printf(".nr %s 0-\\n(" ROFF_URY "\n", nregname(ht));
+  nr(l.wd, "0\\w'%s'", s);
+  if (l.len)
+    nr(l.len, "0\\n(" ROFF_LLY "-\\n(" ROFF_URY "-2");
+  if (l.dp)
+    nr(l.dp, "0\\n(" ROFF_LLY "-1");
+  if (l.ht)
+    nr(l.ht, "0-\\n(" ROFF_URY "-1");
+}
+
+// registers for a glyph: its width, and those of depth and height asked for, in that order
+static struct len
+len_regs(int dp, int ht)
+{
+  struct len l = {0};
+  l.wd         = nregmk();
   if (dp)
-    printf(".nr %s 0\\n(" ROFF_LLY "\n", nregname(dp));
+    l.dp = nregmk();
+  if (ht)
+    l.ht = nregmk();
+  return l;
+}
+
+static struct len
+blen_mk(const char *s)
+{
+  struct len l;
+  l.wd  = nregmk();
+  l.len = nregmk();
+  l.ht  = nregmk();
+  l.dp  = nregmk();
+  glyph_len(s, l);
+  return l;
 }
 
 static int
-box_suprise(struct box *box)
+sup_rise_min(struct box *box)
 {
   if (TS_0(box->style))
     return e_sup3;
@@ -260,19 +384,8 @@ box_suprise(struct box *box)
 void
 box_sub(struct box *box, struct box *sub, struct box *sup)
 {
-  int box_wd     = nregmk();
-  int box_wdnoic = nregmk();
-  int box_dp     = nregmk();
-  int box_ht     = nregmk();
-  int sub_wd     = nregmk();
-  int sup_wd     = nregmk();
-  int all_wd     = nregmk();
-  int sup_dp     = nregmk();
-  int sub_ht     = nregmk();
-  int sup_rise   = nregmk();
-  int sub_fall   = nregmk();
-  int tmp_18e    = nregmk();
-  int sub_cor    = nregmk();
+  int mark, box_wd, box_wdnoic, box_dp, box_ht, sub_wd, sup_wd, all_wd, sup_dp, sub_ht;
+  int sup_rise, sub_fall, overlap, sub_cor;
   if (sub)
     box_italiccorrection(sub);
   if (sup)
@@ -282,6 +395,20 @@ box_sub(struct box *box, struct box *sub, struct box *sup)
     term_script(box, sub, sup);
     return;
   }
+  mark       = nreg_mark();
+  box_wd     = nregmk();
+  box_wdnoic = nregmk();
+  box_dp     = nregmk();
+  box_ht     = nregmk();
+  sub_wd     = nregmk();
+  sup_wd     = nregmk();
+  all_wd     = nregmk();
+  sup_dp     = nregmk();
+  sub_ht     = nregmk();
+  sup_rise   = nregmk();
+  sub_fall   = nregmk();
+  overlap    = nregmk();
+  sub_cor    = nregmk();
   if (sub)
     tok_dim(box_toreg(box), box_wdnoic, 0, 0);
   box_italiccorrection(box);
@@ -291,50 +418,26 @@ box_sub(struct box *box, struct box *sub, struct box *sup)
   if (sup) {
     tok_dim(box_toreg(sup), sup_wd, 0, sup_dp);
     /* 18a */
-    printf(".nr %s 0%su-(%dm/100u)\n", nregname(sup_rise), nreg(box_ht), e_supdrop);
+    nr(sup_rise, "0%su-(%dm/100u)", nreg(box_ht), e_supdrop);
     /* 18c */
-    printf(
-        ".if %s<(%dm/100u) .nr %s (%dm/100u)\n",
-        nreg(sup_rise),
-        box_suprise(box),
-        nregname(sup_rise),
-        box_suprise(box)
-    );
-    printf(
-        ".if %s<(%s+(%dm/100u/4)) .nr %s 0%s+(%dm/100u/4)\n",
-        nreg(sup_rise),
-        nreg(sup_dp),
-        e_xheight,
-        nregname(sup_rise),
-        nreg(sup_dp),
-        e_xheight
-    );
+    atleast(sup_rise, sup_rise_min(box));
+    printf(".if %s<(%s+(%dm/100u/4)) ", nreg(sup_rise), nreg(sup_dp), e_xheight);
+    nr(sup_rise, "0%s+(%dm/100u/4)", nreg(sup_dp), e_xheight);
   }
   if (sub) {
     tok_dim(box_toreg(sub), sub_wd, sub_ht, 0);
     /* 18a */
-    printf(".nr %s 0%su+(%dm/100u)\n", nregname(sub_fall), nreg(box_dp), e_subdrop);
+    nr(sub_fall, "0%su+(%dm/100u)", nreg(box_dp), e_subdrop);
   }
   if (sub && !sup) {
     /* 18b */
-    printf(
-        ".if %s<(%dm/100u) .nr %s (%dm/100u)\n", nreg(sub_fall), e_sub1, nregname(sub_fall), e_sub1
-    );
-    printf(
-        ".if %s<(%s-(%dm/100u*4/5)) .nr %s 0%s-(%dm/100u*4/5)\n",
-        nreg(sub_fall),
-        nreg(sub_ht),
-        e_xheight,
-        nregname(sub_fall),
-        nreg(sub_ht),
-        e_xheight
-    );
+    atleast(sub_fall, e_sub1);
+    printf(".if %s<(%s-(%dm/100u*4/5)) ", nreg(sub_fall), nreg(sub_ht), e_xheight);
+    nr(sub_fall, "0%s-(%dm/100u*4/5)", nreg(sub_ht), e_xheight);
   }
   if (sub && sup) {
     /* 18d */
-    printf(
-        ".if %s<(%dm/100u) .nr %s (%dm/100u)\n", nreg(sub_fall), e_sub2, nregname(sub_fall), e_sub2
-    );
+    atleast(sub_fall, e_sub2);
     /* 18e */
     printf(
         ".if (%s-%s)-(%s-%s)<(%dm/100u*4) \\{\\\n",
@@ -344,82 +447,55 @@ box_sub(struct box *box, struct box *sub, struct box *sup)
         nreg(sub_fall),
         e_rulethickness
     );
-    printf(
-        ".nr %s (%dm/100u*4)+%s-(%s-%s)\n",
-        nregname(sub_fall),
-        e_rulethickness,
-        nreg(sub_ht),
-        nreg(sup_rise),
-        nreg(sup_dp)
-    );
-    printf(
-        ".nr %s (%dm/100u*4/5)-(%s-%s)\n",
-        nregname(tmp_18e),
-        e_xheight,
-        nreg(sup_rise),
-        nreg(sup_dp)
-    );
-    printf(".if %s>0 .nr %s +%s\n", nreg(tmp_18e), nregname(sup_rise), nreg(tmp_18e));
-    printf(".if %s>0 .nr %s -%s \\}\n", nreg(tmp_18e), nregname(sub_fall), nreg(tmp_18e));
+    nr(sub_fall,
+       "(%dm/100u*4)+%s-(%s-%s)",
+       e_rulethickness,
+       nreg(sub_ht),
+       nreg(sup_rise),
+       nreg(sup_dp));
+    nr(overlap, "(%dm/100u*4/5)-(%s-%s)", e_xheight, nreg(sup_rise), nreg(sup_dp));
+    printf(".if %s>0 ", nreg(overlap));
+    nr(sup_rise, "+%s", nreg(overlap));
+    printf(".if %s>0 ", nreg(overlap));
+    nr(sub_fall, "-%s \\}", nreg(overlap));
   }
   /* writing the superscript */
   if (sup) {
-    box_putf(box, "\\v'-%su'%s\\v'%su'", nreg(sup_rise), box_toreg(sup), nreg(sup_rise));
+    raised(box, nreg(sup_rise), box_toreg(sup));
     if (sub)
       box_putf(box, "\\h'-%su'", nreg(sup_wd));
   }
   /* writing the subscript */
   if (sub) {
     /* subscript correction */
-    printf(".nr %s (%s-%s)\n", nregname(sub_cor), nreg(box_wd), nreg(box_wdnoic));
-    printf(
-        ".if %s>0 .nr %s (%s+%s)*(%s-%s)/%s\n",
-        nreg(box_ht),
-        nregname(sub_cor),
-        nreg(box_ht),
-        nreg(sub_fall),
-        nreg(box_wd),
-        nreg(box_wdnoic),
-        nreg(box_ht)
-    );
-    printf(".nr %s -%s\n", nregname(sub_wd), nreg(sub_cor));
+    nr(sub_cor, "(%s-%s)", nreg(box_wd), nreg(box_wdnoic));
+    printf(".if %s>0 ", nreg(box_ht));
+    nr(sub_cor,
+       "(%s+%s)*(%s-%s)/%s",
+       nreg(box_ht),
+       nreg(sub_fall),
+       nreg(box_wd),
+       nreg(box_wdnoic),
+       nreg(box_ht));
+    nr(sub_wd, "-%s", nreg(sub_cor));
     box_putf(box, "\\h'-%su'", nreg(sub_cor));
-    box_putf(box, "\\v'%su'%s\\v'-%su'", nreg(sub_fall), box_toreg(sub), nreg(sub_fall));
+    lowered(box, nreg(sub_fall), box_toreg(sub));
     if (sup) {
       box_putf(box, "\\h'-%su'", nreg(sub_wd));
-      roff_max(all_wd, sub_wd, sup_wd);
+      nr(all_wd, "0+%s", nreg(sub_wd));
+      largest(all_wd, sup_wd);
       box_putf(box, "\\h'+%su'", nreg(all_wd));
     }
   }
   box_putf(box, "\\h'%dm/100u'", e_scriptspace);
-  nregrm(box_wd);
-  nregrm(box_wdnoic);
-  nregrm(box_dp);
-  nregrm(box_ht);
-  nregrm(sub_wd);
-  nregrm(sup_wd);
-  nregrm(all_wd);
-  nregrm(sup_dp);
-  nregrm(sub_ht);
-  nregrm(sup_rise);
-  nregrm(sub_fall);
-  nregrm(tmp_18e);
-  nregrm(sub_cor);
+  nreg_release(mark);
 }
 
 void
 box_from(struct box *box, struct box *lim, struct box *llim, struct box *ulim)
 {
-  int lim_wd    = nregmk(); /* box's width */
-  int lim_ht    = nregmk(); /* box's height */
-  int lim_dp    = nregmk(); /* box's depth */
-  int llim_wd   = nregmk(); /* llim's width */
-  int ulim_wd   = nregmk(); /* ulim's width */
-  int ulim_dp   = nregmk(); /* ulim's depth */
-  int llim_ht   = nregmk(); /* llim's height */
-  int ulim_rise = nregmk(); /* the position of ulim */
-  int llim_fall = nregmk(); /* the position of llim */
-  int all_wd    = nregmk(); /* the width of all */
+  int mark, lim_wd, lim_ht, lim_dp, llim_wd, ulim_wd, ulim_dp, llim_ht, ulim_rise, llim_fall;
+  int all_wd;
   box_italiccorrection(lim);
   box_beforeput(box, T_BIGOP, 0);
   if (dev_cell) {
@@ -427,125 +503,60 @@ box_from(struct box *box, struct box *lim, struct box *llim, struct box *ulim)
     box_afterput(box, T_BIGOP);
     return;
   }
+  mark      = nreg_mark();
+  lim_wd    = nregmk(); /* box's width */
+  lim_ht    = nregmk(); /* box's height */
+  lim_dp    = nregmk(); /* box's depth */
+  llim_wd   = nregmk(); /* llim's width */
+  ulim_wd   = nregmk(); /* ulim's width */
+  ulim_dp   = nregmk(); /* ulim's depth */
+  llim_ht   = nregmk(); /* llim's height */
+  ulim_rise = nregmk(); /* the position of ulim */
+  llim_fall = nregmk(); /* the position of llim */
+  all_wd    = nregmk(); /* the width of all */
   tok_dim(box_toreg(lim), lim_wd, lim_ht, lim_dp);
   printf(".ps %s\n", nreg(box->szreg));
   if (ulim)
     tok_dim(box_toreg(ulim), ulim_wd, 0, ulim_dp);
   if (llim)
     tok_dim(box_toreg(llim), llim_wd, llim_ht, 0);
+  nr(all_wd, "0+%s", ulim ? nreg(ulim_wd) : nreg(llim_wd));
   if (ulim && llim)
-    roff_max(all_wd, llim_wd, ulim_wd);
-  else
-    printf(".nr %s %s\n", nregname(all_wd), ulim ? nreg(ulim_wd) : nreg(llim_wd));
-  printf(".if %s>%s .nr %s 0%s\n", nreg(lim_wd), nreg(all_wd), nregname(all_wd), nreg(lim_wd));
+    largest(all_wd, llim_wd);
+  largest(all_wd, lim_wd);
   box_putf(box, "\\h'%su-%su/2u'", nreg(all_wd), nreg(lim_wd));
   box_merge(box, lim, 0);
   box_putf(box, "\\h'-%su/2u'", nreg(lim_wd));
   if (ulim) {
     /* 13a */
-    printf(".nr %s (%dm/100u)-%s\n", nregname(ulim_rise), e_bigopspacing3, nreg(ulim_dp));
-    printf(
-        ".if %s<(%dm/100u) .nr %s (%dm/100u)\n",
-        nreg(ulim_rise),
-        e_bigopspacing1,
-        nregname(ulim_rise),
-        e_bigopspacing1
-    );
-    printf(".nr %s +%s+%s\n", nregname(ulim_rise), nreg(lim_ht), nreg(ulim_dp));
-    box_putf(
-        box,
-        "\\h'-%su/2u'\\v'-%su'%s\\v'%su'\\h'-%su/2u'",
-        nreg(ulim_wd),
-        nreg(ulim_rise),
-        box_toreg(ulim),
-        nreg(ulim_rise),
-        nreg(ulim_wd)
-    );
+    nr(ulim_rise, "(%dm/100u)-%s", e_bigopspacing3, nreg(ulim_dp));
+    atleast(ulim_rise, e_bigopspacing1);
+    nr(ulim_rise, "+%s+%s", nreg(lim_ht), nreg(ulim_dp));
+    box_putf(box, "\\h'-%su/2u'", nreg(ulim_wd));
+    raised(box, nreg(ulim_rise), box_toreg(ulim));
+    box_putf(box, "\\h'-%su/2u'", nreg(ulim_wd));
   }
   if (llim) {
     /* 13a */
-    printf(".nr %s (%dm/100u)-%s\n", nregname(llim_fall), e_bigopspacing4, nreg(llim_ht));
-    printf(
-        ".if %s<(%dm/100u) .nr %s (%dm/100u)\n",
-        nreg(llim_fall),
-        e_bigopspacing2,
-        nregname(llim_fall),
-        e_bigopspacing2
-    );
-    printf(".nr %s +%s+%s\n", nregname(llim_fall), nreg(lim_dp), nreg(llim_ht));
-    box_putf(
-        box,
-        "\\h'-%su/2u'\\v'%su'%s\\v'-%su'\\h'-%su/2u'",
-        nreg(llim_wd),
-        nreg(llim_fall),
-        box_toreg(llim),
-        nreg(llim_fall),
-        nreg(llim_wd)
-    );
+    nr(llim_fall, "(%dm/100u)-%s", e_bigopspacing4, nreg(llim_ht));
+    atleast(llim_fall, e_bigopspacing2);
+    nr(llim_fall, "+%s+%s", nreg(lim_dp), nreg(llim_ht));
+    box_putf(box, "\\h'-%su/2u'", nreg(llim_wd));
+    lowered(box, nreg(llim_fall), box_toreg(llim));
+    box_putf(box, "\\h'-%su/2u'", nreg(llim_wd));
   }
   box_putf(box, "\\h'%su/2u'", nreg(all_wd));
   box_afterput(box, T_BIGOP);
-  nregrm(lim_wd);
-  nregrm(lim_ht);
-  nregrm(lim_dp);
-  nregrm(llim_wd);
-  nregrm(ulim_wd);
-  nregrm(ulim_dp);
-  nregrm(llim_ht);
-  nregrm(ulim_rise);
-  nregrm(llim_fall);
-  nregrm(all_wd);
-}
-
-/* return the width of s; len is the height plus depth */
-static void
-tok_len(char *s, int wd, int len, int ht, int dp)
-{
-  printf(".nr %s 0\\w'%s'\n", nregname(wd), s);
-  if (len)
-    printf(".nr %s 0\\n(" ROFF_LLY "-\\n(" ROFF_URY "-2\n", nregname(len));
-  if (dp)
-    printf(".nr %s 0\\n(" ROFF_LLY "-1\n", nregname(dp));
-  if (ht)
-    printf(".nr %s 0-\\n(" ROFF_URY "-1\n", nregname(ht));
-}
-
-/* len[0]: width, len[1]: vertical length, len[2]: height, len[3]: depth */
-static void
-blen_mk(char *s, int len[4])
-{
-  int i;
-  for (i = 0; i < 4; i++)
-    len[i] = nregmk();
-  tok_len(s, len[0], len[1], len[2], len[3]);
-}
-
-/* free the registers allocated with blen_mk() */
-static void
-blen_rm(int len[4])
-{
-  int i;
-  for (i = 0; i < 4; i++)
-    nregrm(len[i]);
+  nreg_release(mark);
 }
 
 /* build a fraction; the correct font should be set up beforehand */
 void
 box_over(struct box *box, struct box *num, struct box *den)
 {
-  int num_wd   = nregmk();
-  int num_dp   = nregmk();
-  int den_wd   = nregmk();
-  int den_ht   = nregmk();
-  int all_wd   = nregmk();
-  int num_rise = nregmk();
-  int den_fall = nregmk();
-  int bar_wd   = nregmk();
-  int bar_dp   = nregmk();
-  int bar_ht   = nregmk();
-  int bar_fall = nregmk();
-  int tmp_15d  = nregmk();
-  int bargap   = (TS_DX(box->style) ? 7 : 3) * e_rulethickness / 2;
+  int        mark, num_wd, num_dp, den_wd, den_ht, all_wd, num_rise, den_fall, bar_fall, gap;
+  struct len bar;
+  int        bargap = (TS_DX(box->style) ? 7 : 3) * e_rulethickness / 2;
   box_beforeput(box, T_INNER, 0);
   box_italiccorrection(num);
   box_italiccorrection(den);
@@ -554,59 +565,53 @@ box_over(struct box *box, struct box *num, struct box *den)
     box_afterput(box, T_INNER);
     return;
   }
+  mark     = nreg_mark();
+  num_wd   = nregmk();
+  num_dp   = nregmk();
+  den_wd   = nregmk();
+  den_ht   = nregmk();
+  all_wd   = nregmk();
+  num_rise = nregmk();
+  den_fall = nregmk();
+  bar      = len_regs(1, 1);
+  bar_fall = nregmk();
+  gap      = nregmk();
   tok_dim(box_toreg(num), num_wd, 0, num_dp);
   tok_dim(box_toreg(den), den_wd, den_ht, 0);
-  roff_max(all_wd, num_wd, den_wd);
+  nr(all_wd, "0+%s", nreg(num_wd));
+  largest(all_wd, den_wd);
   printf(".ps %s\n", nreg(box->szreg));
-  tok_len("\\(ru", bar_wd, 0, bar_ht, bar_dp);
+  glyph_len("\\(ru", bar);
   /* 15b */
-  printf(".nr %s 0%dm/100u\n", nregname(num_rise), TS_DX(box->style) ? e_num1 : e_num2);
-  printf(".nr %s 0%dm/100u\n", nregname(den_fall), TS_DX(box->style) ? e_denom1 : e_denom2);
+  nr(num_rise, "0%dm/100u", TS_DX(box->style) ? e_num1 : e_num2);
+  nr(den_fall, "0%dm/100u", TS_DX(box->style) ? e_denom1 : e_denom2);
   /* 15d */
-  printf(
-      ".nr %s (%s-%s)-((%dm/100u)+(%dm/100u/2))\n",
-      nregname(tmp_15d),
-      nreg(num_rise),
-      nreg(num_dp),
-      e_axisheight,
-      e_rulethickness
-  );
-  printf(
-      ".if %s<(%dm/100u) .nr %s +(%dm/100u)-%s\n",
-      nreg(tmp_15d),
-      bargap,
-      nregname(num_rise),
-      bargap,
-      nreg(tmp_15d)
-  );
-  printf(
-      ".nr %s ((%dm/100u)-(%dm/100u/2))-(%s-%s)\n",
-      nregname(tmp_15d),
-      e_axisheight,
-      e_rulethickness,
-      nreg(den_ht),
-      nreg(den_fall)
-  );
-  printf(
-      ".if %s<(%dm/100u) .nr %s +(%dm/100u)-%s\n",
-      nreg(tmp_15d),
-      bargap,
-      nregname(den_fall),
-      bargap,
-      nreg(tmp_15d)
-  );
+  nr(gap,
+     "(%s-%s)-((%dm/100u)+(%dm/100u/2))",
+     nreg(num_rise),
+     nreg(num_dp),
+     e_axisheight,
+     e_rulethickness);
+  printf(".if %s<(%dm/100u) ", nreg(gap), bargap);
+  nr(num_rise, "+(%dm/100u)-%s", bargap, nreg(gap));
+  nr(gap,
+     "((%dm/100u)-(%dm/100u/2))-(%s-%s)",
+     e_axisheight,
+     e_rulethickness,
+     nreg(den_ht),
+     nreg(den_fall));
+  printf(".if %s<(%dm/100u) ", nreg(gap), bargap);
+  nr(den_fall, "+(%dm/100u)-%s", bargap, nreg(gap));
   /* calculating the vertical position of the bar */
-  printf(
-      ".nr %s 0-%s+%s/2-(%dm/100u)\n", nregname(bar_fall), nreg(bar_dp), nreg(bar_ht), e_axisheight
-  );
+  nr(bar_fall, "0-%s+%s/2-(%dm/100u)", nreg(bar.dp), nreg(bar.ht), e_axisheight);
   /* making the bar longer */
-  printf(".nr %s +2*(%dm/100u)\n", nregname(all_wd), e_overhang);
+  nr(all_wd, "+2*(%dm/100u)", e_overhang);
   /* null delimiter space */
-  box_putf(box, "\\h'%sp*%du/100u'", nreg(box->szreg), e_nulldelim);
+  hspace(box, e_nulldelim);
   /* drawing the bar */
   box_putf(
       box,
-      "\\v'%su'\\f[" ROFF_MARK "\\n(.f]\\s[" ROFF_MARK "%s]\\l'%su'\\v'-%su'\\h'-%su/2u'",
+      "\\v'%su'" CUR_FONT "\\s[" ROFF_MARK "%s]\\l'%su'\\v'-%su'\\h'-%su/2u'",
       nreg(bar_fall),
       nreg(box->szreg),
       nreg(all_wd),
@@ -615,27 +620,16 @@ box_over(struct box *box, struct box *num, struct box *den)
   );
   /* output the numerator */
   box_putf(box, "\\h'-%su/2u'", nreg(num_wd));
-  box_putf(box, "\\v'-%su'%s\\v'%su'", nreg(num_rise), box_toreg(num), nreg(num_rise));
+  raised(box, nreg(num_rise), box_toreg(num));
   box_putf(box, "\\h'-%su/2u'", nreg(num_wd));
   /* output the denominator */
   box_putf(box, "\\h'-%su/2u'", nreg(den_wd));
-  box_putf(box, "\\v'%su'%s\\v'-%su'", nreg(den_fall), box_toreg(den), nreg(den_fall));
+  lowered(box, nreg(den_fall), box_toreg(den));
   box_putf(box, "\\h'(-%su+%su)/2u'", nreg(den_wd), nreg(all_wd));
-  box_putf(box, "\\h'%sp*%du/100u'", nreg(box->szreg), e_nulldelim);
+  hspace(box, e_nulldelim);
   box_afterput(box, T_INNER);
   box_toreg(box);
-  nregrm(num_wd);
-  nregrm(num_dp);
-  nregrm(den_wd);
-  nregrm(den_ht);
-  nregrm(all_wd);
-  nregrm(num_rise);
-  nregrm(den_fall);
-  nregrm(bar_wd);
-  nregrm(bar_dp);
-  nregrm(bar_ht);
-  nregrm(bar_fall);
-  nregrm(tmp_15d);
+  nreg_release(mark);
 }
 
 /* choose the smallest bracket among br[], large enough for \n(ht+\n(dp */
@@ -670,42 +664,33 @@ box_bracketsel(int dst, int ht, int dp, char **br, int any, int both)
 static void
 box_bracketmk(int dst, int len, char *top, char *mid, char *bot, char *cen)
 {
-  int toplen[4];
-  int midlen[4];
-  int botlen[4];
-  int cenlen[4];
-  int mid_cnt    = nregmk(); /* number of mid glyphs to insert */
-  int mid_cur    = nregmk(); /* the number of mid glyphs inserted */
-  int cen_pos    = nregmk();
-  int buildmacro = sregmk();
-  blen_mk(top, toplen);
-  blen_mk(mid, midlen);
-  blen_mk(bot, botlen);
+  int        mark       = nreg_mark();
+  int        mid_cnt    = nregmk(); /* number of mid glyphs to insert */
+  int        mid_cur    = nregmk(); /* the number of mid glyphs inserted */
+  int        cen_pos    = nregmk();
+  int        buildmacro = sregmk();
+  struct len t, m, b, c = {0};
+  t = blen_mk(top);
+  m = blen_mk(mid);
+  b = blen_mk(bot);
   if (cen)
-    blen_mk(cen, cenlen);
+    c = blen_mk(cen);
   /* the number of mid tokens necessary to cover sub */
   if (!cen) {
-    printf(
-        ".nr %s %s*2-%s-%s*11/10/%s\n",
-        nregname(mid_cnt),
-        nreg(len),
-        nreg(toplen[1]),
-        nreg(botlen[1]),
-        nreg(midlen[1])
-    );
-    printf(".if %s<0 .nr %s 0\n", nreg(mid_cnt), nregname(mid_cnt));
+    nr(mid_cnt, "%s*2-%s-%s*11/10/%s", nreg(len), nreg(t.len), nreg(b.len), nreg(m.len));
+    printf(".if %s<0 ", nreg(mid_cnt));
+    nr(mid_cnt, "0");
   } else { /* for brackets with a center like { */
-    printf(
-        ".nr %s %s-(%s+%s+%s/2)*11/10/%s\n",
-        nregname(cen_pos),
-        nreg(len),
-        nreg(cenlen[1]),
-        nreg(toplen[1]),
-        nreg(botlen[1]),
-        nreg(midlen[1])
-    );
-    printf(".if %s<0 .nr %s 0\n", nreg(cen_pos), nregname(cen_pos));
-    printf(".nr %s 0%s*2\n", nregname(mid_cnt), nreg(cen_pos));
+    nr(cen_pos,
+       "%s-(%s+%s+%s/2)*11/10/%s",
+       nreg(len),
+       nreg(c.len),
+       nreg(t.len),
+       nreg(b.len),
+       nreg(m.len));
+    printf(".if %s<0 ", nreg(cen_pos));
+    nr(cen_pos, "0");
+    nr(mid_cnt, "0%s*2", nreg(cen_pos));
   }
   /* the macro to create the bracket; escaping backslashes */
   printf(".de %s\n", sregname(buildmacro));
@@ -715,20 +700,20 @@ box_bracketmk(int dst, int len, char *top, char *mid, char *bot, char *cen)
         nreg(mid_cur),
         nreg(cen_pos),
         sregname(dst),
-        nreg(cenlen[3]),
+        nreg(c.dp),
         cen,
-        nreg(cenlen[0]),
-        nreg(cenlen[2])
+        nreg(c.wd),
+        nreg(c.ht)
     );
   printf(
       ".if \\%s<\\%s .as %s \"\\v'-\\%su'%s\\h'-\\%su'\\v'-\\%su'\n",
       nreg(mid_cur),
       nreg(mid_cnt),
       sregname(dst),
-      nreg(midlen[3]),
+      nreg(m.dp),
       mid,
-      nreg(midlen[0]),
-      nreg(midlen[2])
+      nreg(m.wd),
+      nreg(m.ht)
   );
   printf(".if \\\\n+%s<\\%s .%s\n", escarg(nregname(mid_cur)), nreg(mid_cnt), sregname(buildmacro));
   printf("..\n");
@@ -736,91 +721,75 @@ box_bracketmk(int dst, int len, char *top, char *mid, char *bot, char *cen)
   printf(
       ".ds %s \"\\v'-%su'%s\\h'-%su'\\v'-%su'\n",
       sregname(dst),
-      nreg(botlen[3]),
+      nreg(b.dp),
       bot,
-      nreg(botlen[0]),
-      nreg(botlen[2])
+      nreg(b.wd),
+      nreg(b.ht)
   );
-  printf(".nr %s 0 1\n", nregname(mid_cur));
+  nr(mid_cur, "0 1");
   printf(".%s\n", sregname(buildmacro));
   printf(
       ".as %s \"\\v'-%su'%s\\h'-%su'\\v'-%su'\n",
       sregname(dst),
-      nreg(toplen[3]),
+      nreg(t.dp),
       top,
-      nreg(toplen[0]),
-      nreg(toplen[2])
+      nreg(t.wd),
+      nreg(t.ht)
   );
   /* moving back vertically */
   printf(
       ".as %s \"\\v'%su*%su+%su+%su+%su'\n",
       sregname(dst),
       nreg(mid_cnt),
-      nreg(midlen[1]),
-      nreg(botlen[1]),
-      nreg(toplen[1]),
-      cen ? nreg(cenlen[1]) : "0"
+      nreg(m.len),
+      nreg(b.len),
+      nreg(t.len),
+      cen ? nreg(c.len) : "0"
   );
   /* moving right */
-  printf(".as %s \"\\h'%su'\n", sregname(dst), cen ? nreg(cenlen[0]) : nreg(midlen[0]));
-  blen_rm(toplen);
-  blen_rm(midlen);
-  blen_rm(botlen);
-  if (cen)
-    blen_rm(cenlen);
-  nregrm(mid_cnt);
-  nregrm(mid_cur);
-  nregrm(cen_pos);
+  printf(".as %s \"\\h'%su'\n", sregname(dst), cen ? nreg(c.wd) : nreg(m.wd));
   sregrm(buildmacro);
+  nreg_release(mark);
 }
 
 static void
-box_bracket(struct box *box, char *brac, int ht, int dp)
+box_bracket(struct box *box, const char *brac, int ht, int dp)
 {
-  char *sizes[NSIZES] = {NULL};
-  char *top = NULL, *mid = NULL, *bot = NULL, *cen = NULL;
-  int   dst  = sregmk();
-  int   len  = nregmk();
-  int   fall = nregmk();
-  int   parlen[4];
-  roff_max(len, ht, dp);
-  def_sizes(brac, sizes);
+  char      *top = NULL, *mid = NULL, *bot = NULL, *cen = NULL;
+  int        mark = nreg_mark();
+  int        dst  = sregmk();
+  int        len  = nregmk();
+  int        fall = nregmk();
+  struct len whole;
+  nr(len, "0+%s", nreg(ht));
+  largest(len, dp);
   printf(".ds %s \"\n", sregname(dst));
   def_pieces(brac, &top, &mid, &bot, &cen);
-  box_bracketsel(dst, ht, dp, sizes, !mid, 1);
+  box_bracketsel(dst, ht, dp, def_sizes(brac), !mid, 1);
   if (mid) {
     printf(".if '%s'' \\{\\\n", sreg(dst));
     box_bracketmk(dst, len, top, mid, bot, cen);
     printf(".  \\}\n");
   }
   /* calculating the total vertical length of the bracket */
-  blen_mk(sreg(dst), parlen);
+  whole = blen_mk(sreg(dst));
   /* calculating the amount the bracket should be moved downwards */
-  printf(
-      ".nr %s 0-%s+%s/2-(%sp*%du/100u)\n",
-      nregname(fall),
-      nreg(parlen[3]),
-      nreg(parlen[2]),
-      nreg(box->szreg),
-      e_axisheight
-  );
+  nr(fall,
+     "0-%s+%s/2-(%sp*%du/100u)",
+     nreg(whole.dp),
+     nreg(whole.ht),
+     nreg(box->szreg),
+     e_axisheight);
   /* printing the output */
-  box_putf(
-      box,
-      "\\f[" ROFF_MARK "\\n(.f]\\s[" ROFF_MARK "\\n(.s]\\v'%su'%s\\v'-%su'",
-      nreg(fall),
-      sreg(dst),
-      nreg(fall)
-  );
+  box_putf(box, CUR_FONT CUR_SIZE);
+  lowered(box, nreg(fall), sreg(dst));
   box_toreg(box);
-  blen_rm(parlen);
   sregrm(dst);
-  nregrm(len);
-  nregrm(fall);
+  nreg_release(mark);
 }
 
-static char *
-bracsign(char *brac, int left)
+static const char *
+bracsign(const char *brac, int left)
 {
   if (brac[0] == 'c' && !strncmp("ceiling", brac, strlen(brac)))
     return left ? "\\(lc" : "\\(rc";
@@ -835,55 +804,53 @@ bracsign(char *brac, int left)
 
 // a bracket at least as tall as sub
 static void
-box_side(struct box *box, char *sign, struct box *sub, int sublen[4])
+box_side(struct box *box, const char *sign, struct box *sub, struct len l)
 {
   if (dev_cell)
     term_bracket(box, sign, sub);
   else
-    box_bracket(box, sign, sublen[2], sublen[3]);
+    box_bracket(box, sign, l.ht, l.dp);
 }
 
 /* build large brackets; the correct font should be set up beforehand */
 void
-box_wrap(struct box *box, struct box *sub, char *left, char *right)
+box_wrap(struct box *box, struct box *sub, const char *left, const char *right)
 {
-  int sublen[4];
-  blen_mk(box_toreg(sub), sublen);
+  int        mark = nreg_mark();
+  struct len l    = blen_mk(box_toreg(sub));
   printf(".ps %s\n", nreg(box->szreg));
   if (left) {
     box_beforeput(box, T_LEFT, 0);
-    box_side(box, bracsign(left, 1), sub, sublen);
+    box_side(box, bracsign(left, 1), sub, l);
     box_afterput(box, T_LEFT);
   }
   box_merge(box, sub, 0);
   if (right) {
     box_beforeput(box, T_RIGHT, 0);
-    box_side(box, bracsign(right, 0), sub, sublen);
+    box_side(box, bracsign(right, 0), sub, l);
     box_afterput(box, T_RIGHT);
   }
-  blen_rm(sublen);
+  nreg_release(mark);
 }
 
 /* construct a radical with height at least len and width wd in dst register */
 static void
 sqrt_rad(int dst, int len, int wd)
 {
-  char *sizes[NSIZES] = {NULL};
-  int   srlen[4];
-  int   rnlen[4];
-  int   sr_sz   = nregmk();
-  int   wd_diff = nregmk(); /* if wd is shorter than \(rn */
-  int   sr_rx   = nregmk(); /* the right-most horizontal position of \(sr */
-  int   rn_dx   = nregmk(); /* horizontal displacement necessary for \(rn */
-  int   len2    = nregmk();
-  int   rad     = sregmk();
-  char *top = NULL, *mid = NULL, *bot = NULL, *cen;
-  printf(".nr %s 0%s/2*11/10\n", nregname(len2), nreg(len));
+  int        mark    = nreg_mark();
+  int        sr_sz   = nregmk();
+  int        wd_diff = nregmk(); /* if wd is shorter than \(rn */
+  int        sr_rx   = nregmk(); /* the right-most horizontal position of \(sr */
+  int        rn_dx   = nregmk(); /* horizontal displacement necessary for \(rn */
+  int        len2    = nregmk();
+  int        rad     = sregmk();
+  char      *top = NULL, *mid = NULL, *bot = NULL, *cen = NULL;
+  struct len sr, rn;
+  nr(len2, "0%s/2*11/10", nreg(len));
   printf(".ds %s \"\n", sregname(rad));
   /* selecting a radical of the appropriate size */
   def_pieces("\\(sr", &top, &mid, &bot, &cen);
-  def_sizes("\\(sr", sizes);
-  box_bracketsel(rad, len2, len2, sizes, 0, 0);
+  box_bracketsel(rad, len2, len2, def_sizes("\\(sr"), 0, 0);
   /* constructing the bracket if needed */
   if (mid) {
     printf(".if \\w'%s' ", mid);
@@ -893,73 +860,62 @@ sqrt_rad(int dst, int len, int wd)
   }
   /* enlarging \(sr if no suitable glyph was found */
   printf(".if '%s'' \\{\\\n", sreg(rad));
-  blen_mk("\\(sr", srlen);
-  printf(
-      ".ie %s<(%s+%s) .nr %s 0\\n(.s\n", nreg(len), nreg(srlen[2]), nreg(srlen[3]), nregname(sr_sz)
-  );
-  printf(
-      ".el .nr %s 0%s*\\n(.s/(%s+%s-(%dm/100u))+1\n",
-      nregname(sr_sz),
-      nreg(len),
-      nreg(srlen[2]),
-      nreg(srlen[3]),
-      e_rulethickness
+  sr = blen_mk("\\(sr");
+  printf(".ie %s<(%s+%s) ", nreg(len), nreg(sr.ht), nreg(sr.dp));
+  nr(sr_sz, "0\\n(.s");
+  printf(".el ");
+  nr(sr_sz, "0%s*\\n(.s/(%s+%s-(%dm/100u))+1", nreg(len), nreg(sr.ht), nreg(sr.dp), e_rulethickness
   );
   printf(".ps %s\n", nreg(sr_sz));
   printf(".ds %s \"\\(sr\n", sregname(rad));
-  blen_rm(srlen);
   printf(".  \\}\n");
   /* adding the handle */
-  blen_mk(sreg(rad), srlen);
-  printf(".nr %s \\n(" ROFF_URX "\n", nregname(sr_rx));
-  blen_mk("\\(rn", rnlen);
-  printf(".nr %s 0%s-\\n(" ROFF_LLX "-(%dm/100u)\n", nregname(rn_dx), nreg(sr_rx), e_rulethickness);
-  printf(".nr %s 0\n", nregname(wd_diff));
-  printf(
-      ".if %s<%s .nr %s 0%s-%s\n",
-      nreg(wd),
-      nreg(rnlen[0]),
-      nregname(wd_diff),
-      nreg(rnlen[0]),
-      nreg(wd)
-  );
+  sr = blen_mk(sreg(rad));
+  nr(sr_rx, "\\n(" ROFF_URX);
+  rn = blen_mk("\\(rn");
+  nr(rn_dx, "0%s-\\n(" ROFF_LLX "-(%dm/100u)", nreg(sr_rx), e_rulethickness);
+  nr(wd_diff, "0");
+  printf(".if %s<%s ", nreg(wd), nreg(rn.wd));
+  nr(wd_diff, "0%s-%s", nreg(rn.wd), nreg(wd));
   /* output the radical; align the top of the radical to the baseline */
   printf(
-      ".ds %s \"\\s[" ROFF_MARK "\\n(.s]\\f[" ROFF_MARK "\\n(.f]"
-      "\\v'%su'\\h'%su'\\l'%su+%su\\(rn'\\h'-%su'\\v'-%su'"
+      ".ds %s \"" CUR_SIZE CUR_FONT "\\v'%su'\\h'%su'\\l'%su+%su\\(rn'\\h'-%su'\\v'-%su'"
       "\\h'-%su-%su'\\v'%su'%s\\v'-%su'\\h'%su+%su'\n",
-      nregname(dst),
-      nreg(rnlen[2]),
+      sregname(dst),
+      nreg(rn.ht),
       nreg(rn_dx),
       nreg(wd),
       nreg(wd_diff),
       nreg(rn_dx),
-      nreg(rnlen[2]),
+      nreg(rn.ht),
       nreg(wd),
       nreg(wd_diff),
-      nreg(srlen[2]),
+      nreg(sr.ht),
       sreg(rad),
-      nreg(srlen[2]),
+      nreg(sr.ht),
       nreg(wd),
       nreg(wd_diff)
   );
-  blen_rm(srlen);
-  blen_rm(rnlen);
-  nregrm(sr_sz);
-  nregrm(wd_diff);
-  nregrm(sr_rx);
-  nregrm(rn_dx);
   sregrm(rad);
+  nreg_release(mark);
+}
+
+// printed twice, a little apart
+void
+box_fat(struct box *box)
+{
+  int mark = nreg_mark();
+  int wd   = nregmk();
+  tok_dim(box_toreg(box), wd, 0, 0);
+  box_putf(box, "\\h'-%su+0.05m'%s", nreg(wd), box_toreg(box));
+  nreg_release(mark);
 }
 
 void
 box_sqrt(struct box *box, struct box *sub)
 {
-  int sublen[4];
-  int radlen[4];
-  int rad      = sregmk();
-  int rad_rise = nregmk();
-  int min_ht   = nregmk();
+  struct len inner, radical;
+  int        mark, rad, rad_rise, min_ht;
   box_italiccorrection(sub);
   box_beforeput(box, T_ORD, 0);
   if (dev_cell) {
@@ -967,256 +923,182 @@ box_sqrt(struct box *box, struct box *sub)
     box_afterput(box, T_ORD);
     return;
   }
-  blen_mk(box_toreg(sub), sublen);
+  mark     = nreg_mark();
+  rad      = sregmk();
+  rad_rise = nregmk();
+  min_ht   = nregmk();
+  inner    = blen_mk(box_toreg(sub));
   printf(".ps %s\n", nreg(box->szreg));
   /* 11 */
-  printf(
-      ".nr %s 0%s+%s+(2*%dm/100u)+(%dm/100u/4)\n",
-      nregname(min_ht),
-      nreg(sublen[2]),
-      nreg(sublen[3]),
-      e_rulethickness,
-      TS_DX(box->style) ? e_xheight : e_rulethickness
-  );
-  sqrt_rad(rad, min_ht, sublen[0]);
-  blen_mk(sreg(rad), radlen);
-  printf(
-      ".nr %s 0(%dm/100u)+(%dm/100u/4)\n",
-      nregname(rad_rise),
-      e_rulethickness,
-      TS_DX(box->style) ? e_xheight : e_rulethickness
-  );
-  printf(
-      ".if %s>(%s+%s+%s) .nr %s (%s+%s-%s-%s)/2\n",
-      nreg(radlen[3]),
-      nreg(sublen[2]),
-      nreg(sublen[3]),
-      nreg(rad_rise),
-      nregname(rad_rise),
-      nreg(rad_rise),
-      nreg(radlen[3]),
-      nreg(sublen[2]),
-      nreg(sublen[3])
-  );
-  printf(".nr %s +%s\n", nregname(rad_rise), nreg(sublen[2]));
+  nr(min_ht,
+     "0%s+%s+(2*%dm/100u)+(%dm/100u/4)",
+     nreg(inner.ht),
+     nreg(inner.dp),
+     e_rulethickness,
+     TS_DX(box->style) ? e_xheight : e_rulethickness);
+  sqrt_rad(rad, min_ht, inner.wd);
+  radical = blen_mk(sreg(rad));
+  nr(rad_rise,
+     "0(%dm/100u)+(%dm/100u/4)",
+     e_rulethickness,
+     TS_DX(box->style) ? e_xheight : e_rulethickness);
+  printf(".if %s>(%s+%s+%s) ", nreg(radical.dp), nreg(inner.ht), nreg(inner.dp), nreg(rad_rise));
+  nr(rad_rise, "(%s+%s-%s-%s)/2", nreg(rad_rise), nreg(radical.dp), nreg(inner.ht), nreg(inner.dp));
+  nr(rad_rise, "+%s", nreg(inner.ht));
   /* output the radical */
-  box_putf(
-      box,
-      "\\v'-%su'%s\\v'%su'\\h'-%su'%s",
-      nreg(rad_rise),
-      sreg(rad),
-      nreg(rad_rise),
-      nreg(sublen[0]),
-      box_toreg(sub)
-  );
+  raised(box, nreg(rad_rise), sreg(rad));
+  box_putf(box, "\\h'-%su'%s", nreg(inner.wd), box_toreg(sub));
   box_afterput(box, T_ORD);
   box_toreg(box);
-  blen_rm(sublen);
-  blen_rm(radlen);
   sregrm(rad);
-  nregrm(rad_rise);
-  nregrm(min_ht);
+  nreg_release(mark);
+}
+
+// how high a bar or an accent goes: over the box, and never lower than over an x
+static void
+over_height(struct box *box, int wd, int ht)
+{
+  tok_dim(box_toreg(box), wd, ht, 0);
+  printf(".if %su<(%dm/100u) ", nreg(ht), e_xheight);
+  nr(ht, "0%dm/100u", e_xheight);
 }
 
 void
 box_bar(struct box *box)
 {
-  int box_wd   = nregmk();
-  int box_ht   = nregmk();
-  int bar_wd   = nregmk();
-  int bar_dp   = nregmk();
-  int bar_rise = nregmk();
+  int        mark, box_wd, box_ht, rise;
+  struct len bar;
   box_italiccorrection(box);
   if (dev_cell) {
     term_bar(box);
     return;
   }
+  mark   = nreg_mark();
+  box_wd = nregmk();
+  box_ht = nregmk();
+  bar    = len_regs(1, 0);
+  rise   = nregmk();
   printf(".ps %s\n", nreg(box->szreg));
-  tok_len("\\(ru", bar_wd, 0, 0, bar_dp);
-  tok_dim(box_toreg(box), box_wd, box_ht, 0);
-  printf(
-      ".if %su<(%dm/100u) .nr %s 0%dm/100u\n", nreg(box_ht), e_xheight, nregname(box_ht), e_xheight
-  );
-  printf(
-      ".nr %s 0%su+%su+(3*%dm/100u)\n",
-      nregname(bar_rise),
-      nreg(box_ht),
-      nreg(bar_dp),
-      e_rulethickness
-  );
+  glyph_len("\\(ru", bar);
+  over_height(box, box_wd, box_ht);
+  nr(rise, "0%su+%su+(3*%dm/100u)", nreg(box_ht), nreg(bar.dp), e_rulethickness);
   box_putf(
       box,
-      "\\v'-%su'\\s%s\\f[" ROFF_MARK "\\n(.f]\\l'-%su\\(ru'\\v'%su'",
-      nreg(bar_rise),
+      "\\v'-%su'\\s%s" CUR_FONT "\\l'-%su\\(ru'\\v'%su'",
+      nreg(rise),
       escarg(nreg(box->szreg)),
       nreg(box_wd),
-      nreg(bar_rise)
+      nreg(rise)
   );
-  nregrm(box_wd);
-  nregrm(box_ht);
-  nregrm(bar_wd);
-  nregrm(bar_dp);
-  nregrm(bar_rise);
+  nreg_release(mark);
 }
 
 void
-box_accent(struct box *box, char *c)
+box_accent(struct box *box, const char *c)
 {
-  int box_wd  = nregmk();
-  int box_ht  = nregmk();
-  int ac_rise = nregmk();
-  int ac_wd   = nregmk();
-  int ac_dp   = nregmk();
+  int        mark, box_wd, box_ht, rise;
+  struct len ac;
   box_italiccorrection(box);
   if (dev_cell) {
     term_accent(box, c);
     return;
   }
+  mark   = nreg_mark();
+  box_wd = nregmk();
+  box_ht = nregmk();
+  rise   = nregmk();
+  ac     = len_regs(1, 0);
   printf(".ps %s\n", nreg(box->szreg));
-  tok_len(c, ac_wd, 0, 0, ac_dp);
-  tok_dim(box_toreg(box), box_wd, box_ht, 0);
-  printf(
-      ".if %su<(%dm/100u) .nr %s 0%dm/100u\n", nreg(box_ht), e_xheight, nregname(box_ht), e_xheight
-  );
-  printf(
-      ".nr %s 0%su+%su+(%sp*10u/100u)\n",
-      nregname(ac_rise),
-      nreg(box_ht),
-      nreg(ac_dp),
-      nreg(box->szreg)
-  );
+  glyph_len(c, ac);
+  over_height(box, box_wd, box_ht);
+  nr(rise, "0%su+%su+(%sp*10u/100u)", nreg(box_ht), nreg(ac.dp), nreg(box->szreg));
   box_putf(
       box,
-      "\\v'-%su'\\h'-%su-%su/2u'\\s%s\\f[" ROFF_MARK "\\n(.f]%s\\h'%su-%su/2u'\\v'%su'",
-      nreg(ac_rise),
+      "\\v'-%su'\\h'-%su-%su/2u'\\s%s" CUR_FONT "%s\\h'%su-%su/2u'\\v'%su'",
+      nreg(rise),
       nreg(box_wd),
-      nreg(ac_wd),
+      nreg(ac.wd),
       escarg(nreg(box->szreg)),
       c,
       nreg(box_wd),
-      nreg(ac_wd),
-      nreg(ac_rise)
+      nreg(ac.wd),
+      nreg(rise)
   );
-  nregrm(box_wd);
-  nregrm(box_ht);
-  nregrm(ac_rise);
-  nregrm(ac_wd);
-  nregrm(ac_dp);
+  nreg_release(mark);
 }
 
 void
 box_under(struct box *box)
 {
-  int box_wd   = nregmk();
-  int box_dp   = nregmk();
-  int bar_wd   = nregmk();
-  int bar_ht   = nregmk();
-  int bar_fall = nregmk();
+  int        mark, box_wd, box_dp, fall;
+  struct len bar;
   box_italiccorrection(box);
   if (dev_cell) {
     term_under(box);
     return;
   }
+  mark   = nreg_mark();
+  box_wd = nregmk();
+  box_dp = nregmk();
+  bar    = len_regs(0, 1);
+  fall   = nregmk();
   printf(".ps %s\n", nreg(box->szreg));
-  tok_len("\\(ul", bar_wd, 0, bar_ht, 0);
+  glyph_len("\\(ul", bar);
   tok_dim(box_toreg(box), box_wd, 0, box_dp);
-  printf(".if %s<0 .nr %s 0\n", nreg(box_dp), nregname(box_dp));
-  printf(
-      ".nr %s 0%su+%su+(3*%dm/100u)\n",
-      nregname(bar_fall),
-      nreg(box_dp),
-      nreg(bar_ht),
-      e_rulethickness
-  );
+  printf(".if %s<0 ", nreg(box_dp));
+  nr(box_dp, "0");
+  nr(fall, "0%su+%su+(3*%dm/100u)", nreg(box_dp), nreg(bar.ht), e_rulethickness);
   box_putf(
       box,
-      "\\v'%su'\\s%s\\f[" ROFF_MARK "\\n(.f]\\l'-%su\\(ul'\\v'-%su'",
-      nreg(bar_fall),
+      "\\v'%su'\\s%s" CUR_FONT "\\l'-%su\\(ul'\\v'-%su'",
+      nreg(fall),
       escarg(nreg(box->szreg)),
       nreg(box_wd),
-      nreg(bar_fall)
+      nreg(fall)
   );
-  nregrm(box_wd);
-  nregrm(box_dp);
-  nregrm(bar_wd);
-  nregrm(bar_ht);
-  nregrm(bar_fall);
-}
-
-char *
-box_toreg(struct box *box)
-{
-  if (!box->reg) {
-    box->reg = sregmk();
-    printf(".ds %s \"%s\n", sregname(box->reg), box_buf(box));
-  }
-  return sreg(box->reg);
-}
-
-int
-box_empty(struct box *box)
-{
-  return !strlen(box_buf(box));
+  nreg_release(mark);
 }
 
 void
 box_vcenter(struct box *box, struct box *sub)
 {
-  int wd   = nregmk();
-  int ht   = nregmk();
-  int dp   = nregmk();
-  int fall = nregmk();
+  int mark, wd, ht, dp, fall;
   box_beforeput(box, sub->tbeg, 0);
   if (dev_cell) {
     term_vcenter(box, sub);
     box_afterput(box, sub->tcur);
     return;
   }
+  mark = nreg_mark();
+  wd   = nregmk();
+  ht   = nregmk();
+  dp   = nregmk();
+  fall = nregmk();
   tok_dim(box_toreg(sub), wd, ht, dp);
-  printf(
-      ".nr %s 0-%s+%s/2-(%sp*%du/100u)\n",
-      nregname(fall),
-      nreg(dp),
-      nreg(ht),
-      nreg(box->szreg),
-      e_axisheight
-  );
-  box_putf(box, "\\v'%su'%s\\v'-%su'", nreg(fall), box_toreg(sub), nreg(fall));
+  nr(fall, "0-%s+%s/2-(%sp*%du/100u)", nreg(dp), nreg(ht), nreg(box->szreg), e_axisheight);
+  lowered(box, nreg(fall), box_toreg(sub));
   box_toreg(box);
   box_afterput(box, sub->tcur);
-  nregrm(wd);
-  nregrm(ht);
-  nregrm(dp);
-  nregrm(fall);
+  nreg_release(mark);
 }
 
 /* include line-space requests */
 void
 box_vertspace(struct box *box)
 {
-  int box_wd = nregmk();
-  int htroom = nregmk();
-  int dproom = nregmk();
+  int mark, box_wd, htroom, dproom;
   box_italiccorrection(box);
   if (dev_cell) {
     term_vertspace(box);
     return;
   }
+  mark   = nreg_mark();
+  box_wd = nregmk();
+  htroom = nregmk();
+  dproom = nregmk();
   /* amount of room available before and after this line */
-  printf(
-      ".nr %s 0+\\n(.vu-%sp+(%sp*%du/100u)\n",
-      nregname(htroom),
-      nreg(box->szreg),
-      nreg(box->szreg),
-      e_bodyheight
-  );
-  printf(
-      ".nr %s 0+\\n(.vu-%sp+(%sp*%du/100u)\n",
-      nregname(dproom),
-      nreg(box->szreg),
-      nreg(box->szreg),
-      e_bodydepth
-  );
+  nr(htroom, "0+\\n(.vu-%sp+(%sp*%du/100u)", nreg(box->szreg), nreg(box->szreg), e_bodyheight);
+  nr(dproom, "0+\\n(.vu-%sp+(%sp*%du/100u)", nreg(box->szreg), nreg(box->szreg), e_bodydepth);
   /* appending \x requests */
   tok_dim(box_toreg(box), box_wd, 0, 0);
   printf(
@@ -1231,193 +1113,146 @@ box_vertspace(struct box *box)
       sregname(box->reg),
       nreg(dproom)
   );
-  nregrm(box_wd);
-  nregrm(htroom);
-  nregrm(dproom);
+  nreg_release(mark);
 }
 
 /* put the current width to the given number register */
 void
-box_markpos(struct box *box, char *reg)
+box_markpos(struct box *box, const char *reg)
 {
   box->tomark = reg;
 }
 
-/* initialize the length of a pile or column of a matrix */
-static void
-box_colinit(struct box **pile, int n, int plen[][4], int wd, int ht)
+// the dimensions of the entries of a column, and the registers wd and ht left with the
+// width of the widest and the distance its rows need. a row the column lacks is empty
+static struct len *
+col_measure(struct boxes *col, int nrows, int wd, int ht)
 {
-  int i;
-  for (i = 0; i < n; i++)
-    if (pile[i])
-      box_italiccorrection(pile[i]);
-  for (i = 0; i < n; i++)
-    blen_mk(pile[i] ? box_toreg(pile[i]) : "", plen[i]);
-  printf(".nr %s 0%s\n", nregname(wd), nreg(plen[0][0]));
-  printf(".nr %s 0%s\n", nregname(ht), nreg(plen[0][2]));
+  struct len *l = ereallocarray(NULL, nrows, sizeof(*l));
+  int         i;
+  for (i = 0; i < col->n; i++)
+    box_italiccorrection(col->v[i]);
+  for (i = 0; i < nrows; i++)
+    l[i] = blen_mk(i < col->n ? box_toreg(col->v[i]) : "");
+  nr(wd, "0%s", nreg(l[0].wd));
+  nr(ht, "0%s", nreg(l[0].ht));
   /* finding the maximum width */
-  for (i = 1; i < n; i++) {
-    printf(".if %s>%s .nr %s 0+%s\n", nreg(plen[i][0]), nreg(wd), nregname(wd), nreg(plen[i][0]));
-  }
+  for (i = 1; i < nrows; i++)
+    largest(wd, l[i].wd);
   /* finding the maximum height (vertical length) */
-  for (i = 1; i < n; i++) {
-    printf(
-        ".if %s+%s>%s .nr %s 0+%s+%s\n",
-        nreg(plen[i - 1][3]),
-        nreg(plen[i][2]),
-        nreg(ht),
-        nregname(ht),
-        nreg(plen[i - 1][3]),
-        nreg(plen[i][2])
-    );
+  for (i = 1; i < nrows; i++) {
+    printf(".if %s+%s>%s ", nreg(l[i - 1].dp), nreg(l[i].ht), nreg(ht));
+    nr(ht, "0+%s+%s", nreg(l[i - 1].dp), nreg(l[i].ht));
   }
   /* maximum height and the depth of the last row */
-  printf(
-      ".if %s>%s .nr %s 0+%s\n", nreg(plen[n - 1][3]), nreg(ht), nregname(ht), nreg(plen[n - 1][3])
-  );
+  largest(ht, l[nrows - 1].dp);
+  return l;
 }
 
-/* append the give pile to box */
+/* append the given column to box */
 static void
-box_colput(struct box **pile, int n, struct box *box, int adj, int plen[][4], int wd, int ht)
+col_put(struct box *box, struct boxes *col, int nrows, struct len *l, int wd, int ht)
 {
   int i;
-  box_putf(box, "\\v'-%du*%su/2u'", n - 1, nreg(ht));
+  box_putf(box, "\\v'-%du*%su/2u'", nrows - 1, nreg(ht));
   /* adding the entries */
-  for (i = 0; i < n; i++) {
-    if (adj == 'c')
-      box_putf(box, "\\h'%su-%su/2u'", nreg(wd), nreg(plen[i][0]));
-    if (adj == 'r')
-      box_putf(box, "\\h'%su-%su'", nreg(wd), nreg(plen[i][0]));
-    box_putf(box, "\\v'%su'%s", i ? nreg(ht) : "0", pile[i] ? box_toreg(pile[i]) : "");
-    if (adj == 'l')
-      box_putf(box, "\\h'-%su'", nreg(plen[i][0]));
-    if (adj == 'c')
-      box_putf(box, "\\h'-%su+(%su-%su/2u)'", nreg(wd), nreg(wd), nreg(plen[i][0]));
-    if (adj == 'r')
+  for (i = 0; i < nrows; i++) {
+    if (col->adj == 'c')
+      box_putf(box, "\\h'%su-%su/2u'", nreg(wd), nreg(l[i].wd));
+    if (col->adj == 'r')
+      box_putf(box, "\\h'%su-%su'", nreg(wd), nreg(l[i].wd));
+    box_putf(box, "\\v'%su'%s", i ? nreg(ht) : "0", i < col->n ? box_toreg(col->v[i]) : "");
+    if (col->adj == 'l')
+      box_putf(box, "\\h'-%su'", nreg(l[i].wd));
+    if (col->adj == 'c')
+      box_putf(box, "\\h'-%su+(%su-%su/2u)'", nreg(wd), nreg(wd), nreg(l[i].wd));
+    if (col->adj == 'r')
       box_putf(box, "\\h'-%su'", nreg(wd));
   }
-  box_putf(box, "\\v'-%du*%su/2u'\\h'%su'", n - 1, nreg(ht), nreg(wd));
+  box_putf(box, "\\v'-%du*%su/2u'\\h'%su'", nrows - 1, nreg(ht), nreg(wd));
 }
 
-/* free the registers allocated for this pile */
+// rows are at least a baseline apart, and rowspace more
 static void
-box_coldone(struct box **pile, int n, int plen[][4])
+row_distance(struct box *box, int ht, int rowspace)
 {
-  (void)pile;
-  int i;
-  for (i = 0; i < n; i++)
-    blen_rm(plen[i]);
-}
-
-/* calculate the number of entries in the given pile */
-static int
-box_colnrows(struct box *cols[])
-{
-  int n = 0;
-  while (n < NPILES && cols[n])
-    n++;
-  return n;
+  printf(".if %s<(%sp*%du/100u) ", nreg(ht), nreg(box->szreg), e_baselinesep);
+  nr(ht, "(%sp*%du/100u)", nreg(box->szreg), e_baselinesep);
+  if (rowspace)
+    nr(ht, "+(%sp*%du/100u)", nreg(box->szreg), rowspace);
 }
 
 void
-box_pile(struct box *box, struct box **pile, int adj, int rowspace)
+box_pile(struct box *box, struct boxes *pile, int adj, int rowspace)
 {
-  int plen[NPILES][4];
-  int max_wd = nregmk();
-  int max_ht = nregmk();
-  int n      = box_colnrows(pile);
+  struct len *l;
+  int         mark, wd, ht;
   box_beforeput(box, T_INNER, 0);
   if (dev_cell) {
     term_pile(box, pile, adj, rowspace);
     box_afterput(box, T_INNER);
     return;
   }
-  box_colinit(pile, n, plen, max_wd, max_ht);
-  /* inserting spaces between entries */
-  printf(
-      ".if %s<(%sp*%du/100u) .nr %s (%sp*%du/100u)\n",
-      nreg(max_ht),
-      nreg(box->szreg),
-      e_baselinesep,
-      nregname(max_ht),
-      nreg(box->szreg),
-      e_baselinesep
-  );
-  if (rowspace)
-    printf(".nr %s +(%sp*%du/100u)\n", nregname(max_ht), nreg(box->szreg), rowspace);
-  /* adding the entries */
-  box_colput(pile, n, box, adj, plen, max_wd, max_ht);
-  box_coldone(pile, n, plen);
+  mark      = nreg_mark();
+  wd        = nregmk();
+  ht        = nregmk();
+  pile->adj = adj;
+  l         = col_measure(pile, pile->n, wd, ht);
+  row_distance(box, ht, rowspace);
+  col_put(box, pile, pile->n, l, wd, ht);
   box_afterput(box, T_INNER);
   box_toreg(box);
-  nregrm(max_wd);
-  nregrm(max_ht);
+  free(l);
+  nreg_release(mark);
 }
 
 void
-box_matrix(
-    struct box *box, int ncols, struct box *cols[][NPILES], int *adj, int colspace, int rowspace
-)
+box_matrix(struct box *box, struct boxes *cols, int ncols, int colspace, int rowspace)
 {
-  int plen[NPILES][NPILES][4];
-  int wd[NPILES];
-  int ht[NPILES];
-  int max_ht = nregmk();
-  int max_wd = nregmk();
-  int nrows  = 0;
-  int i;
+  struct len **l;
+  int         *wd, *ht;
+  int          mark, max_wd, max_ht, nrows = 0, i;
   box_beforeput(box, T_INNER, 0);
   if (dev_cell) {
-    term_matrix(box, ncols, cols, adj, colspace, rowspace);
+    term_matrix(box, cols, ncols, colspace, rowspace);
     box_afterput(box, T_INNER);
     return;
   }
+  mark   = nreg_mark();
+  max_ht = nregmk();
+  max_wd = nregmk();
   for (i = 0; i < ncols; i++)
-    if (box_colnrows(cols[i]) > nrows)
-      nrows = box_colnrows(cols[i]);
+    nrows = MAX(nrows, cols[i].n);
+  l  = ereallocarray(NULL, ncols, sizeof(*l));
+  wd = ereallocarray(NULL, ncols, sizeof(*wd));
+  ht = ereallocarray(NULL, ncols, sizeof(*ht));
   for (i = 0; i < ncols; i++)
     wd[i] = nregmk();
   for (i = 0; i < ncols; i++)
     ht[i] = nregmk();
   /* initializing the columns */
   for (i = 0; i < ncols; i++)
-    box_colinit(cols[i], nrows, plen[i], wd[i], ht[i]);
+    l[i] = col_measure(&cols[i], nrows, wd[i], ht[i]);
   /* finding the maximum width and height */
-  printf(".nr %s 0%s\n", nregname(max_wd), nreg(wd[0]));
-  printf(".nr %s 0%s\n", nregname(max_ht), nreg(ht[0]));
-  for (i = 1; i < ncols; i++) {
-    printf(".if %s>%s .nr %s 0+%s\n", nreg(wd[i]), nreg(max_wd), nregname(max_wd), nreg(wd[i]));
-  }
-  for (i = 1; i < ncols; i++) {
-    printf(".if %s>%s .nr %s 0+%s\n", nreg(ht[i]), nreg(max_ht), nregname(max_ht), nreg(ht[i]));
-  }
-  /* inserting spaces between rows */
-  printf(
-      ".if %s<(%sp*%du/100u) .nr %s (%sp*%du/100u)\n",
-      nreg(max_ht),
-      nreg(box->szreg),
-      e_baselinesep,
-      nregname(max_ht),
-      nreg(box->szreg),
-      e_baselinesep
-  );
-  if (rowspace)
-    printf(".nr %s +(%sp*%du/100u)\n", nregname(max_ht), nreg(box->szreg), rowspace);
+  nr(max_wd, "0%s", nreg(wd[0]));
+  nr(max_ht, "0%s", nreg(ht[0]));
+  for (i = 1; i < ncols; i++)
+    largest(max_wd, wd[i]);
+  for (i = 1; i < ncols; i++)
+    largest(max_ht, ht[i]);
+  row_distance(box, max_ht, rowspace);
   /* printing the columns */
   for (i = 0; i < ncols; i++) {
     if (i) /* space between columns */
-      box_putf(box, "\\h'%sp*%du/100u'", nreg(box->szreg), e_columnsep + colspace);
-    box_colput(cols[i], nrows, box, adj[i], plen[i], max_wd, max_ht);
+      hspace(box, e_columnsep + colspace);
+    col_put(box, &cols[i], nrows, l[i], max_wd, max_ht);
   }
   box_afterput(box, T_INNER);
   box_toreg(box);
   for (i = 0; i < ncols; i++)
-    box_coldone(cols[i], nrows, plen[i]);
-  for (i = 0; i < ncols; i++)
-    nregrm(ht[i]);
-  for (i = 0; i < ncols; i++)
-    nregrm(wd[i]);
-  nregrm(max_wd);
-  nregrm(max_ht);
+    free(l[i]);
+  free(l);
+  free(wd);
+  free(ht);
+  nreg_release(mark);
 }

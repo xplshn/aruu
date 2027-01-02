@@ -71,7 +71,7 @@ dict_free(struct dict *d)
 static int
 dict_hash(struct dict *d, const char *key)
 {
-  unsigned hash = (unsigned char)*key++;
+  unsigned hash = 0;
 
   while (*key)
     hash = (hash << 5) + hash + (unsigned char)*key++;
