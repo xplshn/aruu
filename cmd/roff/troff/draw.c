@@ -89,8 +89,8 @@ ren_vline(struct wb *wb, int l, char *c)
 {
   int w, n, i, rem, hw, neg;
   neg = l < 0;
-  w   = SC_EM;   /* character height */
-  hw  = cwid(c); /* character width */
+  w   = dev_cell ? dev_vert : SC_EM; /* character height, which is a line on a terminal */
+  hw  = cwid(c);                     /* character width */
   /* negative length; moving backwards */
   if (l < 0) {
     wb_vmov(wb, l);
