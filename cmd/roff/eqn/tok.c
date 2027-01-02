@@ -120,7 +120,7 @@ void
 tok_init(void)
 {
   int i;
-  kwdict = dict_make(256, 0);
+  kwdict = dict_make(0);
   for (i = 0; i < NKWDS; i++)
     if (kwds[i])
       dict_put(kwdict, (char *)kwds[i], i);

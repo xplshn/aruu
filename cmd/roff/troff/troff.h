@@ -37,6 +37,8 @@
  *
  */
 
+#include <string.h>
+
 #include "roff.h"
 
 /* predefined array limits */
@@ -205,9 +207,9 @@ struct wb {
   int         llx, lly, urx, ury;  /* bounding box */
   int         icleft;              /* pending left italic correction */
   /* queued subword */
-  char sub_c[WORDLEN][GNLEN]; /* the collected subword */
   int  sub_n;                 /* collected subword length */
   int  sub_collect;           /* enable subword collection */
+  char sub_c[WORDLEN][GNLEN]; /* the collected subword, last as wb_reset leaves it */
 };
 
 void  wb_init(struct wb *wb);
@@ -454,7 +456,15 @@ void  sstr_back(int c);
 /* mapping register, macro and environment names to indices */
 #define DOTMAP(c2) (c2) /* optimized mapping for ".x" names */
 
-int   map(char *s);     /* map name s to an index */
+int map(char *s); /* map name s to an index */
+
+/* strcmp only when the first bytes agree: most characters are compared with many */
+static inline int
+streq(const char *a, const char *b)
+{
+  return a[0] == b[0] && !strcmp(a, b);
+}
+
 char *map_name(int id); /* return the name mapped to id */
 int   map_req(char *s); // map the name a request was given
 void  map_done(void);
@@ -463,6 +473,71 @@ void dir_fix(struct sbuf *sbuf, char *s);
 void dir_done(void);
 
 /* builtin number registers; n_X for .X register */
+/* the registers troff keeps for itself get their numbers before any other name is seen, so
+ * that reaching one, which is done for every character, is no lookup */
+#define ROFF_REGS(X)                                                                               \
+  X(it, ".it")                                                                                     \
+  X(itn, ".itn")                                                                                   \
+  X(lsn, "lsn")                                                                                    \
+  X(nI, ".nI")                                                                                     \
+  X(nm, ".nm")                                                                                     \
+  X(nM, ".nM")                                                                                     \
+  X(nn, ".nn")                                                                                     \
+  X(nS, ".nS")                                                                                     \
+  X(mc, ".mc")                                                                                     \
+  X(mcn, ".mcn")                                                                                   \
+  X(ct, "ct")                                                                                      \
+  X(td, ".td")                                                                                     \
+  X(cd, ".cd")                                                                                     \
+  X(dl, "dl")                                                                                      \
+  X(dn, "dn")                                                                                      \
+  X(ln, "ln")                                                                                      \
+  X(nl, "nl")                                                                                      \
+  X(sb, "sb")                                                                                      \
+  X(st, "st")                                                                                      \
+  X(pg, "%")                                                                                       \
+  X(lb, ".b0")                                                                                     \
+  X(ce, ".ce")                                                                                     \
+  X(ul, ".ul")                                                                                     \
+  X(ulf, ".ulf")                                                                                   \
+  X(f0, ".f0")                                                                                     \
+  X(lg, ".lg")                                                                                     \
+  X(hy, ".hy")                                                                                     \
+  X(hycost, ".hycost")                                                                             \
+  X(hycost2, ".hycost2")                                                                           \
+  X(hycost3, ".hycost3")                                                                           \
+  X(hlm, ".hlm")                                                                                   \
+  X(i0, ".i0")                                                                                     \
+  X(ti, ".ti")                                                                                     \
+  X(kn, ".kn")                                                                                     \
+  X(tI, ".tI")                                                                                     \
+  X(I0, ".I0")                                                                                     \
+  X(l0, ".l0")                                                                                     \
+  X(L0, ".L0")                                                                                     \
+  X(m0, ".m0")                                                                                     \
+  X(mk, ".mk")                                                                                     \
+  X(na, ".na")                                                                                     \
+  X(ns, ".ns")                                                                                     \
+  X(o0, ".o0")                                                                                     \
+  X(pmll, ".pmll")                                                                                 \
+  X(pmllcost, ".pmllcost")                                                                         \
+  X(ss, ".ss")                                                                                     \
+  X(sss, ".sss")                                                                                   \
+  X(ssh, ".ssh")                                                                                   \
+  X(s0, ".s0")                                                                                     \
+  X(sv, ".sv")                                                                                     \
+  X(lt, ".lt")                                                                                     \
+  X(lt0, ".lt0")                                                                                   \
+  X(v0, ".v0")                                                                                     \
+  X(llx, ROFF_LLX)                                                                                 \
+  X(lly, ROFF_LLY)                                                                                 \
+  X(urx, ROFF_URX)                                                                                 \
+  X(ury, ROFF_URY)
+
+#define REG_ID(id, name) REG_##id,
+enum { MAPBEG = 256, ROFF_REGS(REG_ID) }; /* .x names are below MAPBEG, as x */
+#undef REG_ID
+
 #define n_a  (*nreg(DOTMAP('a')))
 #define n_cp (*nreg(DOTMAP('C')))
 #define n_d  (*nreg(DOTMAP('d')))
@@ -471,75 +546,75 @@ void dir_done(void);
 #define n_f        (*nreg(DOTMAP('f')))
 #define n_h        (*nreg(DOTMAP('h')))
 #define n_i        (*nreg(DOTMAP('i')))
-#define n_it       (*nreg(map(".it")))  /* .it trap macro */
-#define n_itn      (*nreg(map(".itn"))) /* .it lines left */
-#define n_I        (*nreg(DOTMAP('I'))) /* base indent */
+#define n_it       (*nreg(REG_it))  /* .it trap macro */
+#define n_itn      (*nreg(REG_itn)) /* .it lines left */
+#define n_lsn      (*nreg(REG_lsn)) /* for .lsm */
+#define n_nI       (*nreg(REG_nI))  /* i for .nm */
+#define n_nm       (*nreg(REG_nm))  /* .nm enabled */
+#define n_nM       (*nreg(REG_nM))  /* m for .nm */
+#define n_nn       (*nreg(REG_nn))  /* remaining .nn */
+#define n_nS       (*nreg(REG_nS))  /* s for .nm */
+#define n_mc       (*nreg(REG_mc))  /* .mc enabled */
+#define n_mcn      (*nreg(REG_mcn)) /* .mc distance */
+#define n_ct       (*nreg(REG_ct))
+#define n_td       (*nreg(REG_td)) /* text direction */
+#define n_cd       (*nreg(REG_cd)) /* current direction */
+#define n_dl       (*nreg(REG_dl))
+#define n_dn       (*nreg(REG_dn))
+#define n_ln       (*nreg(REG_ln))
+#define n_nl       (*nreg(REG_nl))
+#define n_sb       (*nreg(REG_sb))
+#define n_st       (*nreg(REG_st))
+#define n_pg       (*nreg(REG_pg))       /* % */
+#define n_lb       (*nreg(REG_lb))       /* input line beg */
+#define n_ce       (*nreg(REG_ce))       /* .ce remaining */
+#define n_ul       (*nreg(REG_ul))       /* .ul lines left */
+#define n_ulf      (*nreg(REG_ulf))      /* the font before .ul */
+#define n_f0       (*nreg(REG_f0))       /* last .f */
+#define n_lg       (*nreg(REG_lg))       /* .lg mode */
+#define n_hy       (*nreg(REG_hy))       /* .hy mode */
+#define n_hycost   (*nreg(REG_hycost))   /* hyphenation cost */
+#define n_hycost2  (*nreg(REG_hycost2))  /* hyphenation cost #2 */
+#define n_hycost3  (*nreg(REG_hycost3))  /* hyphenation cost #3 */
+#define n_hlm      (*nreg(REG_hlm))      /* .hlm */
+#define n_i0       (*nreg(REG_i0))       /* last .i */
+#define n_ti       (*nreg(REG_ti))       /* pending .ti */
+#define n_kn       (*nreg(REG_kn))       /* .kn mode */
+#define n_tI       (*nreg(REG_tI))       /* pending .ti2 */
+#define n_I0       (*nreg(REG_I0))       /* last .I */
+#define n_l0       (*nreg(REG_l0))       /* last .l */
+#define n_L0       (*nreg(REG_L0))       /* last .L */
+#define n_m0       (*nreg(REG_m0))       /* last .m */
+#define n_mk       (*nreg(REG_mk))       /* .mk internal register */
+#define n_na       (*nreg(REG_na))       /* .na mode */
+#define n_ns       (*nreg(REG_ns))       /* .ns mode */
+#define n_o0       (*nreg(REG_o0))       /* last .o */
+#define n_pmll     (*nreg(REG_pmll))     /* minimum line length (.pmll) */
+#define n_pmllcost (*nreg(REG_pmllcost)) /* short line cost */
+#define n_ss       (*nreg(REG_ss))       /* word space (.ss) */
+#define n_sss      (*nreg(REG_sss))      /* sentence space (.ss) */
+#define n_ssh      (*nreg(REG_ssh))      /* word space compression (.ssh) */
+#define n_s0       (*nreg(REG_s0))       /* last .s */
+#define n_sv       (*nreg(REG_sv))       /* .sv value */
+#define n_lt       (*nreg(REG_lt))       /* .lt value */
+#define n_lt0      (*nreg(REG_lt0))      /* previous .lt value */
+#define n_v0       (*nreg(REG_v0))       /* last .v */
+#define n_llx      (*nreg(REG_llx))      /* \w bounding box */
+#define n_lly      (*nreg(REG_lly))      /* \w bounding box */
+#define n_urx      (*nreg(REG_urx))      /* \w bounding box */
+#define n_ury      (*nreg(REG_ury))      /* \w bounding box */
+#define n_I        (*nreg(DOTMAP('I')))  /* base indent */
 #define n_j        (*nreg(DOTMAP('j')))
 #define n_l        (*nreg(DOTMAP('l')))
 #define n_L        (*nreg(DOTMAP('L')))
-#define n_lsn      (*nreg(map("lsn"))) /* for .lsm */
 #define n_n        (*nreg(DOTMAP('n')))
-#define n_nI       (*nreg(map(".nI"))) /* i for .nm */
-#define n_nm       (*nreg(map(".nm"))) /* .nm enabled */
-#define n_nM       (*nreg(map(".nM"))) /* m for .nm */
-#define n_nn       (*nreg(map(".nn"))) /* remaining .nn */
-#define n_nS       (*nreg(map(".nS"))) /* s for .nm */
 #define n_m        (*nreg(DOTMAP('m')))
-#define n_mc       (*nreg(map(".mc")))  /* .mc enabled */
-#define n_mcn      (*nreg(map(".mcn"))) /* .mc distance */
 #define n_o        (*nreg(DOTMAP('o')))
 #define n_p        (*nreg(DOTMAP('p')))
 #define n_s        (*nreg(DOTMAP('s')))
 #define n_u        (*nreg(DOTMAP('u')))
 #define n_v        (*nreg(DOTMAP('v')))
-#define n_ct       (*nreg(map("ct")))
-#define n_td       (*nreg(map(".td"))) /* text direction */
-#define n_cd       (*nreg(map(".cd"))) /* current direction */
-#define n_dl       (*nreg(map("dl")))
-#define n_dn       (*nreg(map("dn")))
-#define n_ln       (*nreg(map("ln")))
-#define n_nl       (*nreg(map("nl")))
-#define n_sb       (*nreg(map("sb")))
-#define n_st       (*nreg(map("st")))
-#define n_pg       (*nreg(map("%")))         /* % */
-#define n_PG       (*nreg(DOTMAP('%')))      /* number of ejected pages */
-#define n_lb       (*nreg(map(".b0")))       /* input line beg */
-#define n_ce       (*nreg(map(".ce")))       /* .ce remaining */
-#define n_ul       (*nreg(map(".ul")))       /* .ul lines left */
-#define n_ulf      (*nreg(map(".ulf")))      /* the font before .ul */
-#define n_f0       (*nreg(map(".f0")))       /* last .f */
-#define n_lg       (*nreg(map(".lg")))       /* .lg mode */
-#define n_hy       (*nreg(map(".hy")))       /* .hy mode */
-#define n_hycost   (*nreg(map(".hycost")))   /* hyphenation cost */
-#define n_hycost2  (*nreg(map(".hycost2")))  /* hyphenation cost #2 */
-#define n_hycost3  (*nreg(map(".hycost3")))  /* hyphenation cost #3 */
-#define n_hlm      (*nreg(map(".hlm")))      /* .hlm */
-#define n_i0       (*nreg(map(".i0")))       /* last .i */
-#define n_ti       (*nreg(map(".ti")))       /* pending .ti */
-#define n_kn       (*nreg(map(".kn")))       /* .kn mode */
-#define n_tI       (*nreg(map(".tI")))       /* pending .ti2 */
-#define n_I0       (*nreg(map(".I0")))       /* last .I */
-#define n_l0       (*nreg(map(".l0")))       /* last .l */
-#define n_L0       (*nreg(map(".L0")))       /* last .L */
-#define n_m0       (*nreg(map(".m0")))       /* last .m */
-#define n_mk       (*nreg(map(".mk")))       /* .mk internal register */
-#define n_na       (*nreg(map(".na")))       /* .na mode */
-#define n_ns       (*nreg(map(".ns")))       /* .ns mode */
-#define n_o0       (*nreg(map(".o0")))       /* last .o */
-#define n_pmll     (*nreg(map(".pmll")))     /* minimum line length (.pmll) */
-#define n_pmllcost (*nreg(map(".pmllcost"))) /* short line cost */
-#define n_ss       (*nreg(map(".ss")))       /* word space (.ss) */
-#define n_sss      (*nreg(map(".sss")))      /* sentence space (.ss) */
-#define n_ssh      (*nreg(map(".ssh")))      /* word space compression (.ssh) */
-#define n_s0       (*nreg(map(".s0")))       /* last .s */
-#define n_sv       (*nreg(map(".sv")))       /* .sv value */
-#define n_lt       (*nreg(map(".lt")))       /* .lt value */
-#define n_lt0      (*nreg(map(".lt0")))      /* previous .lt value */
-#define n_v0       (*nreg(map(".v0")))       /* last .v */
-#define n_llx      (*nreg(map(ROFF_LLX)))    /* \w bounding box */
-#define n_lly      (*nreg(map(ROFF_LLY)))    /* \w bounding box */
-#define n_urx      (*nreg(map(ROFF_URX)))    /* \w bounding box */
-#define n_ury      (*nreg(map(ROFF_URY)))    /* \w bounding box */
+#define n_PG       (*nreg(DOTMAP('%'))) /* number of ejected pages */
 
 /* functions for implementing read-only registers */
 int f_nexttrap(void); /* .t */

@@ -53,6 +53,24 @@ out(char *s, ...)
   va_end(ap);
 }
 
+/* a command and its number. nearly all the output is these, so printf is passed by */
+static void
+out_num(int cmd, int n)
+{
+  char     s[16];
+  char    *p = s + sizeof(s);
+  unsigned v = n < 0 ? 0u - (unsigned)n : (unsigned)n;
+
+  do
+    *--p = '0' + v % 10;
+  while (v /= 10);
+  if (n < 0)
+    *--p = '-';
+  *--p   = cmd;
+  out_nl = 0;
+  fwrite(p, 1, s + sizeof(s) - p, stdout);
+}
+
 static int o_s = 10;
 static int o_f = 1;
 static int o_m = 0;
@@ -155,9 +173,14 @@ outg(char *c, int fn, int sz)
   int osz = o_s;
   out_ft(fn);
   out_ps(sz);
-  if (utf8one(c))
-    outnn("c%s%s", c, c[1] ? "\n" : "");
-  else
+  if (utf8one(c)) {
+    /* a character of one byte needs no newline after it */
+    putchar('c');
+    fputs(c, stdout);
+    out_nl = c[0] && c[1];
+    if (out_nl)
+      putchar('\n');
+  } else
     out("C%s\n", c[0] == c_ec && c[1] == '(' ? c + 2 : c);
   out_ft(ofn);
   out_ps(osz);
@@ -176,16 +199,16 @@ outc(char *c)
   if (font_mapped(g->font, c))
     c = g->name;
   if (font_getcs(fn))
-    outnn("h%d", (cwid - bwid) / 2);
+    out_num('h', (cwid - bwid) / 2);
   outg(c, dev_fontpos(g->font), font_zoom(g->font, o_s));
   if (font_getbd(fn)) {
-    outnn("h%d", font_getbd(fn) - 1);
+    out_num('h', font_getbd(fn) - 1);
     outg(c, dev_fontpos(g->font), font_zoom(g->font, o_s));
-    outnn("h%d", -font_getbd(fn) + 1);
+    out_num('h', -font_getbd(fn) + 1);
   }
   if (font_getcs(fn))
-    outnn("h%d", -(cwid - bwid) / 2);
-  outnn("h%d", cwid);
+    out_num('h', -(cwid - bwid) / 2);
+  out_num('h', cwid);
 }
 
 void
@@ -218,7 +241,7 @@ out_line(char *s)
         out_ft(dev_pos(c));
         break;
       case 'h':
-        outnn("h%d", eval(c, 'm'));
+        out_num('h', eval(c, 'm'));
         break;
       case 'm':
         out_clr(clr_get(c));
@@ -227,7 +250,7 @@ out_line(char *s)
         out_ps(eval(c, 0));
         break;
       case 'v':
-        outnn("v%d", eval(c, 'v'));
+        out_num('v', eval(c, 'v'));
         break;
       case 'X':
         out_x(c);

@@ -69,7 +69,7 @@ void
 src_init(char **files)
 {
   operands  = files;
-  macrodict = dict_make(1024, 1);
+  macrodict = dict_make(1);
   if (!*operands)
     file = stdin;
 }

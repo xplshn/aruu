@@ -74,9 +74,11 @@ struct font {
   int            s1, n1, s2, n2;      /* of .tkf */
   struct glyph **gl;                  /* glyphs of the font, which stay where they are */
   int            gl_n, gl_sz;
-  struct dict   *gl_dict; /* glyph of an identifier */
-  struct dict   *ch_dict; /* glyph of a character */
-  struct dict   *ch_map;  /* characters mapped elsewhere */
+  struct dict   *gl_dict;     /* glyph of an identifier */
+  struct dict   *ch_dict;     /* glyph of a character */
+  struct dict   *ch_map;      /* characters mapped elsewhere */
+  int            byte[128];   /* the glyph of a name of one byte, plus one. 0: not looked up */
+  char           mapped[128]; /* of such a name: 0 not looked up, 1 not mapped, 2 mapped */
   char           feat_name[NFEATS][8];
   int            feat_set[NFEATS]; /* the feature is on */
   char           scrp_name[NSCRPS][8];
@@ -128,16 +130,29 @@ font_cellput(struct font *fn, const char *name)
   return i;
 }
 
+/* most text is of one byte names, and each is asked about several times as it is set */
+static int
+one_byte(const char *name)
+{
+  return name[0] && !name[1] && (unsigned char)name[0] < 128 ? name[0] : 0;
+}
+
 struct glyph *
 font_find(struct font *fn, char *name)
 {
-  int i = dict_get(fn->ch_map, name);
+  int c = one_byte(name);
+  int i;
 
+  if (c && fn->byte[c])
+    return fn->gl[fn->byte[c] - 1];
+  i = dict_get(fn->ch_map, name);
   if (i == -1) { /* -2 has been unmapped */
     i = dict_get(fn->ch_dict, name);
     if (i < 0)
       i = font_cellput(fn, name);
   }
+  if (c && i >= 0)
+    fn->byte[c] = i + 1;
   return i >= 0 ? fn->gl[i] : NULL;
 }
 
@@ -179,13 +194,21 @@ font_map(struct font *fn, char *name, char *id)
   if (id)
     g = font_id(fn, id) >= 0 ? font_id(fn, id) : -2;
   dict_put(fn->ch_map, name, g);
+  memset(fn->byte, 0, sizeof(fn->byte));
+  memset(fn->mapped, 0, sizeof(fn->mapped));
   return 0;
 }
 
 int
 font_mapped(struct font *fn, char *name)
 {
-  return dict_get(fn->ch_map, name) != -1;
+  int c = one_byte(name);
+
+  if (!c)
+    return dict_get(fn->ch_map, name) != -1;
+  if (!fn->mapped[c])
+    fn->mapped[c] = dict_get(fn->ch_map, name) != -1 ? 2 : 1;
+  return fn->mapped[c] == 2;
 }
 
 /* the number of a name in a table of them, adding it. -1 when the table is full */
@@ -916,9 +939,9 @@ font_open(const char *path)
     return NULL;
   r.fn = fn = ecalloc(1, sizeof(*fn));
   snprintf(fn->desc, sizeof(fn->desc), "%s", path);
-  fn->gl_dict  = dict_make(1024, 1);
-  fn->ch_dict  = dict_make(1024, 1);
-  fn->ch_map   = dict_make(1024, 1);
+  fn->gl_dict  = dict_make(1);
+  fn->ch_dict  = dict_make(1);
+  fn->ch_map   = dict_make(1);
   fn->ggrp     = iset_make();
   fn->ggrp_rev = iset_make();
   fn->liga     = intern(fn->feat_name, NFEATS, "liga");

@@ -18,10 +18,21 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAPBEG 256 /* the entries reserved for .x names */
-
 /* register, macro, or environments names */
 static struct dict *mapdict;
+
+static void
+map_init(void)
+{
+#define REG_NAME(id, name) name,
+  static char *const own[] = {ROFF_REGS(REG_NAME)};
+#undef REG_NAME
+  size_t i;
+
+  mapdict = dict_make(1);
+  for (i = 0; i < LEN(own); i++)
+    dict_put(mapdict, own[i], 0);
+}
 
 /* map register names to [0..NREGS] */
 int
@@ -33,7 +44,7 @@ map(char *s)
   if (s[0] == '.' && s[1] && !s[2]) /* ".x" is mapped to 'x' */
     return (unsigned char)s[1];
   if (!mapdict)
-    mapdict = dict_make(4096, 1);
+    map_init();
   i = dict_idx(mapdict, s);
   if (i < 0) {
     dict_put(mapdict, s, 0);
@@ -65,8 +76,11 @@ char *
 map_name(int id)
 {
   static char map_buf[NMLEN];
-  if (id >= MAPBEG)
+  if (id >= MAPBEG) {
+    if (!mapdict)
+      map_init();
     return dict_key(mapdict, id - MAPBEG);
+  }
   map_buf[0] = '.';
   map_buf[1] = id;
   map_buf[2] = '\0';

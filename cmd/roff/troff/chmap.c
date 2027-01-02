@@ -49,7 +49,7 @@ cset_has(const struct cset *set, const char *c)
   int i;
 
   for (i = 0; i < set->n; i++)
-    if (!strcmp(set->c[i], c))
+    if (streq(set->c[i], c))
       return 1;
   return 0;
 }
@@ -105,10 +105,10 @@ int
 c_hymark(char *s)
 {
 #if FEATURE_TROFF_BREAK_POINT
-  if (!strcmp(c_bp, s))
+  if (streq(c_bp, s))
     return 1;
 #endif
-  return !strcmp(c_hc, s);
+  return streq(c_hc, s);
 }
 
 /* character translation (.tr) */
@@ -116,6 +116,7 @@ static struct dict *cmap;                    /* character mapping */
 static char         cmap_src[NCMAPS][GNLEN]; /* source character */
 static char         cmap_dst[NCMAPS][GNLEN]; /* character mapping */
 static int          cmap_n;                  /* number of translated character */
+static short        cmap_byte[128];          /* the translation of a one byte character, plus one */
 
 void
 cmap_add(char *c1, char *c2)
@@ -127,6 +128,8 @@ cmap_add(char *c1, char *c2)
     strcpy(cmap_src[cmap_n], c1);
     strcpy(cmap_dst[cmap_n], c2);
     dict_put(cmap, cmap_src[cmap_n], cmap_n);
+    if (c1[0] && !c1[1] && (unsigned char)c1[0] < 128)
+      cmap_byte[(unsigned char)c1[0]] = cmap_n + 1;
     cmap_n++;
   } else {
     tr_full("translations of .tr", NCMAPS);
@@ -136,7 +139,13 @@ cmap_add(char *c1, char *c2)
 char *
 cmap_map(char *c)
 {
-  int i = dict_get(cmap, c);
+  int i;
+
+  /* every character of the text is asked about */
+  if (c[0] && !c[1] && (unsigned char)c[0] < 128)
+    i = cmap_byte[(unsigned char)c[0]] - 1;
+  else
+    i = dict_get(cmap, c);
   return i >= 0 ? cmap_dst[i] : c;
 }
 
@@ -270,7 +279,7 @@ tr_ochar(char **args)
 void
 chmap_init(void)
 {
-  cmap = dict_make(1024, 0);
+  cmap = dict_make(0);
 }
 
 void

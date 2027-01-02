@@ -311,7 +311,7 @@ hyph_init(void)
   hwpref = pref_make();
   hypref = pref_make();
 #if FEATURE_TROFF_HYPHEN_CODES
-  hcodedict = dict_make(1024, 0);
+  hcodedict = dict_make(0);
 #endif
 }
 

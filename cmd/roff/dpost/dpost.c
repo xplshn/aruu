@@ -313,7 +313,7 @@ missing(const char *name)
   static struct dict *said;
 
   if (!said)
-    said = dict_make(64, 1);
+    said = dict_make(1);
   if (dict_get(said, (char *)name) < 0) {
     dict_put(said, (char *)name, 1);
     complain("the font has no glyph %s", name);

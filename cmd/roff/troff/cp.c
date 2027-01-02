@@ -277,11 +277,18 @@ int
 cp_next(void)
 {
   int c;
-  if (in_top() >= 0)
-    return in_next();
-  c = cp_raw();
-  if (c == c_ec) {
-    int marked = (c = cp_raw()) == ROFF_MARKC;
+
+  /* an escape which expands is replaced by what follows, and read again from the top:
+   * this is a loop as expansions nest deeper than a stack of calls would hold */
+  for (;;) {
+    int marked;
+
+    if (in_top() >= 0)
+      return in_next();
+    c = cp_raw();
+    if (c != c_ec)
+      return c;
+    marked = (c = cp_raw()) == ROFF_MARKC;
     if (marked)
       c = cp_raw();
     if (c == 'E' && !cp_cpmode && (FEATURE_TROFF_DEFERRED_ESCAPE || marked))
@@ -289,44 +296,37 @@ cp_next(void)
     if (c == '"') {
       while (c >= 0 && c != '\n')
         c = cp_raw();
+      return c;
 #if FEATURE_TROFF_LINE_COMMENT
     } else if (c == '#') {
       while (c >= 0 && c != '\n')
         c = cp_raw();
-      if (c >= 0)
-        c = cp_next();
+      if (c < 0)
+        return c;
 #endif
     } else if (c == 'w' && !cp_cpmode) {
       cp_width();
-      c = cp_next();
     } else if (c == 'n') {
       cp_num();
-      c = cp_next();
     } else if (c == '*') {
       cp_str();
-      c = cp_next();
     } else if (c == 'g') {
       cp_numfmt();
-      c = cp_next();
     } else if (c == '$') {
       cp_arg();
-      c = cp_next();
 #if FEATURE_TROFF_CONDITION_ESCAPE
     } else if (c == '?') {
       cp_cond();
-      c = cp_next();
 #endif
     } else if (c == 'R' && !cp_cpmode && (FEATURE_TROFF_INLINE_REGISTER || marked)) {
       cp_numdef();
-      c = cp_next();
     } else {
       cp_back(c);
       if (marked)
         cp_back(ROFF_MARKC);
-      c = c_ec;
+      return c_ec;
     }
   }
-  return c;
 }
 
 void

@@ -435,7 +435,7 @@ void
 def_init(void)
 {
   int i, n;
-  types = dict_make(256, 1);
+  types = dict_make(1);
   typeall(bracketright, NELEM(bracketright), T_RIGHT);
   typeall(bracketleft, NELEM(bracketleft), T_LEFT);
   typeall(relops, NELEM(relops), T_RELOP);

@@ -29,8 +29,17 @@ charlen(const char *s)
 int
 utf8read(char **s, char *d)
 {
-  int n = charlen(*s);
+  int n;
 
+  /* most characters are one byte, and this is asked of every one */
+  if ((unsigned char)**s < 0x80) {
+    n    = **s != '\0';
+    d[0] = **s;
+    d[n] = '\0';
+    *s += n;
+    return n;
+  }
+  n = charlen(*s);
   memcpy(d, *s, n);
   d[n] = '\0';
   *s += n;
@@ -46,6 +55,10 @@ utf8next(char *s, int (*next)(void))
   if (c < 0)
     return 0;
   s[n++] = c;
+  if (c < 0x80) {
+    s[n] = '\0';
+    return c ? n : 0;
+  }
   while (!fullrune(s, n) && (c = next()) >= 0)
     s[n++] = c;
   s[n] = '\0';

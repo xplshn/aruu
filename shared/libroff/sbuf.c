@@ -116,12 +116,16 @@ void
 sbuf_vprintf(struct sbuf *sb, const char *fmt, va_list ap)
 {
   va_list again;
-  int     len;
+  int     room, len;
 
+  sbuf_grow(sb, 0);
+  room = sb->sz - sb->n;
   va_copy(again, ap);
-  len = vsnprintf(NULL, 0, fmt, ap);
-  sbuf_grow(sb, len);
-  vsnprintf(sb->s + sb->n, len + 1, fmt, again);
+  len = vsnprintf(sb->s + sb->n, room, fmt, ap);
+  if (len >= room) {
+    sbuf_grow(sb, len);
+    vsnprintf(sb->s + sb->n, len + 1, fmt, again);
+  }
   va_end(again);
   sb->n += len;
 }

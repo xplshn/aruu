@@ -323,11 +323,11 @@ fmt_hyphmarks(char *word, int *hyidx, int *hyins, int *hygap)
   int   lastchar = 0;
   while ((c = escread(&s, &d)) > 0)
     ;
-  if (c < 0 || !strcmp(c_hc, d))
+  if (c < 0 || streq(c_hc, d))
     return -1;
   while ((c = escread(&s, &d)) >= 0 && n < NHYPHSWORD) {
     if (!c) {
-      if (!strcmp(c_hc, d)) {
+      if (streq(c_hc, d)) {
         hyins[n]   = 1;
         hyidx[n++] = s - word;
       }
@@ -335,7 +335,7 @@ fmt_hyphmarks(char *word, int *hyidx, int *hyins, int *hygap)
         hyins[n]   = 0;
         hyidx[n++] = s - word;
       }
-      if (!strcmp(c_nb, d)) {
+      if (streq(c_nb, d)) {
         hygap[n]   = 1;
         hyidx[n++] = s - word;
       }

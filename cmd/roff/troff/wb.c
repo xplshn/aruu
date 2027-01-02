@@ -15,6 +15,7 @@
  */
 /* word buffer */
 #include "troff.h"
+#include <stddef.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,11 +35,15 @@
 
 static void wb_flushsub(struct wb *wb);
 
-void
-wb_init(struct wb *wb)
+/* every field but the string and the queued characters, which the lengths empty. a word
+ * is reset far more often than it is made, and the queue is large */
+static void
+wb_clear(struct wb *wb)
 {
-  memset(wb, 0, sizeof(*wb));
-  sbuf_init(&wb->sbuf);
+  struct sbuf sbuf = wb->sbuf;
+
+  memset(wb, 0, offsetof(struct wb, sub_c));
+  wb->sbuf        = sbuf;
   wb->sub_collect = 1;
   wb->f           = -1;
   wb->s           = -1;
@@ -52,6 +57,13 @@ wb_init(struct wb *wb)
   wb->lly         = BBMAX;
   wb->urx         = BBMIN;
   wb->ury         = BBMIN;
+}
+
+void
+wb_init(struct wb *wb)
+{
+  sbuf_init(&wb->sbuf);
+  wb_clear(wb);
 }
 
 void
@@ -329,7 +341,7 @@ wb_put(struct wb *wb, char *c)
     wb_hmov(wb, font_swid(dev_font(R_F(wb)), R_S(wb), n_ss));
     return;
   }
-  if (!strcmp(c_nb, c)) {
+  if (streq(c_nb, c)) {
     wb_flushsub(wb);
     sbuf_append(&wb->sbuf, c);
     wb->h += font_swid(dev_font(R_F(wb)), R_S(wb), n_ss);
@@ -457,8 +469,8 @@ wb_drawxend(struct wb *wb)
 void
 wb_reset(struct wb *wb)
 {
-  wb_done(wb);
-  wb_init(wb);
+  sbuf_cut(&wb->sbuf, 0);
+  wb_clear(wb);
 }
 
 char *

@@ -140,7 +140,7 @@ int          iset_len(struct iset *, int key);
 int          iset_has(struct iset *, int key, int ent);
 
 /* integers by string. dupkeys: the keys are copied, else they stay the callers */
-struct dict *dict_make(int tabsz, int dupkeys);
+struct dict *dict_make(int dupkeys);
 void         dict_free(struct dict *);
 void         dict_put(struct dict *, char *key, int val);
 int          dict_get(struct dict *, char *key);

@@ -972,7 +972,7 @@ main(int argc, char *argv[])
     dev = ROFF_DEVICE;
   if (!fdir)
     fdir = ROFF_FONTS;
-  fonts = dict_make(64, 1);
+  fonts = dict_make(1);
   set_size("");
 
   ARGBEGIN

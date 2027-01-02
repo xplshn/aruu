@@ -19,38 +19,48 @@
 
 #include "roff.h"
 
-enum { DICT_MIN = 1024, PREF_HASH = 0x3ff };
+enum { DICT_MIN = 256, PREF_STEP = 1024, PREF_HASH = 0x3ff };
+
+/* an entry. they are numbered from 1 in the order the keys came, and 0 ends a chain */
+struct entry {
+  char    *key;
+  unsigned hash;
+  int      val;
+  int      next;
+};
 
 struct dict {
-  int   *head;
-  int   *next;
-  char **key;
-  int   *val;
-  int    size;
-  int    n;
-  int    tabsz;   /* of the hash table */
-  int    dupkeys; /* the keys are copies */
+  struct entry *e;
+  int          *head;
+  unsigned      mask; /* of the hash table, which has one bucket for each entry it has room for */
+  int           n, size;
+  int           dupkeys; /* the keys are copies */
 };
 
 static void
-dict_extend(struct dict *d, int size)
+dict_grow(struct dict *d, int size)
 {
-  d->next = erecallocarray(d->next, d->size, size, sizeof(d->next[0]));
-  d->key  = erecallocarray(d->key, d->size, size, sizeof(d->key[0]));
-  d->val  = erecallocarray(d->val, d->size, size, sizeof(d->val[0]));
+  int i;
+
+  d->e    = ereallocarray(d->e, size, sizeof(d->e[0]));
   d->size = size;
+  d->mask = size - 1;
+  free(d->head);
+  d->head = ecalloc(size, sizeof(d->head[0]));
+  for (i = 1; i < d->n; i++) {
+    d->e[i].next                    = d->head[d->e[i].hash & d->mask];
+    d->head[d->e[i].hash & d->mask] = i;
+  }
 }
 
 struct dict *
-dict_make(int tabsz, int dupkeys)
+dict_make(int dupkeys)
 {
   struct dict *d = ecalloc(1, sizeof(*d));
 
   d->n       = 1;
-  d->head    = ecalloc(tabsz, sizeof(d->head[0]));
-  d->tabsz   = tabsz;
   d->dupkeys = dupkeys;
-  dict_extend(d, DICT_MIN);
+  dict_grow(d, DICT_MIN);
   return d;
 }
 
@@ -59,62 +69,74 @@ dict_free(struct dict *d)
 {
   int i;
 
-  for (i = 0; d->dupkeys && i < d->n; i++)
-    free(d->key[i]);
+  for (i = 1; d->dupkeys && i < d->n; i++)
+    free(d->e[i].key);
   free(d->head);
-  free(d->next);
-  free(d->val);
-  free(d->key);
+  free(d->e);
   free(d);
 }
 
-static int
-dict_hash(struct dict *d, const char *key)
+/* fnv-1a */
+static unsigned
+dict_hash(const char *key)
 {
-  unsigned hash = 0;
+  unsigned hash = 2166136261u;
 
   while (*key)
-    hash = (hash << 5) + hash + (unsigned char)*key++;
-  return hash % d->tabsz;
+    hash = (hash ^ (unsigned char)*key++) * 16777619u;
+  return hash;
+}
+
+static int
+dict_find(const struct dict *d, const char *key, unsigned hash)
+{
+  int i = d->head[hash & d->mask];
+
+  while (i && (d->e[i].hash != hash || strcmp(key, d->e[i].key)))
+    i = d->e[i].next;
+  return i;
 }
 
 void
 dict_put(struct dict *d, char *key, int val)
 {
-  int hash = dict_hash(d, key);
-  int idx;
+  unsigned hash = dict_hash(key);
+  int      i    = dict_find(d, key, hash);
 
-  if (d->n >= d->size)
-    dict_extend(d, d->n + DICT_MIN);
-  idx           = d->n++;
-  d->key[idx]   = d->dupkeys ? estrdup(key) : key;
-  d->val[idx]   = val;
-  d->next[idx]  = d->head[hash];
-  d->head[hash] = idx;
+  if (i) {
+    d->e[i].val = val;
+    return;
+  }
+  if (d->n == d->size)
+    dict_grow(d, d->size * 2);
+  i                       = d->n++;
+  d->e[i].key             = d->dupkeys ? estrdup(key) : key;
+  d->e[i].hash            = hash;
+  d->e[i].val             = val;
+  d->e[i].next            = d->head[hash & d->mask];
+  d->head[hash & d->mask] = i;
 }
 
 int
 dict_idx(struct dict *d, char *key)
 {
-  int idx = d->head[dict_hash(d, key)];
+  int i = d->n > 1 ? dict_find(d, key, dict_hash(key)) : 0;
 
-  while (idx > 0 && strcmp(key, d->key[idx]))
-    idx = d->next[idx];
-  return idx > 0 ? idx : -1;
+  return i ? i : -1;
 }
 
 char *
 dict_key(struct dict *d, int idx)
 {
-  return d->key[idx];
+  return d->e[idx].key;
 }
 
 int
 dict_get(struct dict *d, char *key)
 {
-  int idx = dict_idx(d, key);
+  int i = dict_idx(d, key);
 
-  return idx >= 0 ? d->val[idx] : -1;
+  return i >= 0 ? d->e[i].val : -1;
 }
 
 struct pref {
@@ -140,7 +162,7 @@ pref_make(void)
 
   d->n   = 1;
   d->map = iset_make();
-  pref_extend(d, DICT_MIN);
+  pref_extend(d, PREF_STEP);
   return d;
 }
 
@@ -165,7 +187,7 @@ pref_put(struct pref *d, char *key, int val)
   int idx;
 
   if (d->n >= d->size)
-    pref_extend(d, d->n + DICT_MIN);
+    pref_extend(d, d->n + PREF_STEP);
   idx         = d->n++;
   d->key[idx] = key;
   d->val[idx] = val;
