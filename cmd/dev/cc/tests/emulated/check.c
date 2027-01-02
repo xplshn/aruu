@@ -24,6 +24,14 @@ DECL(int, 4)
 DECL(long, 8)
 
 int *ldp(int **);
+#define REAL(T, N)                                                                                 \
+  T    ld##N(T *);                                                                                 \
+  void st##N(T *, T);                                                                              \
+  T    cadd##N(T *, T);                                                                            \
+  T    inc##N(T *);
+REAL(float, f)
+REAL(double, d)
+int  cmul4(int *, int);
 int *addp(int **, long);
 
 /* the system calls of the start stub, by number and up to six arguments */
@@ -108,6 +116,19 @@ checkptr(void)
 {
   int *ap = arr;
 
+  {
+    float  f = 1.5f;
+    double d = 2;
+    int    i = 6;
+
+    CHECK(ldf(&f) == 1.5f && caddf(&f, 2) == 3.5f && incf(&f) == 3.5f && f == 4.5f);
+    stf(&f, 8);
+    CHECK(f == 8);
+    CHECK(ldd(&d) == 2 && caddd(&d, 0.25) == 2.25 && incd(&d) == 2.25 && d == 3.25);
+    std(&d, -1);
+    CHECK(d == -1);
+    CHECK(cmul4(&i, 7) == 42 && i == 42);
+  }
   CHECK(addp(&ap, 2) == arr + 2 && ap == arr + 2);
   CHECK(ldp(&ap) == arr + 2);
   CHECK(addp(&ap, -1) == arr + 1);

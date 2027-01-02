@@ -771,6 +771,11 @@ isx87(const struct type *t)
 static struct value *funcload(struct func *, struct type *, struct lvalue);
 static struct value *
 funcstore(struct func *, struct type *, enum typequal, struct lvalue, struct value *);
+static struct value *funcload(struct func *, struct type *, struct lvalue);
+static struct value *atomicread(struct func *, struct type *, struct value *);
+static void          atomicwrite(struct func *, struct type *, struct value *, struct value *);
+static struct value *
+atomiccas(struct func *, struct type *, struct value *, struct value *, struct value *);
 
 static struct complexparts
 loadcomplex(struct func *f, struct type *t, struct value *addr)
@@ -1382,7 +1387,7 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
   if (tq & QUALCONST)
     error(&tok.loc, "cannot store to 'const' object");
   if (lval.atomic) {
-    atomicop(f, BUILTINATOMICSTORE, t, lval.addr, v, NULL);
+    atomicwrite(f, t, lval.addr, v);
     return v;
   }
   tp = t->prop;
@@ -1431,6 +1436,8 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
   struct value  *v;
   struct qbetype qt;
 
+  if (lval.atomic)
+    return atomicread(f, t, lval.addr);
   switch (t->kind) {
     case TYPEARRAY:
       return lval.addr;
@@ -1454,8 +1461,6 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
     default:
       break;
   }
-  if (lval.atomic)
-    return atomicop(f, BUILTINATOMICLOAD, t, lval.addr, NULL, NULL);
   qt = qbetype(t);
   v  = funcinst(f, qt.load, qt.base, lval.addr, NULL);
   marked(f, lval.vol);
@@ -2217,28 +2222,208 @@ callee(const struct expr *e)
   return e->base->u.ident.decl;
 }
 
+/* an atomic object of 1, 2, 4 or 8 bytes is moved by an instruction, as the unsigned integer of its
+ * bits where it is no integer itself. any other takes libccrt, which locks
+ * (shared/libccrt/atomic.c) */
+static struct type *
+atomicbits(const struct type *t)
+{
+  switch (t->size) {
+    case 1:
+      return &typeuchar;
+    case 2:
+      return &typeushort;
+    case 4:
+      return &typeuint;
+    case 8:
+      return &typeullong;
+    default:
+      return NULL;
+  }
+}
+
+static bool
+atomicword(const struct type *t)
+{
+  return t->kind == TYPEPOINTER || ((t->prop & PROPINT) && atomicbits(t));
+}
+
+/* a call of the lock based __atomic_NAME(size, objects.., orders of seq_cst) */
+static struct value *
+atomiccall(
+    struct func *f,
+    const char  *name,
+    int class,
+    struct type   *t,
+    struct value **at,
+    int            n,
+    int            orders
+)
+{
+  struct value *r = funcinst(f, ICALL, class, mkextfn(name), NULL);
+  int           i;
+
+  funcinst(f, IARG, ptrclass, mkintconst(t->size), NULL);
+  for (i = 0; i < n; i++)
+    funcinst(f, IARG, ptrclass, at[i], NULL);
+  for (i = 0; i < orders; i++)
+    funcinst(f, IARG, 'w', mkintconst(5), NULL);
+  return r;
+}
+
+/* v of type t in memory of its own */
+static struct value *
+atomickeep(struct func *f, struct type *t, struct value *v)
+{
+  struct value *slot = funcslot(f, t->align < 8 ? 8 : t->align, t->size);
+
+  funcstore(f, t, QUALNONE, (struct lvalue){.addr = slot}, v);
+  return slot;
+}
+
+static struct value *
+atomicread(struct func *f, struct type *t, struct value *obj)
+{
+  struct type  *bits = atomicbits(t);
+  struct value *slot;
+
+  if (atomicword(t))
+    return atomicop(f, BUILTINATOMICLOAD, t, obj, NULL, NULL);
+  slot = funcslot(f, t->align < 8 ? 8 : t->align, t->size);
+  if (bits)
+    funcstore(
+        f,
+        bits,
+        QUALNONE,
+        (struct lvalue){.addr = slot},
+        atomicop(f, BUILTINATOMICLOAD, bits, obj, NULL, NULL)
+    );
+  else
+    atomiccall(f, "__atomic_load", 0, t, (struct value *[]){obj, slot}, 2, 1);
+  return funcload(f, t, (struct lvalue){.addr = slot});
+}
+
+static void
+atomicwrite(struct func *f, struct type *t, struct value *obj, struct value *v)
+{
+  struct type  *bits = atomicbits(t);
+  struct value *slot;
+
+  if (atomicword(t)) {
+    atomicop(f, BUILTINATOMICSTORE, t, obj, v, NULL);
+    return;
+  }
+  slot = atomickeep(f, t, v);
+  if (bits)
+    atomicop(
+        f, BUILTINATOMICSTORE, bits, obj, funcload(f, bits, (struct lvalue){.addr = slot}), NULL
+    );
+  else
+    atomiccall(f, "__atomic_store", 0, t, (struct value *[]){obj, slot}, 2, 1);
+}
+
+static struct value *
+atomicswap(struct func *f, struct type *t, struct value *obj, struct value *v)
+{
+  struct type  *bits = atomicbits(t);
+  struct value *slot, *out;
+
+  if (atomicword(t))
+    return atomicop(f, BUILTINATOMICEXCHANGE, t, obj, v, NULL);
+  slot = atomickeep(f, t, v);
+  out  = funcslot(f, t->align < 8 ? 8 : t->align, t->size);
+  if (bits)
+    funcstore(
+        f,
+        bits,
+        QUALNONE,
+        (struct lvalue){.addr = out},
+        atomicop(
+            f,
+            BUILTINATOMICEXCHANGE,
+            bits,
+            obj,
+            funcload(f, bits, (struct lvalue){.addr = slot}),
+            NULL
+        )
+    );
+  else
+    atomiccall(f, "__atomic_exchange", 0, t, (struct value *[]){obj, slot, out}, 3, 1);
+  return funcload(f, t, (struct lvalue){.addr = out});
+}
+
+/* writes desired at obj where what is there is what expected holds, comparing bytes, and else
+ * copies what is there to expected. 1 where it wrote */
+static struct value *
+atomiccas(
+    struct func *f, struct type *t, struct value *obj, struct value *expected, struct value *desired
+)
+{
+  struct type  *bits = atomicbits(t);
+  struct value *slot;
+
+  if (atomicword(t))
+    return atomicop(f, BUILTINATOMICCOMPAREEXCHANGE, t, obj, desired, expected);
+  slot = atomickeep(f, t, desired);
+  if (bits)
+    return atomicop(
+        f,
+        BUILTINATOMICCOMPAREEXCHANGE,
+        bits,
+        obj,
+        funcload(f, bits, (struct lvalue){.addr = slot}),
+        expected
+    );
+  return atomiccall(
+      f, "__atomic_compare_exchange", 'w', t, (struct value *[]){obj, expected, slot}, 3, 2
+  );
+}
+
 static struct value *
 funcatomic(struct func *f, struct expr *e)
 {
   enum builtinkind kind = e->u.builtin.kind;
   struct type     *t    = e->base->type->base;
-  struct value    *obj, *val = NULL, *expected = NULL;
+  struct value    *obj, *val = NULL, *expected = NULL, *r;
 
   obj = funcexpr(f, e->base);
-  if (kind == BUILTINSYNCBOOLCAS || kind == BUILTINSYNCVALCAS) {
-    /* a compare-exchange takes the old value in memory, and leaves there the one it found */
-    struct lvalue old = {.addr = funcslot(f, 8, 8)};
+  switch (kind) {
+    case BUILTINSYNCBOOLCAS:
+    case BUILTINSYNCVALCAS: {
+      /* a compare-exchange takes the old value in memory, and leaves there the one it found */
+      struct lvalue old = {.addr = funcslot(f, t->align, t->size)};
 
-    funcstore(f, t, QUALNONE, old, funcexpr(f, e->u.builtin.val2));
-    val = funcexpr(f, e->u.builtin.val);
-    val = atomicop(f, BUILTINATOMICCOMPAREEXCHANGE, t, obj, val, old.addr);
-    return kind == BUILTINSYNCBOOLCAS ? val : funcload(f, t, old);
+      funcstore(f, t, QUALNONE, old, funcexpr(f, e->u.builtin.val2));
+      r = atomiccas(f, t, obj, old.addr, funcexpr(f, e->u.builtin.val));
+      return kind == BUILTINSYNCBOOLCAS ? r : funcload(f, t, old);
+    }
+    case BUILTINATOMICUPDATE:
+    case BUILTINATOMICUPDATEPOST: {
+      struct lvalue old  = {.addr = funcslot(f, t->align, t->size)};
+      struct block *loop = mkblock("atomic_update"), *done = mkblock("atomic_updated");
+
+      funcstore(f, t, QUALNONE, old, atomicread(f, t, obj));
+      funclabel(f, loop);
+      e->u.builtin.val2->u.temp = funcload(f, t, old);
+      r                         = funcexpr(f, e->u.builtin.val);
+      funcjnz(f, atomiccas(f, t, obj, old.addr, r), NULL, done, loop);
+      funclabel(f, done);
+      return kind == BUILTINATOMICUPDATEPOST ? funcload(f, t, old) : r;
+    }
+    case BUILTINATOMICLOAD:
+      return atomicread(f, t, obj);
+    case BUILTINATOMICSTORE:
+      atomicwrite(f, t, obj, funcexpr(f, e->u.builtin.val));
+      return NULL;
+    case BUILTINATOMICEXCHANGE:
+      return atomicswap(f, t, obj, funcexpr(f, e->u.builtin.val));
+    case BUILTINATOMICCOMPAREEXCHANGE:
+      expected = funcexpr(f, e->u.builtin.val2);
+      return atomiccas(f, t, obj, expected, funcexpr(f, e->u.builtin.val));
+    default:
+      val = funcexpr(f, e->u.builtin.val);
+      return atomicop(f, kind, t, obj, val, NULL);
   }
-  if (kind == BUILTINATOMICCOMPAREEXCHANGE)
-    expected = funcexpr(f, e->u.builtin.val2);
-  if (kind != BUILTINATOMICLOAD)
-    val = funcexpr(f, e->u.builtin.val);
-  return atomicop(f, kind, t, obj, val, expected);
 }
 
 /* whether working a value out does nothing but give it */
@@ -2801,6 +2986,8 @@ funcexpr(struct func *f, struct expr *e)
         case BUILTINATOMICFETCHOR:
         case BUILTINATOMICFETCHXOR:
         case BUILTINATOMICFETCHNAND:
+        case BUILTINATOMICUPDATE:
+        case BUILTINATOMICUPDATEPOST:
         case BUILTINSYNCBOOLCAS:
         case BUILTINSYNCVALCAS:
           return funcatomic(f, e);

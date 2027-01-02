@@ -98,6 +98,22 @@ struct structbuilder {
   bool flex;
 };
 
+/* an atomic object of 2, 4 or 8 bytes is aligned to its size, so that one instruction moves it
+ * whole */
+static int
+objectalign(struct type *t, enum typequal tq)
+{
+  struct type *e = t;
+
+  while (e->kind == TYPEARRAY) {
+    tq |= e->qual;
+    e = e->base;
+  }
+  if ((tq & QUALATOMIC) && (e->size == 2 || e->size == 4 || e->size == 8))
+    return e->size;
+  return t->align;
+}
+
 struct decl *
 mkdecl(char *name, enum declkind k, struct type *t, enum typequal tq, enum linkage linkage)
 {
@@ -111,7 +127,7 @@ mkdecl(char *name, enum declkind k, struct type *t, enum typequal tq, enum linka
   d->type    = t;
   d->qual    = tq;
   if (k == DECLOBJECT && t)
-    d->u.obj.align = t->align;
+    d->u.obj.align = objectalign(t, tq);
 
   return d;
 }
@@ -861,9 +877,9 @@ done:
     if (other->base->kind == TYPEFUNC)
       error(&tok.loc, "'restrict' applied to function pointer");
   }
-  /* 6.7.2.4p3: an atomic type is an integer or a pointer, not a floating type or an aggregate */
-  if ((tq & QUALATOMIC) && t && (!(t->prop & PROPSCALAR) || (t->prop & PROPFLOAT)))
-    error(&tok.loc, "_Atomic takes an integer or a pointer");
+  /* 6.7.3p3: _Atomic does not apply to an array or a function type */
+  if ((tq & QUALATOMIC) && t && (t->kind == TYPEARRAY || t->kind == TYPEFUNC))
+    error(&tok.loc, "_Atomic takes neither an array nor a function type");
   /* c23 infers the type of an auto declaration that names none */
   if (!t && sc && *sc & SCAUTO && ppstd >= 202311L)
     t = &typeauto;
@@ -1250,7 +1266,7 @@ krdecls(struct scope *s, struct type *t)
       qt.type        = typeadjust(qt.type, &qt.qual);
       d->type        = typepromote(qt.type, -1u);
       d->qual        = qt.qual;
-      d->u.obj.align = d->type->align;
+      d->u.obj.align = objectalign(d->type, d->qual);
       if (!consume(TCOMMA))
         break;
     }
@@ -1305,7 +1321,7 @@ addmember(struct structbuilder *b, const struct field *f)
   if (width == -1ull) {
     m->bits.before = 0;
     m->bits.after  = 0;
-    natural        = mt.align ? mt.align : mt.type->align;
+    natural        = mt.align ? mt.align : objectalign(mt.type, mt.qual);
     if (align && align < natural)
       error(
           &f->loc,
@@ -1346,7 +1362,7 @@ addmember(struct structbuilder *b, const struct field *f)
       );
     if (width > (unsigned long long)mt.type->u.arith.width)
       error(&f->loc, "bit-field '%s' exceeds width of underlying type", name);
-    align = pack ? 1 : mt.type->align;
+    align = pack ? 1 : objectalign(mt.type, mt.qual);
     if (limit && align > limit)
       align = limit;
     if (pack && t->kind == TYPESTRUCT) {
@@ -1622,8 +1638,8 @@ defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
 {
   if (d->type->incomplete)
     error(&tok.loc, "object '%s' has incomplete type", d->name);
-  if (d->u.obj.align < d->type->align)
-    d->u.obj.align = d->type->align;
+  if (d->u.obj.align < objectalign(d->type, d->qual))
+    d->u.obj.align = objectalign(d->type, d->qual);
   if (d->u.obj.storage == SDAUTO)
     funcinit(f, d, init, hasinit);
   else

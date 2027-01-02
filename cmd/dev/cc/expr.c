@@ -1387,30 +1387,13 @@ atomicorders(struct scope *s, int n, bool sync)
   }
 }
 
-/* the object of ptr as the unsigned integer of its size, which is how the forms that take their
- * values by pointer move one, a struct as well */
+/* ptr as a pointer to the type of the atomic object of obj, unqualified, which is how the forms
+ * that take their values by pointer reach one: the bytes are moved, and the access of them is a
+ * plain one */
 static struct expr *
-atomicwords(struct expr *ptr)
+atomicplain(struct expr *ptr, const struct expr *obj)
 {
-  struct type *t = NULL;
-
-  switch (ptr->type->base->size) {
-    case 1:
-      t = &typeuchar;
-      break;
-    case 2:
-      t = &typeushort;
-      break;
-    case 4:
-      t = &typeuint;
-      break;
-    case 8:
-      t = &typeullong;
-      break;
-    default:
-      error(&tok.loc, "atomic builtins take objects of 1, 2, 4 or 8 bytes");
-  }
-  return exprconvert(ptr, mkpointertype(t, QUALNONE));
+  return exprconvert(ptr, mkpointertype(obj->type->base, QUALNONE));
 }
 
 static struct expr *
@@ -1957,30 +1940,30 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       break;
     }
     case BUILTINATOMICLOADP:
-      ptr  = atomicwords(atomicptrarg(s, "first argument to __atomic_load"));
-      val2 = atomicwords(atomicptrarg(s, "second argument to __atomic_load"));
+      ptr  = atomicptrarg(s, "first argument to __atomic_load");
+      val2 = atomicplain(atomicptrarg(s, "second argument to __atomic_load"), ptr);
       delexpr(assignexpr(s)); /* memorder */
       val = atomicnode(BUILTINATOMICLOAD, ptr, NULL, ptr->type->base);
       e   = exprconvert(mkassignexpr(mkunaryexpr(TMUL, val2), val), &typevoid);
       break;
     case BUILTINATOMICSTOREP:
-      ptr = atomicwords(atomicptrarg(s, "first argument to __atomic_store"));
-      val = atomicwords(atomicptrarg(s, "second argument to __atomic_store"));
+      ptr = atomicptrarg(s, "first argument to __atomic_store");
+      val = atomicplain(atomicptrarg(s, "second argument to __atomic_store"), ptr);
       delexpr(assignexpr(s)); /* memorder */
       e = atomicnode(BUILTINATOMICSTORE, ptr, mkunaryexpr(TMUL, val), &typevoid);
       break;
     case BUILTINATOMICEXCHANGEP:
-      ptr  = atomicwords(atomicptrarg(s, "first argument to __atomic_exchange"));
-      val  = atomicwords(atomicptrarg(s, "second argument to __atomic_exchange"));
-      val2 = atomicwords(atomicptrarg(s, "third argument to __atomic_exchange"));
+      ptr  = atomicptrarg(s, "first argument to __atomic_exchange");
+      val  = atomicplain(atomicptrarg(s, "second argument to __atomic_exchange"), ptr);
+      val2 = atomicplain(atomicptrarg(s, "third argument to __atomic_exchange"), ptr);
       delexpr(assignexpr(s)); /* memorder */
       val = atomicnode(BUILTINATOMICEXCHANGE, ptr, mkunaryexpr(TMUL, val), ptr->type->base);
       e   = exprconvert(mkassignexpr(mkunaryexpr(TMUL, val2), val), &typevoid);
       break;
     case BUILTINATOMICCOMPAREEXCHANGEP:
-      ptr  = atomicwords(atomicptrarg(s, "first argument to __atomic_compare_exchange"));
-      val2 = atomicwords(atomicptrarg(s, "second argument to __atomic_compare_exchange"));
-      val  = atomicwords(atomicptrarg(s, "third argument to __atomic_compare_exchange"));
+      ptr  = atomicptrarg(s, "first argument to __atomic_compare_exchange");
+      val2 = atomicplain(atomicptrarg(s, "second argument to __atomic_compare_exchange"), ptr);
+      val  = atomicplain(atomicptrarg(s, "third argument to __atomic_compare_exchange"), ptr);
       delexpr(assignexpr(s)); /* weak */
       atomicorders(s, 2, sync);
       e = atomicnode(BUILTINATOMICCOMPAREEXCHANGE, ptr, mkunaryexpr(TMUL, val), &typebool);
@@ -2026,8 +2009,10 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       if (ptr->type->kind != TYPEPOINTER)
         error(&tok.loc, "first argument to __sync_lock_release must be a pointer");
       atomicorders(s, 0, sync);
-      ptr = atomicwords(ptr);
-      e   = atomicnode(BUILTINATOMICSTORE, ptr, mkconstexpr(ptr->type->base, 0), &typevoid);
+      /* a release of the lock word writes the zero of its size */
+      e = atomicnode(
+          BUILTINATOMICSTORE, ptr, exprconvert(mkconstexpr(&typeint, 0), ptr->type->base), &typevoid
+      );
       break;
     case BUILTINALLOCA:
       e                 = exprassign(assignexpr(s), &typeulong);
@@ -2361,6 +2346,28 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
   return e;
 }
 
+/* whether one fetch works on an atomic object of t: an integer that is not _Bool, which has to stay
+ * 0 or 1, or a pointer */
+static bool
+fetchable(const struct type *t)
+{
+  return t->kind == TYPEPOINTER || ((t->prop & PROPINT) && t->kind != TYPEBOOL && t->size <= 8);
+}
+
+/* E1 op= E2 where no one instruction does it: the value is worked out from the one read and written
+ * back only if that is still there, until it is. post gives the old value, as of E1++ */
+static struct expr *
+atomicupdate(struct expr *l, enum tokenkind op, struct expr *r, bool post)
+{
+  struct expr *old = tempexpr(l->type), *by = tempexpr(r->type), *e;
+
+  e                 = mkexpr(EXPRBUILTIN, l->type, mkunaryexpr(TBAND, l));
+  e->u.builtin.kind = post ? BUILTINATOMICUPDATEPOST : BUILTINATOMICUPDATE;
+  e->u.builtin.val  = exprassign(mkbinaryexpr(&tok.loc, op, old, by), l->type);
+  e->u.builtin.val2 = old;
+  return mkcomma(mkassignexpr(by, r), e);
+}
+
 static struct expr *
 mkincdecexpr(enum tokenkind op, struct expr *base, bool post)
 {
@@ -2370,6 +2377,8 @@ mkincdecexpr(enum tokenkind op, struct expr *base, bool post)
     error(&tok.loc, "operand of '%s' operator must be an lvalue", tokenstr(op));
   if (base->qual & QUALCONST)
     error(&tok.loc, "operand of '%s' operator is const qualified", tokenstr(op));
+  if ((base->qual & QUALATOMIC) && !fetchable(base->type))
+    return atomicupdate(base, op == TINC ? TADD : TSUB, mkconstexpr(&typeint, 1), post);
   e                = mkexpr(EXPRINCDEC, base->type, base);
   e->op            = op;
   e->u.incdec.post = post;
@@ -2549,6 +2558,9 @@ postfixexpr(struct scope *s, struct expr *r)
               "pointer to struct/union",
               tokenstr(op)
           );
+        /* 6.5.2.3p5: a member read or written alone would not be atomic with the rest */
+        if (tq & QUALATOMIC)
+          error(&tok.loc, "a member of an _Atomic struct or union is reached by copying the whole");
         next();
         if (tok.kind < TIDENT)
           error(&tok.loc, "expected identifier after '%s' operator", tokenstr(op));
@@ -3076,10 +3088,10 @@ fetchthen(
   return mkexpr(EXPRCOMMA, t, first);
 }
 
-/* E1 OP= E2 on an _Atomic object is one fetch builtin, so no other thread sees the object between
- * the read and the write: t = E2, o = fetch(&E1, t), and the value is o OP t. a pointer steps by
- * the size of its pointee, so t is E2 times that size and the value is o OP E2. the other
- * operators need a compare-exchange loop, which is not written yet, so they are refused */
+/* E1 op= E2 on an atomic object. one fetch does +, -, &, | and ^ of integers and steps a pointer:
+ * t = E2, o = fetch(&E1, t), and the value is o OP t. a pointer steps by the size of its pointee,
+ * so t is E2 times that size and the value is o OP E2. every other one is a loop of
+ * compare-exchange */
 static struct expr *
 atomicassign(struct expr *l, enum tokenkind op, struct expr *r)
 {
@@ -3104,18 +3116,18 @@ atomicassign(struct expr *l, enum tokenkind op, struct expr *r)
       kind = BUILTINATOMICFETCHXOR;
       break;
     default:
-      error(&tok.loc, "this compound assignment is not supported on an _Atomic object");
+      break;
   }
   if (ptr) {
     if (op != TADD && op != TSUB)
       error(&tok.loc, "a pointer on an _Atomic object takes only += and -=");
     if (isvla(l->type->base) || !l->type->base->size)
       error(&tok.loc, "arithmetic on a pointer to an incomplete or variable size type");
-  } else if (!(l->type->prop & PROPINT)) {
-    error(&tok.loc, "compound assignment on an _Atomic object takes integers");
+    if (!(r->type->prop & PROPINT))
+      error(&tok.loc, "compound assignment on an _Atomic pointer takes an integer operand");
+  } else if (!kind || !fetchable(l->type) || !(r->type->prop & PROPINT)) {
+    return atomicupdate(l, op, r, false);
   }
-  if (!(r->type->prop & PROPINT))
-    error(&tok.loc, "compound assignment on an _Atomic object takes an integer operand");
   ti    = tempexpr(ptr ? &typelong : l->type);
   tv    = ptr ? tempexpr(&typelong) : ti;
   first = mkassignexpr(ti, r);

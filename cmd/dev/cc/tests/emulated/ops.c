@@ -47,6 +47,35 @@
     return *p;                                                                                     \
   }
 
+/* a floating object, whose bits go through the integer instructions, and the compound operators no
+ * instruction does, which loop */
+#define REAL(T, N)                                                                                 \
+  T ld##N(_Atomic T *p)                                                                            \
+  {                                                                                                \
+    return *p;                                                                                     \
+  }                                                                                                \
+  void st##N(_Atomic T *p, T v)                                                                    \
+  {                                                                                                \
+    *p = v;                                                                                        \
+  }                                                                                                \
+  T cadd##N(_Atomic T *p, T v)                                                                     \
+  {                                                                                                \
+    return *p += v;                                                                                \
+  }                                                                                                \
+  T inc##N(_Atomic T *p)                                                                           \
+  {                                                                                                \
+    return (*p)++;                                                                                 \
+  }
+
+REAL(float, f)
+REAL(double, d)
+
+int
+cmul4(_Atomic int *p, int v)
+{
+  return *p *= v;
+}
+
 OPS(signed char, 1)
 OPS(short, 2)
 OPS(int, 4)

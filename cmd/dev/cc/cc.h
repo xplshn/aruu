@@ -244,6 +244,9 @@ enum builtinkind {
   BUILTINATOMICFETCHOR,
   BUILTINATOMICFETCHXOR,
   BUILTINATOMICFETCHNAND,
+  /* E1 op= E2 and ++ that no one instruction does: val is the new value made of val2, the old one */
+  BUILTINATOMICUPDATE,
+  BUILTINATOMICUPDATEPOST,
   /* the same six in the same order, which give the new value: lowered to the ones above as they are
      read */
   BUILTINATOMICADDFETCH,

@@ -1,12 +1,10 @@
 #ifndef _STDATOMIC_H
 #define _STDATOMIC_H
 
-/* ISOC11 atomics. cc1's own __atomic_* builtins pick the right size
- * from the pointer argument at compile time, so unlike a _Generic-
- * dispatched implementation these macros need no per-type expansion
- * at all. every memory order argument is accepted for source
- * compatibility but ignored: cc1 lowers every access to a seq_cst
- * runtime call, see cmd/dev/cc/qbe.c's mkatomicfn */
+/* ISOC11 atomics. cc1's own __atomic_* builtins take an object of any type from
+ * the pointer argument, so unlike a _Generic-dispatched implementation these
+ * macros need no per-type expansion. every memory order argument is accepted
+ * for source compatibility but ignored: every access is seq_cst */
 
 typedef enum {
   memory_order_relaxed,
@@ -60,7 +58,7 @@ typedef _Atomic unsigned long long atomic_ullong;
 #define atomic_fetch_xor(obj, val)                 __atomic_fetch_xor((obj), (val), memory_order_seq_cst)
 #define atomic_fetch_xor_explicit(obj, val, order) __atomic_fetch_xor((obj), (val), (order))
 
-#define atomic_is_lock_free(obj) ((void)(obj), 1)
+#define atomic_is_lock_free(obj) __atomic_is_lock_free(sizeof(*(obj)), (obj))
 
 typedef struct {
   atomic_bool _flag;

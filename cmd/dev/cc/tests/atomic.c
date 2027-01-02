@@ -1,5 +1,6 @@
 /* the atomic builtins, and what stdatomic.h makes of them */
 #include <stdatomic.h>
+#include <stddef.h>
 
 #define CHECK(x)                                                                                   \
   do {                                                                                             \
@@ -125,6 +126,98 @@ sync_forms(void)
   return 0;
 }
 
+/* a floating type, and every compound assignment, which no one instruction does */
+static int
+floating(void)
+{
+  static _Atomic float       f = 1.5f;
+  static _Atomic double      d = 2.0;
+  static _Atomic long double l = 1.0L;
+  double                     x = 0, y = 7;
+  float                      was;
+
+  f += 2.5f;
+  CHECK(f == 4.0f && f++ == 4.0f && f == 5.0f && --f == 4.0f);
+  d *= 3.0;
+  d /= 4;
+  d -= 0.5;
+  CHECK(d == 1.0 && ++d == 2.0);
+  l += 2;
+  CHECK(l-- == 3.0L && l == 2.0L);
+  was = atomic_exchange(&f, 9.0f);
+  CHECK(was == 4.0f && atomic_load(&f) == 9.0f);
+  atomic_store(&d, y);
+  __atomic_load(&d, &x, __ATOMIC_SEQ_CST);
+  CHECK(x == 7);
+  x = 7;
+  CHECK(atomic_compare_exchange_strong(&d, &x, 8) && d == 8);
+  CHECK(!atomic_compare_exchange_strong(&d, &x, 9) && x == 8 && d == 8);
+  return 0;
+}
+
+static int
+compound(void)
+{
+  static atomic_int  i = 6;
+  static atomic_bool b;
+  static atomic_char c = 100;
+
+  i *= 7;
+  i /= 2;
+  i %= 11;
+  i <<= 4;
+  i >>= 1;
+  CHECK(i == 80);
+  i += 1.5;
+  CHECK(i == 81);
+  c *= 2;
+  CHECK(c == (char)200);
+  CHECK(b++ == 0 && b == 1);
+  b += 1;
+  CHECK(b == 1 && --b == 0);
+  return 0;
+}
+
+/* an aggregate of a size an instruction moves, and of sizes that take the lock */
+static int
+aggregates(void)
+{
+  struct three {
+    char c[3];
+  } a3 = {{1, 2, 3}}, b3;
+  struct two_ints {
+    int a, b;
+  } a8 = {1, 2}, b8;
+  struct big {
+    long v[4];
+  } a32 = {{1, 2, 3, 4}}, b32, e32;
+  static _Atomic struct three    s3;
+  static _Atomic struct two_ints s8;
+  static _Atomic struct big      s32;
+  struct holder {
+    char                    c;
+    _Atomic struct two_ints s;
+  };
+
+  CHECK(offsetof(struct holder, s) == 8);
+  CHECK(atomic_is_lock_free(&s8) && !atomic_is_lock_free(&s32));
+  s3 = a3;
+  b3 = s3;
+  CHECK(b3.c[0] == 1 && b3.c[2] == 3);
+  atomic_store(&s8, a8);
+  b8 = atomic_load(&s8);
+  CHECK(b8.a == 1 && b8.b == 2);
+  s32 = a32;
+  b32 = s32;
+  CHECK(b32.v[0] == 1 && b32.v[3] == 4);
+  b32.v[0] = 9;
+  e32      = atomic_exchange(&s32, b32);
+  CHECK(e32.v[0] == 1 && atomic_load(&s32).v[0] == 9);
+  CHECK(!atomic_compare_exchange_strong(&s32, &e32, a32) && e32.v[0] == 9);
+  CHECK(atomic_compare_exchange_strong(&s32, &e32, a32) && atomic_load(&s32).v[0] == 1);
+  return 0;
+}
+
 WIDTH(one, signed char)
 WIDTH(two, unsigned short)
 WIDTH(four, int)
@@ -140,7 +233,8 @@ main(void)
 
   if ((r = one()) || (r = two()) || (r = four()) || (r = eight()) || (r = orders()))
     return r;
-  if ((r = pointed()) || (r = nand()) || (r = pointers()) || (r = sync_forms()))
+  if ((r = pointed()) || (r = nand()) || (r = pointers()) || (r = sync_forms()) || (r = floating())
+      || (r = compound()) || (r = aggregates()))
     return r;
   atomic_thread_fence(memory_order_seq_cst);
   atomic_signal_fence(memory_order_seq_cst);

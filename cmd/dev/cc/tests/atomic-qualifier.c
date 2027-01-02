@@ -1,5 +1,5 @@
 /* a plain access to an _Atomic object is an atomic access: the assignment, the compound
- * operators on integers and pointers, ++ and --, and the specifier form, _Atomic(type) */
+ * operators, ++ and --, and the specifier form, _Atomic(type) */
 #define CHECK(x)                                                                                   \
   do {                                                                                             \
     if (!(x))                                                                                      \
