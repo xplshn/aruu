@@ -397,6 +397,8 @@ config_set() {
                 emit_set LDFLAGS "${LDFLAGS}"
                 emit_set LDLIBS "${LDLIBS}"
                 emit_set QBE_SRC "${QBE_SRC}"
+                # the code generator built beside cc, where its source is there to build it from
+                emit_set QBE_BIN "$([ -f "${QBE_SRC}/ops.h" ] && echo cmd/dev/cc/qbe)"
                 emit_set OBJCOPY "${OBJCOPY}"
                 emit_set LD "${LD}"
                 emit_set CPPFLAGS_TLS "${CPPFLAGS_TLS}"

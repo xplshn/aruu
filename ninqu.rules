@@ -449,7 +449,11 @@
   (out "$(STEM).o")
   (depfile "$(OUT).d")
   (exec $(CC) $(DEPFLAGS) -Icmd/dev $(CPPFLAGS) -Icmd/dev/cc $(CFLAGS) -c -o $(OUT) $(MATCH)))
-(use STATIC CCDRV build_dev_cc cmd/dev/cc/cc (CCDRV_OBJ UTIL_OBJ LIBUTIL LIBUTF))
+; the driver runs the passes and holds none of them, so it is linked again when one changes: a build which knows
+; cc by its own size and time, as ninqu does, then makes again what it compiled
+(use STATIC CCDRV build_dev_cc cmd/dev/cc/cc
+  (CCDRV_OBJ UTIL_OBJ LIBUTIL LIBUTF
+    (after cmd/dev/cc/cc1 cmd/dev/cc/cpp cmd/dev/as/as cmd/dev/ld/ld $(QBE_BIN))))
 
 ; the runtime of the compiler: what its code calls, and what code of another compiler in a library does. installed
 ; beside it, where the driver looks
