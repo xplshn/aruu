@@ -676,6 +676,14 @@
   (dep "cmd/posix/tests/ls.sh" "cmd/posix/ls")
   (exec sh cmd/posix/tests/ls.sh cmd/posix/ls))
 
+; the pages man finds, formats and searches
+(rule MAN_TEST
+  (in test)
+  (phony)
+  (gate (and build_posix_man build_roff_troff build_roff_dpost))
+  (dep "cmd/posix/tests/man.sh" "cmd/posix/man" "cmd/roff/troff/troff" "cmd/roff/dpost/dpost" "glob:share/roff/**/*")
+  (exec sh cmd/posix/tests/man.sh cmd/posix/man cmd/roff/troff/troff cmd/roff/dpost/dpost))
+
 ; the numbers id writes for a user with no name
 (rule ID_TEST
   (in test)

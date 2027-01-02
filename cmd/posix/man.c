@@ -1,0 +1,630 @@
+/* see LICENSE file for copyright and license details */
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <regex.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "util.h"
+#include "wexec.h"
+
+#define MANPATH_DEFAULT PREFIX "/share/man"
+
+enum {
+  WIDTH_MAX = 78, /* lines of text wider than this are hard to read */
+  STAGES    = 3   /* the formatter, what writes its pages and the pager */
+};
+
+/* the sections in the order a name is looked for in them */
+static const char sections[] = "182345679";
+
+/* how a compressed page is read */
+static const struct {
+  const char *suffix, *cmd, *flags;
+} packed[] = {
+    {".gz", "gzip", "-dc"},
+    {".bz2", "bzip2", "-dc"},
+    {".xz", "xz", "-dc"},
+    {".zst", "zstd", "-dcq"},
+};
+
+struct page {
+  char *path;
+  char *root; /* the directory its .so lines are read from */
+  char *name;
+  char  sec[16];
+};
+
+struct pages {
+  struct page *p;
+  size_t       n, sz;
+};
+
+/* a string which grows as it is written to */
+struct text {
+  FILE  *f;
+  char  *s;
+  size_t n;
+};
+
+static void
+text_open(struct text *t)
+{
+  t->s = NULL;
+  if (!(t->f = open_memstream(&t->s, &t->n)))
+    eprintf("open_memstream:");
+}
+
+/* what was written so far, as a string */
+static char *
+text_end(struct text *t)
+{
+  if (fflush(t->f) || ferror(t->f))
+    eprintf("open_memstream:");
+  return t->s;
+}
+
+static void
+text_close(struct text *t)
+{
+  fclose(t->f);
+  free(t->s);
+}
+
+static void
+usage(void)
+{
+  eprintf("usage: %s [-k | -f | -w] [-M path] [-s section] [section] name ...\n", argv0);
+}
+
+static char *
+join(const char *dir, const char *name)
+{
+  size_t n = strlen(dir) + strlen(name) + 2;
+  char  *s = emalloc(n);
+
+  snprintf(s, n, "%s/%s", dir, name);
+  return s;
+}
+
+/* the entry of packed a file name ends in, or LEN(packed) */
+static size_t
+packing(const char *name)
+{
+  size_t i, n = strlen(name);
+
+  for (i = 0; i < LEN(packed); i++) {
+    size_t s = strlen(packed[i].suffix);
+
+    if (n > s && !strcmp(name + n - s, packed[i].suffix))
+      break;
+  }
+  return i;
+}
+
+static void
+add(struct pages *l,
+    const char   *root,
+    const char   *dir,
+    const char   *file,
+    const char   *name,
+    const char   *sec)
+{
+  struct page *p;
+
+  if (l->n == l->sz) {
+    l->sz = l->sz ? 2 * l->sz : 64;
+    l->p  = ereallocarray(l->p, l->sz, sizeof(l->p[0]));
+  }
+  p       = &l->p[l->n++];
+  p->path = join(dir, file);
+  p->root = estrdup(root);
+  p->name = estrdup(name);
+  strlcpy(p->sec, sec, sizeof(p->sec));
+}
+
+/* the pages of one directory manN under root: those called name, or all of them */
+static void
+scan(struct pages *l, const char *root, char digit, const char *name, const char *sec)
+{
+  char           sub[] = "manN";
+  char          *dir;
+  DIR           *d;
+  struct dirent *e;
+
+  sub[3] = digit;
+  dir    = join(root, sub);
+  if (!(d = opendir(dir))) {
+    if (errno != ENOENT && errno != ENOTDIR)
+      weprintf("opendir %s:", dir);
+    free(dir);
+    return;
+  }
+  while ((e = readdir(d))) {
+    char  *stem = estrdup(e->d_name), *dot;
+    size_t i    = packing(stem);
+
+    if (i < LEN(packed))
+      stem[strlen(stem) - strlen(packed[i].suffix)] = '\0';
+    dot = strrchr(stem, '.');
+    if (dot && stem[0] != '.') {
+      *dot = '\0';
+      if ((!name || !strcmp(stem, name)) && (!sec || !strncmp(dot + 1, sec, strlen(sec))))
+        add(l, root, dir, e->d_name, stem, dot + 1);
+    }
+    free(stem);
+  }
+  closedir(d);
+  free(dir);
+}
+
+/* a root and the directories of it for the language, the nearest first */
+static size_t
+localized(const char *root, char *dirs[3])
+{
+  static const char *const vars[] = {"LC_ALL", "LC_MESSAGES", "LANG"};
+  const char              *lang   = NULL;
+  char                     buf[64];
+  size_t                   i, n = 0;
+
+  for (i = 0; i < LEN(vars) && (!lang || !*lang); i++)
+    lang = getenv(vars[i]);
+  if (lang && *lang && strcmp(lang, "C") && strcmp(lang, "POSIX") && !strchr(lang, '/')) {
+    strlcpy(buf, lang, sizeof(buf));
+    buf[strcspn(buf, ".@")] = '\0';
+    dirs[n++]               = join(root, buf);
+    if (strchr(buf, '_')) {
+      buf[strcspn(buf, "_")] = '\0';
+      dirs[n++]              = join(root, buf);
+    }
+  }
+  dirs[n++] = estrdup(root);
+  return n;
+}
+
+/* the pages of every root of path: those called name, or all of them, in section order. with a
+ * name the first language which has it in a section is the one taken */
+static void
+find(struct pages *l, const char *path, const char *name, const char *sec)
+{
+  const char *s;
+  char        all[2] = {0};
+
+  for (s = sec ? (all[0] = sec[0], all) : sections; *s; s++) {
+    const char *p = path;
+
+    for (;;) {
+      size_t len = strcspn(p, ":");
+      char  *root, *dirs[3];
+      size_t i, n, had = l->n;
+
+      root = len ? estrndup(p, len) : estrdup(MANPATH_DEFAULT);
+      n    = localized(root, dirs);
+      for (i = 0; i < n; i++) {
+        if (l->n == had || !name)
+          scan(l, dirs[i], *s, name, sec);
+        free(dirs[i]);
+      }
+      free(root);
+      if (!p[len])
+        break;
+      p += len + 1;
+    }
+  }
+}
+
+/* starts argv with in and out as its standard input and output, in dir when there is one */
+static pid_t
+start(char *const argv[], int in, int out, const char *dir)
+{
+  pid_t pid = fork();
+
+  if (pid < 0)
+    eprintf("fork:");
+  if (!pid) {
+    if (in != 0 && (dup2(in, 0) < 0 || close(in)))
+      enprintf(126, "dup2:");
+    if (out != 1 && (dup2(out, 1) < 0 || close(out)))
+      enprintf(126, "dup2:");
+    if (dir && chdir(dir))
+      enprintf(126, "chdir %s:", dir);
+    signal(SIGPIPE, SIG_DFL);
+    wexecvp_self(argv[0], argv);
+  }
+  return pid;
+}
+
+/* a pipe whose ends a program started later does not keep */
+static void
+apipe(int fd[2])
+{
+  if (pipe(fd) || fcntl(fd[0], F_SETFD, FD_CLOEXEC) || fcntl(fd[1], F_SETFD, FD_CLOEXEC))
+    eprintf("pipe:");
+}
+
+/* whether the program of pid ended well. one stopped by a reader which left is no failure */
+static int
+ended(pid_t pid)
+{
+  int status;
+
+  while (waitpid(pid, &status, 0) < 0)
+    if (errno != EINTR)
+      eprintf("waitpid:");
+  if (WIFSIGNALED(status))
+    return WTERMSIG(status) == SIGPIPE;
+  return !WEXITSTATUS(status);
+}
+
+/* the source of a page, unpacked. -1 when it cannot be read, which is said */
+static int
+load(struct text *t, const char *path)
+{
+  char    buf[BUFSIZ];
+  ssize_t n;
+  pid_t   pid = 0;
+  size_t  i   = packing(path);
+  int     fd, p[2];
+
+  if (i < LEN(packed)) {
+    char *argv[] = {(char *)packed[i].cmd, (char *)packed[i].flags, (char *)path, NULL};
+
+    apipe(p);
+    pid = start(argv, 0, p[1], NULL);
+    close(p[1]);
+    fd = p[0];
+  } else if ((fd = open(path, O_RDONLY)) < 0) {
+    weprintf("open %s:", path);
+    return -1;
+  }
+  while ((n = read(fd, buf, sizeof(buf))) > 0)
+    fwrite(buf, 1, n, t->f);
+  if (n < 0)
+    weprintf("read %s:", path);
+  close(fd);
+  if (pid && !ended(pid)) {
+    weprintf("%s cannot be unpacked\n", path);
+    return -1;
+  }
+  return n < 0 ? -1 : 0;
+}
+
+/* the line after the one at s, or its end */
+static const char *
+nextline(const char *s)
+{
+  s += strcspn(s, "\n");
+  return *s ? s + 1 : s;
+}
+
+/* whether the line at s is the request req, and where its arguments begin */
+static const char *
+request(const char *s, const char *req)
+{
+  size_t n = strlen(req);
+
+  if (*s != '.' && *s != '\'')
+    return NULL;
+  s += 1 + strspn(s + 1, " \t");
+  if (strncmp(s, req, n) || (s[n] && !strchr(" \t\n", s[n])))
+    return NULL;
+  return s + n + strspn(s + n, " \t");
+}
+
+/* a line of troff input as words: escapes and quotes gone */
+static void
+plain(FILE *out, const char *s)
+{
+  for (; *s && *s != '\n'; s++) {
+    if (*s == '"')
+      continue;
+    if (*s != '\\') {
+      fputc(*s, out);
+      continue;
+    }
+    if (!*++s || *s == '\n' || *s == '"')
+      break;
+    if (*s == 'f' || *s == '*') { /* a font or a string, named by 1, ( and 2, or [..] */
+      s += s[1] == '(' ? 3 : s[1] == '[' ? strcspn(s + 1, "]\n") + 1 : 1;
+      if (!*s || *s == '\n')
+        break;
+    } else if (*s == '(') {
+      if (!s[1] || !s[2])
+        break;
+      if (!strncmp(s + 1, "em", 2) || !strncmp(s + 1, "en", 2))
+        fputc('-', out);
+      s += 2;
+    } else if (*s == '-' || *s == ' ' || *s == 'e') {
+      fputc(*s == 'e' ? '\\' : *s, out);
+    }
+  }
+}
+
+/* the names and the summary of the page, from its NAME section */
+static void
+summary(FILE *out, const char *src)
+{
+  const char *s, *a;
+  int         in = 0;
+
+  for (s = src; *s; s = nextline(s)) {
+    if ((a = request(s, "SH")) || (a = request(s, "Sh"))) {
+      if (in)
+        break;
+      a += *a == '"';
+      in = !strncmp(a, "NAME", 4) || !strncmp(a, "Name", 4);
+      continue;
+    }
+    if (!in || !strncmp(s, ".\\\"", 3))
+      continue;
+    if (*s == '.' || *s == '\'') {
+      /* mdoc says .Nm name and .Nd summary, man may set the words with a font macro */
+      if (request(s, "Nd"))
+        fputs("- ", out);
+      a = s + 1 + strspn(s + 1, " \t");
+      a += strcspn(a, " \t\n");
+      a += strspn(a, " \t");
+    } else {
+      a = s;
+    }
+    if (*a && *a != '\n') {
+      plain(out, a);
+      fputc(' ', out);
+    }
+  }
+}
+
+/* one line of -k and -f: names(section) - summary */
+static int
+describe(const struct page *p, const regex_t *res, int nres, int exact)
+{
+  struct text src, words, line;
+  char       *s, *dash;
+  size_t      n;
+  int         i, hit = 0;
+
+  text_open(&src);
+  text_open(&words);
+  text_open(&line);
+  if (!load(&src, p->path) && !request(text_end(&src), "so")) {
+    summary(words.f, src.s);
+    s = text_end(&words);
+    for (n = strlen(s); n && s[n - 1] == ' '; n--)
+      s[n - 1] = '\0';
+    if ((dash = strstr(s, " - ")))
+      *dash = '\0';
+    fprintf(line.f, "%s(%s) - %s", dash ? s : p->name, p->sec, dash ? dash + 3 : s);
+    text_end(&line);
+    for (i = 0; i < nres && !hit; i++)
+      hit = !regexec(&res[i], exact ? p->name : line.s, 0, NULL, 0);
+    if (hit)
+      puts(line.s);
+  }
+  text_close(&src);
+  text_close(&words);
+  text_close(&line);
+  return hit;
+}
+
+static int
+search(const char *path, char **words, int n, int exact)
+{
+  struct pages l   = {0};
+  regex_t     *res = ecalloc(n, sizeof(res[0]));
+  size_t       i;
+  int          w, err, found = 0;
+
+  for (w = 0; w < n; w++) {
+    char *re = words[w];
+
+    if (exact) { /* the word itself, whatever it holds */
+      size_t      len = strlen(words[w]);
+      char       *d;
+      const char *s;
+
+      re = d = emalloc(2 * len + 3);
+      *d++   = '^';
+      for (s = words[w]; *s; s++) {
+        if (strchr(".[\\()*+?{|^$", *s))
+          *d++ = '\\';
+        *d++ = *s;
+      }
+      strcpy(d, "$");
+    }
+    if ((err = regcomp(&res[w], re, REG_EXTENDED | REG_NOSUB | (exact ? 0 : REG_ICASE))))
+      eprintf("%s is not a regular expression\n", words[w]);
+    if (exact)
+      free(re);
+  }
+  find(&l, path, NULL, NULL);
+  for (i = 0; i < l.n; i++)
+    found |= describe(&l.p[i], res, n, exact);
+  for (w = 0; w < n; w++)
+    regfree(&res[w]);
+  free(res);
+  if (!found)
+    weprintf("nothing appropriate\n");
+  return !found;
+}
+
+/* the columns of a page: MANWIDTH, or what fits the terminal */
+static int
+width(void)
+{
+  const char *env  = getenv("MANWIDTH");
+  int         cols = termcolumns(1);
+
+  if (env && *env)
+    return estrtonum(env, 20, 1000);
+  return cols > 22 && cols - 2 < WIDTH_MAX ? cols - 2 : WIDTH_MAX;
+}
+
+/* formats a page and hands it to the pager, or to the standard output when that is no terminal */
+static int
+show(const struct page *p)
+{
+  struct text src;
+  const char *s;
+  char        ll[32];
+  char       *troff[]  = {"troff", "-T", "term", "-man", ll, NULL};
+  char       *dpost[]  = {"dpost", "-f", "txt", NULL, NULL, NULL};
+  char       *pager[]  = {"sh", "-c", NULL, NULL};
+  char      **stages[] = {troff, dpost, pager};
+  pid_t       pid[STAGES];
+  int         feed[2], link[2], n, i, tty = isatty(1), in, out, ok = 1;
+
+  text_open(&src);
+  if (load(&src, p->path))
+    goto failed;
+  for (s = text_end(&src); request(s, "\\\"") || request(s, ""); s = nextline(s))
+    ;
+  if (request(s, "Dd")) {
+    weprintf("%s is written in the mdoc macros, which are not here yet\n", p->path);
+    goto failed;
+  }
+  snprintf(ll, sizeof(ll), "-rLL=%dn", width());
+  if (!tty) {
+    dpost[3] = "-d";
+    dpost[4] = "style=none";
+  }
+  if (!(pager[2] = getenv("MANPAGER")) || !*pager[2])
+    if (!(pager[2] = getenv("PAGER")) || !*pager[2])
+      pager[2] = "more";
+  n = tty ? STAGES : STAGES - 1;
+
+  fflush(stdout);
+  apipe(feed);
+  in = feed[0];
+  for (i = 0; i < n; i++) {
+    out = 1;
+    if (i < n - 1) {
+      apipe(link);
+      out = link[1];
+    }
+    pid[i] = start(stages[i], in, out, i ? NULL : p->root);
+    close(in);
+    if (out != 1)
+      close(out);
+    in = link[0];
+  }
+  if (writeall(feed[1], src.s, src.n) < 0 && errno != EPIPE)
+    weprintf("write:");
+  close(feed[1]);
+  for (i = 0; i < n; i++)
+    ok &= ended(pid[i]) || i == STAGES - 1;
+  text_close(&src);
+  return !ok;
+
+failed:
+  text_close(&src);
+  return 1;
+}
+
+/* a section as it may stand before the name: a digit and up to three letters */
+static int
+issection(const char *s)
+{
+  return *s >= '1' && *s <= '9' && strlen(s) <= 4;
+}
+
+// ?man man: show manual pages
+// ?man arguments: [section] name ...
+// ?man Man finds the page of each name, formats it with troff(1) for the terminal
+// ?man and pages it. A name holding a slash is the file of a page. Without a
+// ?man section the sections are looked through in the order 1, 8, 2 to 7 and 9,
+// ?man and the first page found is shown. A page in the directory of the language
+// ?man of LC_MESSAGES is taken before the one which has none.
+// ?man
+// ?man -f{what}: Say what each name is, in one line.
+// ?man -k{what}: List the pages whose name or summary matches one of the regular
+// ?man expressions, whatever its case.
+// ?man -M path: Look for pages under these directories, separated by colons.
+// ?man -s section: Look in this section only.
+// ?man -w{what}: Print the files of the pages instead of showing them.
+// ?man ## ENVIRONMENT
+// ?man MANPATH
+// ?man : The directories of the pages, when -M does not name them. An empty one
+// ?man stands for the directory pages are installed in.
+// ?man MANWIDTH
+// ?man : The width of the text. Without it the terminal is filled, up to 78 columns.
+// ?man MANPAGER
+// ?man : The pager, before PAGER and more(1).
+// ?man ## SEE ALSO
+// ?man dpost(1), troff(1)
+// ?man ## DIAGNOSTICS
+// ?man The exit status is 1 when a name has no page, nothing matches, or a page
+// ?man cannot be shown.
+// ?man ## HISTORY
+// ?man Man was part of the first edition of Unix, in 1971.
+int
+main(int argc, char *argv[])
+{
+  const char *path = getenv("MANPATH"), *sec = NULL;
+  int         kflag = 0, fflag = 0, wflag = 0, ret = 0;
+
+  ARGBEGIN
+  {
+    case 'f':
+      fflag = 1;
+      break;
+    case 'k':
+      kflag = 1;
+      break;
+    case 'M':
+      path = EARGF(usage());
+      break;
+    case 's':
+      sec = EARGF(usage());
+      break;
+    case 'w':
+      wflag = 1;
+      break;
+    default:
+      usage();
+  }
+  ARGEND
+
+  if (!argc || kflag + fflag + wflag > 1)
+    usage();
+  if (!path || !*path)
+    path = MANPATH_DEFAULT;
+  signal(SIGPIPE, SIG_IGN); /* a pager left early is no reason to die */
+  if (kflag || fflag)
+    return search(path, argv, argc, fflag) | fshut(stdout, "<stdout>");
+  if (!sec && argc > 1 && issection(argv[0])) {
+    sec = argv[0];
+    argc--;
+    argv++;
+  }
+  for (; argc; argc--, argv++) {
+    struct pages l = {0};
+    struct page  file;
+
+    if (strchr(*argv, '/')) {
+      file.path = *argv;
+      file.root = NULL;
+    } else {
+      find(&l, path, *argv, sec);
+      if (!l.n) {
+        if (sec)
+          weprintf("no page of %s in section %s\n", *argv, sec);
+        else
+          weprintf("no page of %s\n", *argv);
+        ret = 1;
+        continue;
+      }
+      file = l.p[0];
+    }
+    if (wflag)
+      puts(file.path);
+    else
+      ret |= show(&file);
+  }
+  return ret | fshut(stdout, "<stdout>");
+}

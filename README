@@ -345,7 +345,7 @@ posix:
 	[, awk, basename, bc, cal, cat, chgrp, chmod, chown, cksum, cmp, comm,
 	cp, cut, date, dd, df, diff, dirname, du, echo, ed, env, expand, expr,
 	false, find, fold, getconf, grep, head, id, join, kill, link, ln,
-	logger, logname, ls, make, mesg, mkdir, mkfifo, mv, nice, nl, nohup,
+	logger, logname, ls, make, man, mesg, mkdir, mkfifo, mv, nice, nl, nohup,
 	od, paste, patch, pathchk, pax, printf, ps, pwd, readlink, realpath, renice,
 	rm,
 	rmdir, sed, sh, sleep, sort, split, tail, tee, test, time, timeout, touch,
@@ -384,7 +384,7 @@ extra:
 TODOs / PENDING RELEASE
 =======================
 init - vendor cowmonk's
-troff - tbl, pic, the mdoc macros, and man(1) and apropos(1) over it
+troff - tbl, pic and the mdoc macros
 man - unsure, this is not a fun task
 vendor and publish my compiler toolchain (small binutils + cproc), even if incomplete - unsure
 
