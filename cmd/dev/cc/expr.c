@@ -1236,10 +1236,11 @@ primaryexpr(struct scope *s)
           else
             e->u.constant.f = strtold(tok.lit, NULL);
           e->type = &typeldouble;
-        } else if (!*p && (suffix[0] == 'q' || suffix[0] == 'Q') && !suffix[1] && targ->float128) {
-          /* rounded once, from all of its digits */
+        } else if (!*p && (suffix[0] == 'q' || suffix[0] == 'Q') && !suffix[1]
+                   && (targ->float128 || typeldouble.kind == TYPEFLOAT128)) {
+          /* rounded once, from all of its digits. where long double is binary128 it is that */
           e->u.constant.q = quadliteral(tok.lit);
-          e->type         = &typefloat128;
+          e->type         = targ->float128 ? &typefloat128 : &typeldouble;
         } else {
           error(&tok.loc, "invalid floating constant suffix '%s'", end);
         }

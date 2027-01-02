@@ -10,6 +10,13 @@ struct pair {
 
 extern q take(int, q, struct pair, _Complex long double, double, q);
 
+/* a constant with the q suffix, which is a long double here: one third, with all 112 bits */
+q
+third(void)
+{
+  return 0x1.5555555555555555555555555555p-2q;
+}
+
 q
 quotient(q a, q b)
 {

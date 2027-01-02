@@ -6,6 +6,7 @@ struct pair {
   q   x;
 };
 
+q                    third(void);
 q                    quotient(q, q);
 struct pair          bump(struct pair);
 _Complex long double turned(_Complex long double);
@@ -98,6 +99,7 @@ main(void)
 
   /* a third is between two values, and each mode takes its side */
   rounding(NEAREST);
+  CHECK(word(third(), 0) == 0x5555555555555555ull && third() == quotient(one, three));
   CHECK(word(quotient(one, three), 0) == 0x5555555555555555ull);
   rounding(UP);
   x = quotient(one, three);
