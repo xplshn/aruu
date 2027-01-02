@@ -121,6 +121,17 @@ font_glyph(struct font *fn, char *id)
   return i >= 0 ? fn->gl[i] : NULL;
 }
 
+struct glyph *
+font_code(struct font *fn, int code)
+{
+  int i;
+
+  for (i = 0; i < fn->gl_n; i++)
+    if (fn->gl[i]->pos == code)
+      return fn->gl[i];
+  return NULL;
+}
+
 static int
 font_glyphput(struct font *fn, char *id, char *name, int type)
 {

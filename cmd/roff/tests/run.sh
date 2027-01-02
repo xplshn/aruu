@@ -50,10 +50,13 @@ want doc.pdf
 "$dpost" -F font -f ps <"$tmp/doc.z" >"$tmp/doc.ps" || status=1
 want doc.ps
 
-# the font is kept as hex bytes, so it can be read and changed
-for b in $(sed 's/#.*//' test.ttf.hex); do
-	printf "\\$(printf %o "0x$b")"
-done >"$tmp/test.ttf"
+# binary files are kept as hex bytes, so they can be read and changed
+unhex() {
+	for b in $(sed 's/#.*//' "$1"); do
+		printf "\\$(printf %o "0x$b")"
+	done
+}
+unhex test.ttf.hex >"$tmp/test.ttf"
 "$mkfn" -o -b -t T <"$tmp/test.ttf" >"$tmp/font.ttf" || status=1
 want font.ttf
 "$mkfn" -b -t T -f test.afm <test.afm >"$tmp/font.afm" || status=1
@@ -132,6 +135,27 @@ printf "\\\\S'20'a\\\\S'0' \\\\H'+10'b\\\\H'0' c\n" | "$troff" -F font -T test >
 } >"$tmp/shape"
 want shape
 
+# some of the pages, more than once and moved, and several files as one document
+printf 'one\n.bp\ntwo\n.bp\nthree\n' | "$troff" -F $roff/font -T term >"$tmp/three.z"
+{
+	"$dpost" -F $roff/font -f txt -d style=none -o 1,3- "$tmp/three.z"
+	"$dpost" -F $roff/font -f txt -d style=none -o 2 -c 2 -x .5 <"$tmp/three.z"
+	"$dpost" -F $roff/font -f txt -d style=none -o -1 "$tmp/three.z" "$tmp/three.z"
+} | grep . >"$tmp/pages" || status=1
+want pages
+printf "\\\\X'mark one 1 0 0'1\n\\\\X'link #end 100 -100'go\n.bp\n\\\\X'mark two 2 0 0'2\n.bp\n\\\\X'name end 3 0'\\\\X'mark three 3 0 1'3\n" |
+	"$troff" -F font -T test >"$tmp/marks.z"
+"$dpost" -F font -o 1,3 -m 2 -x 1 -y .5 -c 3 "$tmp/marks.z" >"$tmp/marks.pdf" || status=1
+want marks.pdf
+# a page of another PDF, whose objects are packed, and one written by dpost itself
+unhex packed.pdf.hex >"$tmp/packed.pdf"
+printf "\\\\X'pdf %s 2000 0'x\n" "$tmp/packed.pdf" | "$troff" -F font -T test >"$tmp/form.z"
+"$dpost" -F font <"$tmp/form.z" >"$tmp/form.pdf" || status=1
+want form.pdf
+printf "\\\\X'pdf %s 0 1000'x\n" "$tmp/form.pdf" | "$troff" -F font -T test >"$tmp/again.z"
+"$dpost" -F font <"$tmp/again.z" >"$tmp/again.pdf" || status=1
+want again.pdf
+
 # what a document says of itself, its links however many, and the variables of a format
 "$troff" -F font -T test special.tr >"$tmp/special.z" || status=1
 "$dpost" -F font -d linewidth=100 <"$tmp/special.z" >"$tmp/special.pdf" || status=1
@@ -145,7 +169,7 @@ x() {
 }
 x raw.z 'ps gsave'
 "$dpost" -F font <"$tmp/raw.z" >/dev/null 2>"$tmp/err"
-says 1 'pdf cannot run PostScript'
+says 1 'a PDF cannot run PostScript'
 x embed.z 'pdf other.pdf'
 "$dpost" -F font -f ps <"$tmp/embed.z" >/dev/null 2>"$tmp/err"
 says 1 'PostScript cannot hold the PDF other.pdf'
@@ -247,6 +271,23 @@ done | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
 says 1 'nested diversions'
 "$dpost" -F font -p folio </dev/null >/dev/null 2>"$tmp/err"
 says 1 'no paper is called folio'
+head -c 200 "$tmp/packed.pdf" >"$tmp/cut.pdf"
+printf "\\\\X'pdf %s'x\n" "$tmp/cut.pdf" | "$troff" -F font -T test >"$tmp/cut.z"
+"$dpost" -F font <"$tmp/cut.z" >/dev/null 2>"$tmp/err"
+says 1 'it is no PDF, or is cut short'
+# bad NAME COMMANDS: a description which asks for what cannot be done
+bad() {
+	printf "x T test\nx res 240 24 40\nx init\n$2\n" | "$dpost" -F font >/dev/null 2>"$tmp/err"
+	says 1 "$1"
+}
+bad 'no font is mounted at 7' 'p1\nf7'
+bad 'unknown command Y' 'p1\nY'
+bad 'the font has no glyph none' 'x font 1 R\np1\nf1\ns10\nCnone'
+bad 'a number is missing' 'p1\nH'
+# a font mounted over the one in use takes its place
+printf 'x T test\nx res 240 24 40\nx init\nx font 1 R\np1\nf1\ns10\nx font 1 B\nH48\nV40\nca\n' |
+	"$dpost" -F font -f ps 2>&1 | grep ' f$\| w$' >"$tmp/remount" || status=1
+want remount
 "$dpost" -F $roff/font -f pdf <"$tmp/page.z" >/dev/null 2>"$tmp/err"
 says 1 'have no shapes for a PDF'
 exit $status

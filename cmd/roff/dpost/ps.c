@@ -13,548 +13,16 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-#include "post.h"
+/* PostScript */
 #include <ctype.h>
-#include <stdarg.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static void ps_out(char *s, ...);
-static void ps_outc(char *s);
-static void ps_outh(int h);
-static void ps_outv(int v);
-static void ps_outrel(int h, int v);
-static void ps_outfont(int f);
-static void ps_outsize(int s);
-static void ps_outheight(int h);
-static void ps_outslant(int deg);
-static void ps_outcolor(int c);
-static void ps_outrotate(int deg);
-static void ps_outeps(char *eps, int hwid, int vwid);
-static void ps_outpdf(char *pdf, int hwid, int vwid);
-static void ps_outlink(char *dst, int hwid, int vwid);
-static void ps_outmark(int n, char (*desc)[256], int *page, int *off, int *level);
-static void ps_outname(int n, char (*desc)[64], int *page, int *off);
-static void ps_outset(char *var, char *val);
-static void ps_outpage(void);
-static void ps_outmnt(int f);
-static void ps_outgname(int g);
-static void ps_drawt(int n);
-static void ps_drawbeg(void);
-static void ps_drawend(int close, int fill);
-static void ps_drawmbeg(char *s);
-static void ps_drawmend(char *s);
-static void ps_drawl(int h, int v);
-static void ps_drawc(int c);
-static void ps_drawe(int h, int v);
-static void ps_drawa(int h1, int v1, int h2, int v2);
-static void ps_draws(int h1, int v1, int h2, int v2);
-static void ps_docheader(char *title, int pagewidth, int pageheight, int linewidth);
-static void ps_doctrailer(int pages);
-static void ps_docpagebeg(int n);
-static void ps_docpageend(int n);
+#include "post.h"
 
-static int ps_height;          /* document height in basic units */
-static int o_f, o_s, o_m;      /* font and size */
-static int o_h, o_v;           /* current user position */
-static int p_f, p_s, p_m;      /* output postscript font */
-static int o_qtype;            /* queued character type */
-static int o_qv, o_qh, o_qend; /* queued character position */
-static int o_rh, o_rv, o_rdeg; /* previous rotation position and degree */
-static int o_gname;            /* use glyphshow for all glyphs */
-
-static char o_fonts[FNLEN * NFONTS] = " ";
-
-static void
-outvf(char *s, va_list ap)
-{
-  vfprintf(stdout, s, ap);
-}
-
-static void
-outf(char *s, ...)
-{
-  va_list ap;
-  va_start(ap, s);
-  outvf(s, ap);
-  va_end(ap);
-}
-
-static void
-o_flush(void)
-{
-  if (o_qtype == 1)
-    outf(") %d %d w\n", o_qh, o_qv);
-  if (o_qtype == 2)
-    outf("] %d %d g\n", o_qh, o_qv);
-  o_qtype = 0;
-}
-
-static void
-ps_outgname(int g)
-{
-  o_gname = g;
-}
-
-static void
-ps_outpage(void)
-{
-  o_flush();
-  o_v    = 0;
-  o_h    = 0;
-  p_s    = 0;
-  p_f    = 0;
-  p_m    = 0;
-  o_rdeg = 0;
-}
-
-static void
-o_queue(struct glyph *g)
-{
-  int type = 1 + (g->pos <= 0 || o_gname);
-  if (o_qtype != type || o_qend != o_h || o_qv != o_v) {
-    o_flush();
-    o_qh    = o_h;
-    o_qv    = o_v;
-    o_qtype = type;
-    outf(type == 1 ? "(" : "[");
-  }
-  if (o_qtype == 1) {
-    if (g->pos >= ' ' && g->pos <= '~')
-      outf("%s%c", strchr("()\\", g->pos) ? "\\" : "", g->pos);
-    else
-      outf("\\%d%d%d", (g->pos >> 6) & 7, (g->pos >> 3) & 7, g->pos & 7);
-  } else {
-    outf("/%s", g->id);
-  }
-  o_qend = o_h + font_wid(g->font, o_s, g->wid);
-}
-
-/* calls o_flush() if necessary */
-static void
-ps_out(char *s, ...)
-{
-  va_list ap;
-  o_flush();
-  va_start(ap, s);
-  outvf(s, ap);
-  va_end(ap);
-}
-
-static int o_ht, o_slant; /* the height and slant of characters */
-static int p_ht, p_slant; /* those the font was last set with */
-
-static void
-out_fontup(int fid)
-{
-  char         fnname[FNLEN];
-  struct font *fn;
-  if (o_m != p_m) {
-    ps_out("%d %d %d rgb\n", CLR_R(o_m), CLR_G(o_m), CLR_B(o_m));
-    p_m = o_m;
-  }
-  if (fid != p_f || o_s != p_s || o_ht != p_ht || o_slant != p_slant) {
-    fn = dev_font(fid);
-    ps_out("%d /%s f\n", o_s, font_name(fn));
-    if (o_ht || o_slant) {
-      double d = o_ht > 0 && o_s > 0 ? (double)o_ht / o_s : 1;
-      double c = tan(o_slant * 3.14159265358979323846 / 180) * d;
-      ps_out("currentfont [1 0 %.3f %.3f 0 0] makefont setfont\n", c, d);
-    }
-    p_ht    = o_ht;
-    p_slant = o_slant;
-    p_f     = fid;
-    p_s     = o_s;
-    sprintf(fnname, " %s ", font_name(fn));
-    if (!strstr(o_fonts, fnname))
-      sprintf(strchr(o_fonts, '\0'), "%s ", font_name(fn));
-  }
-}
-
-static void
-ps_outc(char *c)
-{
-  struct glyph *g;
-  struct font  *fn;
-  g  = dev_glyph(c, o_f);
-  fn = g ? g->font : dev_font(o_f);
-  if (!g) {
-    ps_outrel(*c == ' ' && fn ? font_swid(fn, o_s, 12) : 1, 0);
-    return;
-  }
-  out_fontup(dev_fontid(fn));
-  o_queue(g);
-}
-
-static void
-ps_outh(int h)
-{
-  o_h = h;
-}
-
-static void
-ps_outv(int v)
-{
-  o_v = v;
-}
-
-static void
-ps_outrel(int h, int v)
-{
-  o_h += h;
-  o_v += v;
-}
-
-static void
-ps_outfont(int f)
-{
-  if (dev_font(f))
-    o_f = f;
-}
-
-/* a font was mounted at pos f */
-static void
-ps_outmnt(int f)
-{
-  if (p_f == f)
-    p_f = -1;
-}
-
-static void
-ps_outsize(int s)
-{
-  if (s > 0)
-    o_s = s;
-}
-
-static void
-ps_outheight(int h)
-{
-  o_ht = h;
-}
-
-static void
-ps_outslant(int deg)
-{
-  o_slant = deg;
-}
-
-static void
-ps_outcolor(int c)
-{
-  o_m = c;
-}
-
-static void
-ps_outrotate(int deg)
-{
-  o_flush();
-  out_fontup(o_f);
-  if (o_rdeg)
-    outf("%d %d %d rot\n", -o_rdeg, o_rh, o_rv);
-  o_rdeg = deg;
-  o_rh   = o_h;
-  o_rv   = o_v;
-  outf("%d %d %d rot\n", deg, o_h, o_v);
-}
-
-static int draw_path;  /* number of path segments */
-static int draw_point; /* point was set for postscript newpath */
-static int draw_thick = -1;
-
-static void
-ps_drawt(int n)
-{
-  draw_thick = n;
-}
-
-static void
-drawmv(void)
-{
-  if (!draw_point)
-    outf("%d %d m ", o_h, o_v);
-  draw_point = 1;
-}
-
-/* start a multi-segment path */
-static void
-ps_drawmbeg(char *s)
-{
-  o_flush();
-  out_fontup(o_f);
-  draw_path = 1;
-  outf("gsave newpath %s\n", s);
-}
-
-/* end a multi-segment path */
-static void
-ps_drawmend(char *s)
-{
-  draw_path  = 0;
-  draw_point = 0;
-  outf("%s grestore\n", s);
-}
-
-static void
-ps_drawbeg(void)
-{
-  o_flush();
-  out_fontup(o_f);
-  if (draw_path)
-    return;
-  outf("newpath ");
-}
-
-static void
-ps_drawend(int close, int fill)
-{
-  if (draw_path)
-    return;
-  draw_point = 0;
-  if (close)
-    outf("closepath ");
-  if (fill)
-    outf("fill\n");
-  else if (draw_thick >= 0) /* in a group, so that the width of the font comes back */
-    outf("gsave %d setlinewidth stroke grestore newpath\n", draw_thick);
-  else
-    outf("stroke\n");
-}
-
-static void
-ps_drawl(int h, int v)
-{
-  drawmv();
-  ps_outrel(h, v);
-  outf("%d %d drawl ", o_h, o_v);
-}
-
-static void
-ps_drawc(int c)
-{
-  drawmv();
-  ps_outrel(c, 0);
-  outf("%d %d drawe ", c, c);
-}
-
-static void
-ps_drawe(int h, int v)
-{
-  drawmv();
-  ps_outrel(h, 0);
-  outf("%d %d drawe ", h, v);
-}
-
-static void
-ps_drawa(int h1, int v1, int h2, int v2)
-{
-  drawmv();
-  outf("%d %d %d %d drawa ", h1, v1, h2, v2);
-  ps_outrel(h1 + h2, v1 + v2);
-}
-
-static void
-ps_draws(int h1, int v1, int h2, int v2)
-{
-  drawmv();
-  outf("%d %d %d %d %d %d draws ", o_h, o_v, o_h + h1, o_v + v1, o_h + h1 + h2, o_v + v1 + v2);
-  ps_outrel(h1, v1);
-}
-
-static void
-ps_outeps(char *eps, int hwid, int vwid)
-{
-  char  buf[1 << 12];
-  int   llx, lly, urx, ury;
-  FILE *filp;
-  int   nbb, ver;
-  if (!(filp = fopen(eps, "r"))) {
-    post_failed("cannot embed %s\n", eps);
-    return;
-  }
-  if (!fgets(buf, sizeof(buf), filp)) {
-    post_failed("cannot embed %s: it is empty\n", eps);
-    fclose(filp);
-    return;
-  }
-  if (sscanf(buf, "%%!PS-Adobe-%d.%d EPSF-%d.%d", &ver, &ver, &ver, &ver) != 4) {
-    post_failed("cannot embed %s: not an EPS header\n", eps);
-    fclose(filp);
-    return;
-  }
-  nbb = 0;
-  while (fgets(buf, sizeof(buf), filp))
-    if (!strncmp(buf, "%%BoundingBox: ", 15))
-      if ((nbb = sscanf(buf + 15, "%d %d %d %d", &llx, &lly, &urx, &ury)) == 4)
-        break;
-  fclose(filp);
-  if (nbb < 4) /* no BoundingBox comment */
-    return;
-  if (hwid <= 0 && vwid <= 0)
-    hwid = (urx - llx) * dev_res / 72;
-  if (vwid <= 0)
-    vwid = (ury - lly) * hwid / (urx - llx);
-  if (hwid <= 0)
-    hwid = (urx - llx) * vwid / (ury - lly);
-  /* output the EPS file */
-  o_flush();
-  out_fontup(o_f);
-  outf("%d %d %d %d %d %d %d %d EPSFBEG\n", llx, lly, hwid, urx - llx, vwid, ury - lly, o_h, o_v);
-  outf("%%%%BeginDocument: %s\n", eps);
-  filp = fopen(eps, "r");
-  while (fgets(buf, sizeof(buf), filp))
-    ps_out("%s", buf);
-  fclose(filp);
-  outf("%%%%EndDocument\n");
-  outf("EPSFEND\n");
-}
-
-static void
-ps_outpdf(char *pdf, int hwid, int vwid)
-{
-  post_failed("PostScript cannot hold the PDF %s\n", pdf);
-  (void)hwid;
-  (void)vwid;
-}
-
-static void
-ps_outlink(char *lnk, int hwid, int vwid)
-{
-  o_flush();
-  if (lnk[0] == '#' || isdigit((unsigned char)lnk[0])) {
-    outf(
-        "[ /Rect [ %d %d t %d %d t ] %s%s "
-        "/Subtype /Link /LNK pdfmark\n",
-        o_h,
-        o_v,
-        o_h + hwid,
-        o_v + vwid,
-        lnk[0] == '#' ? "/Dest /" : "/Page ",
-        lnk[0] == '#' ? lnk + 1 : lnk
-    );
-  } else {
-    outf(
-        "[ /Rect [ %d %d t %d %d t ] "
-        "/Action << /Subtype /URI /URI %s >> /Open true "
-        "/Subtype /Link /LNK pdfmark\n",
-        o_h,
-        o_v,
-        o_h + hwid,
-        o_v + vwid,
-        pdftext_static(lnk)
-    );
-  }
-}
-
-static void
-ps_outname(int n, char (*desc)[64], int *page, int *off)
-{
-  int i;
-  o_flush();
-  for (i = 0; i < n; i++) {
-    outf("[ /Dest /%s", desc[i]);
-    outf(" /Page %d", page[i]);
-    if (off[i] > 0)
-      outf(" /View [/XYZ null %d null]", (ps_height - off[i]) * 72 / dev_res);
-    outf(" /DEST pdfmark\n");
-  }
-}
-
-static void
-ps_outmark(int n, char (*desc)[256], int *page, int *off, int *level)
-{
-  int i, j;
-  o_flush();
-  for (i = 0; i < n; i++) {
-    int cnt = 0;
-    for (j = i + 1; j < n && level[j] > level[i]; j++)
-      if (level[j] == level[i] + 1)
-        cnt++;
-    outf("[ /Title %s", pdftext_static(desc[i]));
-    if (page[i] > 0)
-      outf(" /Page %d", page[i]);
-    if (cnt > 0)
-      outf(" /Count %d", cnt);
-    if (off[i] > 0)
-      outf(" /View [/XYZ null %d null]", (ps_height - off[i]) * 72 / dev_res);
-    outf(" /OUT pdfmark\n");
-  }
-}
-
-/* the variables set, which the restore at the end of a page forgets. -1 when not set */
-static int ps_setwidth = -1, ps_setcap = -1, ps_setjoin = -1;
-static int ps_inpage;
-
-static void
-ps_applyset(void)
-{
-  if (ps_setwidth >= 0) {
-    ps_out("/linewidth %d.%02d def\n", ps_setwidth / 100, ps_setwidth % 100);
-    p_s = 0; /* the width of a line goes with the font, which is chosen again */
-  }
-  if (ps_setcap >= 0)
-    ps_out("%d setlinecap\n", ps_setcap);
-  if (ps_setjoin >= 0)
-    ps_out("%d setlinejoin\n", ps_setjoin);
-}
-
-static void
-ps_outset(char *var, char *val)
-{
-  int *set = !strcmp("linewidth", var)  ? &ps_setwidth
-             : !strcmp("linecap", var)  ? &ps_setcap
-             : !strcmp("linejoin", var) ? &ps_setjoin
-                                        : NULL;
-  int  n;
-
-  if (!set) {
-    post_failed("PostScript knows no %s\n", var);
-  } else if ((n = post_number(var, val)) >= 0) {
-    *set = n;
-    if (ps_inpage)
-      ps_applyset();
-  }
-}
-
-static void
-ps_docpagebeg(int n)
-{
-  ps_out("%%%%Page: %d %d\n", n, n);
-  ps_out("/saveobj save def\n");
-  ps_out("mark\n");
-  ps_out("%d pagesetup\n", n);
-  ps_inpage = 1;
-  ps_applyset();
-}
-
-static void
-ps_docpageend(int n)
-{
-  (void)n;
-  ps_inpage = 0;
-  ps_out("cleartomark\n");
-  ps_out("showpage\n");
-  ps_out("saveobj restore\n");
-}
-
-static void
-ps_doctrailer(int pages)
-{
-  ps_out("[");
-  for (int i = 0; i < NINFO; i++)
-    if (*post_info[i])
-      ps_out(" /%s %s", post_infokeys[i], pdftext_static(post_info[i]));
-  ps_out(" /DOCINFO pdfmark\n");
-  ps_out("%%%%Trailer\n");
-  ps_out("done\n");
-  ps_out("%%%%DocumentFonts: %s\n", o_fonts);
-  ps_out("%%%%Pages: %d\n", pages);
-  ps_out("%%%%EOF\n");
-}
-
-static char *prolog =
+static const char prolog[] =
     "/setup {\n"
     "	counttomark 2 idiv {def} repeat pop\n"
     "	/scaling 72 resolution div def\n"
@@ -654,67 +122,463 @@ static char *prolog =
     "	epsf_state restore\n"
     "} bind def\n";
 
-/* pagewidth and pageheight are in tenths of a millimetre */
-static void
-ps_docheader(char *title, int pagewidth, int pageheight, int linewidth)
-{
-  ps_height = pageheight * dev_res / 254;
-  ps_out("%%!PS-Adobe-2.0\n");
-  ps_out("%%%%Version: 1.0\n");
-  if (title)
-    ps_out("%%%%Title: %s\n", title);
-  ps_out("%%%%Creator: Neatroff\n");
-  ps_out("%%%%DocumentFonts: (atend)\n");
-  ps_out("%%%%Pages: (atend)\n");
-  ps_out("%%%%EndComments\n");
+/* text waiting to be shown: a string in one font, or glyphs by their names */
+static enum { NOTHING, STRING, NAMES } queued;
+static int qh, qv, qend;
 
-  ps_out("%%%%BeginProlog\n");
-  ps_out("/resolution %d def\n", dev_res);
-  ps_out("/pagesize [%d %d] def\n", (pagewidth * 72 + 127) / 254, (pageheight * 72 + 127) / 254);
-  ps_out("/linewidth %d.%02d def\n\n", linewidth / 100, linewidth % 100);
-  ps_out("%s", prolog);
-  ps_out("%%%%EndProlog\n");
-  ps_out("%%%%BeginSetup\n");
-  ps_out("<< /PageSize pagesize /ImagingBBox null >> setpagedevice\n");
-  ps_out("mark\n");
-  ps_out("setup\n");
-  ps_out("%%%%EndSetup\n");
+/* what is in force */
+static char set_font[FNLEN];
+static int  set_size, set_height, set_slant, set_colour;
+static int  turned, turn_h, turn_v;
+
+static int in_object; /* between BeginObject and EndObject, which make one path */
+static int at_point;  /* the path has its first point */
+static int thick = -1;
+
+static int    height; /* of the paper in units of the device */
+static char **fonts;  /* those used */
+static size_t nfonts;
+
+static void
+flush(void)
+{
+  if (queued == STRING)
+    printf(") %d %d w\n", qh, qv);
+  if (queued == NAMES)
+    printf("] %d %d g\n", qh, qv);
+  queued = NOTHING;
+}
+
+/* sets the colour and the font, as far as they are not in force */
+static void
+use(struct font *fn)
+{
+  const char *name;
+  size_t      i;
+
+  if (at.colour != set_colour) {
+    flush();
+    printf("%d %d %d rgb\n", CLR_R(at.colour), CLR_G(at.colour), CLR_B(at.colour));
+    set_colour = at.colour;
+  }
+  if (!fn)
+    return;
+  name = font_name(fn);
+  if (!strcmp(name, set_font) && at.size == set_size && at.height == set_height
+      && at.slant == set_slant)
+    return;
+  flush();
+  printf("%d /%s f\n", at.size, name);
+  if (at.height || at.slant) {
+    double d = at.height > 0 && at.size > 0 ? (double)at.height / at.size : 1;
+    double c = tan(at.slant * PI / 180) * d;
+
+    printf("currentfont [1 0 %.3f %.3f 0 0] makefont setfont\n", c, d);
+  }
+  snprintf(set_font, sizeof(set_font), "%s", name);
+  set_size   = at.size;
+  set_height = at.height;
+  set_slant  = at.slant;
+  for (i = 0; i < nfonts && strcmp(fonts[i], name); i++)
+    ;
+  if (i == nfonts) {
+    fonts           = ereallocarray(fonts, nfonts + 1, sizeof(fonts[0]));
+    fonts[nfonts++] = estrdup(name);
+  }
+}
+
+static void
+ps_glyph(struct glyph *g, const char *name)
+{
+  int kind = g->pos <= 0 || job.glyph_names ? NAMES : STRING;
+
+  (void)name;
+  use(g->font);
+  if (queued != (unsigned)kind || qend != at.h || qv != at.v) {
+    flush();
+    qh     = at.h;
+    qv     = at.v;
+    queued = kind;
+    putchar(kind == STRING ? '(' : '[');
+  }
+  if (kind == NAMES)
+    printf("/%s", g->id);
+  else if (g->pos >= ' ' && g->pos <= '~')
+    printf("%s%c", strchr("()\\", g->pos) ? "\\" : "", g->pos);
+  else
+    printf("\\%d%d%d", (g->pos >> 6) & 7, (g->pos >> 3) & 7, g->pos & 7);
+  qend = at.h + font_wid(g->font, at.size, g->wid);
+}
+
+static void
+ps_path(void)
+{
+  flush();
+  use(at.font);
+  if (!in_object)
+    printf("newpath ");
+}
+
+static void
+from_here(void)
+{
+  if (!at_point)
+    printf("%d %d m ", at.h, at.v);
+  at_point = 1;
+}
+
+static void
+ps_line(int h, int v)
+{
+  from_here();
+  printf("%d %d drawl ", at.h + h, at.v + v);
+}
+
+static void
+ps_ellipse(int w, int h)
+{
+  from_here();
+  printf("%d %d drawe ", w, h);
+}
+
+static void
+ps_arc(int h1, int v1, int h2, int v2)
+{
+  from_here();
+  printf("%d %d %d %d drawa ", h1, v1, h2, v2);
+}
+
+static void
+ps_spline(int h1, int v1, int h2, int v2)
+{
+  from_here();
+  printf(
+      "%d %d %d %d %d %d draws ", at.h, at.v, at.h + h1, at.v + v1, at.h + h1 + h2, at.v + v1 + v2
+  );
+}
+
+static void
+ps_stroke(int close, int fill)
+{
+  if (in_object)
+    return;
+  at_point = 0;
+  if (close)
+    printf("closepath ");
+  if (fill)
+    printf("fill\n");
+  else if (thick >= 0) /* in a group, so that the width of the font comes back */
+    printf("gsave %d setlinewidth stroke grestore newpath\n", thick);
+  else
+    printf("stroke\n");
+}
+
+static void
+ps_thickness(int units)
+{
+  thick = units;
+}
+
+static void
+ps_turn(int degrees)
+{
+  flush();
+  use(at.font);
+  if (turned)
+    printf("%d %d %d rot\n", -turned, turn_h, turn_v);
+  turned = degrees;
+  turn_h = at.h;
+  turn_v = at.v;
+  printf("%d %d %d rot\n", degrees, at.h, at.v);
+}
+
+static void
+ps_code(const char *request, const char *text)
+{
+  flush();
+  if (!strcmp(request, "BeginObject")) {
+    use(at.font);
+    in_object = 1;
+    printf("gsave newpath %s\n", text);
+  } else if (!strcmp(request, "EndObject")) {
+    in_object = at_point = 0;
+    printf("%s grestore\n", text);
+  } else {
+    printf("%s\n", text);
+  }
+}
+
+#if FEATURE_DPOST_PICTURES
+/* an EPS file, moved and scaled to where it is asked for */
+static void
+ps_picture(const char *path, int w, int h)
+{
+  struct sbuf sb;
+  const char *s, *line;
+  int         llx = 0, lly = 0, urx = 0, ury = 0, boxed = 0, ver;
+
+  sbuf_init(&sb);
+  if (post_readfile(&sb, path))
+    goto out;
+  s = sbuf_buf(&sb);
+  if (sscanf(s, "%%!PS-Adobe-%d.%d EPSF-%d.%d", &ver, &ver, &ver, &ver) != 4) {
+    post_failed("cannot embed %s: it does not begin as an EPS file does\n", path);
+    goto out;
+  }
+  /* the one at the end counts when the one at the start only says so */
+  for (line = s; line && !boxed; line = strchr(line, '\n'), line += !!line)
+    if (!strncmp(line, "%%BoundingBox: ", 15))
+      boxed = sscanf(line + 15, "%d %d %d %d", &llx, &lly, &urx, &ury) == 4;
+  if (!boxed || urx <= llx || ury <= lly) {
+    post_failed("cannot embed %s: it has no bounding box\n", path);
+    goto out;
+  }
+  if (w <= 0 && h <= 0)
+    w = (urx - llx) * dev_res / 72;
+  if (h <= 0)
+    h = (ury - lly) * w / (urx - llx);
+  if (w <= 0)
+    w = (urx - llx) * h / (ury - lly);
+  flush();
+  use(at.font);
+  printf("%d %d %d %d %d %d %d %d EPSFBEG\n", llx, lly, w, urx - llx, h, ury - lly, at.h, at.v);
+  printf("%%%%BeginDocument: %s\n", path);
+  fwrite(s, 1, sbuf_len(&sb), stdout);
+  printf("%%%%EndDocument\nEPSFEND\n");
+out:
+  sbuf_done(&sb);
+}
+#endif
+
+static void
+print_string(const char *s)
+{
+  struct sbuf sb;
+
+  sbuf_init(&sb);
+  post_string(&sb, s);
+  fputs(sbuf_buf(&sb), stdout);
+  sbuf_done(&sb);
+}
+
+#if FEATURE_DPOST_LINKS
+/* a name, which a string stands in for when it holds what a name cannot */
+static void
+name_of(const char *s)
+{
+  const char *p;
+
+  for (p = s; *p > ' ' && *p < 0x7f && !strchr("()<>[]{}/%", *p); p++)
+    ;
+  if (!*p && p > s) {
+    printf("/%s", s);
+  } else {
+    struct sbuf sb;
+
+    sbuf_init(&sb);
+    post_string(&sb, s);
+    printf("%s cvn", sbuf_buf(&sb));
+    sbuf_done(&sb);
+  }
+}
+
+static void
+ps_link(const char *target, int w, int h)
+{
+  flush();
+  printf("[ /Rect [ %d %d t %d %d t ] ", at.h, at.v, at.h + w, at.v + h);
+  if (*target == '#') {
+    printf("/Dest ");
+    name_of(target + 1);
+  } else if (isdigit((unsigned char)*target)) {
+    printf("/Page %d", atoi(target));
+  } else {
+    printf("/Action << /Subtype /URI /URI ");
+    print_string(target);
+    printf(" >> /Open true");
+  }
+  printf(" /Subtype /Link /LNK pdfmark\n");
+}
+
+static void
+view(const struct dest *d)
+{
+  if (d->off > 0)
+    printf(" /View [/XYZ null %d null]", (height - d->off) * 72 / dev_res);
+}
+
+static void
+ps_names(const struct dest *d, size_t n)
+{
+  size_t i;
+
+  for (i = 0; i < n; i++) {
+    if (!d[i].page)
+      continue;
+    printf("[ /Dest ");
+    name_of(d[i].text);
+    printf(" /Page %d", d[i].page);
+    view(&d[i]);
+    printf(" /DEST pdfmark\n");
+  }
+}
+
+static void
+ps_marks(const struct dest *d, size_t n)
+{
+  size_t i, j;
+
+  for (i = 0; i < n; i++) {
+    int below = 0;
+
+    for (j = i + 1; j < n && d[j].level > d[i].level; j++)
+      below += d[j].level == d[i].level + 1;
+    printf("[ /Title ");
+    print_string(d[i].text);
+    if (d[i].page)
+      printf(" /Page %d", d[i].page);
+    if (below)
+      printf(" /Count %d", below);
+    view(&d[i]);
+    printf(" /OUT pdfmark\n");
+  }
+}
+#endif
+
+#if FEATURE_DPOST_SETTINGS
+/* the variables set, which the restore at the end of a page forgets. -1 when not set */
+static int linewidth = -1, linecap = -1, linejoin = -1;
+static int in_page;
+
+static void
+apply_settings(void)
+{
+  flush();
+  if (linewidth >= 0) {
+    printf("/linewidth %d.%02d def\n", linewidth / 100, linewidth % 100);
+    set_size = 0; /* the width of a line goes with the font, which is chosen again */
+  }
+  if (linecap >= 0)
+    printf("%d setlinecap\n", linecap);
+  if (linejoin >= 0)
+    printf("%d setlinejoin\n", linejoin);
+}
+
+static int
+ps_set(const char *name, const char *value)
+{
+  int *var = !strcmp("linewidth", name)  ? &linewidth
+             : !strcmp("linecap", name)  ? &linecap
+             : !strcmp("linejoin", name) ? &linejoin
+                                         : NULL;
+  int  n;
+
+  if (!var)
+    return -1;
+  if ((n = post_number(name, value)) >= 0) {
+    *var = n;
+    if (in_page)
+      apply_settings();
+  }
+  return 0;
+}
+#endif
+
+static int npages;
+
+static void
+ps_page(int number, int ordinal)
+{
+  npages = ordinal;
+  printf("%%%%Page: %d %d\n/saveobj save def\nmark\n%d pagesetup\n", number, ordinal, number);
+  if (job.magnify != 1)
+    printf("%.4f dup scale\n", job.magnify);
+  /* a restored state holds none of what was set */
+  set_font[0] = '\0';
+  set_colour = turned = 0;
+#if FEATURE_DPOST_SETTINGS
+  in_page = 1;
+  apply_settings();
+#endif
+}
+
+static void
+ps_pageend(void)
+{
+  flush();
+#if FEATURE_DPOST_SETTINGS
+  in_page = 0;
+#endif
+  printf("cleartomark\nshowpage\nsaveobj restore\n");
+}
+
+static void
+ps_begin(void)
+{
+  height = job.height * dev_res / 254;
+  printf("%%!PS-Adobe-2.0\n%%%%Version: 1.0\n");
+  if (info[INFO_TITLE])
+    printf("%%%%Title: %.*s\n", (int)strcspn(info[INFO_TITLE], "\r\n"), info[INFO_TITLE]);
+  printf("%%%%Creator: troff\n%%%%DocumentFonts: (atend)\n%%%%Pages: (atend)\n%%%%EndComments\n");
+  printf("%%%%BeginProlog\n/resolution %d def\n", dev_res);
+  printf("/pagesize [%d %d] def\n", (job.width * 72 + 127) / 254, (job.height * 72 + 127) / 254);
+  printf("/linewidth %d.%02d def\n\n%s", job.linewidth / 100, job.linewidth % 100, prolog);
+  printf("%%%%EndProlog\n%%%%BeginSetup\n");
+  printf("<< /PageSize pagesize /ImagingBBox null >> setpagedevice\n");
+  if (job.copies > 1)
+    printf("<< /NumCopies %d >> setpagedevice\n", job.copies);
+  printf("mark\nsetup\n%%%%EndSetup\n");
+}
+
+static void
+ps_end(void)
+{
+  size_t i;
+  int    k;
+
+  printf("[");
+  for (k = 0; k < NINFO; k++) {
+    if (info[k]) {
+      printf(" /%s ", info_keys[k]);
+      print_string(info[k]);
+    }
+  }
+  printf(" /DOCINFO pdfmark\n%%%%Trailer\ndone\n%%%%DocumentFonts: ");
+  for (i = 0; i < nfonts; i++) {
+    printf("%s%s", i ? " " : "", fonts[i]);
+    free(fonts[i]);
+  }
+  free(fonts);
+  printf("\n%%%%Pages: %d\n%%%%EOF\n", npages);
 }
 
 const struct backend ps_backend = {
-    "ps",
-    .out        = ps_out,
-    .outc       = ps_outc,
-    .outh       = ps_outh,
-    .outv       = ps_outv,
-    .outrel     = ps_outrel,
-    .outfont    = ps_outfont,
-    .outsize    = ps_outsize,
-    .outheight  = ps_outheight,
-    .outslant   = ps_outslant,
-    .outcolor   = ps_outcolor,
-    .outrotate  = ps_outrotate,
-    .outeps     = ps_outeps,
-    .outpdf     = ps_outpdf,
-    .outlink    = ps_outlink,
-    .outmark    = ps_outmark,
-    .outname    = ps_outname,
-    .outset     = ps_outset,
-    .outpage    = ps_outpage,
-    .outmnt     = ps_outmnt,
-    .outgname   = ps_outgname,
-    .drawt      = ps_drawt,
-    .drawbeg    = ps_drawbeg,
-    .drawend    = ps_drawend,
-    .drawmbeg   = ps_drawmbeg,
-    .drawmend   = ps_drawmend,
-    .drawl      = ps_drawl,
-    .drawc      = ps_drawc,
-    .drawe      = ps_drawe,
-    .drawa      = ps_drawa,
-    .draws      = ps_draws,
-    .docheader  = ps_docheader,
-    .doctrailer = ps_doctrailer,
-    .docpagebeg = ps_docpagebeg,
-    .docpageend = ps_docpageend,
+    .name      = "ps",
+    .noun      = "PostScript",
+    .begin     = ps_begin,
+    .end       = ps_end,
+    .page      = ps_page,
+    .pageend   = ps_pageend,
+    .glyph     = ps_glyph,
+    .path      = ps_path,
+    .line      = ps_line,
+    .ellipse   = ps_ellipse,
+    .arc       = ps_arc,
+    .spline    = ps_spline,
+    .stroke    = ps_stroke,
+    .thickness = ps_thickness,
+    .turn      = ps_turn,
+    .code      = ps_code,
+#if FEATURE_DPOST_PICTURES
+    .pictures = "eps",
+    .picture  = ps_picture,
+#endif
+#if FEATURE_DPOST_LINKS
+    .link  = ps_link,
+    .names = ps_names,
+    .marks = ps_marks,
+#endif
+#if FEATURE_DPOST_SETTINGS
+    .set = ps_set,
+#endif
 };

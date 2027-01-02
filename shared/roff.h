@@ -93,6 +93,7 @@ struct font  *font_opendev(const char *dir, const char *dev, const char *name);
 void          font_close(struct font *);
 struct glyph *font_glyph(struct font *, char *id);
 struct glyph *font_find(struct font *, char *name);
+struct glyph *font_code(struct font *, int code); /* by the number its font file gives it */
 int           font_map(struct font *, char *name, char *id);
 int           font_mapped(struct font *, char *name);
 int           font_special(struct font *);

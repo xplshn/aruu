@@ -1,7 +1,5 @@
 /*
- * NEATPOST: NEATROFF'S POSTSCRIPT/PDF POSTPROCESSOR
- *
- * Copyright (C) 2013-2026 Ali Gholami Rudi <ali at rudi dot ir> et al.
+ * Copyright (C) 2012-2026 Ali Gholami Rudi <ali at rudi dot ir> et al.
  *
  * Permission to use, copy, modify, and/or distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
@@ -15,11 +13,14 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
+/* dpost: draws the pages troff describes. this file reads the description and says what is asked of
+ * the writer of a format */
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <locale.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,690 +29,50 @@
 
 #include "post.h"
 
+struct cursor at;
+struct job    job = {.width = 2100, .height = 2970, .linewidth = 40, .copies = 1, .magnify = 1};
+
+const char *const info_keys[NINFO] = {"Title", "Author", "Subject", "Keywords", "Creator"};
+const char       *info[NINFO]      = {[INFO_CREATOR] = "troff"};
+
 static const struct backend *backend;
+/* the one of the page being read: nothing happens on a page -o passes over */
+static const struct backend *out;
+static const struct backend  nowhere = {.name = ""};
 static int                   failed;
 
-#define ILNLEN 1024 /* line limit of input files */
-
-static int ps_pagewidth  = 2100; /* of a4, in tenths of a millimetre */
-static int ps_pageheight = 2970;
-static int ps_linewidth  = 40; /* drawing line thickness in thousandths of an em */
-static int o_pages;            /* output pages */
-
-const char *const post_infokeys[NINFO]  = {"Title", "Author", "Subject", "Keywords", "Creator"};
-char              post_info[NINFO][256] = {[INFO_CREATOR] = "Neatroff"};
+static const char *fontdir = ROFF_FONTS;
+static char       *device; /* what x T of the input names */
+static int         resolution, begun;
 
 /* the variables of -d, set once the document has begun */
-static char **sets;
-static size_t nsets;
+static const char **sets;
+static size_t       nsets;
 
-/* bookmarks */
-static char (*mark_desc)[256]; /* bookmark description */
-static int *mark_page;         /* bookmark page */
-static int *mark_offset;       /* bookmark offset */
-static int *mark_level;        /* bookmark level */
-static int  mark_n;            /* number of bookmarks */
-static int  mark_sz;           /* allocated size of bookmark arrays */
+/* the pages of -o, all of them when there are none */
+static struct range {
+  int first, last;
+}            *ranges;
+static size_t nranges;
 
-/* named destinations */
-static char (*name_desc)[64]; /* reference name */
-static int *name_page;        /* reference page */
-static int *name_offset;      /* reference offset */
-static int  name_n;           /* number of references */
-static int  name_sz;          /* allocated size of name arrays */
+/* the numbers the input gives the pages written, in their order */
+static int   *numbers;
+static size_t npages, pages_sz;
+static int    inpage;
 
-static int
-next(void)
-{
-  return getc(stdin);
-}
+/* what no page comes near, so that sums and products of positions and sizes stay within an int */
+enum { FAR = 1 << 26, LARGE = 1 << 14 };
 
-static void
-back(int c)
-{
-  ungetc(c, stdin);
-}
+#if FEATURE_DPOST_LINKS
+static struct places {
+  struct dest *d;
+  size_t       n, sz;
+} names, marks;
+#endif
 
-static int
-utf8len(int c)
-{
-  if (~c & 0xc0) /* ASCII or invalid */
-    return c > 0;
-  if (~c & 0x20)
-    return 2;
-  if (~c & 0x10)
-    return 3;
-  if (~c & 0x08)
-    return 4;
-  return 1;
-}
-
-static int
-nextutf8(char *s)
-{
-  int c = next();
-  int l = utf8len(c);
-  int i;
-  if (c < 0)
-    return 0;
-  s[0] = c;
-  for (i = 1; i < l; i++)
-    s[i] = next();
-  s[l] = '\0';
-  return l;
-}
-
-/* skip blanks */
-static void
-nextskip(void)
-{
-  int c;
-  do {
-    c = next();
-  } while (isspace(c));
-  back(c);
-}
-
-static int
-nextnum(void)
-{
-  int c;
-  int n   = 0;
-  int neg = 0;
-  nextskip();
-  while (1) {
-    c = next();
-    if (!n && (c == '-' || c == '+')) {
-      neg = c == '-';
-      continue;
-    }
-    if (!isdigit(c))
-      back(c);
-    if (c < 0 || !isdigit(c))
-      break;
-    n = n * 10 + c - '0';
-  }
-  return neg ? -n : n;
-}
-
-static int
-readnum(int *n)
-{
-  int c;
-  do {
-    c = next();
-  } while (c == ' ');
-  back(c);
-  if (c == '-' || c == '+' || (c >= '0' && c <= '9')) {
-    *n = nextnum();
-    return 0;
-  }
-  return 1;
-}
-
-static int
-iseol(void)
-{
-  int c;
-  do {
-    c = next();
-  } while (c == ' ');
-  back(c);
-  return c == '\n';
-}
-
-/* skip until the end of line */
-static void
-nexteol(void)
-{
-  int c;
-  do {
-    c = next();
-  } while (c >= 0 && c != '\n');
-}
-
-static int
-nextword(char *s, long sz)
-{
-  char *e = s + sz - 1;
-  int   c;
-  nextskip();
-  c = next();
-  while (c >= 0 && !isspace(c)) {
-    if (s < e)
-      *s++ = c;
-    c = next();
-  }
-  if (c >= 0)
-    back(c);
-  *s = '\0';
-  return s >= e;
-}
-
-/* read until eol */
-static int
-readln(char *s, long sz)
-{
-  char *e = s + sz - 1;
-  int   c;
-  c = next();
-  while (c > 0 && c != '\n') {
-    if (s < e)
-      *s++ = c;
-    c = next();
-  }
-  if (c == '\n')
-    back(c);
-  *s = '\0';
-  return s >= e;
-}
-
-static void
-postline(void)
-{
-  int h, v;
-  while (!readnum(&h) && !readnum(&v))
-    backend->drawl(h, v);
-}
-
-static void
-postarc(void)
-{
-  int h1, v1, h2, v2;
-  if (!readnum(&h1) && !readnum(&v1) && !readnum(&h2) && !readnum(&v2))
-    backend->drawa(h1, v1, h2, v2);
-}
-
-static void
-postspline(void)
-{
-  int h2, v2;
-  int h1 = nextnum();
-  int v1 = nextnum();
-  if (iseol()) {
-    backend->drawl(h1, v1);
-    return;
-  }
-  while (!readnum(&h2) && !readnum(&v2)) {
-    backend->draws(h1, v1, h2, v2);
-    h1 = h2;
-    v1 = v2;
-  }
-  backend->draws(h1, v1, 0, 0);
-}
-
-static void
-postpoly(void)
-{
-  int l = 'l';
-  int c;
-  while (!iseol() && (l == 'l' || l == '~' || l == 'a')) {
-    do {
-      c = next();
-    } while (c == ' ');
-    back(c);
-    if (c != '-' && c != '+' && (c < '0' || c > '9')) {
-      l = c;
-      while (c >= 0 && !isspace(c))
-        c = next();
-      continue;
-    }
-    if (l == 'l')
-      postline();
-    if (l == '~')
-      postspline();
-    if (l == 'a')
-      postarc();
-  }
-}
-
-static void
-postdraw(void)
-{
-  int h1, v1;
-  int c = next();
-  if (c == 't') {
-    backend->drawt(nextnum());
-    nexteol();
-    return;
-  }
-  backend->drawbeg();
-  switch (tolower(c)) {
-    case 'l':
-      h1 = nextnum();
-      v1 = nextnum();
-      backend->drawl(h1, v1);
-      break;
-    case 'c':
-      backend->drawc(nextnum());
-      break;
-    case 'e':
-      h1 = nextnum();
-      v1 = nextnum();
-      backend->drawe(h1, v1);
-      break;
-    case 'a':
-      postarc();
-      break;
-    case '~':
-      postspline();
-      break;
-    case 'p':
-      postpoly();
-      break;
-  }
-  backend->drawend(c == 'p' || c == 'P', c == 'E' || c == 'C' || c == 'P');
-  nexteol();
-}
-
-static int
-strcut(char *dst, char **srcptr, long dstlen)
-{
-  char *dstend = dst + dstlen - 1;
-  char *src    = *srcptr;
-  while (*src == ' ' || *src == '\n')
-    src++;
-  if (src[0] == '"') {
-    src++;
-    while (*src && (src[0] != '"' || src[1] == '"')) {
-      if (*src == '"')
-        src++;
-      *(dst < dstend ? dst++ : dst) = *src++;
-    }
-    if (*src == '"')
-      src++;
-  } else {
-    while (*src && *src != ' ' && *src != '\n')
-      *(dst < dstend ? dst++ : dst) = *src++;
-  }
-  *dst    = '\0';
-  *srcptr = src;
-  return dst >= dstend;
-}
-
-static void
-postps(void)
-{
-  char cmd[ILNLEN];
-  char arg[ILNLEN];
-  if (nextword(cmd, sizeof(cmd)) || readln(arg, sizeof(arg)))
-    return;
-  if (!strcmp("PS", cmd) || !strcmp("ps", cmd)) {
-    if (backend->out)
-      backend->out("%s\n", arg);
-    else
-      post_failed("%s cannot run PostScript\n", backend->name);
-  } else if (!strcmp("BeginObject", cmd) || !strcmp("EndObject", cmd)) {
-    if (!backend->drawmbeg)
-      post_failed("%s cannot run PostScript\n", backend->name);
-    else if (*cmd == 'B')
-      backend->drawmbeg(arg);
-    else
-      backend->drawmend(arg);
-  } else if (!strchr(cmd, ':') /* a word ending in one names the device it is for, not this */
-             && strcmp("rotate", cmd) && strcmp("eps", cmd) && strcmp("pdf", cmd)
-             && strcmp("name", cmd) && strcmp("mark", cmd) && strcmp("link", cmd)
-             && strcmp("info", cmd) && strcmp("set", cmd)) {
-    weprintf("no \\X %s is known\n", cmd);
-  }
-  if (!strcmp("rotate", cmd))
-    backend->outrotate(atoi(arg));
-  if (!strcmp("eps", cmd) || !strcmp("pdf", cmd)) {
-    char  path[1 << 12];
-    int   hwid, vwid;
-    char *spec = arg;
-    if (!strcut(path, &spec, sizeof(path))) {
-      int nspec = sscanf(spec, "%d %d", &hwid, &vwid);
-      if (nspec < 1)
-        hwid = 0;
-      if (nspec < 2)
-        vwid = 0;
-      if (path[0] && !strcmp("eps", cmd))
-        backend->outeps(path, hwid, vwid);
-      if (path[0] && !strcmp("pdf", cmd))
-        backend->outpdf(path, hwid, vwid);
-    }
-  }
-  if (!strcmp("name", cmd)) {
-    char *spec = arg;
-    if (name_n == name_sz) {
-      name_sz     = name_sz == 0 ? 128 : name_sz * 2;
-      name_desc   = erecallocarray(name_desc, name_n, name_sz, sizeof(name_desc[0]));
-      name_page   = erecallocarray(name_page, name_n, name_sz, sizeof(name_page[0]));
-      name_offset = erecallocarray(name_offset, name_n, name_sz, sizeof(name_offset[0]));
-    }
-    if (!strcut(name_desc[name_n], &spec, sizeof(name_desc[name_n]))) {
-      int nspec = sscanf(spec, "%d %d", &name_page[name_n], &name_offset[name_n]);
-      if (name_desc[name_n][0] && nspec > 0)
-        name_n++;
-    } else {
-      post_failed("the name %s is too long\n", name_desc[name_n]);
-    }
-  }
-  if (!strcmp("mark", cmd)) {
-    char *spec = arg;
-    if (mark_n == mark_sz) {
-      mark_sz     = mark_sz == 0 ? 128 : mark_sz * 2;
-      mark_desc   = erecallocarray(mark_desc, mark_n, mark_sz, sizeof(mark_desc[0]));
-      mark_page   = erecallocarray(mark_page, mark_n, mark_sz, sizeof(mark_page[0]));
-      mark_offset = erecallocarray(mark_offset, mark_n, mark_sz, sizeof(mark_offset[0]));
-      mark_level  = erecallocarray(mark_level, mark_n, mark_sz, sizeof(mark_level[0]));
-    }
-    if (!strcut(mark_desc[mark_n], &spec, sizeof(mark_desc[mark_n]))) {
-      int nspec =
-          sscanf(spec, "%d %d %d", &mark_page[mark_n], &mark_offset[mark_n], &mark_level[mark_n]);
-      if (mark_desc[mark_n][0] && nspec > 0)
-        mark_n++;
-    } else {
-      post_failed("the bookmark %s is too long\n", mark_desc[mark_n]);
-    }
-  }
-  if (!strcmp("link", cmd)) {
-    char  link[1 << 12];
-    int   hwid, vwid;
-    char *spec = arg;
-    if (!strcut(link, &spec, sizeof(link))) {
-      int nspec = sscanf(spec, "%d %d", &hwid, &vwid);
-      if (link[0] && nspec == 2)
-        backend->outlink(link, hwid, vwid);
-    } else {
-      post_failed("the link %s is too long\n", link);
-    }
-  }
-  if (!strcmp("info", cmd)) {
-    char *spec = arg;
-    char  kwd[128];
-    int   i = 0;
-    while (*spec == ' ')
-      spec++;
-    while (*spec && *spec != ' ') {
-      if (i < (int)sizeof(kwd) - 1)
-        kwd[i++] = *spec;
-      spec++;
-    }
-    kwd[i] = '\0';
-    while (*spec == ' ')
-      spec++;
-    for (i = 0; i < NINFO && strcmp(kwd, post_infokeys[i]); i++)
-      ;
-    if (i < NINFO)
-      snprintf(post_info[i], sizeof(post_info[i]), "%.*s", (int)strcspn(spec, "\n"), spec);
-    else
-      weprintf("no document has a %s\n", kwd);
-  }
-  if (!strcmp("set", cmd)) {
-    char var[128];
-    char val[128];
-    if (sscanf(arg, "%127s %127s", var, val) == 2)
-      backend->outset(var, val);
-  }
-}
-
-static const char *postdir          = ROFF_FONTS;
-static char        postdev[PATHLEN] = ROFF_DEVICE; /* what "x T" of the input names */
-
-static void
-cmdset(const char *arg)
-{
-  char  var[128];
-  char *eq;
-
-  snprintf(var, sizeof(var), "%s", arg);
-  if ((eq = strchr(var, '='))) {
-    *eq = '\0';
-    backend->outset(var, eq + 1);
-  } else {
-    post_failed("-d takes name=value, not %s\n", var);
-  }
-}
-
-static void
-postx(void)
-{
-  char cmd[128];
-  char font[128];
-  int  pos;
-  nextword(cmd, sizeof(cmd));
-  switch (cmd[0]) {
-    case 'f':
-      pos = nextnum();
-      nextword(font, sizeof(font));
-      if (dev_mnt(pos, font, font) >= 0)
-        backend->outmnt(pos);
-      break;
-    case 'i':
-      if (dev_open(postdir, postdev)) {
-        eprintf("cannot open the device %s of %s\n", postdev, postdir);
-      }
-      /* its glyphs name no typeface, and are made up as they are met */
-      if (dev_cell && backend == &pdf_backend)
-        eprintf(
-            "the fonts of the terminal %s have no shapes for a PDF, -f txt writes text\n", postdev
-        );
-      backend->docheader(
-          *post_info[INFO_TITLE] ? post_info[INFO_TITLE] : NULL,
-          ps_pagewidth,
-          ps_pageheight,
-          ps_linewidth
-      );
-      /* after the header, which sets what these may change */
-      for (size_t i = 0; i < nsets; i++)
-        cmdset(sets[i]);
-      break;
-    case 'T':
-      nextword(postdev, sizeof(postdev));
-      break;
-    case 's':
-      break;
-    case 'H':
-      backend->outheight(nextnum());
-      break;
-    case 'S':
-      backend->outslant(nextnum());
-      break;
-    case 'X':
-      postps();
-      break;
-  }
-  nexteol();
-}
-
-static void
-postcmd(int c)
-{
-  char cs[GNLEN];
-  if (isdigit(c)) {
-    backend->outrel((c - '0') * 10 + next() - '0', 0);
-    nextutf8(cs);
-    backend->outc(cs);
-    return;
-  }
-  switch (c) {
-    case 's':
-      backend->outsize(nextnum());
-      break;
-    case 'f':
-      backend->outfont(nextnum());
-      break;
-    case 'H':
-      backend->outh(nextnum());
-      break;
-    case 'V':
-      backend->outv(nextnum());
-      break;
-    case 'h':
-      backend->outrel(nextnum(), 0);
-      break;
-    case 'v':
-      backend->outrel(0, nextnum());
-      break;
-    case 'c':
-      nextutf8(cs);
-      backend->outc(cs);
-      break;
-    case 'm':
-      nextword(cs, sizeof(cs));
-      backend->outcolor(clr_get(cs));
-      break;
-    case 'N':
-      nextnum();
-      break;
-    case 'C':
-      nextword(cs, sizeof(cs));
-      backend->outc(cs);
-      break;
-    case 'p':
-      if (o_pages)
-        backend->docpageend(o_pages);
-      o_pages = nextnum();
-      backend->docpagebeg(o_pages);
-      backend->outpage();
-      break;
-    case 'w':
-      break;
-    case 'n':
-      nextnum();
-      nextnum();
-      break;
-    case 'D':
-      postdraw();
-      break;
-    case 'x':
-      postx();
-      break;
-    case '#':
-      nexteol();
-      break;
-    default:
-      post_failed("unknown command %c\n", c);
-      nexteol();
-  }
-}
-
-static void
-post(void)
-{
-  int c;
-  while ((c = next()) >= 0)
-    if (!isspace(c))
-      postcmd(c);
-  if (o_pages)
-    backend->docpageend(o_pages);
-  if (name_n)
-    backend->outname(name_n, name_desc, name_page, name_offset);
-  if (mark_n)
-    backend->outmark(mark_n, mark_desc, mark_page, mark_offset, mark_level);
-}
-
-static struct paper {
-  char *name;
-  int   w, h;
-} papers[] = {
-    {"letter", 2159, 2794},
-    {"legal", 2159, 3556},
-    {"ledger", 4318, 2794},
-    {"tabloid", 2794, 4318},
-};
-
-/* a paper by name, by iso size (a4, b5, c6) or as WxH in tenths of a millimetre. -1 when it is none
- */
-static int
-setpagesize(const char *s)
-{
-  static const struct {
-    char series;
-    int  w, h; /* of the size 0 */
-  } iso[] = {{'a', 8410, 11890}, {'b', 10000, 14140}, {'c', 9170, 12970}};
-  size_t i;
-  int    n, w, h;
-  char   end;
-
-  for (i = 0; i < LEN(papers); i++) {
-    if (!strcmp(papers[i].name, s)) {
-      ps_pagewidth  = papers[i].w;
-      ps_pageheight = papers[i].h;
-      return 0;
-    }
-  }
-  if (sscanf(s, "%dx%d%c", &w, &h, &end) == 2 && w > 0 && h > 0) {
-    ps_pagewidth  = w;
-    ps_pageheight = h;
-    return 0;
-  }
-  for (i = 0; i < LEN(iso); i++) {
-    if (tolower((unsigned char)s[0]) != iso[i].series || !isdigit((unsigned char)s[1]) || s[2])
-      continue;
-    n             = s[1] - '0';
-    w             = ((n & 1) ? iso[i].h : iso[i].w) >> ((n + 1) >> 1);
-    h             = ((n & 1) ? iso[i].w : iso[i].h) >> (n >> 1);
-    ps_pagewidth  = w - w % 10;
-    ps_pageheight = h - h % 10;
-    return 0;
-  }
-  return -1;
-}
-
-/* the code point of the utf-8 character at s */
-static int
-utf8code(char *s)
-{
-  Rune r;
-
-  chartorune(&r, s);
-  return r;
-}
-
-static int
-pdftext_ascii(char *s)
-{
-  for (; *s; s++)
-    if (((unsigned char)*s) & 0x80 || *s == '(' || *s == ')')
-      return 0;
-  return 1;
-}
-
-/* encode s as pdf text string */
-static char *
-pdftext(char *s)
-{
-  struct sbuf *sb = sbuf_make();
-  if (pdftext_ascii(s)) {
-    sbuf_add(sb, '(');
-    sbuf_append(sb, s);
-    sbuf_add(sb, ')');
-    return sbuf_take(sb);
-  }
-  /* read utf-8 and write utf-16 */
-  sbuf_append(sb, "<FEFF"); /* unicode byte order marker */
-  while (*s) {
-    int c = utf8code(s);
-    if ((c >= 0 && c <= 0xd7ff) || (c >= 0xe000 && c <= 0xffff)) {
-      sbuf_printf(sb, "%02X%02X", c >> 8, c & 0xff);
-    }
-    if (c >= 0x010000 && c <= 0x10ffff) {
-      int c1 = 0xd800 + ((c - 0x10000) >> 10);
-      int c2 = 0xdc00 + ((c - 0x10000) & 0x3ff);
-      sbuf_printf(sb, "%02X%02X", c1 >> 8, c1 & 0xff);
-      sbuf_printf(sb, "%02X%02X", c2 >> 8, c2 & 0xff);
-    }
-    s += utf8len((unsigned char)*s);
-  }
-  sbuf_add(sb, '>');
-  return sbuf_take(sb);
-}
-
-/* encode s as pdf text string; returns a static buffer */
-char *
-pdftext_static(char *s)
-{
-  static char buf[1024];
-  char       *r = pdftext(s);
-  snprintf(buf, sizeof(buf), "%s", r);
-  free(r);
-  return buf;
-}
-
-static const struct backend *const backends[] = {&pdf_backend, &ps_backend, &txt_backend};
+/* how far all is moved, in units of the device */
+static int    shift_h, shift_v;
+static double shift_x, shift_y; /* in inches, as -x and -y take it */
 
 void
 post_failed(const char *fmt, ...)
@@ -725,13 +86,13 @@ post_failed(const char *fmt, ...)
 }
 
 int
-post_number(const char *var, const char *val)
+post_number(const char *name, const char *value)
 {
   char *end;
-  long  n = strtol(val, &end, 10);
+  long  n = strtol(value, &end, 10);
 
-  if (end == val || (*end && *end != '\n') || n < 0 || n > INT_MAX) {
-    post_failed("%s takes a number, not %s\n", var, val);
+  if (end == value || *end || n < 0 || n > INT_MAX) {
+    post_failed("%s takes a number, not %s\n", name, value);
     return -1;
   }
   return (int)n;
@@ -740,81 +101,1046 @@ post_number(const char *var, const char *val)
 int
 post_readfile(struct sbuf *sb, const char *path)
 {
-  char    buf[1 << 12];
-  ssize_t n;
-  int     fd = open(path, O_RDONLY);
+  char    buf[1 << 14];
+  ssize_t n  = 0;
+  int     fd = strcmp(path, "-") ? open(path, O_RDONLY) : 0;
 
   while (fd >= 0 && (n = read(fd, buf, sizeof(buf))) > 0)
     sbuf_mem(sb, buf, n);
-  if (fd < 0 || n < 0) {
+  if (fd < 0 || n < 0)
     post_failed("read %s: %s\n", path, strerror(errno));
-    if (fd >= 0)
-      close(fd);
+  if (fd > 0)
+    close(fd);
+  return fd < 0 || n < 0 ? -1 : 0;
+}
+
+void
+post_string(struct sbuf *sb, const char *s)
+{
+  const char *p;
+  char        c[GNLEN];
+  char       *q = (char *)s;
+  Rune        r;
+
+  for (p = s; *p && !(*p & 0x80); p++)
+    ;
+  if (!*p) {
+    sbuf_add(sb, '(');
+    for (p = s; *p; p++) {
+      if (strchr("()\\", *p))
+        sbuf_add(sb, '\\');
+      sbuf_add(sb, *p);
+    }
+    sbuf_add(sb, ')');
+    return;
+  }
+  /* utf-16 after its byte order mark */
+  sbuf_append(sb, "<FEFF");
+  while (utf8read(&q, c)) {
+    chartorune(&r, c);
+    if (r > 0xffff)
+      sbuf_printf(
+          sb,
+          "%04X%04X",
+          (unsigned)(0xd800 + ((r - 0x10000) >> 10)),
+          (unsigned)(0xdc00 + ((r - 0x10000) & 0x3ff))
+      );
+    else
+      sbuf_printf(sb, "%04X", (unsigned)r);
+  }
+  sbuf_add(sb, '>');
+}
+
+void
+post_name(struct sbuf *sb, const char *s)
+{
+  for (; *s; s++) {
+    unsigned char c = (unsigned char)*s;
+
+    if (c > ' ' && c < 0x7f && !strchr("()<>[]{}/%#", c))
+      sbuf_add(sb, c);
+    else
+      sbuf_printf(sb, "#%02X", c);
+  }
+}
+
+/* the input: one file at a time, held whole */
+static struct {
+  const char *name, *p, *end;
+  long        line;
+} in;
+
+static void
+complain(const char *fmt, ...)
+{
+  char    msg[256];
+  va_list ap;
+
+  va_start(ap, fmt);
+  vsnprintf(msg, sizeof(msg), fmt, ap);
+  va_end(ap);
+  post_failed("%s:%ld: %s\n", in.name, in.line, msg);
+}
+
+static int
+peek(void)
+{
+  return in.p < in.end ? (unsigned char)*in.p : EOF;
+}
+
+static int
+next(void)
+{
+  int c = peek();
+
+  if (c != EOF) {
+    in.p++;
+    in.line += c == '\n';
+  }
+  return c;
+}
+
+static void
+blanks(void)
+{
+  while (peek() == ' ' || peek() == '\t')
+    in.p++;
+}
+
+static void
+skipline(void)
+{
+  int c;
+
+  while ((c = next()) != EOF && c != '\n')
+    ;
+}
+
+/* whether the line has no more to say */
+static int
+ended(void)
+{
+  blanks();
+  return peek() == '\n' || peek() == EOF;
+}
+
+/* 0 and a number, or -1 when none comes next */
+static int
+number(int *n)
+{
+  long long v = 0;
+  int       neg;
+
+  blanks();
+  neg = peek() == '-';
+  if (peek() == '-' || peek() == '+')
+    in.p++;
+  if (peek() < '0' || peek() > '9') {
+    *n = 0;
     return -1;
   }
-  close(fd);
+  while (peek() >= '0' && peek() <= '9') {
+    v = v * 10 + (next() - '0');
+    if (v > FAR)
+      v = FAR;
+  }
+  *n = (int)(neg ? -v : v);
   return 0;
 }
 
+static int
+need(void)
+{
+  int n;
+
+  if (number(&n))
+    complain("a number is missing");
+  return n;
+}
+
+/* the next word, in a buffer which lasts until the next one */
+static const char *
+word(void)
+{
+  static struct sbuf sb;
+
+  sbuf_cut(&sb, 0);
+  blanks();
+  while (peek() != EOF && !isspace(peek()))
+    sbuf_add(&sb, next());
+  return sbuf_buf(&sb);
+}
+
+/* one character of utf-8 */
+static const char *
+character(void)
+{
+  static char c[8];
+  int         lead = next(), n = 1;
+
+  if (lead == EOF)
+    return "";
+  c[0] = lead;
+  if ((lead & 0xe0) == 0xc0)
+    n = 2;
+  else if ((lead & 0xf0) == 0xe0)
+    n = 3;
+  else if ((lead & 0xf8) == 0xf0)
+    n = 4;
+  for (lead = 1; lead < n && (peek() & 0xc0) == 0x80; lead++)
+    c[lead] = next();
+  c[lead] = '\0';
+  return c;
+}
+
+static int
+within(long long n, int bound)
+{
+  return (int)(n > bound ? bound : n < -bound ? -bound : n);
+}
+
+static void
+move(int h, int v)
+{
+  at.h = within((long long)at.h + h, FAR);
+  at.v = within((long long)at.v + v, FAR);
+}
+
+/* a glyph no font has is said once for each name */
+static void
+missing(const char *name)
+{
+  static struct dict *said;
+
+  if (!said)
+    said = dict_make(64, 1);
+  if (dict_get(said, (char *)name) < 0) {
+    dict_put(said, (char *)name, 1);
+    complain("the font has no glyph %s", name);
+  }
+}
+
+static void
+glyph(struct glyph *g, const char *name)
+{
+  if (!out->glyph)
+    return;
+  if (!g && !out->shows_names)
+    missing(name);
+  else
+    out->glyph(g, name);
+}
+
+static void
+named(const char *name)
+{
+  struct glyph *g = NULL;
+
+  if (at.font && *name)
+    g = strncmp("GID=", name, 4) ? font_find(at.font, (char *)name)
+                                 : font_glyph(at.font, (char *)name + 4);
+  glyph(g, name);
+}
+
+static void
+draw_line(void)
+{
+  int h, v;
+
+  while (!number(&h) && !number(&v)) {
+    if (out->line)
+      out->line(h, v);
+    move(h, v);
+  }
+}
+
+static void
+draw_arc(void)
+{
+  int h1, v1, h2, v2;
+
+  if (number(&h1) || number(&v1) || number(&h2) || number(&v2))
+    return;
+  if (out->arc)
+    out->arc(h1, v1, h2, v2);
+  move(h1 + h2, v1 + v2);
+}
+
+static void
+spline_piece(int h1, int v1, int h2, int v2)
+{
+  if (out->spline)
+    out->spline(h1, v1, h2, v2);
+  move(h1, v1);
+}
+
+static void
+draw_spline(void)
+{
+  int h1, v1, h2, v2;
+
+  if (number(&h1) || number(&v1))
+    return;
+  if (ended()) { /* one step is a straight line */
+    if (out->line)
+      out->line(h1, v1);
+    move(h1, v1);
+    return;
+  }
+  while (!number(&h2) && !number(&v2)) {
+    spline_piece(h1, v1, h2, v2);
+    h1 = h2;
+    v1 = v2;
+  }
+  spline_piece(h1, v1, 0, 0);
+}
+
+/* a polygon: pieces of lines, splines after ~ and arcs after a */
+static void
+draw_polygon(void)
+{
+  int kind = 'l';
+
+  while (!ended()) {
+    if (peek() != '-' && peek() != '+' && !isdigit(peek())) {
+      kind = next();
+      word();
+      continue;
+    }
+    if (kind == 'l')
+      draw_line();
+    else if (kind == '~')
+      draw_spline();
+    else if (kind == 'a')
+      draw_arc();
+    else
+      return;
+  }
+}
+
+static void
+draw(void)
+{
+  int c = next(), w, h;
+
+  if (c == 't') {
+    w = need();
+    if (out->thickness)
+      out->thickness(w);
+    return;
+  }
+  if (!c || !strchr("lLcCeEaApP~", c)) {
+    complain("D%c draws nothing known", c);
+    return;
+  }
+  if (out->path)
+    out->path();
+  switch (tolower(c)) {
+    case 'l':
+      w = need();
+      h = need();
+      if (out->line)
+        out->line(w, h);
+      move(w, h);
+      break;
+    case 'c':
+    case 'e':
+      w = need();
+      h = tolower(c) == 'e' ? need() : w;
+      if (out->ellipse)
+        out->ellipse(w, h);
+      move(w, 0);
+      break;
+    case 'a':
+      draw_arc();
+      break;
+    case '~':
+      draw_spline();
+      break;
+    case 'p':
+      draw_polygon();
+      break;
+  }
+  if (out->stroke)
+    out->stroke(c == 'p' || c == 'P', c == 'E' || c == 'C' || c == 'P');
+}
+
+#if FEATURE_DPOST_PICTURES || FEATURE_DPOST_LINKS || FEATURE_DPOST_DOCINFO || FEATURE_DPOST_SETTINGS
+/* the argument of a request: a word, or a string in quotes which two quotes stand for in. the
+ * caller frees it */
+static char *
+argument(const char **s)
+{
+  struct sbuf *sb = sbuf_make();
+  const char  *p  = *s;
+
+  while (*p == ' ')
+    p++;
+  if (*p == '"') {
+    for (p++; *p && (*p != '"' || p[1] == '"'); p++) {
+      p += *p == '"';
+      sbuf_add(sb, *p);
+    }
+    p += *p == '"';
+  } else {
+    while (*p && *p != ' ')
+      sbuf_add(sb, *p++);
+  }
+  *s = p;
+  return sbuf_take(sb);
+}
+#endif
+
+static void
+set(const char *name, const char *value)
+{
+  if (!backend->set || backend->set(name, value))
+    post_failed("%s knows no %s of %s\n", backend->noun, name, value);
+}
+
+static void
+x_code(const char *request, const char *arg)
+{
+  if (!backend->code)
+    post_failed("%s cannot run PostScript\n", backend->noun);
+  else if (out->code)
+    out->code(request, arg);
+}
+
+#if FEATURE_DPOST_ROTATE
+static void
+x_rotate(const char *request, const char *arg)
+{
+  (void)request;
+  if (out->turn)
+    out->turn(atoi(arg));
+}
+#endif
+
+#if FEATURE_DPOST_PICTURES
+static void
+x_picture(const char *request, const char *arg)
+{
+  char *path = argument(&arg);
+  int   w = 0, h = 0, n;
+
+  n = sscanf(arg, "%d %d", &w, &h);
+  if (n < 2)
+    h = 0;
+  if (!*path)
+    complain("\\X'%s' names no file", request);
+  else if (!backend->picture)
+    post_failed("%s cannot show the picture %s\n", backend->noun, path);
+  else if (strcmp(request, backend->pictures))
+    post_failed(
+        "%s cannot hold the %s %s\n",
+        backend->noun,
+        strcmp(request, "eps") ? "PDF" : "PostScript",
+        path
+    );
+  else if (out->picture)
+    out->picture(path, w, h);
+  free(path);
+}
+#endif
+
+#if FEATURE_DPOST_LINKS
+static void
+x_link(const char *request, const char *arg)
+{
+  char *target = argument(&arg);
+  int   w, h;
+
+  (void)request;
+  if (!*target || sscanf(arg, "%d %d", &w, &h) != 2)
+    complain("\\X'link' takes a target, a width and a height");
+  else if (out->link)
+    out->link(target, w, h);
+  free(target);
+}
+
+/* \X'name' and \X'mark': a text, the page it is on and how far down, and for a mark its level */
+static void
+x_place(const char *request, const char *arg)
+{
+  struct places *p = strcmp(request, "mark") ? &names : &marks;
+  struct dest    d = {0};
+
+  d.text = argument(&arg);
+  if (!*d.text || sscanf(arg, "%d %d %d", &d.page, &d.off, &d.level) < 1) {
+    complain("\\X'%s' takes a text and a page", request);
+    free(d.text);
+    return;
+  }
+  if (p->n == p->sz) {
+    p->sz = p->sz ? 2 * p->sz : 64;
+    p->d  = ereallocarray(p->d, p->sz, sizeof(p->d[0]));
+  }
+  p->d[p->n++] = d;
+}
+#endif
+
+#if FEATURE_DPOST_DOCINFO
+static void
+x_info(const char *request, const char *arg)
+{
+  char *key = argument(&arg);
+  int   i;
+
+  (void)request;
+  while (*arg == ' ')
+    arg++;
+  for (i = 0; i < NINFO && strcmp(key, info_keys[i]); i++)
+    ;
+  if (i < NINFO)
+    info[i] = estrdup(arg);
+  else
+    weprintf("no document has a %s\n", key);
+  free(key);
+}
+#endif
+
+#if FEATURE_DPOST_SETTINGS
+static void
+x_set(const char *request, const char *arg)
+{
+  char *name = argument(&arg), *value = argument(&arg);
+
+  (void)request;
+  set(name, value);
+  free(name);
+  free(value);
+}
+#endif
+
+static const struct request {
+  const char *name;
+  void (*run)(const char *request, const char *arg);
+  int on_page; /* it puts something where the cursor is */
+} requests[] = {
+    {"PS", x_code, 1},
+    {"ps", x_code, 1},
+    {"BeginObject", x_code, 1},
+    {"EndObject", x_code, 1},
+#if FEATURE_DPOST_ROTATE
+    {"rotate", x_rotate, 1},
+#endif
+#if FEATURE_DPOST_PICTURES
+    {"eps", x_picture, 1},
+    {"pdf", x_picture, 1},
+#endif
+#if FEATURE_DPOST_LINKS
+    {"link", x_link, 1},
+    {"name", x_place, 0},
+    {"mark", x_place, 0},
+#endif
+#if FEATURE_DPOST_DOCINFO
+    {"info", x_info, 0},
+#endif
+#if FEATURE_DPOST_SETTINGS
+    {"set", x_set, 0},
+#endif
+};
+
+/* x X request text */
+static void
+device_control(void)
+{
+  static struct sbuf line;
+  char              *request = estrdup(word());
+  const char        *arg;
+  size_t             i;
+
+  sbuf_cut(&line, 0);
+  while (peek() != EOF && peek() != '\n')
+    sbuf_add(&line, next());
+  arg = sbuf_buf(&line);
+  arg += *arg == ' ';
+  for (i = 0; i < LEN(requests) && strcmp(request, requests[i].name); i++)
+    ;
+  if (i < LEN(requests) && !inpage && out == &nowhere && requests[i].on_page)
+    complain("\\X'%s' comes before the first page", request);
+  else if (i < LEN(requests))
+    requests[i].run(request, arg);
+  else if (*request && !strchr(request, ':')) /* one ending in a colon is for another device */
+    weprintf("no \\X %s is known\n", request);
+  free(request);
+}
+
+static void
+init(void)
+{
+  size_t i;
+
+  if (begun)
+    return;
+  if (!device)
+    device = estrdup(ROFF_DEVICE);
+  dev_open(fontdir, device);
+  if (resolution && resolution != dev_res)
+    eprintf(
+        "the input counts %d units in an inch and the device %s %d\n", resolution, device, dev_res
+    );
+  shift_h = (int)lround(shift_x * dev_res);
+  shift_v = (int)lround(shift_y * dev_res);
+  begun   = 1;
+  if (backend->begin)
+    backend->begin();
+  /* after the header, which sets what these may change */
+  for (i = 0; i < nsets; i++) {
+    char *name = estrdup(sets[i]), *value = strchr(name, '=');
+
+    if (value) {
+      *value++ = '\0';
+      set(name, value);
+    } else {
+      post_failed("-d takes name=value, not %s\n", name);
+    }
+    free(name);
+  }
+}
+
+static void
+control(void)
+{
+  int c, n;
+
+  c = *word();
+  switch (c) {
+    case 'T':
+      free(device);
+      device = estrdup(word());
+      break;
+    case 'r':
+      resolution = need();
+      break;
+    case 'i':
+      init();
+      break;
+    case 'f':
+      n = need();
+      dev_mount(n, word());
+      break;
+    case 'H':
+      at.height = within(need(), LARGE);
+      break;
+    case 'S':
+      at.slant = within(need(), 89);
+      break;
+    case 'X':
+      if (!begun)
+        complain("\\X comes before x init");
+      else
+        device_control();
+      break;
+    case 's': /* stop, pause and trailer end nothing that has to be done here */
+    case 'p':
+    case 't':
+      break;
+    default:
+      complain("unknown command x %c", c);
+  }
+  skipline();
+}
+
+static void
+endpage(void)
+{
+  if (inpage && out->pageend)
+    out->pageend();
+  inpage = 0;
+}
+
+static int
+selected(int page)
+{
+  size_t i;
+
+  for (i = 0; i < nranges; i++)
+    if (page >= ranges[i].first && page <= ranges[i].last)
+      return 1;
+  return !nranges;
+}
+
+static void
+newpage(int number)
+{
+  if (!begun)
+    eprintf("%s:%ld: a page comes before x init\n", in.name, in.line);
+  endpage();
+  at.h   = shift_h;
+  at.v   = shift_v;
+  out    = selected(number) ? backend : &nowhere;
+  inpage = 1;
+  if (out == &nowhere)
+    return;
+  if (npages == pages_sz) {
+    pages_sz = pages_sz ? 2 * pages_sz : 64;
+    numbers  = ereallocarray(numbers, pages_sz, sizeof(numbers[0]));
+  }
+  numbers[npages++] = number;
+  if (out->page)
+    out->page(number, (int)npages);
+}
+
+static void
+command(int c)
+{
+  int n;
+
+  /* what is drawn or written needs a page to be on */
+  if (!inpage && (isdigit(c) || (c && strchr("cCND", c)))) {
+    complain("a page has not begun");
+    skipline();
+    return;
+  }
+  if (isdigit(c)) { /* two digits move right, and a character follows */
+    n = (c - '0') * 10;
+    c = next();
+    if (!isdigit(c)) {
+      complain("two digits and a character are cut short");
+      return;
+    }
+    move(n + c - '0', 0);
+    named(character());
+    return;
+  }
+  switch (c) {
+    case 's':
+      n = need();
+      if (n > 0)
+        at.size = within(n, LARGE);
+      break;
+    case 'f':
+      n = need();
+      if (dev_font(n))
+        at.font = dev_font(n);
+      else
+        complain("no font is mounted at %d", n);
+      break;
+    case 'H':
+      at.h = need() + shift_h;
+      break;
+    case 'V':
+      at.v = need() + shift_v;
+      break;
+    case 'h':
+      move(need(), 0);
+      break;
+    case 'v':
+      move(0, need());
+      break;
+    case 'c':
+      named(character());
+      break;
+    case 'C':
+      named(word());
+      break;
+    case 'N':
+      n = need();
+      {
+        char name[16];
+
+        snprintf(name, sizeof(name), "N %d", n);
+        glyph(at.font ? font_code(at.font, n) : NULL, name);
+      }
+      break;
+    case 'm':
+#if FEATURE_DPOST_COLOR
+      at.colour = clr_get(word());
+#else
+      complain("colours are not built in");
+      word();
+#endif
+      break;
+    case 'p':
+      newpage(need());
+      break;
+    case 'w': /* a space between words: the move after it says how wide */
+      break;
+    case 'n': /* the end of a line */
+      need();
+      need();
+      break;
+    case 'D':
+      draw();
+      skipline();
+      break;
+    case 'x':
+      control();
+      break;
+    case '#':
+      skipline();
+      break;
+    default:
+      complain("unknown command %c", c);
+      skipline();
+  }
+}
+
+static void
+read_input(const char *path)
+{
+  struct sbuf sb;
+  int         c;
+
+  sbuf_init(&sb);
+  if (!post_readfile(&sb, path)) {
+    in.name = strcmp(path, "-") ? path : "<stdin>";
+    in.p    = sbuf_buf(&sb);
+    in.end  = in.p + sbuf_len(&sb);
+    in.line = 1;
+    while ((c = next()) != EOF)
+      if (!isspace(c))
+        command(c);
+  }
+  sbuf_done(&sb);
+}
+
+#if FEATURE_DPOST_LINKS
+/* from the numbers of the input to those of the pages written */
+static void
+place(struct places *p, void (*write)(const struct dest *, size_t))
+{
+  size_t i, j;
+
+  for (i = 0; i < p->n; i++) {
+    for (j = 0; j < npages && numbers[j] != p->d[i].page; j++)
+      ;
+    p->d[i].page = j < npages ? (int)j + 1 : 0;
+    p->d[i].off += shift_v;
+  }
+  if (p->n && write)
+    write(p->d, p->n);
+  for (i = 0; i < p->n; i++)
+    free(p->d[i].text);
+  free(p->d);
+}
+#endif
+
+static void
+finish(void)
+{
+  endpage();
+  if (!begun)
+    return;
+#if FEATURE_DPOST_LINKS
+  place(&names, backend->names);
+  place(&marks, backend->marks);
+#endif
+  if (backend->end)
+    backend->end();
+}
+
+/* -o: pages and ranges of them, such as 1,3-5,-2,8- */
+static void
+page_list(const char *s)
+{
+  const char *arg = s;
+
+  while (*s) {
+    struct range r = {1, INT_MAX};
+    char        *end;
+
+    if (isdigit((unsigned char)*s)) {
+      r.first = r.last = (int)strtol(s, &end, 10);
+      s                = end;
+    } else if (*s != '-') {
+      eprintf("%s is no list of pages\n", arg);
+    }
+    if (*s == '-') {
+      s++;
+      r.last = INT_MAX;
+      if (isdigit((unsigned char)*s)) {
+        r.last = (int)strtol(s, &end, 10);
+        s      = end;
+      }
+    }
+    if (*s && *s != ',')
+      eprintf("%s is no list of pages\n", arg);
+    s += *s == ',';
+    ranges            = ereallocarray(ranges, nranges + 1, sizeof(ranges[0]));
+    ranges[nranges++] = r;
+  }
+}
+
+static double
+inches(const char *s)
+{
+  char  *end;
+  double d = strtod(s, &end);
+
+  if (end == s || *end || !(d > -1000 && d < 1000))
+    eprintf("%s is no number of inches\n", s);
+  return d;
+}
+
+#if FEATURE_DPOST_PAPER
+static const struct {
+  const char *name;
+  int         w, h;
+} papers[] = {
+    {"letter", 2159, 2794},
+    {"legal", 2159, 3556},
+    {"ledger", 4318, 2794},
+    {"tabloid", 2794, 4318},
+};
+
+/* a paper by name, by iso size (a4, b5, c6) or as WxH in tenths of a millimetre. -1 when it is none
+ */
+static int
+paper(const char *s)
+{
+  static const struct {
+    char series;
+    int  w, h; /* of the size 0, in hundredths of a millimetre */
+  } iso[] = {{'a', 8410, 11890}, {'b', 10000, 14140}, {'c', 9170, 12970}};
+  size_t i;
+  int    n, w, h;
+  char   end;
+
+  for (i = 0; i < LEN(papers); i++) {
+    if (!strcmp(papers[i].name, s)) {
+      job.width  = papers[i].w;
+      job.height = papers[i].h;
+      return 0;
+    }
+  }
+  if (sscanf(s, "%dx%d%c", &w, &h, &end) == 2 && w > 0 && h > 0) {
+    job.width  = w;
+    job.height = h;
+    return 0;
+  }
+  for (i = 0; i < LEN(iso); i++) {
+    if (tolower((unsigned char)s[0]) != iso[i].series || !isdigit((unsigned char)s[1]) || s[2])
+      continue;
+    n          = s[1] - '0';
+    w          = ((n & 1) ? iso[i].h : iso[i].w) >> ((n + 1) >> 1);
+    h          = ((n & 1) ? iso[i].w : iso[i].h) >> (n >> 1);
+    job.width  = w - w % 10;
+    job.height = h - h % 10;
+    return 0;
+  }
+  return -1;
+}
+#endif
+
+static const struct backend *const backends[] = {
+#if FEATURE_DPOST_PDF
+    &pdf_backend, /* the first is what is written when -f names none */
+#endif
+    &ps_backend,
+    &txt_backend,
+};
+
 // ?man dpost: draw the pages troff describes
-// ?man Dpost reads the output of troff(1) and writes the document as PDF or
-// ?man PostScript, or as the text of a terminal, which takes the input of a
-// ?man terminal device such as term. The device whose fonts it loads is the one
-// ?man the input names.
+// ?man Dpost reads the output of troff(1), from the files or the standard input,
+// ?man and writes the document as PostScript, or as the text of a terminal, which
+// ?man takes the input of a terminal device such as term. The device whose fonts
+// ?man it loads is the one the input names.
 // ?man
 // ?man Text shows straight lines, boxes and arrow heads as the characters which
 // ?man draw them, round shapes and curves as near as those allow, and no fill,
-// ?man weight or turn. Colour needs the style sgr. A PDF cannot be made from the
-// ?man fonts of a terminal, which name no typeface.
+// ?man weight or turn.
 // ?man
+#if FEATURE_DPOST_PDF
+// ?man A PDF is written too, with -f pdf, and is what is written when -f names no
+// ?man format. It cannot be made from the fonts of a terminal, which name no
+// ?man typeface.
+// ?man
+#endif
 // ?man The requests of \X are these. Each format says what it cannot do.
 // ?man
-// ?man `eps file width height`, `pdf file width height`
-// ?man : Put a picture in PostScript or a page of a PDF here.
-// ?man `info key value`
-// ?man : The Title, Author, Subject, Keywords or Creator of the document.
+// ?man `ps text`, `BeginObject text`, `EndObject text`
+// ?man : PostScript, as it is.
+// ?man
+#if FEATURE_DPOST_ROTATE
+// ?man `rotate degrees`
+// ?man : Turn what follows, until rotate 0.
+// ?man
+#endif
+#if FEATURE_DPOST_PICTURES
+// ?man `eps file width height`
+// ?man : Put the picture of an EPS file in PostScript, its lower left corner
+// ?man here, of this size in units of the device. A size of 0 follows from the
+// ?man other one.
+// ?man
+#endif
+#if FEATURE_DPOST_PDF && FEATURE_DPOST_PICTURES
+// ?man `pdf file width height`
+// ?man : Put the first page of a PDF into a PDF, in the same way.
+// ?man
+#endif
+#if FEATURE_DPOST_LINKS
 // ?man `link target width height`
 // ?man : A link from here to an address, or to a name after #.
 // ?man `mark title page offset level`, `name label page offset`
 // ?man : A bookmark, and a place a link can go to.
-// ?man `ps text`, `BeginObject text`, `EndObject text`
-// ?man : PostScript, as it is.
-// ?man `rotate degrees`
-// ?man : Turn what follows, until rotate 0.
-// ?man `set name value`
-// ?man : The same as -d.
 // ?man
-// ?man -d name=value: Set a variable of the format. PDF and PostScript know
-// ?man linewidth, linecap and linejoin. Text knows style: overstrike, the default,
-// ?man writes bold and underlined characters over backspaces as less(1) reads them,
-// ?man sgr writes them and the colours as a terminal takes them, and none writes
-// ?man the characters alone.
-// ?man -f format: Write pdf, which is the default, ps or txt.
+#endif
+#if FEATURE_DPOST_DOCINFO
+// ?man `info key value`
+// ?man : The Title, Author, Subject, Keywords or Creator of the document.
+// ?man
+#endif
+#if FEATURE_DPOST_SETTINGS
+// ?man `set name value`
+// ?man : The same as -d. PDF and PostScript know linewidth, linecap and linejoin
+// ?man too.
+// ?man
+#endif
+// ?man -c copies: Print this many copies of each page.
+// ?man -d name=value: Set a variable of the format. Text knows style: overstrike,
+// ?man the default, writes bold and underlined characters over backspaces as
+// ?man less(1) reads them, sgr writes them and the colours as a terminal takes
+// ?man them, and none writes the characters alone.
 // ?man -F dir: Read fonts from the directory.
+// ?man -f format: Write the format named, such as ps or txt.
 // ?man -l: Turn the paper to landscape.
+// ?man -m factor: Magnify the pages by the factor, from their top left corner.
+#if FEATURE_DPOST_GLYPH_NAMES
 // ?man -n: In PostScript, draw every glyph by its name.
+#endif
+// ?man -o list: Write only the pages listed, such as 1,3-5,8-, by the numbers
+// ?man troff gives them.
+#if FEATURE_DPOST_PAPER
 // ?man -p paper: Use the paper named: a4, which is the default, another size of
 // ?man the a, b and c series, letter, legal, ledger, tabloid, or a width and height
 // ?man in tenths of a millimetre, such as 2100x2970.
+#endif
+#if FEATURE_DPOST_DOCINFO
 // ?man -t title: Set the title of the document.
+#endif
 // ?man -w width: Draw lines this thick, in thousandths of an em. The default is 40.
+// ?man -x inches: Move what is on each page this far to the right.
+// ?man -y inches: Move what is on each page this far down.
 // ?man ## ENVIRONMENT
 // ?man ROFF_FONTS
 // ?man : The directory of the fonts, when -F does not name one.
 // ?man ## SEE ALSO
 // ?man eqn(1), refer(1), troff(1)
 // ?man ## DIAGNOSTICS
-// ?man The exit status is 1 when a font or an embedded file cannot be read, the
-// ?man input holds a command dpost does not know, or the format cannot do what the
-// ?man input asks.
+// ?man The exit status is 1 when a file or a font cannot be read, the input holds a
+// ?man command dpost does not know or a glyph its font has not, or the format
+// ?man cannot do what the input asks.
 // ?man ## HISTORY
 // ?man Dpost descends from neatpost, by Ali Gholami Rudi.
 static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-ln] [-f pdf|ps|txt] [-F fontdir] [-p paper] [-t title] [-w linewidth]"
-      " [-d name=value] <input >output\n",
+      "usage: %s [-l"
+#if FEATURE_DPOST_GLYPH_NAMES
+      "n"
+#endif
+      "] [-c copies] [-d name=value] [-F fontdir] [-f format] [-m factor] [-o list]"
+#if FEATURE_DPOST_PAPER
+      " [-p paper]"
+#endif
+#if FEATURE_DPOST_DOCINFO
+      " [-t title]"
+#endif
+      " [-w width] [-x inches] [-y inches] [file ...]\n",
       argv0
   );
 }
@@ -822,18 +1148,20 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  const char *format    = "pdf";
-  char       *paper     = NULL;
-  int         landscape = 0, gname = 0;
+  const char *format    = backends[0]->name;
+  int         landscape = 0;
   size_t      i;
 
   setlocale(LC_CTYPE, ""); /* the widths of characters */
   if (getenv(ROFF_FONTS_ENV))
-    postdir = getenv(ROFF_FONTS_ENV);
+    fontdir = getenv(ROFF_FONTS_ENV);
   ARGBEGIN
   {
+    case 'c':
+      job.copies = estrtonum(EARGF(usage()), 1, 9999);
+      break;
     case 'F':
-      postdir = EARGF(usage());
+      fontdir = EARGF(usage());
       break;
     case 'd':
       sets          = ereallocarray(sets, nsets + 1, sizeof(sets[0]));
@@ -845,47 +1173,70 @@ main(int argc, char *argv[])
     case 'l':
       landscape = 1;
       break;
+    case 'm': {
+      const char *s = EARGF(usage());
+      char       *end;
+
+      job.magnify = strtod(s, &end);
+      if (end == s || *end || !(job.magnify > 0 && job.magnify < 1000))
+        eprintf("%s is no factor to magnify by\n", s);
+      break;
+    }
+#if FEATURE_DPOST_GLYPH_NAMES
     case 'n':
-      gname = 1;
+      job.glyph_names = 1;
       break;
-    case 'p':
-      paper = EARGF(usage());
+#endif
+    case 'o':
+      page_list(EARGF(usage()));
       break;
+#if FEATURE_DPOST_PAPER
+    case 'p': {
+      const char *s = EARGF(usage());
+
+      if (paper(s))
+        eprintf("no paper is called %s\n", s);
+      break;
+    }
+#endif
+#if FEATURE_DPOST_DOCINFO
     case 't':
-      snprintf(post_info[INFO_TITLE], sizeof(post_info[INFO_TITLE]), "%s", EARGF(usage()));
+      info[INFO_TITLE] = EARGF(usage());
       break;
+#endif
     case 'w':
-      ps_linewidth = estrtonum(EARGF(usage()), 0, INT_MAX);
+      job.linewidth = estrtonum(EARGF(usage()), 0, 100000);
+      break;
+    case 'x':
+      shift_x = inches(EARGF(usage()));
+      break;
+    case 'y':
+      shift_y = inches(EARGF(usage()));
       break;
     default:
       usage();
   }
   ARGEND
-  if (argc)
-    usage();
   for (i = 0; i < LEN(backends) && strcmp(format, backends[i]->name); i++)
     ;
   if (i == LEN(backends))
-    usage();
+    eprintf("no format is called %s\n", format);
   backend = backends[i];
-  backend->outgname(gname);
-  if (paper && setpagesize(paper) < 0)
-    eprintf("no paper is called %s\n", paper);
+  out     = &nowhere;
   if (landscape) {
-    int t         = ps_pagewidth;
-    ps_pagewidth  = ps_pageheight;
-    ps_pageheight = t;
+    int t      = job.width;
+    job.width  = job.height;
+    job.height = t;
   }
-  post();
-  backend->doctrailer(o_pages);
+  if (!argc)
+    read_input("-");
+  for (; argc; argc--, argv++)
+    read_input(*argv);
+  finish();
   dev_close();
-  free(mark_desc);
-  free(mark_page);
-  free(mark_offset);
-  free(mark_level);
-  free(name_desc);
-  free(name_page);
-  free(name_offset);
   free(sets);
+  free(ranges);
+  free(numbers);
+  free(device);
   return fshut(stdout, "<stdout>") || failed;
 }

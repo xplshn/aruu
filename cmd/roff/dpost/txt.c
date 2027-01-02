@@ -1,7 +1,6 @@
 /* a page as the text of a terminal: a grid of cells, printed when the page ends. what is drawn with
  * lines goes into the same grid as the characters which draw boxes, and text is kept over it */
 #include <math.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,9 +41,7 @@ static struct row {
   int          n, sz;
 }         *rows;
 static int nrows, rowsz;
-static int curh, curv, curfn;
 static enum { PLAIN, OVERSTRIKE, SGR } how = OVERSTRIKE;
-static int colour; /* of what is drawn from here on. black is that of the terminal */
 
 /* the shape being drawn: the ends of its straight parts, points along its curves, its ellipse */
 static struct spots corners, dots;
@@ -54,10 +51,22 @@ static int          has_round;
 static struct arrow *arrows;
 static int           narrows, arrowsz;
 
+/* no terminal is this large, and a grid of that size would take all memory */
+enum { WIDEST = 1 << 13, LONGEST = 1 << 16 };
+
 static struct cell *
 cell_at(int y, int x)
 {
   struct row *r;
+
+  if (x >= WIDEST || y >= LONGEST) {
+    static struct cell lost;
+    static int         said;
+
+    if (!said++)
+      post_failed("what is drawn is far off the page\n");
+    return &lost;
+  }
 
   if (y >= rowsz) {
     int sz = y + 64;
@@ -91,18 +100,15 @@ style_of(struct font *fn)
 }
 
 static void
-txt_outc(char *c)
+txt_glyph(struct glyph *g, const char *name)
 {
-  struct glyph *g = dev_glyph(c, curfn);
-  const char   *s = g ? g->id : c;
-  struct cell  *cell;
-  int           x, y, style;
+  const char  *s = g ? g->id : name;
+  struct cell *cell;
+  int          x, y, style;
 
-  if (!dev_cell)
-    eprintf("text is written from the input of a terminal device\n");
-  x     = curh > 0 ? curh / dev_cell : 0;
-  y     = curv > dev_vert ? curv / dev_vert - 1 : 0;
-  style = style_of(dev_font(curfn));
+  x     = at.h > 0 ? at.h / dev_cell : 0;
+  y     = at.v > dev_vert ? at.v / dev_vert - 1 : 0;
+  style = style_of(g ? g->font : at.font);
   cell  = cell_at(y, x);
   /* what is printed over a character makes it bold or underlined, as on paper */
   if (cell->s[0] && !strcmp(cell->s, s))
@@ -115,7 +121,7 @@ txt_outc(char *c)
   }
   snprintf(cell->s, sizeof(cell->s), "%s", s);
   cell->style   = style;
-  cell->colour  = colour;
+  cell->colour  = at.colour;
   cell->covered = 0;
   if (g && g->wid > dev_cell)
     cell_at(y, x + 1)->covered = 1;
@@ -154,7 +160,7 @@ drawn_at(int y, int x)
 {
   struct cell *c = cell_at(y, x);
 
-  c->colour = colour;
+  c->colour = at.colour;
   return c;
 }
 
@@ -230,7 +236,7 @@ arrow_head(const struct spot *p)
   a->y      = row(p[0].v);
   a->dx     = fabs(dx) >= fabs(dy) ? (dx > 0 ? 1 : -1) : 0;
   a->dy     = a->dx ? 0 : (dy > 0 ? 1 : -1);
-  a->colour = colour;
+  a->colour = at.colour;
 }
 
 /* a head which would hide a line across its tip stands before it */
@@ -315,13 +321,10 @@ sgr(int style, int clr)
 }
 
 static void
-txt_flush(void)
+print_page(int last)
 {
-  int x, y, last;
+  int x, y;
 
-  place_arrows();
-  for (last = nrows; last > 0 && !rows[last - 1].n; last--)
-    ;
   for (y = 0; y < last; y++) {
     for (x = 0; x < rows[y].n; x++) {
       const struct cell *c = &rows[y].c[x];
@@ -347,6 +350,18 @@ txt_flush(void)
     sgr(0, 0);
     putchar('\n');
   }
+}
+
+static void
+txt_flush(void)
+{
+  int i, y, last;
+
+  place_arrows();
+  for (last = nrows; last > 0 && !rows[last - 1].n; last--)
+    ;
+  for (i = 0; i < job.copies; i++)
+    print_page(last);
   for (y = 0; y < nrows; y++) {
     if (rows[y].n)
       memset(rows[y].c, 0, rows[y].n * sizeof(rows[y].c[0]));
@@ -356,94 +371,65 @@ txt_flush(void)
 }
 
 static void
-txt_outh(int h)
-{
-  curh = h;
-}
-
-static void
-txt_outv(int v)
-{
-  curv = v;
-}
-
-static void
-txt_outrel(int h, int v)
-{
-  curh += h;
-  curv += v;
-}
-
-static void
-txt_drawbeg(void)
+txt_path(void)
 {
   corners.n = dots.n = 0;
   has_round          = 0;
-  pen.h              = curh;
-  pen.v              = curv;
-  add_spot(&corners, curh, curv);
+  pen.h              = at.h;
+  pen.v              = at.v;
+  add_spot(&corners, at.h, at.v);
 }
 
 static void
-txt_drawl(int h, int v)
+txt_line(int h, int v)
 {
-  txt_outrel(h, v);
-  add_spot(&corners, curh, curv);
-  pen.h = curh;
-  pen.v = curv;
+  pen.h = at.h + h;
+  pen.v = at.v + v;
+  add_spot(&corners, pen.h, pen.v);
 }
 
 static void
-txt_drawe(int h, int v)
+txt_ellipse(int w, int h)
 {
-  round_at.h   = curh;
-  round_at.v   = curv;
-  round_size.h = h;
-  round_size.v = v;
+  round_at.h   = at.h;
+  round_at.v   = at.v;
+  round_size.h = w;
+  round_size.v = h;
   has_round    = 1;
-  txt_outrel(h, 0);
-}
-
-static void
-txt_drawc(int c)
-{
-  txt_drawe(c, c);
 }
 
 /* an arc about the centre (h1, v1) from here, anticlockwise to (h2, v2) from the centre */
 static void
-txt_drawa(int h1, int v1, int h2, int v2)
+txt_arc(int h1, int v1, int h2, int v2)
 {
-  int    ch = curh + h1, cv = curv + v1;
+  int    ch = at.h + h1, cv = at.v + v1;
   double r     = hypot(h1, v1);
   double a     = atan2(v1, -h1);
   double sweep = atan2(-v2, h2) - a;
   int    n, i;
 
   while (sweep <= 0)
-    sweep += 2 * 3.14159265358979323846;
+    sweep += 2 * PI;
   /* a quarter turn which fits in a cell is the round corner of a box, where its two ends would
    * meet */
-  if (r <= 1.5 * dev_vert && fabs(sweep - 3.14159265358979323846 / 2) < 0.05) {
-    int hx = curh + h1 + h2, vx = curv + v1 + v2; /* where it ends */
-    int x = curh + hx - ch, y = curv + vx - cv;   /* the corner */
-    int sides = ((curh + hx > 2 * x) ? RIGHT : LEFT) | ((curv + vx > 2 * y) ? DOWN : UP);
+  if (r <= 1.5 * dev_vert && fabs(sweep - PI / 2) < 0.05) {
+    int hx = at.h + h1 + h2, vx = at.v + v1 + v2; /* where it ends */
+    int x = at.h + hx - ch, y = at.v + vx - cv;   /* the corner */
+    int sides = ((at.h + hx > 2 * x) ? RIGHT : LEFT) | ((at.v + vx > 2 * y) ? DOWN : UP);
 
     drawn_at(row(y), column(x))->ink |= sides | ROUND;
-    txt_outrel(h1 + h2, v1 + v2);
     return;
   }
   n = (int)(r * sweep / dev_cell) + 1;
   for (i = 0; i <= n; i++)
     add_spot(&dots, ch + (int)(r * cos(a + sweep * i / n)), cv - (int)(r * sin(a + sweep * i / n)));
-  txt_outrel(h1 + h2, v1 + v2);
 }
 
 /* a piece of a spline: from the pen, bent towards the next point, to half way past it */
 static void
-txt_draws(int h1, int v1, int h2, int v2)
+txt_spline(int h1, int v1, int h2, int v2)
 {
-  struct spot bend = {curh + h1, curv + v1};
+  struct spot bend = {at.h + h1, at.v + v1};
   struct spot to   = {bend.h + h2 / 2, bend.v + v2 / 2};
   int n = (abs(bend.h - pen.h) + abs(to.h - bend.h) + abs(bend.v - pen.v) + abs(to.v - bend.v))
               / dev_cell
@@ -460,12 +446,11 @@ txt_draws(int h1, int v1, int h2, int v2)
     );
   }
   pen = to;
-  txt_outrel(h1, v1);
 }
 
 /* a terminal shows the outline of what is drawn, and of what is filled only the heads of arrows */
 static void
-txt_drawend(int close, int fill)
+txt_stroke(int close, int fill)
 {
   int i;
 
@@ -485,65 +470,45 @@ txt_drawend(int close, int fill)
 }
 
 static void
-txt_outcolor(int c)
-{
-  colour = c;
-}
-
-static void
-txt_outrotate(int deg)
+txt_turn(int degrees)
 {
   static int said;
 
-  if (deg && !said++)
+  if (degrees && !said++)
     weprintf("a terminal cannot turn text\n");
 }
 
-static void
-txt_embed(char *path, int w, int h)
-{
-  post_failed("text cannot show the picture %s\n", path);
-  (void)w;
-  (void)h;
-}
-
-static void
-txt_outfont(int f)
-{
-  curfn = f;
-}
-
-static void
-txt_outset(char *var, char *val)
+static int
+txt_set(const char *name, const char *value)
 {
   static const char *const styles[] = {
       [PLAIN] = "none", [OVERSTRIKE] = "overstrike", [SGR] = "sgr"
   };
-  int i;
+  size_t i;
 
-  for (i = 0; i < (int)LEN(styles); i++) {
-    if (!strcmp(var, "style") && !strncmp(val, styles[i], strlen(styles[i]))
-        && strspn(val + strlen(styles[i]), "\n") == strlen(val + strlen(styles[i]))) {
+  for (i = 0; !strcmp(name, "style") && i < LEN(styles); i++) {
+    if (!strcmp(value, styles[i])) {
       how = i;
-      return;
+      return 0;
     }
   }
-  post_failed("text knows no %s of %s\n", var, val);
+  return -1;
 }
 
 static void
-txt_docpageend(int n)
+txt_begin(void)
 {
-  (void)n;
-  txt_flush();
+  if (!dev_cell)
+    eprintf("text is written from the input of a terminal device\n");
+  if (job.magnify != 1)
+    post_failed("text cannot be magnified\n");
 }
 
 static void
-txt_doctrailer(int pages)
+txt_end(void)
 {
   int y;
 
-  (void)pages;
   for (y = 0; y < rowsz; y++)
     free(rows[y].c);
   free(rows);
@@ -555,84 +520,20 @@ txt_doctrailer(int pages)
 }
 
 /* a terminal has no sizes, weights of lines or links, whose addresses the macros write out */
-static void
-no_int(int a)
-{
-  (void)a;
-}
-
-static void
-no_link(char *dst, int w, int h)
-{
-  (void)dst;
-  (void)w;
-  (void)h;
-}
-
-static void
-no_mark(int n, char (*desc)[256], int *page, int *off, int *level)
-{
-  (void)n;
-  (void)desc;
-  (void)page;
-  (void)off;
-  (void)level;
-}
-
-static void
-no_name(int n, char (*desc)[64], int *page, int *off)
-{
-  (void)n;
-  (void)desc;
-  (void)page;
-  (void)off;
-}
-
-static void
-no_void(void)
-{
-}
-
-static void
-no_header(char *title, int w, int h, int linewidth)
-{
-  (void)title;
-  (void)w;
-  (void)h;
-  (void)linewidth;
-}
-
 const struct backend txt_backend = {
-    .name       = "txt",
-    .outc       = txt_outc,
-    .outh       = txt_outh,
-    .outv       = txt_outv,
-    .outrel     = txt_outrel,
-    .outfont    = txt_outfont,
-    .outsize    = no_int,
-    .outheight  = no_int, /* a cell has one shape */
-    .outslant   = no_int,
-    .outcolor   = txt_outcolor,
-    .outrotate  = txt_outrotate,
-    .outeps     = txt_embed,
-    .outpdf     = txt_embed,
-    .outlink    = no_link,
-    .outmark    = no_mark,
-    .outname    = no_name,
-    .outset     = txt_outset,
-    .outpage    = no_void,
-    .outmnt     = no_int,
-    .outgname   = no_int,
-    .drawt      = no_int,
-    .drawbeg    = txt_drawbeg,
-    .drawend    = txt_drawend,
-    .drawl      = txt_drawl,
-    .drawc      = txt_drawc,
-    .drawe      = txt_drawe,
-    .drawa      = txt_drawa,
-    .draws      = txt_draws,
-    .docheader  = no_header,
-    .doctrailer = txt_doctrailer,
-    .docpagebeg = no_int,
-    .docpageend = txt_docpageend,
+    .name        = "txt",
+    .noun        = "text",
+    .shows_names = 1,
+    .begin       = txt_begin,
+    .end         = txt_end,
+    .pageend     = txt_flush,
+    .glyph       = txt_glyph,
+    .path        = txt_path,
+    .line        = txt_line,
+    .ellipse     = txt_ellipse,
+    .arc         = txt_arc,
+    .spline      = txt_spline,
+    .stroke      = txt_stroke,
+    .turn        = txt_turn,
+    .set         = txt_set,
 };

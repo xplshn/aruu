@@ -13,48 +13,59 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-/* the device the input was formatted for, and its mounted fonts */
+/* the fonts of the device the input was formatted for, by the position they are mounted at */
 #include <stdlib.h>
 #include <string.h>
 
 #include "post.h"
 
-static char         dev_dir[PATHLEN];
-static char         dev_dev[PATHLEN];
-static char         fn_name[NFONTS][FNLEN];
-static struct font *fn_font[NFONTS];
+static const char   *dev_dir, *dev_name;
+static struct font **fonts;
+static int           nfonts;
 
-struct font *
-dev_fontopen(char *name)
+void
+dev_open(const char *dir, const char *device)
 {
-  return font_opendev(dev_dir, dev_dev, name);
+  dev_dir  = dir;
+  dev_name = estrdup(device);
+  if (desc_read(dir, device, NULL, 0, NULL))
+    eprintf("cannot open the device %s of %s\n", device, dir);
 }
 
-int
-dev_mnt(int pos, char *id, char *name)
+struct font *
+dev_fontopen(const char *name)
+{
+  return font_opendev(dev_dir, dev_name, name);
+}
+
+struct font *
+dev_mount(int position, const char *name)
 {
   struct font *fn;
 
-  if (pos < 0 || pos >= NFONTS || !(fn = dev_fontopen(name))) {
-    post_failed("cannot mount the font %s at %d\n", name, pos);
-    return -1;
+  if (!dev_name)
+    eprintf("the input mounts a font before x init says which device it is for\n");
+  if (position < 0 || position > 0xffff || !(fn = dev_fontopen(name))) {
+    post_failed("cannot mount the font %s at %d\n", name, position);
+    return NULL;
   }
-  if (fn_font[pos])
-    font_close(fn_font[pos]);
-  if (fn_name[pos] != name)
-    snprintf(fn_name[pos], sizeof(fn_name[pos]), "%s", id);
-  fn_font[pos] = fn;
-  return pos;
+  if (position >= nfonts) {
+    fonts  = erecallocarray(fonts, nfonts, position + 16, sizeof(fonts[0]));
+    nfonts = position + 16;
+  }
+  /* one mounted over the font in use is in use from here on */
+  if (fonts[position]) {
+    if (at.font == fonts[position])
+      at.font = fn;
+    font_close(fonts[position]);
+  }
+  return fonts[position] = fn;
 }
 
-int
-dev_open(const char *dir, const char *dev)
+struct font *
+dev_font(int position)
 {
-  int count;
-
-  snprintf(dev_dir, sizeof(dev_dir), "%s", dir);
-  snprintf(dev_dev, sizeof(dev_dev), "%s", dev);
-  return desc_read(dir, dev, fn_name, NFONTS, &count);
+  return position >= 0 && position < nfonts ? fonts[position] : NULL;
 }
 
 void
@@ -62,36 +73,10 @@ dev_close(void)
 {
   int i;
 
-  for (i = 0; i < NFONTS; i++) {
-    if (fn_font[i])
-      font_close(fn_font[i]);
-    fn_font[i] = NULL;
-  }
-}
-
-struct glyph *
-dev_glyph(char *c, int fn)
-{
-  if (!dev_font(fn))
-    return NULL;
-  if (!strncmp("GID=", c, 4))
-    return font_glyph(fn_font[fn], c + 4);
-  return font_find(fn_font[fn], c);
-}
-
-struct font *
-dev_font(int pos)
-{
-  return pos >= 0 && pos < NFONTS ? fn_font[pos] : NULL;
-}
-
-int
-dev_fontid(struct font *fn)
-{
-  int i;
-
-  for (i = 0; i < NFONTS; i++)
-    if (fn_font[i] == fn)
-      return i;
-  return 0;
+  for (i = 0; i < nfonts; i++)
+    if (fonts[i])
+      font_close(fonts[i]);
+  free(fonts);
+  fonts  = NULL;
+  nfonts = 0;
 }
