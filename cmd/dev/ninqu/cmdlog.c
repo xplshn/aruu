@@ -1,15 +1,19 @@
 #include "ninqu.h"
 
+#include "wexec.h"
+
 #include <fcntl.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
-/* the command that made each output, by its hash, so a step whose command changed runs again as it
- * does under ninja. a line is "hash output", added as each step ends, so a build that stops keeps
+/* the command that made each output, by its hash, so a step whose command or program changed runs
+ * again. a line is "hash output", added as each step ends, so a build that stops keeps
  * what it did. a step about to run first gets the line "- output", a mark that it is running. the
  * mark is on disk before the step writes anything, so a step interrupted by a signal or a power cut
  * is never taken as built. an output with no line is judged by its times alone, as trees made
@@ -63,6 +67,36 @@ hash_word(uint64_t h, const char *s)
   return h;
 }
 
+/* the program a step runs is part of its command: what a compiler made is made again once the
+ * compiler changed. its size and time stand for its bytes, and one not found adds nothing */
+static uint64_t
+hash_program(uint64_t h, const char *name, const char *workdir)
+{
+  char        path[PATH_MAX], id[64], *found;
+  struct stat st;
+
+  if (name[0] != '/' && workdir[0] && strchr(name, '/')) {
+    if ((size_t)snprintf(path, sizeof path, "%s/%s", workdir, name) >= sizeof path)
+      return h;
+    name = path;
+  }
+  if (!(found = wwhich(name)))
+    return h;
+  if (stat(found, &st) == 0) {
+    snprintf(
+        id,
+        sizeof id,
+        "%lld %lld.%09ld",
+        (long long)st.st_size,
+        (long long)st.st_mtim.tv_sec,
+        (long)st.st_mtim.tv_nsec
+    );
+    h = hash_word(h, id);
+  }
+  free(found);
+  return h;
+}
+
 static void
 cmd_hash(const struct Inst *inst, char *out, size_t outsz)
 {
@@ -73,11 +107,16 @@ cmd_hash(const struct Inst *inst, char *out, size_t outsz)
     for (i = 0; i < inst->cmd.nstages; i++) {
       for (j = 0; j < inst->cmd.stages[i]->n; j++)
         h = hash_word(h, inst->cmd.stages[i]->v[j]);
+      if (inst->cmd.stages[i]->n)
+        h = hash_program(h, inst->cmd.stages[i]->v[0], inst->workdir);
       h = hash_word(h, "|");
     }
-  else
+  else {
     for (i = 0; i < inst->cmd.argv.n; i++)
       h = hash_word(h, inst->cmd.argv.v[i]);
+    if (inst->cmd.argv.n)
+      h = hash_program(h, inst->cmd.argv.v[0], inst->workdir);
+  }
   snprintf(out, outsz, "%016" PRIx64, h);
 }
 
