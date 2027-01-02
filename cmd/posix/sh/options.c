@@ -51,9 +51,7 @@
 #include "output.h"
 #include "trap.h"
 #include "var.h"
-#ifndef NO_HISTORY
 #include "lineedit.h"
-#endif
 
 char          *arg0;           /* value of $0 */
 struct shparam shellparam;     /* current positional parameters */
@@ -133,9 +131,7 @@ void
 optschanged(void)
 {
   setinteractive();
-#ifndef NO_HISTORY
   histedit();
-#endif
   setjobctl(mflag);
 }
 
@@ -315,6 +311,26 @@ setoption(int flag, int val)
   error("Illegal option -%c", flag);
 }
 
+// a copy of argc words and the NULL after them, the pointers and the words in one block
+static char **
+copyargs(int argc, char **argv)
+{
+  size_t size = (argc + 1) * sizeof(char *), len;
+  char **copy, *s;
+  int    i;
+
+  for (i = 0; i < argc; i++)
+    size += strlen(argv[i]) + 1;
+  copy = ckmalloc(size);
+  s    = (char *)(copy + argc + 1);
+  for (i = 0; i < argc; i++, s += len) {
+    len     = strlen(argv[i]) + 1;
+    copy[i] = memcpy(s, argv[i], len);
+  }
+  copy[argc] = NULL;
+  return copy;
+}
+
 /*
  * set the shell parameters
  */
@@ -322,14 +338,8 @@ setoption(int flag, int val)
 static void
 setparam(int argc, char **argv)
 {
-  char **newparam;
-  char **ap;
+  char **newparam = copyargs(argc, argv);
 
-  ap = newparam = ckmalloc((argc + 1) * sizeof *ap);
-  while (*argv) {
-    *ap++ = savestr(*argv++);
-  }
-  *ap = NULL;
   freeparam(&shellparam);
   shellparam.malloc  = 1;
   shellparam.nparam  = argc;
@@ -346,18 +356,10 @@ setparam(int argc, char **argv)
 void
 freeparam(struct shparam *param)
 {
-  char **ap;
-
-  if (param->malloc) {
-    for (ap = param->p; *ap; ap++)
-      ckfree(*ap);
+  if (param->malloc)
     ckfree(param->p);
-  }
-  if (param->optp) {
-    for (ap = param->optp; *ap; ap++)
-      ckfree(*ap);
+  if (param->optp)
     ckfree(param->optp);
-  }
 }
 
 /*
@@ -367,7 +369,7 @@ freeparam(struct shparam *param)
 int
 shiftcmd(int argc, char **argv)
 {
-  int i, n;
+  int n;
 
   n = 1;
   if (argc > 1)
@@ -376,9 +378,6 @@ shiftcmd(int argc, char **argv)
     return 1;
   INTOFF;
   shellparam.nparam -= n;
-  if (shellparam.malloc)
-    for (i = 0; i < n; i++)
-      ckfree(shellparam.p[i]);
   memmove(shellparam.p, shellparam.p + n, (shellparam.nparam + 1) * sizeof(shellparam.p[0]));
   shellparam.reset = 1;
   INTON;
@@ -423,8 +422,7 @@ getoptsreset(const char *value)
 int
 getoptscmd(int argc, char **argv)
 {
-  char **optbase = NULL, **ap;
-  int    i;
+  char **optbase = NULL;
 
   if (argc < 3)
     error("usage: getopts optstring var [arg]");
@@ -432,17 +430,11 @@ getoptscmd(int argc, char **argv)
   if (shellparam.reset == 1) {
     INTOFF;
     if (shellparam.optp) {
-      for (ap = shellparam.optp; *ap; ap++)
-        ckfree(*ap);
       ckfree(shellparam.optp);
       shellparam.optp = NULL;
     }
-    if (argc > 3) {
-      shellparam.optp = ckmalloc((argc - 2) * sizeof *ap);
-      memset(shellparam.optp, '\0', (argc - 2) * sizeof *ap);
-      for (i = 0; i < argc - 3; i++)
-        shellparam.optp[i] = savestr(argv[i + 3]);
-    }
+    if (argc > 3)
+      shellparam.optp = copyargs(argc - 3, argv + 3);
     INTON;
     optbase            = argc == 3 ? shellparam.p : shellparam.optp;
     shellparam.optnext = optbase;

@@ -66,6 +66,7 @@ struct redirtab {
 };
 
 static struct redirtab *redirlist;
+static struct pool      redirtabs;
 
 /*
  * we keep track of whether or not fd0 has been redirected. this is for
@@ -111,7 +112,7 @@ redirect(union node *redir, int flags)
   if (flags & REDIR_PUSH) {
     empty_redirs++;
     if (redir != NULL) {
-      sv = ckmalloc(sizeof(struct redirtab));
+      sv = pooltake(&redirtabs, sizeof(struct redirtab));
       for (i = 0; i < 10; i++)
         sv->renamed[i] = EMPTY;
       sv->fd0_redirected = fd0_redirected;
@@ -313,7 +314,7 @@ popredir(void)
   fd0_redirected = rp->fd0_redirected;
   empty_redirs   = rp->empty_redirs;
   redirlist      = rp->next;
-  ckfree(rp);
+  poolgive(&redirtabs, rp);
   INTON;
 }
 

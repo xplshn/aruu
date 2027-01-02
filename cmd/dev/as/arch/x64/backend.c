@@ -67,7 +67,9 @@ reloc(const struct Fixup *f)
     case SYM_PLAIN:
       break;
     case SYM_GOTPCREL:
-      return f->pcrel && f->size == 4 ? R_GOTPCREL : -1;
+      if (!f->pcrel || f->size != 4)
+        return -1;
+      return f->relax == 2 ? R_REX_GOTPCRELX : f->relax ? R_GOTPCRELX : R_GOTPCREL;
     case SYM_GOTTPOFF:
       return f->pcrel && f->size == 4 ? R_GOTTPOFF : -1;
     case SYM_TPOFF:
@@ -133,7 +135,18 @@ sectionable(int type)
 {
   if (elf32)
     return type != R_386_PLT32 && type != R_386_GOT32 && type != R_386_GOT32X && !tls_reloc(type);
-  return type != R_PLT32 && type != R_GOTPCREL && type != R_TLVP && !tls_reloc(type);
+  return type != R_PLT32 && type != R_GOTPCREL && type != R_GOTPCRELX && type != R_REX_GOTPCRELX && type != R_TLVP
+         && !tls_reloc(type);
+}
+
+/* a suffix that changes the relocation asks for the linker */
+static int
+settles(const struct Fixup *x)
+{
+  struct Fixup plain = *x;
+
+  plain.suffix = 0;
+  return !x->suffix || reloc(&plain) == reloc(x);
 }
 
 /* the no operation of each length that gas pads code with */
@@ -190,8 +203,13 @@ nops(uint8_t *p, size_t n, int bits)
   }
 }
 
-const struct Arch arch = {
-    .machine     = EM_X86_64,
+const struct Arch x64_arch = {
+    .name          = "x86_64",
+    .machine       = EM_X86_64,
+    .word          = 2,
+    .hash_comment  = 1,
+    .binds_globals = 1,
+    .settles       = settles,
     .parse       = x64_parse,
     .encode      = x64_encode,
     .relaxable   = relaxable,

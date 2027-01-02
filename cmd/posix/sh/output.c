@@ -42,11 +42,6 @@
  * output of the command via a pipe
  */
 
-#if FEATURE_SH_EXT
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
 #include <errno.h>
 #include <stdarg.h>
 #include <stdio.h> /* defines BUFSIZ */
@@ -65,11 +60,13 @@
 
 #define OUTBUFSIZ  BUFSIZ
 #define MEM_OUT    -2 /* output to dynamically allocated memory */
+#define MEMOUT_SIZE 64          // what memout starts with
+#define MEMOUT_KEEP (64 * 1024) // a larger buffer is not held for the next command
 #define OUTPUT_ERR 01 /* error occurred on output */
 
 struct output  output = {NULL, NULL, NULL, OUTBUFSIZ, 1, 0};
 struct output  errout = {NULL, NULL, NULL, 256, 2, 0};
-struct output  memout = {NULL, NULL, NULL, 64, MEM_OUT, 0};
+struct output  memout = {NULL, NULL, NULL, MEMOUT_SIZE, MEM_OUT, 0};
 struct output *out1   = &output;
 struct output *out2   = &errout;
 
@@ -197,6 +194,35 @@ outbin(const void *data, size_t len, struct output *file)
   p = data;
   while (len-- > 0)
     outc(*p++, file);
+}
+
+// what was written to memory leaves memout, with its length and its room. NULL when nothing was
+char *
+memouttake(int *len, int *size)
+{
+  char *buf = memout.buf;
+
+  *len           = buf ? memout.nextc - buf : 0;
+  *size          = memout.bufsize;
+  memout.buf     = NULL;
+  memout.nextc   = NULL;
+  memout.bufend  = NULL;
+  memout.bufsize = MEMOUT_SIZE;
+  return buf;
+}
+
+// a buffer of memouttake that was read: the next command substitution writes in it
+void
+memoutgive(char *buf, int size)
+{
+  if (memout.buf || size > MEMOUT_KEEP) {
+    ckfree(buf);
+    return;
+  }
+  memout.buf     = buf;
+  memout.nextc   = buf;
+  memout.bufend  = buf + size;
+  memout.bufsize = size;
 }
 
 void

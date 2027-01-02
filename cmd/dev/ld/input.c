@@ -378,9 +378,12 @@ read_shared(struct Object *o, const char *called)
 
       if (name >= nstr)
         continue;
-      if (shndx == SHN_UNDEF)
-        dynamic_asked(str + name);
-      else if (visibility != STV_HIDDEN && visibility != STV_INTERNAL)
+      if (visibility == STV_HIDDEN || visibility == STV_INTERNAL)
+        continue;
+      /* a program offers what the object leaves to it, and what it defines of
+       * its own, which takes the place of the one in the object */
+      dynamic_asked(str + name);
+      if (shndx != SHN_UNDEF)
         symbol_shared(str + name, type);
     }
   }

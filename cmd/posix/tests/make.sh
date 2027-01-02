@@ -23,4 +23,9 @@ printf 'CC = plain\nCC ?= never\nall:\n\t@echo $(CC)\n' > "$t/Makefile"
 check "plain" ""
 printf 'X ?= one\nX ?= two\nall:\n\t@echo $(X)\n' > "$t/Makefile"
 check "one" ""
+# -C changes directory before the makefile is read, each from the one before, and -f is found there
+mkdir -p "$t/one/two"
+printf 'all:\n\t@echo there\n' > "$t/one/two/Makefile"
+check "there" "" -C one -Ctwo
+check "there" "" -Cone/two -f Makefile
 exit $failed

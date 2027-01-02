@@ -3,445 +3,420 @@
 #include "diffutil.h"
 #include "util.h"
 
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
-struct region {
-  size_t from;
-  size_t to;
+/* the files in the order they are given. ALL stands for a hunk where no two agree */
+enum { MINE, OLD, YOURS, ALL };
+
+struct hunk3 {
+  struct diffrange r[3];
+  int              odd; /* the file that differs from the other two, or ALL */
 };
 
-struct pair_hunk {
-  struct region old;
-  struct region new;
+/* what a script or a merge does with a hunk */
+enum action {
+  KEEP,      /* the lines of mine stay */
+  TAKE,      /* the lines of yours replace them */
+  MARK,      /* mine and yours between markers */
+  MARK_OLD,  /* mine, old and yours between markers */
+  MARK_SAME, /* old and yours between markers, mine having what yours has */
 };
 
-enum hunk_kind {
-  HUNK_NONE,
-  HUNK_TYPE1,
-  HUNK_TYPE2,
-  HUNK_TYPE3,
+/* by the option: the action where only yours changed, where both made the same change, and where they disagree */
+struct apply {
+  enum action yours;
+  enum action same;
+  enum action overlap;
 };
 
-struct three_hunk {
-  enum hunk_kind kind;
-  struct region  r1;
-  struct region  r2;
-  struct region  r3;
-  int            dup;
-};
+static const struct apply apply_all       = { TAKE, MARK_SAME, MARK_OLD }; /* -A, and -m alone */
+static const struct apply apply_easy      = { TAKE, KEEP, KEEP };          /* -3 */
+static const struct apply apply_changes   = { TAKE, KEEP, TAKE };          /* -e */
+static const struct apply apply_marked    = { TAKE, KEEP, MARK };          /* -E */
+static const struct apply apply_overlaps  = { KEEP, KEEP, TAKE };          /* -x */
+static const struct apply apply_conflicts = { KEEP, KEEP, MARK };          /* -X */
 
-static int   aflag;
-static int   Tflag;
-static int   eflag;
-static int   Eflag;
-static int   xflag;
-static int   Xflag;
-static int   Aflag;
-static int   mflag;
-static int   iflag;
-static int   strip_cr;
-static char *labels[3];
-static int   nlabels;
+static struct linebuf file[3];
+static const char    *label[3];
+static int            Tflag;
+/* the last line written had no newline, which what comes after it must add */
+static int midline;
 
 static void
 usage(void)
 {
-  eprintf("usage: %s [-3aAeEimTxX] [-L label] file1 file2 file3\n", argv0);
-}
-
-static void
-convert_hunks(const struct diffhunks *in, struct pair_hunk **out, size_t *outn)
-{
-  size_t            i;
-  struct pair_hunk *p;
-
-  p = ecalloc(in->n + 1, sizeof(*p));
-  for (i = 0; i < in->n; i++) {
-    p[i].old.from = in->v[i].old.from;
-    p[i].old.to   = in->v[i].old.to;
-    p[i].new.from = in->v[i].new.from;
-    p[i].new.to   = in->v[i].new.to;
-  }
-  *out  = p;
-  *outn = in->n;
+  eprintf("usage: %s [-3aAeEimTxX] [-L label] mine old yours\n", argv0);
 }
 
 static int
-region_same(
-    const struct difffile *a, struct region *ra, const struct difffile *b, struct region *rb
-)
+same_lines(int a, struct diffrange ra, int b, struct diffrange rb)
 {
   size_t i;
-  if (ra->to - ra->from != rb->to - rb->from)
+
+  if (ra.to - ra.from != rb.to - rb.from)
     return 0;
-  for (i = 0; i < ra->to - ra->from; i++) {
-    if (a->lines[ra->from + i].len != b->lines[rb->from + i].len)
-      return 0;
-    if (memcmp(a->lines[ra->from + i].data, b->lines[rb->from + i].data, a->lines[ra->from + i].len)
-        != 0)
+  for (i = 0; i < ra.to - ra.from; i++) {
+    const struct line *x = &file[a].lines[ra.from + i], *y = &file[b].lines[rb.from + i];
+    if (x->len != y->len || memcmp(x->data, y->data, x->len))
       return 0;
   }
   return 1;
 }
 
-static int
-merge_hunks(
-    const struct difffile  *f1,
-    const struct difffile  *f2,
-    const struct difffile  *f3,
-    const struct pair_hunk *d13,
-    size_t                  n13,
-    const struct pair_hunk *d23,
-    size_t                  n23,
-    struct three_hunk     **out,
-    size_t                 *outn
-)
+/* joins the changes mine and yours each made to old. changes that overlap or touch, of either side, are one hunk, and
+ * the side that made none there has the lines of old, moved by what its changes before added */
+static size_t
+merge_hunks(const struct diffhunks *mine, const struct diffhunks *yours, struct hunk3 **out)
 {
-  struct three_hunk *hs;
-  size_t             i, j, k, cap;
-  int                have1, have2;
-  size_t             a1, a2, b1, b2;
+  const struct diffhunks *side[2] = { mine, yours };
+  static const int        of[2]   = { MINE, YOURS };
+  struct hunk3           *h       = ecalloc(mine->n + yours->n + 1, sizeof(*h));
+  size_t                  next[2] = { 0, 0 }, first[2], lo, hi, n = 0;
+  ptrdiff_t               moved[2] = { 0, 0 };
+  int                     s, grew;
 
-  cap = n13 + n23 + 4;
-  hs  = ecalloc(cap, sizeof(*hs));
-  k   = 0;
-  i = j = 0;
+  while (next[0] < mine->n || next[1] < yours->n) {
+    s = next[0] < mine->n &&
+                (next[1] >= yours->n || mine->v[next[0]].old.from <= yours->v[next[1]].old.from)
+            ? 0
+            : 1;
+    lo = hi = side[s]->v[next[s]].old.from;
+    memcpy(first, next, sizeof(first));
+    do {
+      for (grew = 0, s = 0; s < 2; s++)
+        for (; next[s] < side[s]->n && side[s]->v[next[s]].old.from <= hi; next[s]++, grew = 1)
+          if (side[s]->v[next[s]].old.to > hi)
+            hi = side[s]->v[next[s]].old.to;
+    } while (grew);
 
-  while (i < n13 || j < n23) {
-    have1 = i < n13;
-    have2 = j < n23;
-    a1    = have1 ? d13[i].new.from : 0;
-    a2    = have1 ? d13[i].new.to : 0;
-    b1    = have2 ? d23[j].old.from : 0;
-    b2    = have2 ? d23[j].old.to : 0;
-
-    if (have1 && (!have2 || a2 <= b1)) {
-      if (k + 1 >= cap) {
-        cap *= 2;
-        hs = erealloc(hs, cap * sizeof(*hs));
-      }
-      hs[k].kind    = HUNK_TYPE1;
-      hs[k].r1.from = d13[i].old.from;
-      hs[k].r1.to   = d13[i].old.to;
-      hs[k].r2.from = d13[i].new.from;
-      hs[k].r2.to   = d13[i].new.to;
-      hs[k].r3.from = d13[i].new.from;
-      hs[k].r3.to   = d13[i].new.to;
-      hs[k].dup     = 0;
-      k++;
-      i++;
-      continue;
-    }
-    if (have2 && (!have1 || b2 < a1)) {
-      if (k + 1 >= cap) {
-        cap *= 2;
-        hs = erealloc(hs, cap * sizeof(*hs));
-      }
-      hs[k].kind    = HUNK_TYPE2;
-      hs[k].r1.from = d23[j].old.from;
-      hs[k].r1.to   = d23[j].old.to;
-      hs[k].r2.from = d23[j].old.from;
-      hs[k].r2.to   = d23[j].old.to;
-      hs[k].r3.from = d23[j].new.from;
-      hs[k].r3.to   = d23[j].new.to;
-      hs[k].dup     = 0;
-      k++;
-      j++;
-      continue;
-    }
-    {
-      struct region r2;
-      size_t        extra_pre, extra_post;
-
-      r2.from    = a1 < b1 ? a1 : b1;
-      r2.to      = a2 > b2 ? a2 : b2;
-      extra_pre  = (a1 > b1) ? (a1 - b1) : (b1 - a1);
-      extra_post = (a2 > b2) ? (a2 - b2) : (b2 - a2);
-      if (k + 1 >= cap) {
-        cap *= 2;
-        hs = erealloc(hs, cap * sizeof(*hs));
-      }
-      hs[k].kind = HUNK_TYPE3;
-      hs[k].r2   = r2;
-      if (a1 >= b1) {
-        hs[k].r1.from = d13[i].old.from - extra_pre;
-        hs[k].r1.to   = d13[i].old.to + extra_post;
+    h[n].r[OLD].from = lo;
+    h[n].r[OLD].to   = hi;
+    for (s = 0; s < 2; s++) {
+      struct diffrange *r = &h[n].r[of[s]];
+      if (next[s] > first[s]) {
+        const struct diffhunk *a = &side[s]->v[first[s]], *b = &side[s]->v[next[s] - 1];
+        r->from  = a->new.from - (a->old.from - lo);
+        r->to    = b->new.to + (hi - b->old.to);
+        moved[s] = (ptrdiff_t)b->new.to - (ptrdiff_t)b->old.to;
       } else {
-        hs[k].r1.from = d13[i].old.from;
-        hs[k].r1.to   = d13[i].old.to + (extra_pre + extra_post);
+        r->from = (size_t)((ptrdiff_t)lo + moved[s]);
+        r->to   = (size_t)((ptrdiff_t)hi + moved[s]);
       }
-      if (b1 >= a1) {
-        hs[k].r3.from = d23[j].new.from - extra_pre;
-        hs[k].r3.to   = d23[j].new.to + extra_post;
-      } else {
-        hs[k].r3.from = d23[j].new.from;
-        hs[k].r3.to   = d23[j].new.to + (extra_pre + extra_post);
-      }
-      hs[k].dup = region_same(f1, &hs[k].r1, f3, &hs[k].r3);
-      k++;
-      i++;
-      j++;
     }
+    if (next[1] == first[1])
+      h[n].odd = MINE;
+    else if (next[0] == first[0])
+      h[n].odd = YOURS;
+    else
+      h[n].odd = same_lines(MINE, h[n].r[MINE], YOURS, h[n].r[YOURS]) ? OLD : ALL;
+    n++;
   }
-  *out  = hs;
-  *outn = k;
-  (void)f1;
-  (void)f2;
-  (void)f3;
-  return 0;
-}
-
-static void
-print_lines(const struct difffile *f, size_t from, size_t to)
-{
-  size_t i;
-  for (i = from; i < to; i++) {
-    fwrite(f->lines[i].data, 1, f->lines[i].len, stdout);
-    fputc('\n', stdout);
-  }
-}
-
-static void
-print_range_cmd(FILE *out, size_t from, size_t to, char op)
-{
-  if (to <= from) {
-    fprintf(out, "%zua\n", from == 0 ? 0 : from);
-  } else {
-    fprintf(out, "%zu", from + 1);
-    if (to - from > 1)
-      fprintf(out, ",%zu", to);
-    fprintf(out, "%c\n", op);
-  }
+  *out = h;
+  return n;
 }
 
 static int
-format_normal(
-    const struct three_hunk *hs,
-    size_t                   n,
-    const struct difffile   *f1,
-    const struct difffile   *f2,
-    const struct difffile   *f3
-)
+has_newline(const struct line *l)
 {
-  size_t i;
+  return l->data[l->len - 1] == '\n';
+}
+
+static void
+put_line(int f, size_t i)
+{
+  const struct line *l = &file[f].lines[i];
+
+  fwrite(l->data, 1, l->len, stdout);
+  midline = !has_newline(l);
+}
+
+static void
+end_line(void)
+{
+  if (midline)
+    putchar('\n');
+  midline = 0;
+}
+
+static void
+put_lines(int f, size_t from, size_t to)
+{
+  for (; from < to; from++)
+    put_line(f, from);
+}
+
+static void
+format_normal(const struct hunk3 *h, size_t n)
+{
+  static const char *tag[] = { "1", "2", "3", "" };
+  static const int   in_turn[] = { MINE, OLD, YOURS }, old_last[] = { MINE, YOURS, OLD };
+  const int         *order;
+  size_t             i, k;
+  int                j, f, silent;
+
   for (i = 0; i < n; i++) {
-    const struct three_hunk *h   = &hs[i];
-    const char              *tag = "";
-    if (h->kind == HUNK_TYPE1)
-      tag = "1";
-    else if (h->kind == HUNK_TYPE2)
-      tag = "2";
-    else if (h->kind == HUNK_TYPE3)
-      tag = h->dup ? "3" : "";
-    printf("====%s\n", tag);
-    if (h->kind == HUNK_TYPE1) {
-      printf("1:%zu", h->r1.from + 1);
-      if (h->r1.to - h->r1.from > 1)
-        printf(",%zu", h->r1.to);
-      printf("a\n");
-      printf("3:%zu", h->r3.from + 1);
-      if (h->r3.to - h->r3.from > 1)
-        printf(",%zu", h->r3.to);
-      printf("a\n");
-      print_lines(f1, h->r1.from, h->r1.to);
-    } else if (h->kind == HUNK_TYPE2) {
-      printf("2:%zu", h->r2.from + 1);
-      if (h->r2.to - h->r2.from > 1)
-        printf(",%zu", h->r2.to);
-      printf("a\n");
-      printf("3:%zu", h->r3.from + 1);
-      if (h->r3.to - h->r3.from > 1)
-        printf(",%zu", h->r3.to);
-      printf("a\n");
-      print_lines(f3, h->r3.from, h->r3.to);
-    } else {
-      printf("1:%zu", h->r1.from + 1);
-      if (h->r1.to - h->r1.from > 1)
-        printf(",%zu", h->r1.to);
-      printf("c\n");
-      printf("2:%zu", h->r2.from + 1);
-      if (h->r2.to - h->r2.from > 1)
-        printf(",%zu", h->r2.to);
-      printf("c\n");
-      printf("3:%zu", h->r3.from + 1);
-      if (h->r3.to - h->r3.from > 1)
-        printf(",%zu", h->r3.to);
-      printf("c\n");
-      print_lines(f1, h->r1.from, h->r1.to);
-      print_lines(f3, h->r3.from, h->r3.to);
+    printf("====%s\n", tag[h[i].odd]);
+    /* of the two files with the same lines only the second writes them */
+    silent = h[i].odd == ALL ? -1 : h[i].odd == MINE ? OLD : MINE;
+    order  = h[i].odd == OLD ? old_last : in_turn;
+    for (j = 0; j < 3; j++) {
+      struct diffrange r;
+
+      f = order[j];
+      r = h[i].r[f];
+      if (r.from == r.to)
+        printf("%d:%zua\n", f + 1, r.from);
+      else if (r.to - r.from == 1)
+        printf("%d:%zuc\n", f + 1, r.to);
+      else
+        printf("%d:%zu,%zuc\n", f + 1, r.from + 1, r.to);
+      if (f == silent)
+        continue;
+      for (k = r.from; k < r.to; k++) {
+        fputs(Tflag ? "\t" : "  ", stdout);
+        put_line(f, k);
+        if (midline) {
+          end_line();
+          puts("\\ No newline at end of file");
+        }
+      }
     }
   }
-  (void)f2;
-  return 0;
+}
+
+static enum action
+action_of(const struct apply *ap, const struct hunk3 *h)
+{
+  switch (h->odd) {
+    case YOURS:
+      return ap->yours;
+    case OLD:
+      return ap->same;
+    case ALL:
+      return ap->overlap;
+    default:
+      return KEEP;
+  }
 }
 
 static int
-format_ed(
-    const struct three_hunk *hs,
-    size_t                   n,
-    int                      overlap_only,
-    int                      show_all,
-    const struct difffile   *f2,
-    const struct difffile   *f3
-)
+is_marked(enum action a)
+{
+  return a == MARK || a == MARK_OLD || a == MARK_SAME;
+}
+
+#if FEATURE_DIFF3_EDSCRIPT
+static int
+is_dot(const struct line *l)
+{
+  return l->data[0] == '.' && l->len == 1 + (size_t)has_newline(l);
+}
+
+/* the lines of a text in an ed script, a lone dot written twice so that it does not end the input */
+static void
+put_input(int f, size_t from, size_t to)
+{
+  for (; from < to; from++) {
+    if (is_dot(&file[f].lines[from]))
+      puts("..");
+    else
+      put_line(f, from);
+    if (!has_newline(&file[f].lines[from]))
+      weprintf("%s: no newline at end of file\n", label[f]);
+    end_line();
+  }
+}
+
+/* takes the second dot off the lines put_input wrote twice, at being where its first line went */
+static void
+undot(int f, size_t from, size_t to, size_t at)
 {
   size_t i;
+
+  for (i = from; i < to; i++)
+    if (is_dot(&file[f].lines[i]))
+      printf("%zus/.//\n", at + (i - from));
+}
+
+static void
+put_command(struct diffrange r, char c)
+{
+  if (r.to - r.from > 1)
+    printf("%zu,%zu%c\n", r.from + 1, r.to, c);
+  else
+    printf("%zu%c\n", r.to, c);
+}
+
+/* last hunk first, so that the line numbers of the ones before it still hold */
+static void
+format_script(const struct apply *ap, const struct hunk3 *h, size_t n)
+{
+  size_t i, at;
+
   for (i = n; i > 0; i--) {
-    const struct three_hunk *h = &hs[i - 1];
+    const struct diffrange *r = h[i - 1].r;
+    enum action             a = action_of(ap, &h[i - 1]);
 
-    if (h->kind == HUNK_TYPE1) {
-      if (h->r1.to == h->r1.from) {
-        print_range_cmd(stdout, h->r2.from, h->r2.from, 'a');
-        print_lines(f2, h->r2.from, h->r2.from);
-        printf(".\n");
-      } else {
-        print_range_cmd(stdout, h->r2.from, h->r2.to, 'c');
-        print_lines(f2, h->r1.from, h->r1.to);
-        printf(".\n");
+    if (a == TAKE) {
+      if (r[YOURS].from == r[YOURS].to) {
+        put_command(r[MINE], 'd');
+        continue;
       }
-      continue;
-    }
-    if (h->kind == HUNK_TYPE2) {
-      print_range_cmd(stdout, h->r2.from, h->r2.to, 'c');
-      print_lines(f3, h->r3.from, h->r3.to);
-      printf(".\n");
-      continue;
-    }
-    if (h->dup) {
-      print_range_cmd(stdout, h->r2.from, h->r2.to, 'c');
-      print_lines(f2, h->r1.from, h->r1.to);
-      printf(".\n");
-      continue;
-    }
-    if (overlap_only)
-      continue;
-    if (show_all) {
-      print_range_cmd(stdout, h->r2.from, h->r2.to, 'c');
-      print_lines(f3, h->r3.from, h->r3.to);
-      printf(".\n");
-    }
-  }
-  return 0;
-}
-
-#if FEATURE_DIFF3_MERGE
-static int
-format_merge(
-    const struct three_hunk *hs,
-    size_t                   n,
-    const struct difffile   *f1,
-    const struct difffile   *f2,
-    const struct difffile   *f3
-)
-{
-  size_t      i, j;
-  size_t      cursor;
-  const char *l1, *l2, *l3;
-
-  l1     = nlabels >= 1 ? labels[0] : "file1";
-  l2     = nlabels >= 2 ? labels[1] : "file2";
-  l3     = nlabels >= 3 ? labels[2] : "file3";
-  cursor = 0;
-  for (i = 0; i < n; i++) {
-    const struct three_hunk *h = &hs[i];
-    for (j = cursor; j < h->r2.from; j++) {
-      fwrite(f2->lines[j].data, 1, f2->lines[j].len, stdout);
-      fputc('\n', stdout);
-    }
-    cursor = h->r2.to;
-    if (h->kind == HUNK_TYPE1) {
-      print_lines(f1, h->r1.from, h->r1.to);
-    } else if (h->kind == HUNK_TYPE2) {
-      print_lines(f3, h->r3.from, h->r3.to);
-    } else if (h->dup) {
-      print_lines(f1, h->r1.from, h->r1.to);
-    } else {
-      printf("<<<<<<< %s\n", l1);
-      print_lines(f1, h->r1.from, h->r1.to);
-      printf("||||||| %s\n", l2);
-      print_lines(f2, h->r2.from, h->r2.to);
-      printf("=======\n");
-      print_lines(f3, h->r3.from, h->r3.to);
-      printf(">>>>>>> %s\n", l3);
+      put_command(r[MINE], r[MINE].from == r[MINE].to ? 'a' : 'c');
+      put_input(YOURS, r[YOURS].from, r[YOURS].to);
+      puts(".");
+      undot(YOURS, r[YOURS].from, r[YOURS].to, r[MINE].from + 1);
+    } else if (a == MARK || a == MARK_OLD) {
+      printf("%zua\n", r[MINE].to);
+      at = r[MINE].to + 1;
+      if (a == MARK_OLD) {
+        printf("||||||| %s\n", label[OLD]);
+        put_input(OLD, r[OLD].from, r[OLD].to);
+      }
+      puts("=======");
+      put_input(YOURS, r[YOURS].from, r[YOURS].to);
+      printf(">>>>>>> %s\n.\n", label[YOURS]);
+      if (a == MARK_OLD) {
+        undot(OLD, r[OLD].from, r[OLD].to, at + 1);
+        at += r[OLD].to - r[OLD].from + 1;
+      }
+      undot(YOURS, r[YOURS].from, r[YOURS].to, at + 1);
+      printf("%zua\n<<<<<<< %s\n.\n", r[MINE].from, label[MINE]);
+    } else if (a == MARK_SAME) {
+      printf("%zua\n>>>>>>> %s\n.\n", r[MINE].to, label[YOURS]);
+      printf("%zua\n<<<<<<< %s\n", r[MINE].from, label[OLD]);
+      put_input(OLD, r[OLD].from, r[OLD].to);
+      puts("=======\n.");
+      undot(OLD, r[OLD].from, r[OLD].to, r[MINE].from + 2);
     }
   }
-  for (j = cursor; j < f2->nlines; j++) {
-    fwrite(f2->lines[j].data, 1, f2->lines[j].len, stdout);
-    fputc('\n', stdout);
-  }
-  return 0;
 }
 #endif
 
-// ?man diff3: three-way file comparison
-// ?man arguments: file1 file2 file3
-// ?man compare three files line by line and show the differences
+#if FEATURE_DIFF3_MERGE
+/* a marker is a line of its own */
+static void
+put_marker(const char *marker, const char *name)
+{
+  end_line();
+  if (name)
+    printf("%s %s\n", marker, name);
+  else
+    puts(marker);
+}
+
+/* mine with what the option applies, as ed would leave it */
+static void
+format_merge(const struct apply *ap, const struct hunk3 *h, size_t n)
+{
+  size_t i, done = 0;
+
+  for (i = 0; i < n; i++) {
+    const struct diffrange *r = h[i].r;
+    enum action             a = action_of(ap, &h[i]);
+
+    if (a == KEEP)
+      continue;
+    put_lines(MINE, done, r[MINE].from);
+    done = r[MINE].to;
+    if (a == MARK_SAME) {
+      put_marker("<<<<<<<", label[OLD]);
+      put_lines(OLD, r[OLD].from, r[OLD].to);
+      put_marker("=======", NULL);
+    } else if (a != TAKE) {
+      put_marker("<<<<<<<", label[MINE]);
+      put_lines(MINE, r[MINE].from, r[MINE].to);
+      if (a == MARK_OLD) {
+        put_marker("|||||||", label[OLD]);
+        put_lines(OLD, r[OLD].from, r[OLD].to);
+      }
+      put_marker("=======", NULL);
+    }
+    put_lines(YOURS, r[YOURS].from, r[YOURS].to);
+    if (a != TAKE)
+      put_marker(">>>>>>>", label[YOURS]);
+  }
+  put_lines(MINE, done, file[MINE].nlines);
+}
+#endif
+
+static int
+load(struct linebuf *b, const char *path)
+{
+  FILE *fp = strcmp(path, "-") ? fopen(path, "r") : stdin;
+
+  if (!fp) {
+    weprintf("open %s:", path);
+    return -1;
+  }
+  getlines_raw(fp, b);
+  return fshut(fp, path) ? -1 : 0;
+}
+
+// ?man diff3: compare three files line by line, and merge the changes of two of them
+// ?man arguments: mine old yours
 int
 main(int argc, char *argv[])
 {
-  struct difffile    f1, f2, f3;
-  struct pair_hunk  *d13, *d23;
-  size_t             n13, n23;
-  struct three_hunk *hs;
-  size_t             nhunks;
-  struct diffhunks   raw13, raw23;
-  struct diffopts    opts;
-  int                ret, conflicts;
+  const struct apply *ap = NULL;
+  struct diffhunks    mine, yours;
+  struct hunk3       *h;
+  size_t              n, i;
+  int                 iflag = 0, mflag = 0, nlabels = 0, marked = 0;
 
   ARGBEGIN
   {
-    case '3':
-      // ?man -3: like -A but skip overlapping changes
-      Aflag = 1;
-      break;
+    // ?man -a: treat all files as text, which they always are
     case 'a':
-      // ?man -a: treat all files as text
-      aflag = 1;
       break;
-    case 'A':
-      // ?man -A: emit ed script with all changes including overlaps
-      Aflag = 1;
-      break;
-    case 'e':
-      // ?man -e: emit ed script to apply non-overlapping changes
-      eflag = 1;
-      break;
-    case 'E':
-      // ?man -E: like -e but include overlap markers
-      Eflag = 1;
-      break;
-#if FEATURE_DIFF3_MERGE
-    case 'i':
-      // ?man -i: ignore case when comparing lines
-      iflag = 1;
-      break;
-    case 'L':
-      // ?man -L:label: use label in place of file name in merge output
-      if (nlabels >= 3)
-        usage();
-      labels[nlabels++] = EARGF(usage());
-      break;
-    case 'm':
-      // ?man -m: emit merged output with conflict markers
-      mflag = 1;
-      break;
+    // ?man -T: indent the lines of the listing with a tab
     case 'T':
-      // ?man -T: prefix output lines with a tab
       Tflag = 1;
       break;
-#endif
+#if FEATURE_DIFF3_EDSCRIPT
+    // ?man -A: an ed script that brings every change into mine, the disagreements between markers
+    case 'A':
+      ap = &apply_all;
+      break;
+    // ?man -3: an ed script of the changes only yours made
+    case '3':
+      ap = &apply_easy;
+      break;
+    // ?man -e: an ed script of the changes from old to yours
+    case 'e':
+      ap = &apply_changes;
+      break;
+    // ?man -E: like -e, with the overlapping changes between markers
+    case 'E':
+      ap = &apply_marked;
+      break;
+    // ?man -x: an ed script of the overlapping changes only
     case 'x':
-      // ?man -x: emit ed script for overlapping changes only
-      xflag = 1;
+      ap = &apply_overlaps;
       break;
+    // ?man -X: like -x, with them between markers
     case 'X':
-      // ?man -X: emit ed script for overlapping changes with markers
-      Xflag = 1;
+      ap = &apply_conflicts;
       break;
+    // ?man -i: end the script with the commands that write the file and quit
+    case 'i':
+      iflag = 1;
+      break;
+#endif
+#if FEATURE_DIFF3_MERGE
+    // ?man -m: write the merged file instead of a script
+    case 'm':
+      mflag = 1;
+      break;
+    // ?man -L:label: name a file in the markers, mine first, then old, then yours
+    case 'L':
+      if (nlabels >= 3)
+        usage();
+      label[nlabels++] = EARGF(usage());
+      break;
+#endif
     default:
       usage();
   }
@@ -449,88 +424,39 @@ main(int argc, char *argv[])
 
   if (argc != 3)
     usage();
+  if (mflag && !ap)
+    ap = &apply_all;
 
-  if (diff_load(&f1, argv[0]) < 0)
-    return 2;
-  if (diff_load(&f2, argv[1]) < 0) {
-    diff_free(&f1);
-    return 2;
+  for (i = 0; i < 3; i++) {
+    if (!label[i])
+      label[i] = argv[i];
+    if (load(&file[i], argv[i]) < 0)
+      return 2;
   }
-  if (diff_load(&f3, argv[2]) < 0) {
-    diff_free(&f1);
-    diff_free(&f2);
-    return 2;
-  }
+  diff_compute(&mine, &file[OLD], &file[MINE]);
+  diff_compute(&yours, &file[OLD], &file[YOURS]);
+  n = merge_hunks(&mine, &yours, &h);
 
-  memset(&opts, 0, sizeof(opts));
-  opts.format      = DIFF_NORMAL;
-  opts.ignore_case = iflag;
-  opts.strip_cr    = strip_cr;
-  opts.context     = 3;
-
-  if (diff_compute(&raw13, &f1, &f2, &opts) < 0 || diff_compute(&raw23, &f2, &f3, &opts) < 0) {
-    diff_free(&f1);
-    diff_free(&f2);
-    diff_free(&f3);
-    return 2;
-  }
-  convert_hunks(&raw13, &d13, &n13);
-  convert_hunks(&raw23, &d23, &n23);
-
-  if (merge_hunks(&f1, &f2, &f3, d13, n13, d23, n23, &hs, &nhunks) < 0) {
-    diff_hunks_free(&raw13);
-    diff_hunks_free(&raw23);
-    free(d13);
-    free(d23);
-    diff_free(&f1);
-    diff_free(&f2);
-    diff_free(&f3);
-    return 2;
-  }
-
-  ret       = 0;
-  conflicts = 0;
-  if (nhunks == 0) {
-    ret = 0;
-  } else {
+  for (i = 0; ap && i < n; i++)
+    marked |= is_marked(action_of(ap, &h[i]));
+  if (!ap) {
+    format_normal(h, n);
+  } else if (mflag) {
 #if FEATURE_DIFF3_MERGE
-    if (mflag) {
-      size_t i;
-      for (i = 0; i < nhunks; i++)
-        if (hs[i].kind == HUNK_TYPE3 && !hs[i].dup)
-          conflicts++;
-      format_merge(hs, nhunks, &f1, &f2, &f3);
-      ret = conflicts ? 1 : 0;
-    } else
+    format_merge(ap, h, n);
 #endif
-        if (eflag || Eflag) {
-      format_ed(hs, nhunks, Eflag && !eflag, 0, &f2, &f3);
-      ret = 1;
-    } else if (xflag) {
-      format_ed(hs, nhunks, 1, 0, &f2, &f3);
-      ret = 1;
-    } else if (Xflag) {
-      format_ed(hs, nhunks, 0, 1, &f2, &f3);
-      ret = 1;
-    } else if (Aflag) {
-      format_ed(hs, nhunks, 0, 1, &f2, &f3);
-      ret = 1;
-    } else {
-      format_normal(hs, nhunks, &f1, &f2, &f3);
-      ret = 1;
-    }
+  } else {
+#if FEATURE_DIFF3_EDSCRIPT
+    format_script(ap, h, n);
+    if (iflag)
+      puts("w\nq");
+#endif
   }
 
+  free(h);
+  diff_hunks_free(&mine);
+  diff_hunks_free(&yours);
   if (fshut(stdout, "<stdout>"))
-    ret = 2;
-
-  diff_hunks_free(&raw13);
-  diff_hunks_free(&raw23);
-  free(d13);
-  free(d23);
-  free(hs);
-  diff_free(&f1);
-  diff_free(&f2);
-  diff_free(&f3);
-  return ret;
+    return 2;
+  return marked;
 }

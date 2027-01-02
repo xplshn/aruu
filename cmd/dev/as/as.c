@@ -71,7 +71,7 @@ as_errors(void)
 static void
 usage(FILE *f)
 {
-  fputs("usage: as [-o object] [-I dir] [--defsym name=value] [-f elf|macho] file...\n", f);
+  fputs("usage: as [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] file...\n", f);
 }
 
 static void
@@ -84,6 +84,28 @@ defsym(const char *arg)
   if (!name || *p++ != '=' || !(e = expr_read(&p)) || *p)
     error("--defsym takes name=value");
   symbol_set(symbol_get(name), e);
+}
+
+static const struct Arch *const archs[] = {
+    [TC_ARCH_X64]     = &x64_arch,
+    [TC_ARCH_AARCH64] = &aarch64_arch,
+    [TC_ARCH_RISCV64] = &riscv64_arch,
+};
+
+const struct Arch *arch;
+
+/* a name as the stages of cc take it, which may end in an abi as x86_64-sysv does */
+static const struct Arch *
+arch_named(const char *name)
+{
+  for (size_t i = 0; i < ARRAY_SIZE(archs); ++i) {
+    size_t n = archs[i] ? strlen(archs[i]->name) : 0;
+
+    if (n && !strncmp(name, archs[i]->name, n) && (!name[n] || name[n] == '-'))
+      return archs[i];
+  }
+  error("unknown machine %s", name);
+  return NULL;
 }
 
 int code_bits = 64;
@@ -106,9 +128,11 @@ harmless(const char *a)
 }
 
 // ?man as: assemble a source file into an object file
-// ?man synopsis: [-o object] [-I dir] [--defsym name=value] [-f elf|macho] [--32] [--64] [--code16gcc] [-v] [--help] file...
+// ?man synopsis: [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] [--32] [--64] [--code16gcc] [-v] [--help] file...
 // ?man the files are read one after another as one source. with no file, or the name -, it reads standard input.
 // ?man the object is elf unless -f macho is given. the object is a.out when -o is not given.
+// ?man the machine is x86_64, aarch64 or riscv64, the one cc was built for unless -t is given.
+// ?man -t:assemble for this machine, named as cc names it
 // ?man -o:write the object to this file
 // ?man -I:search this directory for the sources that are included
 // ?man -f:write the object in this format, elf or macho
@@ -128,6 +152,7 @@ main(int argc, char *argv[])
   FILE       *f;
   char       *s;
 
+  arch = archs[TC_TARGET_ARCH];
   for (i = 1; i < argc && argv[i][0] == '-' && argv[i][1]; ++i) {
     const char *a = argv[i], *v;
 
@@ -143,7 +168,7 @@ main(int argc, char *argv[])
       show_version("as", TC_TARGET_ARCH);
       return 0;
     }
-    if (a[1] == 'o' || a[1] == 'I' || a[1] == 'f' || strcmp(a, "--defsym") == 0) {
+    if (a[1] == 'o' || a[1] == 'I' || a[1] == 'f' || a[1] == 't' || strcmp(a, "--defsym") == 0) {
       v = a[1] != '-' && a[2] ? a + 2 : argv[++i];
       if (!v)
         error("%s takes an argument", a);
@@ -153,6 +178,8 @@ main(int argc, char *argv[])
         source_include_dir(v);
       else if (a[1] == '-')
         defsym(v);
+      else if (a[1] == 't')
+        arch = arch_named(v);
       else if (!strcmp(v, "elf") || !strcmp(v, "macho"))
         macho = v[0] == 'm';
       else
@@ -173,6 +200,8 @@ main(int argc, char *argv[])
       error("unknown option %s", a);
     }
   }
+  if (arch != &x64_arch && (macho || elf32 || code_bits != 64))
+    error("%s has only 64 bit elf objects", arch->name);
   directives_start(macho);
   /* the files are one source, so the last goes on the stack first */
   if (i == argc)

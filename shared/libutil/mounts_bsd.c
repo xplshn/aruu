@@ -21,7 +21,10 @@ opts_of(unsigned long flags)
       {MNT_NOEXEC, "noexec"},
       {MNT_NOSUID, "nosuid"},
       {MNT_NOATIME, "noatime"},
+/* openbsd has no such flag */
+#ifdef MNT_NOSYMFOLLOW
       {MNT_NOSYMFOLLOW, "nosymfollow"},
+#endif
   };
   char   buf[128];
   size_t i;

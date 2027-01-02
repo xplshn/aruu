@@ -154,7 +154,7 @@ gen_sh() {
                 (cd "$dir" && ./mknodes nodetypes nodes.c.pat)
         fi
 
-        if newer_than "$dir/mkbuiltins" "$dir/builtins.c" || newer_than "$dir/builtins.def" "$dir/builtins.c" || newer_than "$dir/shell.h" "$dir/builtins.c" || [ ! -f "$dir/builtins.c" ]; then
+        if newer_than "$dir/mkbuiltins" "$dir/builtins.c" || newer_than "$dir/builtins.def" "$dir/builtins.c" || newer_than "$dir/shell.h" "$dir/builtins.c" || newer_than scripts/mk/features.h "$dir/builtins.c" || [ ! -f "$dir/builtins.c" ]; then
                 printf "  GEN   $dir/builtins.c\n"
                 (cd "$dir" && sh mkbuiltins .)
         fi
@@ -424,7 +424,7 @@ config_set() {
                 emit_set OS "${OS}"
                 emit_set ARCH "${ARCH}"
                 feature_tags
-                TAG_KINDS="c flags s" TAG_ROOTS="shared cmd/dev/cc" TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
+                TAG_KINDS="c flags s" TAG_ROOTS="shared cmd/dev/cc cmd/posix/sh" TAG_FEATURES=$tag_features TAG_ALL_FEATURES=$tag_all_features TAG_PLURAL= TAG_PREFIX=ARUU TAG_BACKENDS= tag_resolve
                 emit_set CPPFLAGS "-Ishared ${cppflags_common}"
                 emit_set CPPFLAGS_LIBUTIL "${cppflags_common}"
         } > "${tmp}"
@@ -442,8 +442,9 @@ features_h() {
                         printf '#define %s %s\n' "$f" "$val"
                 done
                 # a system with its paths elsewhere, or another init, sets them in the environment, by the names of
-                # aruu_paths.h and reboot.h
+                # aruu_paths.h and reboot.h, or with a name of its own by those of uname.c
                 env | sed -n 's/^\(ARUU_PATH_[A-Z_]*\)=\(.*\)$/#define \1 "\2"/p'
+                env | sed -n 's/^\(ARUU_OS_[A-Z_]*\)=\(.*\)$/#define \1 "\2"/p'
                 env | sed -n 's/^\(ARUU_INIT_[A-Z_]*\)=\(.*\)$/#define \1 \2/p'
         } > "${tmp}"
         publish "${tmp}" scripts/mk/features.h

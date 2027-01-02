@@ -49,7 +49,6 @@
 bltincmd -n	builtin
 aliascmd	alias
 bgcmd -j	bg
-bindcmd		bind	#FEATURE_SH_HISTEDIT
 breakcmd	-s break -s continue
 cdcmd		cd chdir
 commandcmd -n	command
@@ -66,7 +65,7 @@ fgcmd -j	fg
 freebsd_wordexpcmd	freebsd_wordexp	#FEATURE_SH_WORDEXP
 getoptscmd	getopts
 hashcmd		hash
-histcmd		fc	#FEATURE_SH_HISTEDIT
+histcmd		fc	#FEATURE_HISTEDIT
 jobidcmd -n	jobid
 jobscmd -n	jobs
 killcmd -n	kill

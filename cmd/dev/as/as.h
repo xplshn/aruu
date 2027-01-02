@@ -6,7 +6,7 @@
  * directives.c handles the statements that start with a dot
  * section.c holds the code and data, lays them out and settles symbols
  * elf.c and macho.c write the object
- * arch/ turns one instruction into bytes and says what a symbol needs */
+ * arch/ turns one instruction into bytes and says what a symbol needs, a directory for each machine */
 
 #ifndef AS_H
 #define AS_H
@@ -151,6 +151,8 @@ const char  *skip_space(const char *);
 struct Expr *expr_read(const char **);
 struct Expr *expr_new(enum ExprOp, struct Expr *, struct Expr *);
 struct Expr *expr_number(int64_t);
+/* the value of a symbol, which it counts as used */
+struct Expr *expr_symbol(struct Symbol *);
 /* 0 if the value has no add - sub + num form. laid_out says that addresses
  * are final, so differences within a section are numbers */
 int expr_value(const struct Expr *, struct Value *, int laid_out);
@@ -189,7 +191,9 @@ struct Fixup {
   uint8_t      end;   /* from the field to that end */
   uint8_t      branch;
   uint8_t      zero; /* four bytes that are zero extended */
-  uint8_t      suffix;
+  uint8_t      suffix; /* the modifier written with the symbol, numbered by the arch */
+  uint8_t      relax; // a load through the got that a linker may rewrite, 2 when it has a rex prefix
+  uint8_t      field; /* 0 for bytes of size, or bits of an instruction that the arch fills */
   uint8_t      skew; /* bytes the addend counts beside what is written */
   struct Expr *expr;
   struct Loc   loc;
@@ -285,7 +289,7 @@ int write_elf(FILE *);
 int write_macho(FILE *);
 
 /* arch/: the longest encoding of one instruction and the fields in it */
-#define CODE_MAX 26
+#define CODE_MAX 32
 
 struct Code {
   uint8_t      n;
@@ -295,7 +299,13 @@ struct Code {
 };
 
 struct Arch {
-  int machine; /* the elf number */
+  const char *name;
+  int         machine; /* the elf number */
+  uint32_t    eflags;
+  uint8_t     word;         /* the bytes of .word */
+  uint8_t     align_log2;   /* .align takes a power of two */
+  uint8_t     hash_comment; /* # starts a comment anywhere, else only where a statement may start */
+  uint8_t     binds_globals; /* a jump to a global of the same section is settled here */
   /* NULL after saying why */
   struct Inst *(*parse)(const char *);
   /* 0 after saying why. longform asks a branch for its long form */
@@ -310,9 +320,16 @@ struct Arch {
   /* whether the addend may move from a local symbol to its section */
   int (*sectionable)(int type);
   void (*nops)(uint8_t *, size_t, int bits);
+  /* whether a relative fixup on a label of the same section is settled here */
+  int (*settles)(const struct Fixup *);
+  /* writes a value into the field of a fixup that has one, 0 if it does not fit */
+  int (*patch)(uint8_t *, int64_t, const struct Fixup *);
+  /* a directive that only this machine has, 0 if the name is none of them */
+  int (*directive)(const char *name, const char *args);
 };
 
-extern const struct Arch arch;
+extern const struct Arch *arch; /* the one being assembled for */
+extern const struct Arch  x64_arch, aarch64_arch, riscv64_arch;
 
 /* the bits of the code being read, as .code16, .code32 and .code64 say */
 extern int code_bits;

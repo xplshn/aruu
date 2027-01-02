@@ -63,15 +63,6 @@ dynamic_leave(void)
       s->kind = SYM_SHARED;
 }
 
-/* a program offers what is asked of it, and no more, so that a name of its own
- * does not take the place of one in a library */
-static int
-offered(const char *name)
-{
-  return opt.shared || opt.export_dynamic
-         || (nasked && bsearch(&name, asked, nasked, sizeof(*asked), by_name));
-}
-
 static uint32_t
 string(const char *s)
 {
@@ -126,6 +117,24 @@ listed(const struct Names *n, const char *name, int exact)
   return 0;
 }
 
+static int
+in_dynamic_list(const char *name)
+{
+  for (int exact = 2; exact >= 0; --exact)
+    if (listed(&script.dynamic, name, exact))
+      return 1;
+  return 0;
+}
+
+/* a program offers what is asked of it or listed, and no more, so that a name
+ * of its own does not take the place of one in a library */
+static int
+offered(const char *name)
+{
+  return opt.shared || opt.export_dynamic || in_dynamic_list(name)
+         || (nasked && bsearch(&name, asked, nasked, sizeof(*asked), by_name));
+}
+
 /* the version the script gives name, or VER_LOCAL when it keeps it in */
 static int
 version_of(const char *name)
@@ -144,6 +153,39 @@ version_of(const char *name)
     }
   }
   return VER_GLOBAL;
+}
+
+/* the version under which a definition is offered, VER_LOCAL if it is not */
+static int
+offered_as(const struct Symbol *s)
+{
+  if (s->kind != SYM_DEFINED || s->binding == STB_LOCAL || s->visibility == STV_HIDDEN
+      || s->visibility == STV_INTERNAL)
+    return VER_LOCAL;
+  if (!offered(s->name))
+    return VER_LOCAL;
+  return version_of(s->name);
+}
+
+int
+dynamic_offers(const struct Symbol *s)
+{
+  return offered_as(s) != VER_LOCAL;
+}
+
+/* a name a shared object offers means the definition of the program, or of an
+ * object loaded before, if they have one. -Bsymbolic keeps its own, and a
+ * dynamic list keeps all but what it names */
+void
+dynamic_names(void)
+{
+  if (nasked)
+    qsort(asked, nasked, sizeof(*asked), by_name);
+  if (!opt.shared || (opt.bsymbolic && !script.dynamic.n))
+    return;
+  for (struct Symbol *s = symbols; s; s = s->next)
+    s->preemptible = s->visibility == STV_DEFAULT && dynamic_offers(s)
+                     && (!script.dynamic.n || in_dynamic_list(s->name));
 }
 
 static int
@@ -176,14 +218,7 @@ collect(void)
       continue;
     }
 
-    if (s->kind != SYM_DEFINED || s->binding == STB_LOCAL || s->visibility == STV_HIDDEN
-        || s->visibility == STV_INTERNAL)
-      continue;
-    if (s->sec && (s->sec->discarded || !s->sec->live))
-      continue;
-    if (!offered(s->name))
-      continue;
-    if ((version = version_of(s->name)) == VER_LOCAL)
+    if ((version = offered_as(s)) == VER_LOCAL || (s->sec && (s->sec->discarded || !s->sec->live)))
       continue;
     if (nexports == cap) {
       cap     = 2 * cap + 16;
@@ -230,7 +265,7 @@ entries(void)
 
   if (!opt.soname)
     --n;
-  if (!opt.bsymbolic && !relocs_static_tls())
+  if (!(opt.bsymbolic && !script.dynamic.n) && !relocs_static_tls())
     --n;
   n += !!sysv + !!gnu;
   /* the table of what moves, its size and that of an entry. ends if it has none */
@@ -250,8 +285,6 @@ dynamic_prepare(void)
   size_t         defs = 0, size;
 
   ws = arch->wordsize;
-  if (nasked)
-    qsort(asked, nasked, sizeof(*asked), by_name);
   if (opt.interp && !opt.shared) {
     size_t n = strlen(opt.interp) + 1;
 
@@ -262,6 +295,8 @@ dynamic_prepare(void)
   nbuckets = nexports / 4 + 1;
   if (nexports)
     qsort(exports, nexports, sizeof(*exports), by_bucket);
+  for (size_t i = 0; i < nexports; ++i)
+    exports[i].s->dynindex = 1 + nimports + i;
   string("");
   if (opt.soname)
     soname_at = string(opt.soname);
@@ -517,7 +552,9 @@ dynamic_fill(void)
     entry(&p, DT_SONAME, soname_at);
   if (opt.rpath)
     entry(&p, DT_RUNPATH, rpath_at);
-  flags = (opt.bsymbolic ? DF_SYMBOLIC : 0) | (relocs_static_tls() ? DF_STATIC_TLS : 0);
+  /* it would make the loader look here first, past what a dynamic list leaves open */
+  flags = (opt.bsymbolic && !script.dynamic.n ? DF_SYMBOLIC : 0)
+          | (relocs_static_tls() ? DF_STATIC_TLS : 0);
   if (flags)
     entry(&p, DT_FLAGS, flags);
   entry(&p, DT_SYMTAB, layout_address(dynsym));

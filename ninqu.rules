@@ -205,7 +205,9 @@
   (in codegen)
   (gate build_posix_sh)
   (out "cmd/posix/sh/syntax.c")
-  (dep "cmd/posix/sh/mksyntax.c" "cmd/posix/sh/mknodes.c" "cmd/posix/sh/mkbuiltins" "cmd/posix/sh/mktokens")
+  (dep "cmd/posix/sh/mksyntax.c" "cmd/posix/sh/mknodes.c" "cmd/posix/sh/mkbuiltins" "cmd/posix/sh/builtins.def"
+       "cmd/posix/sh/mktokens" FEATURES_H)
+  (restat)
   (exec sh scripts/genconfig.sh sh))
 
 ; the target is what the compiler says it is for, which the mice target is named by alone
@@ -285,7 +287,7 @@
 (use MULTI POSIX_AWK build_posix_awk cmd/posix/awk cmd/posix/awk/awk awk (posix awk) (LIBUTIL LIBUTF) (-lm)
      ((glob "cmd/posix/awk/*.c") (skip "maketab.c") (after POSIX_AWK_C) (use OBJ -Icmd/posix/awk)))
 (use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBREDLINE LIBUTIL LIBUTF) ()
-     ((glob "cmd/posix/sh/*.c") (skip "mknodes.c" "mksyntax.c") (after POSIX_SH_C)
+     ((glob "cmd/posix/sh/*.c") (skip "mknodes.c" "mksyntax.c") (gate (not skip_$(IDENT))) (after POSIX_SH_C)
       (use OBJ -includeshared/source.h -DSHELL -Icmd/posix/sh)))
 (use MULTI POSIX_MAKE build_posix_make cmd/posix/make cmd/posix/make/make make (posix make) (LIBUTIL LIBUTF) ()
      ((glob "cmd/posix/make/*.c") (use OBJ)))
@@ -367,7 +369,7 @@
   (use OBJ -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev))
 
 (rule AS_OBJ
-  (glob "cmd/dev/as/*.c" "cmd/dev/as/arch/x64/*.c")
+  (glob "cmd/dev/as/*.c" "cmd/dev/as/arch/*/*.c")
   (gate build_dev_cc)
   (after DEVCONF)
   (use OBJ -Ishared/libtcutil -Ishared/libtcutil/elf -Ishared/libtcutil/ar -Icmd/dev -Icmd/dev/as -Icmd/dev/as/arch/x64 -Ishared))
@@ -400,8 +402,17 @@
 (use CCOBJ CC1_OBJ "cmd/dev/cc/cc1.c")
 (use CCOBJ UTIL_OBJ "cmd/dev/cc/util.c")
 (use CCOBJ CPP_OBJ "cmd/dev/cc/cpp.c")
-(use STATIC CC1 build_dev_cc cmd/dev/cc/cc1 (CC1_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
-(use STATIC CPP build_dev_cc cmd/dev/cc/cpp (CPP_OBJ CCPOOL_OBJ UTIL_OBJ LIBUTIL LIBUTF))
+; cc1 and cpp fold constants of __float128 with the arithmetic its runtime has
+(rule QUADCC_OBJ
+  (glob "shared/libccrt/quad.c")
+  (gate build_dev_cc)
+  (after DEVCONF)
+  (dep $(MATCH))
+  (out "cmd/dev/cc/quad.o")
+  (depfile "$(OUT).d")
+  (exec $(CC) $(DEPFLAGS) $(CPPFLAGS) $(CFLAGS) -c -o $(OUT) $(MATCH)))
+(use STATIC CC1 build_dev_cc cmd/dev/cc/cc1 (CC1_OBJ CCPOOL_OBJ QUADCC_OBJ UTIL_OBJ LIBUTIL LIBUTF))
+(use STATIC CPP build_dev_cc cmd/dev/cc/cpp (CPP_OBJ CCPOOL_OBJ QUADCC_OBJ UTIL_OBJ LIBUTIL LIBUTF))
 
 ; driver.c's own quoted #include "config.h" needs cmd/dev/config.h (DEVCONF's own output), not shared/config.h, the
 ; unrelated project-wide one that $(CPPFLAGS)'s own -Ishared would otherwise win on: -Icmd/dev goes first, ahead of
@@ -430,7 +441,7 @@
   (exec $(CC) $(CFLAGS) -c -o $(OUT) $(MATCH)))
 (rule CCRT
   (gate build_dev_cc)
-  (dep CCRT_OBJ CCRT_ASM)
+  (dep CCRT_OBJ CCRT_ASM QUADCC_OBJ)
   (out "cmd/dev/cc/libccrt.a")
   (use ARCHIVE))
 ; the same for the 32 bit x86, where configure found its libc
@@ -516,6 +527,39 @@
   (dep "cmd/dev/objcopy/tests/archive.sh" "cmd/dev/objcopy/objcopy" "cmd/dev/ar/ar" "cmd/dev/as/as" "cmd/dev/ld/ld")
   (exec sh cmd/dev/objcopy/tests/archive.sh cmd/dev/objcopy/objcopy cmd/dev/ar/ar cmd/dev/as/as cmd/dev/ld/ld))
 
+; the assembler, the linker, the archiver and the tools that read and rewrite objects, against what is wanted of
+; them. each says what it skips where the machine lacks the llvm or gnu tool it compares with
+(rule AR_TEST
+  (in test)
+  (phony)
+  (gate build_dev_ar)
+  (dep "cmd/dev/ar/tests/run.sh" "cmd/dev/ar/ar")
+  (exec sh cmd/dev/ar/tests/run.sh cmd/dev/ar/ar))
+(rule AS_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/as/tests/*" "cmd/dev/as/as" "cmd/dev/objcopy/objcopy" "cmd/dev/readelf/readelf")
+  (exec sh cmd/dev/as/tests/run.sh cmd/dev/as/as))
+(rule LD_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/ld/tests/*" "cmd/dev/ld/ld")
+  (exec sh cmd/dev/ld/tests/run.sh cmd/dev/ld/ld))
+(rule OBJ_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/obj/tests/*" "cmd/dev/nm/nm" "cmd/dev/objcopy/objcopy" "cmd/dev/readelf/readelf" "cmd/dev/as/as")
+  (exec sh cmd/dev/obj/tests/run.sh cmd/dev/nm/nm cmd/dev/objcopy/objcopy cmd/dev/readelf/readelf cmd/dev/as/as))
+(rule OBJTOOL_TEST
+  (in test)
+  (phony)
+  (gate build_dev_cc)
+  (dep "glob:cmd/dev/objtool/tests/*" "cmd/dev/objtool/objtool" "cmd/dev/objcopy/objcopy" "cmd/dev/readelf/readelf" "cmd/dev/as/as")
+  (exec sh cmd/dev/objtool/tests/run.sh cmd/dev/objtool/objtool cmd/dev/objcopy/objcopy cmd/dev/readelf/readelf cmd/dev/as/as))
+
 ; ninqu against its own tests: each construct of the language, run in a directory of its own (cmd/dev/ninqu/tests)
 (rule NINQU_TEST
   (in test)
@@ -539,6 +583,14 @@
   (dep "cmd/posix/tests/sh.sh" "cmd/posix/sh/sh")
   (exec sh cmd/posix/tests/sh.sh cmd/posix/sh/sh))
 
+; line editing and history as a person meets them, sh on a pseudo terminal
+(rule REDLINE_TEST
+  (in test)
+  (phony)
+  (gate (and build_posix_sh FEATURE_HISTEDIT))
+  (dep "glob:shared/libredline/tests/*" "cmd/posix/sh/sh")
+  (exec sh shared/libredline/tests/run.sh cmd/posix/sh/sh $(CC) $(CFLAGS)))
+
 ; how touch reads a time
 (rule TOUCH_TEST
   (in test)
@@ -546,6 +598,46 @@
   (gate build_posix_touch)
   (dep "cmd/posix/tests/touch.sh" "cmd/posix/touch")
   (exec sh cmd/posix/tests/touch.sh cmd/posix/touch))
+
+; the hunks, merges and scripts of diff3
+(rule DIFF3_TEST
+  (in test)
+  (phony)
+  (gate build_pseudo_diff3)
+  (dep "cmd/pseudo/tests/diff3.sh" "cmd/pseudo/diff3")
+  (exec sh cmd/pseudo/tests/diff3.sh cmd/pseudo/diff3))
+
+; the templates and directories of mktemp
+(rule MKTEMP_TEST
+  (in test)
+  (phony)
+  (gate build_pseudo_mktemp)
+  (dep "cmd/pseudo/tests/mktemp.sh" "cmd/pseudo/mktemp")
+  (exec sh cmd/pseudo/tests/mktemp.sh cmd/pseudo/mktemp))
+
+; where cp writes with -T and --parents
+(rule CP_TEST
+  (in test)
+  (phony)
+  (gate build_posix_cp)
+  (dep "cmd/posix/tests/cp.sh" "cmd/posix/cp")
+  (exec sh cmd/posix/tests/cp.sh cmd/posix/cp))
+
+; the paths realpath writes
+(rule REALPATH_TEST
+  (in test)
+  (phony)
+  (gate build_posix_realpath)
+  (dep "cmd/posix/tests/realpath.sh" "cmd/posix/realpath")
+  (exec sh cmd/posix/tests/realpath.sh cmd/posix/realpath))
+
+; the blocks ls writes
+(rule LS_TEST
+  (in test)
+  (phony)
+  (gate build_posix_ls)
+  (dep "cmd/posix/tests/ls.sh" "cmd/posix/ls")
+  (exec sh cmd/posix/tests/ls.sh cmd/posix/ls))
 
 ; the numbers id writes for a user with no name
 (rule ID_TEST
@@ -786,6 +878,8 @@
       printf '  INSTALL %s/lib/aruu/include\n' '$(PREFIX)'
       mkdir -p \"$d/lib/aruu/include\"
       cp cmd/dev/cc/include/*.h \"$d/lib/aruu/include/\"
+      mkdir -p \"$d/lib/aruu/include/x86\"
+      cp cmd/dev/cc/include/x86/*.h \"$d/lib/aruu/include/x86/\"
       printf '  INSTALL %s/lib/aruu/lib/libccrt.a\n' '$(PREFIX)'
       mkdir -p \"$d/lib/aruu/lib\"
       cp cmd/dev/cc/libccrt.a \"$d/lib/aruu/lib/libccrt.a\"
@@ -840,11 +934,12 @@
     rm -f \"$d/share/licenses/aruu/fsck.fat\"
     rm -f \"$d/share/licenses/aruu/fsck.ext4\"
 
-    for h in cmd/dev/cc/include/*.h; do
-      rm -f \"$d/lib/aruu/include/${h##*/}\"
+    for h in cmd/dev/cc/include/*.h cmd/dev/cc/include/x86/*.h; do
+      h=${h#cmd/dev/cc/include/}
+      rm -f \"$d/lib/aruu/include/$h\"
     done
     rm -f \"$d/lib/aruu/lib/libccrt.a\" \"$d/lib/aruu/lib/i386/libccrt.a\"
-    for dir in \"$d/lib/aruu/include\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
+    for dir in \"$d/lib/aruu/include/x86\" \"$d/lib/aruu/include\" \"$d/lib/aruu/lib/i386\" \"$d/lib/aruu/lib\" \"$d/lib/aruu\"; do
       if [ -d \"$dir\" ] && [ -z \"`ls -A \"$dir\"`\" ]; then
         rmdir \"$dir\" || exit 1
       fi

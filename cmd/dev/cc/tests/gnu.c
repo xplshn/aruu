@@ -131,6 +131,19 @@ counted(int v)
 	return v;
 }
 
+/* what a program that is told of a newer compiler goes on to use */
+static int
+of_its_version(void)
+{
+	char written[64] = {0};
+
+	__builtin___clear_cache(written, written + sizeof(written));
+	CHECK(__FLOAT_WORD_ORDER__ == __ORDER_LITTLE_ENDIAN__);
+	/* the typed ones convert what they are given */
+	CHECK(__builtin_signbitf(-1) && !__builtin_signbitl(1));
+	return 0;
+}
+
 /* known sizes are moved in place, others by the library */
 static int
 memory_builtins(void)
@@ -203,7 +216,18 @@ declarations(void)
 	__uint128_t wide = (__uint128_t)0xffffffffu * 0xffffffffu * 16;
 
 	CHECK((unsigned long)(wide >> 64) == 15);
+
+	/* a step of a value held by address gives the old or the new one, as of any other */
+	__int128 step = (__int128)1 << 64, old;
+
+	old = step++;
+	CHECK(old == (__int128)1 << 64 && step == old + 1);
+	old = step--;
+	CHECK(old - step == 1 && --step == ((__int128)1 << 64) - 1 && ++step == (__int128)1 << 64);
 #endif
+	_Complex double turning = 2.0 + 3.0i, turned = turning++;
+
+	CHECK(__real__ turned == 2 && __real__ turning == 3 && __imag__ turning == 3);
 
 	/* each object of an array type of unknown length has its own length */
 	CHECK(sizeof(two) / sizeof(two[0]) == 2 && sizeof(four) / sizeof(four[0]) == 4);
@@ -260,7 +284,7 @@ main(void)
 
 	if ((r = empty_structs()) || (r = overflow()) || (r = bits()) || (r = other_builtins())
 	    || (r = memory_builtins())
-	    || (r = dead_references()) || (r = declarations()) || (r = pruned()))
+	    || (r = dead_references()) || (r = declarations()) || (r = pruned()) || (r = of_its_version()))
 		return r;
 	return 0;
 }

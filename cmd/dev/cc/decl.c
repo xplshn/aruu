@@ -42,6 +42,7 @@ enum storageclass {
   SCAUTO        = 1 << 4,
   SCREGISTER    = 1 << 5,
   SCTHREADLOCAL = 1 << 6,
+  SCCONSTEXPR   = 1 << 7,
 };
 
 enum typespec {
@@ -61,6 +62,7 @@ enum typespec {
   SPECCOMPLEX  = 1 << 12,
   SPECBITINT   = 1 << 13,
   SPECINT128   = 1 << 14,
+  SPECFLOAT128 = 1 << 15,
 
   SPECLONGLONG = SPECLONG | SPECLONG2,
 };
@@ -139,26 +141,31 @@ storageclass(enum storageclass *sc)
     case TREGISTER:
       new = SCREGISTER;
       break;
+    case TCONSTEXPR:
+      new = SCCONSTEXPR;
+      break;
     default:
       return 0;
   }
   if (!sc)
     error(&tok.loc, "storage class not allowed in this declaration");
-  switch (*sc) {
-    case SCNONE:
-      allowed = ~SCNONE;
-      break;
-    case SCTHREADLOCAL:
-      allowed = SCSTATIC | SCEXTERN;
-      break;
-    case SCSTATIC:
-    case SCEXTERN:
-      allowed = SCTHREADLOCAL;
-      break;
-    default:
-      allowed = SCNONE;
-      break;
-  }
+  /* what each one that is there already may stand with. auto goes with static where the type is inferred,
+   * which the declaration checks */
+  allowed = (enum storageclass) ~SCNONE;
+  if (*sc & SCTYPEDEF)
+    allowed = SCNONE;
+  if (*sc & SCEXTERN)
+    allowed &= SCTHREADLOCAL;
+  if (*sc & SCSTATIC)
+    allowed &= SCTHREADLOCAL | SCAUTO | SCCONSTEXPR;
+  if (*sc & SCAUTO)
+    allowed &= SCSTATIC | SCCONSTEXPR;
+  if (*sc & SCREGISTER)
+    allowed &= SCCONSTEXPR;
+  if (*sc & SCTHREADLOCAL)
+    allowed &= SCSTATIC | SCEXTERN;
+  if (*sc & SCCONSTEXPR)
+    allowed &= SCSTATIC | SCAUTO | SCREGISTER;
   if (new & ~allowed)
     error(&tok.loc, "invalid combination of storage class specifiers");
   *sc |= new;
@@ -249,6 +256,28 @@ inttype(unsigned long long size, bool sign, const struct location *loc)
   return NULL;
 }
 
+/* the floating type a mode names: the bytes of what it holds, 10 for the 80 bits of the x87 */
+static struct type *
+floattype(int size, bool complex, const struct location *loc)
+{
+  switch (size) {
+    case 4:
+      return complex ? &typefloatcomplex : &typefloat;
+    case 8:
+      return complex ? &typedoublecomplex : &typedouble;
+    case 10:
+      if (targ->x87)
+        return complex ? &typeldoublecomplex : &typeldouble;
+      break;
+    case 16:
+      if (targ->float128)
+        return complex ? &typefloat128complex : &typefloat128;
+      return complex ? &typeldoublecomplex : &typeldouble;
+  }
+  error(loc, "no floating type of that mode on this target");
+  return NULL;
+}
+
 /* the type a declarator is given by its attributes: a vector_size makes it a vector of the type it
  * had, and a mode makes an integer of that size */
 static void
@@ -258,6 +287,14 @@ applytype(struct qualtype *t, const struct attr *a)
     t->type = mkvectortype(t->type, a->vector, &a->loc);
   if (!(a->kind & ATTRMODE))
     return;
+  if (a->modekind == MODEFLOAT || a->modekind == MODECOMPLEX) {
+    bool complex = a->modekind == MODECOMPLEX;
+
+    if (complex ? t->type->kind != TYPECOMPLEX : !(t->type->prop & PROPFLOAT))
+      error(&a->loc, "this attribute 'mode' is for %s type", complex ? "a complex" : "a floating");
+    t->type = floattype(a->mode, complex, &a->loc);
+    return;
+  }
   if (t->type->kind == TYPEPOINTER && a->mode == (int)t->type->size)
     return;
   if (!(t->type->prop & PROPINT))
@@ -435,7 +472,8 @@ tagspec(struct scope *s, struct attr *declattr)
           else if (!typehasint(et, value, e->type->u.arith.issigned))
             goto invalid;
         } else if (
-            (value == 0 && !et->u.arith.issigned) || (value == 1ull << 63 && et->u.arith.issigned)
+            /* the value before was the last one of 64 bits */
+            enumconsts && value == (et->u.arith.issigned ? 1ull << 63 : 0)
         ) {
           error(
               &tok.loc,
@@ -644,6 +682,13 @@ declspecs(
         ++ntypes;
         next();
         break;
+      case T_FLOAT128:
+        if (!targ->float128)
+          error(&tok.loc, "__float128 is not supported on this target");
+        ts |= SPECFLOAT128;
+        ++ntypes;
+        next();
+        break;
       case T_INT128:
         if (targ->ilp32)
           error(&tok.loc, "__int128 is not supported on this target");
@@ -792,6 +837,12 @@ done:
     case SPECLONG | SPECDOUBLE:
       t = &typeldouble;
       break;
+    case SPECFLOAT128:
+      t = &typefloat128;
+      break;
+    case SPECFLOAT128 | SPECCOMPLEX:
+      t = &typefloat128complex;
+      break;
     case SPECFLOAT | SPECCOMPLEX:
       t = &typefloatcomplex;
       break;
@@ -817,6 +868,9 @@ done:
   /* 6.7.2.4p3: an atomic type is an integer or a pointer, not a floating type or an aggregate */
   if ((tq & QUALATOMIC) && t && (!(t->prop & PROPSCALAR) || (t->prop & PROPFLOAT)))
     error(&tok.loc, "_Atomic takes an integer or a pointer");
+  /* c23 infers the type of an auto declaration that names none */
+  if (!t && sc && *sc & SCAUTO && ppstd >= 202311L)
+    t = &typeauto;
   if (!t && (tq || (sc && *sc) || (fs && *fs)))
     error(&tok.loc, "declaration has no type specifier");
   attrallow(&none, 0, "here");
@@ -964,8 +1018,9 @@ declaratortypes(
         listinsert(ptr->prev, &t->link);
         break;
       case TLBRACK: /* array declarator */
+        /* what stands here is either [[ of an attribute, which peek takes, or [ of an array */
         if (peek(TLBRACK)) {
-          attributes(s, a);
+          stdattrlist(s, a);
           break;
         }
         next();
@@ -1575,6 +1630,35 @@ defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
   d->defined = true;
 }
 
+/* the initializer of a constexpr object is constant, and a scalar one is its value wherever it is named */
+static void
+constexprinit(struct decl *d, struct init *init)
+{
+  struct init *i;
+
+  for (i = init; i; i = i->next) {
+    i->expr = eval(i->expr);
+    if (i->expr->kind != EXPRCONST && i->expr->kind != EXPRSTRING)
+      error(&tok.loc, "the initializer of the constexpr object '%s' is not constant", d->name);
+  }
+  d->u.obj.isconstexpr = true;
+  if (d->type->prop & PROPSCALAR && init && !init->next)
+    d->u.obj.fixed = init->expr;
+}
+
+static uint64_t
+unnamedparams(const struct type *t)
+{
+  const struct decl *p;
+  uint64_t           set = 0;
+  int                i;
+
+  for (p = t->u.func.params, i = 0; p && i < 64; p = p->next, i++)
+    if (!p->name || !p->u.obj.uses)
+      set |= UINT64_C(1) << i;
+  return set;
+}
+
 bool
 decl(struct scope *s, struct func *f)
 {
@@ -1593,6 +1677,7 @@ decl(struct scope *s, struct func *f)
   enum declkind     kind;
   struct scope     *funcscope;
   int               align;
+  bool              final;
 
   if (staticassert(s))
     return true;
@@ -1605,6 +1690,13 @@ decl(struct scope *s, struct func *f)
   if (!base.type) {
     attrallow(&specattr, 0, "on a statement");
     return false;
+  }
+  if (sc & SCAUTO) {
+    /* where auto infers the type it is no storage class, and it goes with static there alone */
+    if (base.type == &typeauto)
+      sc &= ~SCAUTO;
+    else if (sc & (SCSTATIC | SCTHREADLOCAL))
+      error(&tok.loc, "invalid combination of storage class specifiers");
   }
   if (f) {
     if (sc == SCTHREADLOCAL)
@@ -1648,10 +1740,17 @@ decl(struct scope *s, struct func *f)
     }
     attributes(s, &a);
     autoinit = NULL;
+    if (sc & SCCONSTEXPR) {
+      if (qt.type->kind == TYPEFUNC)
+        error(&tok.loc, "a function cannot be constexpr");
+      if (tok.kind != TASSIGN)
+        error(&tok.loc, "a constexpr object is declared with an initializer");
+      qt.qual |= QUALCONST;
+    }
     if (base.type == &typeauto) {
       if (qt.type != &typeauto || sc & (SCTYPEDEF | SCEXTERN))
-        error(&tok.loc, "__auto_type declares a plain object with an initializer");
-      expect(TASSIGN, "after a __auto_type name");
+        error(&tok.loc, "an inferred type declares a plain object with an initializer");
+      expect(TASSIGN, "after a name whose type is inferred");
       autoinit = assignexpr(s);
       if (autoinit->kind == EXPRBITFIELD)
         autoinit = exprpromote(autoinit);
@@ -1795,6 +1894,8 @@ decl(struct scope *s, struct func *f)
           }
           hasinit = true;
           definedhere(d);
+          if (sc & SCCONSTEXPR)
+            constexprinit(d, init);
         } else if (sc & SCEXTERN) {
           break;
         } else if (d->linkage != LINKNONE && d->u.obj.storage == SDSTATIC) {
@@ -1862,12 +1963,14 @@ decl(struct scope *s, struct func *f)
           /* what was declared before may have said more than the definition does */
           t = keepconvention(t, d->type);
           f = mkfunc(d, name, t, s);
+          /* nothing else can be linked in its place */
+          final = !(d->attrs & ATTRWEAK)
+                  && (d->linkage == LINKINTERN || direct || pieflag || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
           if (peek(TRBRACE))
-            d->u.func.isempty = t->base == &typevoid && !(d->attrs & ATTRWEAK)
-                                && (d->linkage == LINKINTERN || direct || pieflag
-                                    || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
+            d->u.func.isempty = t->base == &typevoid && final;
           else
             stmt(f, s);
+          d->u.func.ignored = final && !d->u.func.inlinedefn ? unnamedparams(t) : 0;
           if (d->u.func.isnoreturn)
             funchlt(f);
           funcgotos(f);

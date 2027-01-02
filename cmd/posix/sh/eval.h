@@ -41,6 +41,7 @@ struct backcmd {     /* result of evalbackcmd */
   int         fd;    /* file descriptor to read from */
   char       *buf;   /* buffer */
   int         nleft; /* number of chars in buffer */
+  int         size;  // the room of the buffer, which goes back to memoutgive
   struct job *jp;    /* job structure for command */
 };
 

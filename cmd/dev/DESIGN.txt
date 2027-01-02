@@ -30,6 +30,10 @@ fields x and cx). This needs a qbe of API 2.4. A constant has the precision
 of the long double of the machine that compiles it. The quad format of
 arm64 and riscv64 is not written yet and is an error there.
 
+-frounding-math hands qbe "-m rounding" (API 2.7), which leaves every float
+operation that rounds for the program to run, as it may have changed the
+rounding mode.
+
 qbe has no atomic operation either. On amd64 cc1 writes each atomic builtin
 as assembly (atomic.c), sequentially consistent whatever order is asked. The
 other machines call __atomic_load_4 and the like, which are in no library cc
@@ -62,14 +66,23 @@ known.
 
 arch/NAME knows the instructions and nothing of files or objects. It parses
 one instruction, encodes it in its short or long form, and names the
-relocation a fixup needs. elf.c and macho.c write the object with their own
-definitions of the formats, so any host writes either.
+relocation a fixup needs. x64 (with i386), aarch64 and riscv64 are all in the
+one program: -t picks one, and without it as assembles for the machine cc was
+built for. elf.c and macho.c write the object with their own definitions of
+the formats, so any host writes either.
+
+A fixup of x86 is a run of bytes. One of aarch64 or riscv64 is bits of an
+instruction word, which the arch fills (patch) once the value is known.
 
 the reference assembler is the model: the same source gives the same section bytes,
 relocations and symbols. Where it differs, it is a bug unless it is written
 here: _GLOBAL_OFFSET_TABLE_ is not made up, local commons are not moved to the
 end of .bss, .cfi_* and .loc are dropped, so there are no unwind or line
-tables yet.
+tables yet. The reference is gas on x86 and llvm-mc on the other two. aarch64
+has no mapping symbols ($x, $d) and no literal pools (ldr =value). riscv64
+writes no compressed instructions and no R_RISCV_RELAX or ALIGN, so code is
+as long as written, and a difference with a symbol of another section is one
+R_RISCV_32_PCREL.
 
 The linker
 ----------
@@ -85,10 +98,14 @@ so a script places them like any other.
 arch/NAME says what kind of value each relocation type wants and writes it
 into the place. The value is worked out once, for all machines.
 
-A shared object is made with -shared -Bsymbolic, with sysv and DT_GNU_HASH hashes and
-the versions a script gives: the vdso of the kernel and libc.so. It binds its
-own names, so a load moves the addresses it holds, each a relative relocation,
-whether in data or in the got. Other shared objects may be linked against: only
+A shared object is made with -shared, with sysv and DT_GNU_HASH hashes and the
+versions a script gives: the vdso of the kernel and libc.so. A name it offers
+is preemptible: the loader is asked for it, by name, so that a definition of the
+program takes its place, and calls to it jump by a got slot. -Bsymbolic keeps
+every name its own, --dynamic-list all but those it lists, as libc.so does, and
+--exclude-libs=ALL offers nothing of an archive. A name it keeps is a relative
+relocation wherever its address is held, in data or in the got. What it offers
+is never dropped by --gc-sections. Other shared objects may be linked against: only
 their names and what to ask the loader for are read. Their addresses are bound
 at load, and a call to one jumps by a got slot (no lazy binding, and on i386 the
 stub finds the slot by ebx, so only a call that keeps the got there takes it). A
@@ -99,10 +116,14 @@ refused by name.
 A thread local of a shared object is asked for: cc -fpic hands qbe "-m shared",
 which calls __tls_get_addr with a got pair naming the module and the offset in it,
 and a linker that makes a program rewrites the sequence to a fixed offset when the
-name is the program's. A program reaches one of a shared object, and a shared
+name is the program's. riscv64 has no such rewrite: the program calls
+__tls_get_addr all the same, with a pair the linker filled. arm64 asks by a
+descriptor, a got pair whose call gives the offset from the thread pointer,
+which a program turns into that offset or into a load of its got slot and a
+shared object keeps. A program reaches one of a shared object, and a shared
 object one it was compiled for with a fixed offset, by a got slot the loader
 fills (the latter marks the object DF_STATIC_TLS, which musl refuses to dlopen).
-Machines other than x86 refuse thread locals in shared objects by name.
+32 bit arm refuses thread locals in shared objects by name.
 
 With -pie a program may be put anywhere. One that has shared objects, names its
 loader or refers to _DYNAMIC is dynamic: it holds what a shared object holds, is
@@ -114,7 +135,7 @@ of these, as what the kernel unpacks itself with, holds no dynamic section and n
 relocation, and an address held in data or a got slot is refused. A program that
 is not position independent uses no shared object.
 
-Not made yet: thread local descriptors, --as-needed, symbol versions taken of a library, lazy
+Not made yet: thread local descriptors on x86 and riscv64, --as-needed, symbol versions taken of a library, lazy
 binding, tail merging of strings, relaxation on riscv and aarch64, unwind table
 search headers.
 
@@ -137,6 +158,17 @@ dynamic sequences into reads of the thread pointer.
 vectors are passed as clang passes them without avx, which the abi test holds
 cc to: one of 32 or 64 bytes as the vectors of 16 it is made of, and a struct
 that holds a vector at the alignment of a word.
+
+__float128 is a type of the x86, and binary128 is long double on aarch64 and
+riscv64, where cc gives long double the same kind and so the same code. cc
+folds their constants and rounds their literals with shared/libccrt/quad.c,
+in integers, and libccrt.a is the same file behind the names of compiler-rt
+(__addtf3 and the rest), so the two cannot round apart. the run time calls
+take the rounding mode of the machine, which a tfround_ file reads, and raise
+the exceptions by float operations that do.
+
+programs are told they are compiled by gcc 4.7, the newest whose builtins and
+macros cc has. -fgnuc-version= says another.
 
 the tools build for an i386 host too: configure takes its libc as that of
 -m32, and what the runtime of cc makes of __int128 is left out, by the int128
@@ -185,7 +217,9 @@ themselves. The same programs pass when CC is a host compiler, which is
 how a test is checked.
 
 cmd/dev/as/tests/run.sh AS compares code, data and relocations with the
-.want files, which run.sh /usr/bin/as -w writes from the reference as.
+.want files, which the reference as writes with -w: /usr/bin/as for x86, and
+for the files named for another machine a script that hands llvm-mc the
+options of as.
 
 cmd/dev/ld/tests/run.sh LD links programs for x86_64, i386, aarch64,
 riscv64 and arm, runs them (under qemu where needed), and compares a kernel

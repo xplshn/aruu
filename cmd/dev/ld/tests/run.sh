@@ -11,6 +11,7 @@ command -v clang >/dev/null && command -v llvm-ar >/dev/null || {
 }
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "${tmp:?}"' EXIT
+. "$src/../../../../scripts/tags.sh"
 cd "$tmp" || exit 1
 status=0
 failures=0
@@ -36,7 +37,8 @@ machine() {
 		echo "$target: skipped, no $runner"
 		return
 	fi
-	cc="clang --target=$triple $extra -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -fno-asynchronous-unwind-tables"
+	cp "$src/sys_$(tag_machine "$target").h" machine.h
+	cc="clang --target=$triple $extra -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -fno-asynchronous-unwind-tables -I."
 	$cc -c "$src/main.c" "$src/lib1.c" "$src/lib2.c" 2>cc.log || {
 		echo "$target: skipped, clang cannot compile for it"
 		return
@@ -62,6 +64,14 @@ machine() {
 	nm gc | grep -q lib_unused && fail "$target" "gc keeps what nothing uses"
 	$cc -fPIC -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
 	"$ld" -o pic main.o lib1.o lib2.o && says pic || fail "$target" "objects made with -fPIC"
+	# where no libc is to be had, thread locals of -fPIC code want a thread pointer of their own
+	case $target in
+		aarch64 | riscv64)
+			$cc -fPIC -c "$src/tlsfree.c" "$src/tlsfreedef.c" &&
+				"$ld" -o tlsfree tlsfree.o tlsfreedef.o && [ "$($runner ./tlsfree)" = "tls 19" ] ||
+				fail "$target" "thread locals of -fPIC code"
+			;;
+	esac
 	$cc -fPIE -c "$src/pie.c" &&
 		"$ld" -pie --no-dynamic-linker -o pie pie.o &&
 		[ "$($runner ./pie)" = "pie 42" ] &&
@@ -86,6 +96,30 @@ machine i386 i386-linux-gnu "" ""
 machine aarch64 aarch64-linux-gnu qemu-aarch64 ""
 machine riscv64 riscv64-linux-gnu qemu-riscv64 ""
 machine arm armv7-linux-gnueabi qemu-arm "-marm"
+
+# which names of a shared object the loader is left to find
+bound() {
+	readelf -rW "$1" | awk 'NF > 4 && /R_/ && !/RELATIVE/ && $5 !~ /^__tls_get_addr/ { sub(/@.*/, "", $5); print $5 }' | sort -u | tr '\n' ' '
+}
+for triple in x86_64-linux-gnu aarch64-linux-gnu riscv64-linux-gnu; do
+	target=${triple%%-*}
+	cc="clang --target=$triple -O1 -fPIC -fsemantic-interposition -ffreestanding -fno-stack-protector -fno-asynchronous-unwind-tables"
+	$cc -ffunction-sections -fdata-sections -c "$src/preempt.c" "$src/member.c" 2>cc.log || continue
+	before=$failures
+	rm -f libmember.a
+	llvm-ar rcs libmember.a member.o
+	"$ld" -shared -o pre.so preempt.o libmember.a && [ "$(bound pre.so)" = "kept listed marked member offered pair second " ] ||
+		fail "$target" "the names of a shared object are not left to the loader: $(bound pre.so)"
+	"$ld" -shared -Bsymbolic -o pre.so preempt.o libmember.a && [ -z "$(bound pre.so)" ] ||
+		fail "$target" "-Bsymbolic leaves $(bound pre.so)to the loader"
+	"$ld" -shared --dynamic-list="$src/preempt.list" -o pre.so preempt.o libmember.a &&
+		[ "$(bound pre.so)" = "listed offered " ] ||
+		fail "$target" "a dynamic list leaves $(bound pre.so)to the loader"
+	"$ld" -shared --gc-sections --exclude-libs=ALL -o pre.so preempt.o libmember.a || fail "$target" "gc of a shared object"
+	nm -D pre.so | grep -q ' T reads$' || fail "$target" "gc drops what a shared object offers"
+	nm -D pre.so | grep -q ' T member$' && fail "$target" "--exclude-libs offers a name of an archive"
+	[ $failures = "$before" ] && echo "$target names: ok"
+done
 
 # the dynamic sequences of thread locals, in a static program of the host c library
 for bits in 64 32; do
@@ -150,6 +184,11 @@ for bits in 64 32; do
 		echo "$target: skipped, no c library to run with"
 		continue
 	fi
+	# a clang that links statically unasked has no shared c library to offer
+	if ! readelf -l probe | grep -q INTERP; then
+		echo "$target: skipped, clang links statically here"
+		continue
+	fi
 	before=$failures
 	clang -m$bits -O1 -fPIC -c "$src/dynlib.c" && "$ld" -shared -Bsymbolic -o libdyn.so dynlib.o &&
 		clang -m$bits -O1 -fPIE -c "$src/dyn.c" &&
@@ -159,13 +198,18 @@ for bits in 64 32; do
 	nm -D dyn | grep -q kept_to_itself && fail $target "a name nothing asks for is offered"
 	"$ld" -shared -Bsymbolic -z defs -o libdyn.so dynlib.o 2>/dev/null &&
 		fail $target "-z defs takes a name defined nowhere"
+	clang -m$bits -O1 -fPIC -fsemantic-interposition -c "$src/preempt.c" "$src/member.c" && "$ld" -shared -o libpre.so preempt.o member.o &&
+		clang -m$bits -O1 -fPIE -c "$src/interpose.c" &&
+		clang -m$bits -pie --ld-path="$ld" -o interpose interpose.o -L. -lpre -Wl,-rpath,'$ORIGIN' &&
+		[ "$(./interpose)" = "1100 3006 21 590 1002 " ] || fail $target "a program does not take the place of names"
 	[ $failures = "$before" ] && echo "$target: ok"
 done
 
 # the script, against lld when there is one. GNU ld also shares the tails of
 # strings, which moves what follows them
 target=script runner=
-clang -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
+cp "$src/sys_$(tag_machine "$(uname -m)").h" machine.h
+clang -O1 -ffreestanding -fno-stack-protector -fno-pie -fcommon -I. -c "$src/main.c" "$src/lib1.c" "$src/lib2.c"
 if "$ld" -T "$src/script.lds" -o ours main.o lib1.o lib2.o && says ours; then
 	if command -v ld.lld >/dev/null; then
 		ld.lld -T "$src/script.lds" -o ref main.o lib1.o lib2.o

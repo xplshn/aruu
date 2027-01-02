@@ -15,4 +15,9 @@ mkdir dir
 "$cp" -T from dir 2> err && fail "-T onto a directory"
 [ ! -e dir/from ] || fail "-T copied into the directory"
 "$cp" -T from over dir 2> err && fail "-T with two sources"
+mkdir -p a/b under && echo deep > a/b/c
+"$cp" --parents a/b/c from under && [ "$(cat under/a/b/c)" = deep ] && [ -f under/from ] || fail "--parents"
+"$cp" --parents from none 2> err && fail "--parents into a missing directory"
+"$cp" --parents gone/x under 2> err && fail "--parents of a missing source"
+[ ! -e under/gone ] || fail "--parents made the directories of a missing source"
 exit $failed

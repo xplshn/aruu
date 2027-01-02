@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "noreturn.h"
+#include "../../../shared/libccrt/quad.h"
 
 struct func;
 
@@ -58,6 +59,8 @@ enum typekind {
   TYPEFLOAT,
   TYPEDOUBLE,
   TYPELDOUBLE,
+  /* ieee binary128: __float128 */
+  TYPEFLOAT128,
   TYPEPOINTER,
   TYPEARRAY,
   TYPEFUNC,
@@ -201,9 +204,28 @@ enum builtinkind {
   BUILTINISNAN,
   BUILTINISINF,
   BUILTINISFINITE,
+  BUILTINSIGNBIT,
+  BUILTINISNORMAL,
+  BUILTINISINFSIGN,
+  BUILTINFPCLASSIFY,
+  BUILTINCLASSIFYTYPE,
+  BUILTINSHUFFLE,
+  BUILTINCLEARCACHE,
+  /* the comparisons that are quiet on a nan, from BUILTINISUNORDERED to BUILTINISLESSGREATER */
+  BUILTINISUNORDERED,
+  BUILTINISGREATER,
+  BUILTINISGREATEREQUAL,
+  BUILTINISLESS,
+  BUILTINISLESSEQUAL,
+  BUILTINISLESSGREATER,
   BUILTININF,
   BUILTININFL,
   BUILTINNAN,
+  /* of __float128, which no libm this compiler links has: a signaling nan, and the sign taken from nothing
+   * or from another */
+  BUILTINNANSQ,
+  BUILTINFABSQ,
+  BUILTINCOPYSIGNQ,
   /* bit operations, from BUILTINCLZ to BUILTINBSWAP */
   BUILTINCLZ,
   BUILTINCTZ,
@@ -274,6 +296,10 @@ struct decl {
       enum storageduration storage;
       /* what a const scalar of static storage was initialized with, or null */
       struct expr *fixed;
+      /* declared constexpr, so that fixed is its value in a constant expression too */
+      bool isconstexpr;
+      /* the expressions that name it for its value or itself */
+      int uses;
     } obj;
     struct {
       /* the function might have an "inline definition"
@@ -285,6 +311,9 @@ struct decl {
       /* defined with nothing in it and not replaceable, so a call does
        * nothing but work out its arguments */
       bool isempty;
+      /* of the first 64 parameters, those that its body never names and that no other definition can take
+       * its place to read */
+      uint64_t ignored;
     } func;
     /* what a typedef asks of the objects and members it names */
     int                typealign;
@@ -371,6 +400,7 @@ struct expr {
       long long          i;
       long double        f;
       struct wide        w; /* an __int128, whose low word is where u is */
+      struct quad        q; /* a __float128 */
     } constant;
     struct stringlit string;
     struct {
@@ -518,6 +548,7 @@ extern struct type  typellong, typeullong;
 extern struct type  typeint128, typeuint128;
 extern struct type  typefloat, typedouble, typeldouble;
 extern struct type  typefloatcomplex, typedoublecomplex, typeldoublecomplex;
+extern struct type  typefloat128, typefloat128complex;
 extern struct type  typenullptr;
 extern struct type *typeadjvalist;
 
@@ -530,6 +561,10 @@ struct target {
   bool         countsvec;
   /* long double is that of the x87 */
   bool         x87;
+  /* __float128 is a type of its own beside long double */
+  bool         float128;
+  /* the instruction cache follows what is written to memory */
+  bool         coherenticache;
   /* long and pointers are of 32 bits */
   bool         ilp32;
   /* the most words of arguments regparm can ask registers for, 0 where there is no regparm */
@@ -545,6 +580,8 @@ struct target {
   int          signedchar;
   /* the lines that predefine its macros */
   const char *macros;
+  /* the directory of the headers that are of this machine alone, below include, null for none */
+  const char *headers;
 };
 
 extern const struct target *targ;
@@ -630,8 +667,13 @@ enum attrkind {
 struct attr {
   unsigned kind;
   int      align;
-  /* bytes */
+  /* bytes, and what kind of type the mode names: of a complex one the bytes of a part */
   int mode;
+  enum {
+    MODEINT,
+    MODEFLOAT,
+    MODECOMPLEX,
+  } modekind;
   /* bytes of a vector_size */
   int vector;
   /* of a constructor or destructor, -1 for none */
@@ -648,6 +690,7 @@ struct scope;
 bool attributes(struct scope *, struct attr *);
 /* takes [[...]] lists where nothing may apply */
 void stdattributes(struct scope *);
+void stdattrlist(struct scope *, struct attr *);
 void attrmerge(struct attr *, const struct attr *);
 /* fails for an attribute that the place cannot honour */
 void attrallow(const struct attr *, unsigned, const char *);
@@ -706,10 +749,18 @@ struct expr *exprpromote(struct expr *);
 struct expr *eval(struct expr *);
 /* whether a constant is zero, is below zero, and is a value of 64 bits */
 bool constzero(const struct expr *);
+/* of a floating constant: whether it is not zero, and whether its sign is set */
+bool constnonzero(const struct expr *);
+bool constsign(const struct expr *);
 bool constnegative(const struct expr *);
 bool constfits(const struct expr *);
 /* v as an object of the integer type t holds it */
 unsigned long long converted(unsigned long long v, const struct type *t);
+
+/* quadconst.c */
+struct quad quadliteral(const char *);
+struct quad quadfromlong(long double);
+long double quadtolong(struct quad, const struct quadformat *);
 /* eval() of a static initializer */
 struct expr *evalstatic(struct expr *);
 

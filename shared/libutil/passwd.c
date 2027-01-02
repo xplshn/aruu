@@ -126,34 +126,6 @@ pwdb_lookup(struct pwdb_entry *ent, const char *name)
   return 0;
 }
 
-static int
-fill_random(void *buf, size_t n)
-{
-  if (getentropy(buf, n) == 0)
-    return 0;
-  {
-    int    fd;
-    size_t off;
-    fd = open(ARUU_PATH_DEVURANDOM, O_RDONLY);
-    if (fd < 0) {
-      weprintf("open /dev/urandom:");
-      return -1;
-    }
-    off = 0;
-    while (off < n) {
-      ssize_t r = read(fd, (char *)buf + off, n - off);
-      if (r <= 0) {
-        close(fd);
-        weprintf("read /dev/urandom:");
-        return -1;
-      }
-      off += (size_t)r;
-    }
-    close(fd);
-  }
-  return 0;
-}
-
 int
 pw_gensalt_cipher(char *salt, size_t salt_sz, const char *prefix, size_t rand_len)
 {

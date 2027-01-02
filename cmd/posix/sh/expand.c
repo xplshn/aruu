@@ -36,11 +36,6 @@
  * SUCH DAMAGE
  */
 
-#if FEATURE_SH_EXT
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
 #include <dirent.h>
 #include <errno.h>
 #include <inttypes.h>
@@ -269,8 +264,8 @@ argstr(const char *p, struct nodelist **restrict argbackq, int flag, struct word
   int  lit_quoted;
 
   split_lit  = flag & EXP_SPLIT_LIT;
-  lit_quoted = flag & EXP_LIT_QUOTED;
-  flag &= ~(EXP_SPLIT_LIT | EXP_LIT_QUOTED);
+  lit_quoted = 0;
+  flag &= ~EXP_SPLIT_LIT;
   if (*p == '~' && (flag & (EXP_TILDE | EXP_VARTILDE)))
     p = exptilde(p, flag);
   for (;;) {
@@ -499,7 +494,7 @@ expbackq(union node *cmd, int quoted, int flag, struct worddest *dst)
   if (in.fd >= 0)
     close(in.fd);
   if (in.buf)
-    ckfree(in.buf);
+    memoutgive(in.buf, in.size);
   if (in.jp) {
     p          = grabstackstr(dest);
     exitstatus = waitforjob(in.jp, (int *)NULL);
@@ -742,8 +737,7 @@ evalvar(const char *p, struct nodelist **restrict argbackq, int flag, struct wor
         return argstr(
             p,
             argbackq,
-            flag | (flag & EXP_SPLIT ? EXP_SPLIT_LIT : 0)
-                | (varflags & VSQUOTE ? EXP_LIT_QUOTED : 0),
+            flag | (flag & EXP_SPLIT && !(varflags & VSQUOTE) ? EXP_SPLIT_LIT : 0),
             dst
         );
       }

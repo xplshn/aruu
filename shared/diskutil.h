@@ -41,6 +41,10 @@ struct BlockDevInfo {
 int  blockdev_open(struct BlockDev *dev, const char *path, int writable);
 int  blockdev_read(struct BlockDev *dev, uint64_t sector, void *buf, size_t sector_count);
 int  blockdev_write(struct BlockDev *dev, uint64_t sector, const void *buf, size_t sector_count);
+/* len bytes from the start of sector, whatever the size of one. a table is 512 bytes and a sector may be 4096, so
+ * one sector read into what holds the table would write past it. the rest of the last sector is written as zeros */
+int blockdev_read_bytes(struct BlockDev *dev, uint64_t sector, void *buf, size_t len);
+int blockdev_write_bytes(struct BlockDev *dev, uint64_t sector, const void *buf, size_t len);
 void blockdev_close(struct BlockDev *dev);
 
 int blockdev_detect_fs(

@@ -63,9 +63,6 @@
 #include "syntax.h"
 #include "trap.h"
 #include "var.h"
-#ifndef NO_HISTORY
-#include "lineedit.h"
-#endif
 
 int        evalskip;      /* set if we are skipping commands */
 int        skipcount;     /* number of levels to skip */
@@ -191,9 +188,8 @@ evaltree(union node *n, int flags)
   }
   do {
     next = NULL;
-#ifndef NO_HISTORY
-    displayhist = 1; /* show history substitutions done with fc */
-#endif
+    if (nflag && !iflag) /* -n reads without running, which an interactive shell ignores */
+      break;
     TRACE(("evaltree(%p: %d) called\n", (void *)n, n->type));
     switch (n->type) {
       case NSEMI:
@@ -846,6 +842,7 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   int               argc;
   char            **envp;
   int               varflag;
+  int               assignonly;
   int               mode;
   int               pip[2];
   struct cmdentry   cmdentry;
@@ -874,9 +871,15 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   exitstatus       = 0;
   /* add one slot at the beginning for tryexec() */
   appendarglist(&arglist, nullstr);
+  /* with no command word the assignments are made one by one, so that each sees the ones before it */
+  for (argp = cmd->ncmd.args; argp && isassignment(argp->narg.text); argp = argp->narg.next)
+    ;
+  assignonly = argp == NULL;
   for (argp = cmd->ncmd.args; argp; argp = argp->narg.next) {
     if (varflag && isassignment(argp->narg.text)) {
       expandarg(argp, varflag == 1 ? &varlist : &arglist, EXP_VARTILDE);
+      if (assignonly)
+        assignvar(varlist.args[varlist.count - 1], 0);
       continue;
     } else if (varflag == 1)
       varflag = isdeclarationcmd(&argp->narg) ? 2 : 0;
@@ -895,6 +898,8 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   /* print the command if xflag is set */
   if (xflag)
     xtracecommand(&varlist, argc, argv);
+  if (assignonly)
+    varlist.count = 0;
 
   /* now locate the command */
   if (argc == 0) {
@@ -1135,12 +1140,7 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
     if (jp)
       exitshell(exitstatus);
     if (flags == EV_BACKCMD) {
-      backcmd->buf   = memout.buf;
-      backcmd->nleft = memout.buf != NULL ? memout.nextc - memout.buf : 0;
-      memout.buf     = NULL;
-      memout.nextc   = NULL;
-      memout.bufend  = NULL;
-      memout.bufsize = 64;
+      backcmd->buf = memouttake(&backcmd->nleft, &backcmd->size);
     }
   } else if (cmdentry.cmdtype == CMDBUILTIN) {
 #ifdef DEBUG
@@ -1198,12 +1198,7 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
     if (jp)
       exitshell(exitstatus);
     if (flags == EV_BACKCMD) {
-      backcmd->buf   = memout.buf;
-      backcmd->nleft = memout.buf != NULL ? memout.nextc - memout.buf : 0;
-      memout.buf     = NULL;
-      memout.nextc   = NULL;
-      memout.bufend  = NULL;
-      memout.bufsize = 64;
+      backcmd->buf = memouttake(&backcmd->nleft, &backcmd->size);
     }
     if (cmdentry.u.index != EXECCMD)
       popredir();

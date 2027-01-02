@@ -7,10 +7,10 @@
 #include "../util.h"
 
 void
-getlines(FILE *fp, struct linebuf *b)
+getlines_raw(FILE *fp, struct linebuf *b)
 {
   char   *line = NULL;
-  size_t  size = 0, linelen = 0;
+  size_t  size = 0;
   ssize_t len;
 
   while ((len = getline(&line, &size, fp)) > 0) {
@@ -18,15 +18,25 @@ getlines(FILE *fp, struct linebuf *b)
       b->capacity += 512;
       b->lines = ereallocarray(b->lines, b->capacity, sizeof(*b->lines));
     }
-    linelen                      = len;
-    b->lines[b->nlines - 1].data = memcpy(emalloc(linelen + 1), line, linelen + 1);
-    b->lines[b->nlines - 1].len  = linelen;
+    b->lines[b->nlines - 1].data = memcpy(emalloc(len + 1), line, len + 1);
+    b->lines[b->nlines - 1].len  = len;
   }
   free(line);
-  if (b->lines && b->nlines && linelen && b->lines[b->nlines - 1].data[linelen - 1] != '\n') {
-    b->lines[b->nlines - 1].data              = erealloc(b->lines[b->nlines - 1].data, linelen + 2);
-    b->lines[b->nlines - 1].data[linelen]     = '\n';
-    b->lines[b->nlines - 1].data[linelen + 1] = '\0';
-    b->lines[b->nlines - 1].len++;
+}
+
+/* every line ends in a newline, the last one too, so that it sorts as the others do */
+void
+getlines(FILE *fp, struct linebuf *b)
+{
+  struct line *last;
+
+  getlines_raw(fp, b);
+  if (!b->nlines)
+    return;
+  last = &b->lines[b->nlines - 1];
+  if (last->data[last->len - 1] != '\n') {
+    last->data              = erealloc(last->data, last->len + 2);
+    last->data[last->len++] = '\n';
+    last->data[last->len]   = '\0';
   }
 }

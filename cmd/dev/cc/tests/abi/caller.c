@@ -52,5 +52,20 @@ int main(void)
 		j = rheld(j);
 		CHECK(j.v[0] == 2 && j.v[7] == 9);
 	}
+	{
+		v2i p = rv2i((v2i){1, 2});
+		v2f q = rv2f((v2f){1.5f, 2.5f});
+		v2s s = rv2s((v2s){3, 4});
+		v1l t = rv1l((v1l){1ll << 40});
+		v1d u = rv1d((v1d){1.25});
+
+		CHECK(p[0] == 2 && p[1] == 3);
+		CHECK(q[0] == 3 && q[1] == 5);
+		CHECK(s[0] == 4 && s[1] == 5);
+		CHECK(t[0] == (1ll << 40) + 1);
+		CHECK(u[0] == 2.5);
+		CHECK(small(1, (v2i){2, 3}, (v2f){4, 5}, (v2s){6, 7}, (v1l){8}, (v1d){9}, (v2f){10, 11},
+		            (v2i){12, 13}, (v2s){14, 15}, (v2f){16, 17}, (v4i){18, 19, 20, 21}));
+	}
 	return bad;
 }

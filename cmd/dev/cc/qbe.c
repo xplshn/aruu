@@ -276,15 +276,13 @@ qbetype(struct type *t)
   if (t == &typevoid)
     return v;
   if (t->kind == TYPELDOUBLE) {
-    if (!targ->x87)
-      fatal("long double is not yet supported on %s", targ->name);
     return targ->ilp32 ? w : l;
   }
   /* __int128 is arithmetic (PROPSCALAR) but, like a struct, has no
    * qbe class of its own: every __int128 value is an address (see
    * funcload/funcstore), so it takes the same l class an aggregate
    * gets below */
-  if (!(t->prop & PROPSCALAR) || t->kind == TYPEINT128)
+  if (!(t->prop & PROPSCALAR) || t->kind == TYPEINT128 || t->kind == TYPEFLOAT128)
     return targ->ilp32 ? w : l;
   switch (t->size) {
     case 1:
@@ -793,6 +791,131 @@ storecomplex(struct func *f, struct type *t, struct value *re, struct value *im)
   return addr;
 }
 
+/* a call of libccrt. y is null where the function takes one value */
+static struct value *
+runtimecall(
+    struct func *f, const char *name, struct type *ret, struct type *a, struct value *x, struct type *b,
+    struct value *y
+)
+{
+  struct value *v;
+
+  emittype(ret);
+  emittype(a);
+  if (b)
+    emittype(b);
+  v = funcinst(f, ICALL, qbetype(ret).base, mkextfn(name), ret->value);
+  funcinst(f, IARG, qbetype(a).base, x, a->value);
+  if (b)
+    funcinst(f, IARG, qbetype(b).base, y, b->value);
+  return v;
+}
+
+/* from or to a __float128, where the other type is real */
+static struct value *
+quadconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
+{
+  struct type *quad = &typefloat128, *word;
+  const char  *name;
+  bool         issigned;
+
+  if (dst->kind == src->kind)
+    return l;
+  if (dst->kind == TYPEBOOL) {
+    struct value *zero = store128(f, mkintconst(0), mkintconst(0));
+
+    return funcinst(f, ICNEW, 'w', runtimecall(f, "__netf2", &typeint, quad, l, quad, zero), mkintconst(0));
+  }
+  if (dst->kind == TYPEFLOAT128) {
+    if (src->prop & PROPFLOAT) {
+      name = src->kind == TYPEFLOAT    ? "__extendsftf2"
+             : src->kind == TYPEDOUBLE ? "__extenddftf2"
+                                       : "__extendxftf2";
+      return runtimecall(f, name, quad, src, l, NULL, NULL);
+    }
+    issigned = src->u.arith.issigned;
+    if (src->kind == TYPEINT128)
+      return runtimecall(f, issigned ? "__floattitf" : "__floatuntitf", quad, src, l, NULL, NULL);
+    if (src->size < 4) {
+      l        = funcconvert(f, &typeint, src, l);
+      src      = &typeint;
+      issigned = true;
+    }
+    if (src->size == 4)
+      name = issigned ? "__floatsitf" : "__floatunsitf";
+    else
+      name = issigned ? "__floatditf" : "__floatunditf";
+    return runtimecall(f, name, quad, src, l, NULL, NULL);
+  }
+  if (dst->prop & PROPFLOAT) {
+    name = dst->kind == TYPEFLOAT    ? "__trunctfsf2"
+           : dst->kind == TYPEDOUBLE ? "__trunctfdf2"
+                                     : "__trunctfxf2";
+    return runtimecall(f, name, dst, quad, l, NULL, NULL);
+  }
+  issigned = dst->u.arith.issigned;
+  if (dst->kind == TYPEINT128)
+    return runtimecall(f, issigned ? "__fixtfti" : "__fixunstfti", dst, quad, l, NULL, NULL);
+  /* a narrower type holds the low bits of what an int does */
+  if (dst->size < 4)
+    return runtimecall(f, "__fixtfsi", &typeint, quad, l, NULL, NULL);
+  if (dst->size == 4) {
+    name = issigned ? "__fixtfsi" : "__fixunstfsi";
+    word = issigned ? &typeint : &typeuint;
+  } else {
+    name = issigned ? "__fixtfdi" : "__fixunstfdi";
+    word = issigned ? &typellong : &typeullong;
+  }
+  return runtimecall(f, name, word, quad, l, NULL, NULL);
+}
+
+/* an operator on two __float128. a comparison is of what its function returns with zero */
+static struct value *
+quadbinary(struct func *f, enum tokenkind op, int class, struct value *l, struct value *r)
+{
+  struct type  *quad = &typefloat128;
+  enum instkind test = INONE;
+  const char   *name = NULL;
+
+  switch (op) {
+    case TMUL:
+      name = "__multf3";
+      break;
+    case TDIV:
+      name = "__divtf3";
+      break;
+    case TADD:
+      name = "__addtf3";
+      break;
+    case TSUB:
+      name = "__subtf3";
+      break;
+    case TLESS:
+      name = "__lttf2", test = ICSLTW;
+      break;
+    case TGREATER:
+      name = "__gttf2", test = ICSGTW;
+      break;
+    case TLEQ:
+      name = "__letf2", test = ICSLEW;
+      break;
+    case TGEQ:
+      name = "__getf2", test = ICSGEW;
+      break;
+    case TEQL:
+      name = "__eqtf2", test = ICEQW;
+      break;
+    case TNEQ:
+      name = "__netf2", test = ICNEW;
+      break;
+    default:
+      fatal("internal error; unimplemented binary expression");
+  }
+  if (test == INONE)
+    return runtimecall(f, name, quad, quad, l, quad, r);
+  return funcinst(f, test, class, runtimecall(f, name, &typeint, quad, l, quad, r), mkintconst(0));
+}
+
 struct value *
 funcconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
 {
@@ -805,12 +928,16 @@ funcconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
   /* a vector cast keeps the bits, so the same memory is the value of the new type */
   if (dst->kind == TYPEVECTOR && src->kind == TYPEVECTOR)
     return l;
-  if (src->kind == TYPEPOINTER)
+  /* a nullptr_t is a null pointer */
+  if (src->kind == TYPEPOINTER || src->kind == TYPENULLPTR)
     src = &typeulong;
-  if (dst->kind == TYPEPOINTER)
+  if (dst->kind == TYPEPOINTER || dst->kind == TYPENULLPTR)
     dst = &typeulong;
   if (dst->kind == TYPEVOID)
     return NULL;
+  if ((dst->kind == TYPEFLOAT128 || src->kind == TYPEFLOAT128) && dst->kind != TYPECOMPLEX
+      && src->kind != TYPECOMPLEX)
+    return quadconvert(f, dst, src, l);
   if (dst->kind == TYPEINT128 && src->kind == TYPEINT128)
     return l; /* signed <-> unsigned __int128: identical representation */
   if (dst->kind == TYPEINT128) {
@@ -983,6 +1110,8 @@ funcarith(
 
   if (isx87(t))
     return x87binary(f, op, l, r);
+  if (t->kind == TYPEFLOAT128)
+    return quadbinary(f, op, class, l, r);
 #define BY(s, d, sw, uw, sl, ul) \
   (real ? narrow ? s : d : narrow ? usigned ? uw : sw : usigned ? ul : sl)
   switch (op) {
@@ -1044,6 +1173,11 @@ funcarith(
 static struct value *
 funcneg(struct func *f, struct type *t, struct value *v)
 {
+  if (t->kind == TYPEFLOAT128) {
+    struct int128parts p = load128(f, v);
+
+    return store128(f, p.lo, funcinst(f, IXOR, 'l', p.hi, mkintconst(1ull << 63)));
+  }
   return isx87(t) ? x87negate(f, v) : funcinst(f, INEG, qbetype(t).base, v, NULL);
 }
 
@@ -1251,6 +1385,7 @@ funcstore(struct func *f, struct type *t, enum typequal tq, struct lvalue lval, 
     case TYPECOMPLEX:
     case TYPEVECTOR:
     case TYPELDOUBLE:
+    case TYPEFLOAT128:
       funccopy(f, lval.addr, v, t->size, t->align, lval.vol);
       break;
     case TYPEPOINTER:
@@ -1293,6 +1428,7 @@ funcload(struct func *f, struct type *t, struct lvalue lval)
     case TYPEINT128:
     case TYPECOMPLEX:
     case TYPEVECTOR:
+    case TYPEFLOAT128:
       /* the value is an address, so the object is read here, once */
       if (!lval.vol)
         return lval.addr;
@@ -1508,7 +1644,7 @@ funckeep(struct func *f, struct type *t, struct value *v)
   struct value *slot;
 
   if (t->kind != TYPESTRUCT && t->kind != TYPEUNION && t->kind != TYPEINT128
-      && t->kind != TYPECOMPLEX)
+      && t->kind != TYPECOMPLEX && t->kind != TYPEFLOAT128)
     return v;
   slot = funcslot(f, t->align, t->size);
   funccopy(f, slot, v, t->size, t->align, false);
@@ -2083,6 +2219,203 @@ funcatomic(struct func *f, struct expr *e)
   return atomicop(f, kind, t, obj, val, expected);
 }
 
+/* whether working a value out does nothing but give it */
+static bool
+silent(const struct expr *e)
+{
+  switch (e->kind) {
+    case EXPRCONST:
+      return true;
+    case EXPRIDENT:
+      return !(e->qual & QUALVOLATILE);
+    case EXPRCAST:
+      return silent(e->base);
+    case EXPRUNARY:
+      if (e->op == TBAND)
+        return e->base->kind == EXPRIDENT || e->base->kind == EXPRSTRING;
+      return e->op != TMUL && silent(e->base);
+    default:
+      return false;
+  }
+}
+
+/* l op r, of operands of the type t, giving one of the type result. count is the type of r, which in a
+ * shift is not t */
+static struct value *
+funcoperate(
+    struct func *f, enum tokenkind op, struct type *t, struct type *result, struct type *count,
+    struct value *l, struct value *r
+)
+{
+  struct value *v;
+
+  if (t->kind == TYPEINT128) {
+    /* qbe has no 128-bit register or op of its own, so a value
+     * of this type always lives in memory (l/r are addresses,
+     * see funcload/funcstore) and arithmetic works a word at a
+     * time. add/sub need a carry/borrow between the low and high
+     * words: (lo <u lo_a) after an add can only be true if the
+     * add wrapped past 2**64, the standard software-carry trick
+     * given no carry flag is reachable from qbe ir. multiply and
+     * divide call out to shared/libccrt (see funcmul128/
+     * funcdiv128) */
+    struct int128parts a, b;
+    struct value      *lo, *hi, *carry;
+    if (op == TSHL || op == TSHR) {
+      /* the shift count keeps its own promoted type rather than
+       * converting to match the shifted operand (c's own rule
+       * for shift operators), so r here is a plain scalar, never
+       * a __int128 address like every other operand below */
+      struct type  *rt = count;
+      struct value *n  = r;
+      if (rt->kind == TYPEINT128)
+        n = load128(f, r).lo;
+      else if (rt->size < 8)
+        n = funcinst(f, rt->u.arith.issigned ? IEXTSW : IEXTUW, 'l', r, NULL);
+      return funcshift128(f, t, l, n, op == TSHL);
+    }
+    a = load128(f, l);
+    b = load128(f, r);
+    switch (op) {
+      case TADD:
+        lo    = funcinst(f, IADD, 'l', a.lo, b.lo);
+        carry = funcinst(f, ICULTL, 'l', lo, a.lo);
+        hi    = funcinst(f, IADD, 'l', funcinst(f, IADD, 'l', a.hi, b.hi), carry);
+        break;
+      case TSUB:
+        carry = funcinst(f, ICULTL, 'l', a.lo, b.lo);
+        lo    = funcinst(f, ISUB, 'l', a.lo, b.lo);
+        hi    = funcinst(f, ISUB, 'l', funcinst(f, ISUB, 'l', a.hi, b.hi), carry);
+        break;
+      case TBAND:
+        lo = funcinst(f, IAND, 'l', a.lo, b.lo);
+        hi = funcinst(f, IAND, 'l', a.hi, b.hi);
+        break;
+      case TBOR:
+        lo = funcinst(f, IOR, 'l', a.lo, b.lo);
+        hi = funcinst(f, IOR, 'l', a.hi, b.hi);
+        break;
+      case TXOR:
+        lo = funcinst(f, IXOR, 'l', a.lo, b.lo);
+        hi = funcinst(f, IXOR, 'l', a.hi, b.hi);
+        break;
+      case TMUL:
+        return funcmul128(f, l, r);
+      case TDIV:
+        return funcdiv128(f, t, l, r, 0);
+      case TMOD:
+        return funcdiv128(f, t, l, r, 1);
+      case TLESS:
+      case TGREATER:
+      case TLEQ:
+      case TGEQ:
+      case TEQL:
+      case TNEQ: {
+        /* result here is plain int (a comparison's own result
+         * type), not __int128, so this returns a scalar boolean
+         * directly instead of falling through to the store128 at
+         * the end of this case, which every arithmetic operator
+         * above shares */
+        int              issigned = t->u.arith.issigned;
+        struct int128cmp c;
+        struct value    *res;
+        switch (op) {
+          case TLESS:
+            res = cmp128(f, a, b, issigned).lt;
+            break;
+          case TGREATER:
+            res = cmp128(f, b, a, issigned).lt;
+            break;
+          case TLEQ:
+            c   = cmp128(f, b, a, issigned);
+            res = funcinst(f, IXOR, 'l', c.lt, mkintconst(1));
+            break;
+          case TGEQ:
+            c   = cmp128(f, a, b, issigned);
+            res = funcinst(f, IXOR, 'l', c.lt, mkintconst(1));
+            break;
+          case TEQL:
+            res = cmp128(f, a, b, issigned).eq;
+            break;
+          default: /* TNEQ */
+            c   = cmp128(f, a, b, issigned);
+            res = funcinst(f, IXOR, 'l', c.eq, mkintconst(1));
+            break;
+        }
+        return funcinst(f, ICNEL, 'w', res, mkintconst(0));
+      }
+      default:
+        error(&tok.loc, "this operator is not yet supported for __int128");
+        return NULL;
+    }
+    return store128(f, lo, hi);
+  }
+  if (t->kind == TYPECOMPLEX) {
+    /* complex addition and subtraction are componentwise, no
+     * carry propagation of any kind needed between the real and
+     * imaginary parts (unlike __int128's words above). multiply
+     * and divide use the ordinary cross-term formulas, real
+     * scalar mul/add/sub qbe already has, no new runtime or
+     * branching needed. == and != (the only orderings c defines
+     * for a complex type) compare both components and return a
+     * plain int, so those return early instead of falling
+     * through to the storecomplex every arithmetic operator above
+     * shares */
+    struct complexparts a, b;
+    struct value       *re, *im;
+    struct type        *part = t->base;
+    int                 cls  = qbetype(part).base;
+#define AT(o, x, y) funcarith(f, part, o, cls, x, y)
+    a = loadcomplex(f, t, l);
+    b = loadcomplex(f, t, r);
+    switch (op) {
+      case TADD:
+        re = AT(TADD, a.re, b.re);
+        im = AT(TADD, a.im, b.im);
+        break;
+      case TSUB:
+        re = AT(TSUB, a.re, b.re);
+        im = AT(TSUB, a.im, b.im);
+        break;
+      case TMUL:
+        /* (a.re+a.im*i)(b.re+b.im*i) = (a.re*b.re - a.im*b.im) +
+         * (a.re*b.im + a.im*b.re)*i */
+        re = AT(TSUB, AT(TMUL, a.re, b.re), AT(TMUL, a.im, b.im));
+        im = AT(TADD, AT(TMUL, a.re, b.im), AT(TMUL, a.im, b.re));
+        break;
+      case TDIV: {
+        /* multiply num and denom by conj(b): denom becomes the
+         * real scalar b.re^2+b.im^2, num becomes (a.re*b.re +
+         * a.im*b.im) + (a.im*b.re - a.re*b.im)*i */
+        struct value *denom = AT(TADD, AT(TMUL, b.re, b.re), AT(TMUL, b.im, b.im));
+        struct value *numre = AT(TADD, AT(TMUL, a.re, b.re), AT(TMUL, a.im, b.im));
+        struct value *numim = AT(TSUB, AT(TMUL, a.im, b.re), AT(TMUL, a.re, b.im));
+        re                  = AT(TDIV, numre, denom);
+        im                  = AT(TDIV, numim, denom);
+        break;
+      }
+      case TEQL:
+      case TNEQ: {
+        struct value *req  = funcarith(f, part, TEQL, 'w', a.re, b.re);
+        struct value *ieq  = funcarith(f, part, TEQL, 'w', a.im, b.im);
+        struct value *both = funcinst(f, IAND, 'w', req, ieq);
+        if (op == TNEQ)
+          both = funcinst(f, IXOR, 'w', both, mkintconst(1));
+        return funcinst(f, ICNEW, 'w', both, mkintconst(0));
+      }
+      default:
+        error(&tok.loc, "this operator is not yet supported for complex types");
+        return NULL;
+    }
+#undef AT
+    return storecomplex(f, t, re, im);
+  }
+  v = funcarith(f, t, op, qbetype(result).base, l, r);
+  if (t->kind == TYPEBITINT)
+    v = funcbits(f, t, v, (struct bitfield){0});
+  return v;
+}
+
 struct value *
 funcexpr(struct func *f, struct expr *e)
 {
@@ -2129,7 +2462,9 @@ funcexpr(struct func *f, struct expr *e)
       t = e->type;
       if (t->kind == TYPEINT128)
         return store128(f, mkintconst(e->u.constant.w.u), mkintconst(e->u.constant.w.hi));
-      if (t->prop & PROPINT || t->kind == TYPEPOINTER)
+      if (t->kind == TYPEFLOAT128)
+        return store128(f, mkintconst(e->u.constant.q.lo), mkintconst(e->u.constant.q.hi));
+      if (t->prop & PROPINT || t->kind == TYPEPOINTER || t->kind == TYPENULLPTR)
         return mkintconst(e->u.constant.u);
       assert(t->prop & PROPFLOAT);
       if (isx87(t))
@@ -2145,6 +2480,9 @@ funcexpr(struct func *f, struct expr *e)
       if (!lval.atomic)
         l = funcload(f, e->base->type, lval);
       t = e->type;
+      /* held by address, so the old value of a postfix step is a copy made before the store */
+      if (e->u.incdec.post && !lval.atomic)
+        l = funckeep(f, e->base->type, l);
       if (t->kind == TYPEPOINTER) {
         if (isvla(t->base)) {
           r = t->base->u.array.size;
@@ -2152,6 +2490,8 @@ funcexpr(struct func *f, struct expr *e)
           /* ++ and -- step a pointer to void or to a function by one */
           r = mkintconst(t->base->size ? t->base->size : 1);
         }
+      } else if (t->kind == TYPEINT128 || t->kind == TYPEFLOAT128 || t->kind == TYPECOMPLEX) {
+        r = funcconvert(f, t, &typeint, mkintconst(1));
       } else if (t->prop & PROPINT) {
         r = mkintconst(1);
       } else if (t->prop & PROPFLOAT) {
@@ -2167,20 +2507,31 @@ funcexpr(struct func *f, struct expr *e)
           return l;
         return funcarith(f, t, e->op == TINC ? TADD : TSUB, qbetype(t).base, l, r);
       }
-      v = funcarith(f, t, e->op == TINC ? TADD : TSUB, qbetype(t).base, l, r);
+      /* a pointer steps by its size, as an integer of its width */
+      {
+        struct type *stepped = t->kind == TYPEPOINTER ? &typeulong : t;
+
+        v = funcoperate(f, e->op == TINC ? TADD : TSUB, stepped, t, stepped, l, r);
+      }
       v = funcstore(f, e->type, e->qual, lval, v);
       return e->u.incdec.post ? l : v;
     case EXPRCALL:
       d = (struct decl *)callee(e);
+      /* an address nothing reads is not named, or the object it is of has to be written and what that
+       * refers to linked in */
       if (d && d->u.func.isempty) {
         for (arg = e->u.call.args; arg; arg = arg->next)
-          funcexpr(f, arg);
+          if (!silent(arg))
+            funcexpr(f, arg);
         return NULL;
       }
       argvals = xreallocarray(NULL, e->u.call.nargs, sizeof(argvals[0]));
       for (arg = e->u.call.args, i = 0; arg; arg = arg->next, ++i) {
         emittype(arg->type);
-        argvals[i] = funcexpr(f, arg);
+        if (d && i < 64 && d->u.func.ignored >> i & 1 && arg->type->kind == TYPEPOINTER && silent(arg))
+          argvals[i] = mkintconst(0);
+        else
+          argvals[i] = funcexpr(f, arg);
       }
       t = e->type;
       emittype(t);
@@ -2291,171 +2642,7 @@ funcexpr(struct func *f, struct expr *e)
       t = e->u.binary.l->type;
       if (t->kind == TYPEPOINTER)
         t = &typeulong;
-      if (t->kind == TYPEINT128) {
-        /* qbe has no 128-bit register or op of its own, so a value
-         * of this type always lives in memory (l/r are addresses,
-         * see funcload/funcstore) and arithmetic works a word at a
-         * time. add/sub need a carry/borrow between the low and high
-         * words: (lo <u lo_a) after an add can only be true if the
-         * add wrapped past 2**64, the standard software-carry trick
-         * given no carry flag is reachable from qbe ir. multiply and
-         * divide call out to shared/libccrt (see funcmul128/
-         * funcdiv128) */
-        struct int128parts a, b;
-        struct value      *lo, *hi, *carry;
-        if (e->op == TSHL || e->op == TSHR) {
-          /* the shift count keeps its own promoted type rather than
-           * converting to match the shifted operand (c's own rule
-           * for shift operators), so r here is a plain scalar, never
-           * a __int128 address like every other operand below */
-          struct type  *rt = e->u.binary.r->type;
-          struct value *n  = r;
-          if (rt->kind == TYPEINT128)
-            n = load128(f, r).lo;
-          else if (rt->size < 8)
-            n = funcinst(f, rt->u.arith.issigned ? IEXTSW : IEXTUW, 'l', r, NULL);
-          return funcshift128(f, t, l, n, e->op == TSHL);
-        }
-        a = load128(f, l);
-        b = load128(f, r);
-        switch (e->op) {
-          case TADD:
-            lo    = funcinst(f, IADD, 'l', a.lo, b.lo);
-            carry = funcinst(f, ICULTL, 'l', lo, a.lo);
-            hi    = funcinst(f, IADD, 'l', funcinst(f, IADD, 'l', a.hi, b.hi), carry);
-            break;
-          case TSUB:
-            carry = funcinst(f, ICULTL, 'l', a.lo, b.lo);
-            lo    = funcinst(f, ISUB, 'l', a.lo, b.lo);
-            hi    = funcinst(f, ISUB, 'l', funcinst(f, ISUB, 'l', a.hi, b.hi), carry);
-            break;
-          case TBAND:
-            lo = funcinst(f, IAND, 'l', a.lo, b.lo);
-            hi = funcinst(f, IAND, 'l', a.hi, b.hi);
-            break;
-          case TBOR:
-            lo = funcinst(f, IOR, 'l', a.lo, b.lo);
-            hi = funcinst(f, IOR, 'l', a.hi, b.hi);
-            break;
-          case TXOR:
-            lo = funcinst(f, IXOR, 'l', a.lo, b.lo);
-            hi = funcinst(f, IXOR, 'l', a.hi, b.hi);
-            break;
-          case TMUL:
-            return funcmul128(f, l, r);
-          case TDIV:
-            return funcdiv128(f, t, l, r, 0);
-          case TMOD:
-            return funcdiv128(f, t, l, r, 1);
-          case TLESS:
-          case TGREATER:
-          case TLEQ:
-          case TGEQ:
-          case TEQL:
-          case TNEQ: {
-            /* e->type here is plain int (a comparison's own result
-             * type), not __int128, so this returns a scalar boolean
-             * directly instead of falling through to the store128 at
-             * the end of this case, which every arithmetic operator
-             * above shares */
-            int              issigned = t->u.arith.issigned;
-            struct int128cmp c;
-            struct value    *res;
-            switch (e->op) {
-              case TLESS:
-                res = cmp128(f, a, b, issigned).lt;
-                break;
-              case TGREATER:
-                res = cmp128(f, b, a, issigned).lt;
-                break;
-              case TLEQ:
-                c   = cmp128(f, b, a, issigned);
-                res = funcinst(f, IXOR, 'l', c.lt, mkintconst(1));
-                break;
-              case TGEQ:
-                c   = cmp128(f, a, b, issigned);
-                res = funcinst(f, IXOR, 'l', c.lt, mkintconst(1));
-                break;
-              case TEQL:
-                res = cmp128(f, a, b, issigned).eq;
-                break;
-              default: /* TNEQ */
-                c   = cmp128(f, a, b, issigned);
-                res = funcinst(f, IXOR, 'l', c.eq, mkintconst(1));
-                break;
-            }
-            return funcinst(f, ICNEL, 'w', res, mkintconst(0));
-          }
-          default:
-            error(&tok.loc, "this operator is not yet supported for __int128");
-            return NULL;
-        }
-        return store128(f, lo, hi);
-      }
-      if (t->kind == TYPECOMPLEX) {
-        /* complex addition and subtraction are componentwise, no
-         * carry propagation of any kind needed between the real and
-         * imaginary parts (unlike __int128's words above). multiply
-         * and divide use the ordinary cross-term formulas, real
-         * scalar mul/add/sub qbe already has, no new runtime or
-         * branching needed. == and != (the only orderings c defines
-         * for a complex type) compare both components and return a
-         * plain int, so those return early instead of falling
-         * through to the storecomplex every arithmetic operator above
-         * shares */
-        struct complexparts a, b;
-        struct value       *re, *im;
-        struct type        *part = t->base;
-        int                 cls  = qbetype(part).base;
-#define AT(o, x, y) funcarith(f, part, o, cls, x, y)
-        a = loadcomplex(f, t, l);
-        b = loadcomplex(f, t, r);
-        switch (e->op) {
-          case TADD:
-            re = AT(TADD, a.re, b.re);
-            im = AT(TADD, a.im, b.im);
-            break;
-          case TSUB:
-            re = AT(TSUB, a.re, b.re);
-            im = AT(TSUB, a.im, b.im);
-            break;
-          case TMUL:
-            /* (a.re+a.im*i)(b.re+b.im*i) = (a.re*b.re - a.im*b.im) +
-             * (a.re*b.im + a.im*b.re)*i */
-            re = AT(TSUB, AT(TMUL, a.re, b.re), AT(TMUL, a.im, b.im));
-            im = AT(TADD, AT(TMUL, a.re, b.im), AT(TMUL, a.im, b.re));
-            break;
-          case TDIV: {
-            /* multiply num and denom by conj(b): denom becomes the
-             * real scalar b.re^2+b.im^2, num becomes (a.re*b.re +
-             * a.im*b.im) + (a.im*b.re - a.re*b.im)*i */
-            struct value *denom = AT(TADD, AT(TMUL, b.re, b.re), AT(TMUL, b.im, b.im));
-            struct value *numre = AT(TADD, AT(TMUL, a.re, b.re), AT(TMUL, a.im, b.im));
-            struct value *numim = AT(TSUB, AT(TMUL, a.im, b.re), AT(TMUL, a.re, b.im));
-            re                  = AT(TDIV, numre, denom);
-            im                  = AT(TDIV, numim, denom);
-            break;
-          }
-          case TEQL:
-          case TNEQ: {
-            struct value *req  = funcarith(f, part, TEQL, 'w', a.re, b.re);
-            struct value *ieq  = funcarith(f, part, TEQL, 'w', a.im, b.im);
-            struct value *both = funcinst(f, IAND, 'w', req, ieq);
-            if (e->op == TNEQ)
-              both = funcinst(f, IXOR, 'w', both, mkintconst(1));
-            return funcinst(f, ICNEW, 'w', both, mkintconst(0));
-          }
-          default:
-            error(&tok.loc, "this operator is not yet supported for complex types");
-            return NULL;
-        }
-#undef AT
-        return storecomplex(f, t, re, im);
-      }
-      v = funcarith(f, t, e->op, qbetype(e->type).base, l, r);
-      if (t->kind == TYPEBITINT)
-        v = funcbits(f, t, v, (struct bitfield){0});
-      return v;
+      return funcoperate(f, e->op, t, e->type, e->u.binary.r->type, l, r);
     case EXPRCOND:
       b[0] = mkblock("cond_true");
       b[1] = mkblock("cond_false");
@@ -2499,6 +2686,20 @@ funcexpr(struct func *f, struct expr *e)
         case BUILTINMEMCPY:
         case BUILTINMEMSET:
           return memoryinline(f, e);
+        case BUILTINCLEARCACHE:
+          l = funcexpr(f, e->base);
+          r = funcexpr(f, e->u.builtin.val);
+          if (!targ->coherenticache)
+            runtimecall(f, "__clear_cache", &typevoid, &typeulong, l, &typeulong, r);
+          return NULL;
+        case BUILTINCOPYSIGNQ: {
+          struct int128parts x, y;
+
+          x = load128(f, funcexpr(f, e->base));
+          y = load128(f, funcexpr(f, e->u.builtin.val));
+          x.hi = funcinst(f, IAND, 'l', x.hi, mkintconst(~0ull >> 1));
+          return store128(f, x.lo, funcinst(f, IOR, 'l', x.hi, funcinst(f, IAND, 'l', y.hi, mkintconst(1ull << 63))));
+        }
         case BUILTINCOMPLEX:
           l = funcexpr(f, e->base);
           r = funcexpr(f, e->u.builtin.val);
@@ -2903,7 +3104,7 @@ emittype(struct type *t)
 
   if (t->value
       || (t->kind != TYPESTRUCT && t->kind != TYPEUNION && t->kind != TYPEINT128
-          && t->kind != TYPECOMPLEX && t->kind != TYPEVECTOR && !isx87(t)))
+          && t->kind != TYPECOMPLEX && t->kind != TYPEVECTOR && t->kind != TYPEFLOAT128 && !isx87(t)))
     return;
   if (t->kind == TYPEVECTOR) {
     /* lanes of the element class, so that qbe classifies the vector as a struct of them */
@@ -2924,11 +3125,23 @@ emittype(struct type *t)
     emitfieldtype(t, "ldouble", "x");
     return;
   }
+  if (t->kind == TYPEFLOAT128) {
+    emitfieldtype(t, "float128", "q");
+    return;
+  }
   if (t->kind == TYPECOMPLEX) {
     if (isx87(t->base))
       emitfieldtype(t, "cldouble", "cx");
     else if (t->base == &typefloat)
       emitfieldtype(t, "cfloat", "s, s");
+    else if (t->base->kind == TYPEFLOAT128) {
+      /* of the two types, and not two q: llvm aligns the pair as it does any aggregate that holds one */
+      char fields[64];
+
+      emittype(t->base);
+      snprintf(fields, sizeof fields, ":float128.%u, :float128.%u", t->base->value->id, t->base->value->id);
+      emitfieldtype(t, "cfloat128", fields);
+    }
     else
       emitfieldtype(t, "cdouble", "d, d");
     return;
@@ -3331,7 +3544,9 @@ dataitem(struct expr *expr, unsigned long long size)
       dataitem(expr->u.binary.r, 0);
       break;
     case EXPRCONST:
-      if (expr->type->prop & PROPFLOAT)
+      if (expr->type->kind == TYPEFLOAT128)
+        printf("%llu %llu", (unsigned long long)expr->u.constant.q.lo, (unsigned long long)expr->u.constant.q.hi);
+      else if (expr->type->prop & PROPFLOAT)
         printf(
             "%c_%.17g", expr->type->size == 4 ? 's' : 'd', (double)expr->u.constant.f
         );
@@ -3386,7 +3601,7 @@ allzero(const struct init *init)
 
     if (e->kind != EXPRCONST)
       return false;
-    if (e->type->prop & PROPFLOAT ? e->u.constant.f != 0 || signbit(e->u.constant.f) : !constzero(e))
+    if (e->type->prop & PROPFLOAT ? constnonzero(e) || constsign(e) : !constzero(e))
       return false;
   }
   return true;
@@ -3498,7 +3713,8 @@ writedata(struct decl *d, struct init *init)
       if (isx87(t)) {
         x87data(cur->expr->u.constant.f);
       } else {
-        printf("%c ", qbetype(t).data);
+        /* the two words of a __float128 are longs, where its class is that of an address */
+        printf("%c ", t->kind == TYPEFLOAT128 ? 'l' : qbetype(t).data);
         dataitem(cur->expr, cur->end - cur->start);
       }
       fputs(", ", stdout);

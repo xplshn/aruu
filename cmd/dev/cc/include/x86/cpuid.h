@@ -2,9 +2,6 @@
 #ifndef _CPUID_H
 #define _CPUID_H
 
-#if !defined(__x86_64__) && !defined(__i386__)
-#error cpuid.h is for x86 alone
-#endif
 /* leaf 1, ecx */
 #define bit_SSE3 0x00000001
 #define bit_PCLMULQDQ 0x00000002

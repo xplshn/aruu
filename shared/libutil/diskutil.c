@@ -73,6 +73,34 @@ blockdev_write(struct BlockDev *dev, uint64_t sector, const void *buf, size_t se
   return 0;
 }
 
+int
+blockdev_read_bytes(struct BlockDev *dev, uint64_t sector, void *buf, size_t len)
+{
+  size_t         n     = (len + dev->sec_size - 1) / dev->sec_size;
+  unsigned char *whole = malloc(n * dev->sec_size);
+  int            rc    = -1;
+
+  if (whole && (rc = blockdev_read(dev, sector, whole, n)) == 0)
+    memcpy(buf, whole, len);
+  free(whole);
+  return rc;
+}
+
+int
+blockdev_write_bytes(struct BlockDev *dev, uint64_t sector, const void *buf, size_t len)
+{
+  size_t         n     = (len + dev->sec_size - 1) / dev->sec_size;
+  unsigned char *whole = calloc(n, dev->sec_size);
+  int            rc    = -1;
+
+  if (whole) {
+    memcpy(whole, buf, len);
+    rc = blockdev_write(dev, sector, whole, n);
+  }
+  free(whole);
+  return rc;
+}
+
 void
 blockdev_close(struct BlockDev *dev)
 {

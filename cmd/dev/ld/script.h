@@ -139,6 +139,7 @@ struct Version {
 struct Script {
   struct Version  *version;
   size_t           nversion;
+  struct Names     dynamic; /* the names of --dynamic-list */
   struct Stmt     *stmts, **tail;
   struct PhdrSpec *phdr;
   size_t           nphdr;
@@ -153,6 +154,8 @@ extern struct Script script;
 int matches(const char *pattern, const char *s);
 /* reads the nodes of a --version-script */
 void           script_versions(const char *name, const char *text);
+/* reads the names of a --dynamic-list */
+void           script_dynamic_list(const char *name, const char *text);
 struct Stmt   *stmt_new(int kind);
 struct OutSec *outsec_new(const char *name);
 struct Region *region_find(const char *name);

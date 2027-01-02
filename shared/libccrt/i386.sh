@@ -10,7 +10,9 @@ dir=$(dirname "$archive")
 src=$(dirname "$0")
 mkdir -p "$dir"
 rm -f "${archive:?}"
-names="div64 dso"
+names="div64 dso quad"
+! echo '__float128 probe;' | "$@" -m32 -ffreestanding -x c -c -o "$dir/probe.o" - 2> /dev/null ||
+	names="$names tf_binary128 tfround_float128"
 # __int128 is of no 32 bit machine, so what is made of it stays out
 if grep -q '^#define HAVE_LIBC32 1$' "$config"; then
 	names="complex $names"

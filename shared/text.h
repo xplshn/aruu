@@ -21,6 +21,8 @@ struct linebuf {
       0,                                                                                           \
   }
 void getlines(FILE *, struct linebuf *);
+/* the lines as the file has them */
+void getlines_raw(FILE *, struct linebuf *);
 
 int linecmp(struct line *, struct line *);
 

@@ -277,16 +277,6 @@ fits(int64_t v, int size, int pcrel)
   return v >= min && v <= max;
 }
 
-static int
-suffix_allows_local(const struct Fixup *x)
-{
-  struct Fixup plain = *x;
-
-  /* a suffix that changes the relocation asks for the linker */
-  plain.suffix = 0;
-  return !x->suffix || arch.reloc(&plain) == arch.reloc(x);
-}
-
 /* whether the distance from a fragment to s is settled here. a mach-o linker
  * moves apart what each name starts, and only within one is it known */
 static int
@@ -298,7 +288,7 @@ settled(const struct Symbol *s, const struct Section *sec, const struct Frag *fr
          && s->frag->atom == from->atom;
 }
 
-/* whether a jump to s is settled here: gas takes a global that cannot be
+/* whether a jump to s is settled here: gas for x86 takes a global that cannot be
  * replaced, short of being asked for the plt */
 static int
 jumps_to(const struct Symbol *s, const struct Section *sec, const struct Frag *from)
@@ -306,8 +296,9 @@ jumps_to(const struct Symbol *s, const struct Section *sec, const struct Frag *f
   const struct Fixup *x = &from->fix[0];
 
   if (settled(s, sec, from))
-    return suffix_allows_local(x);
-  return elf && !x->suffix && s->frag && s->section == sec && s->binding == BIND_GLOBAL && !s->common;
+    return arch->settles(x);
+  return arch->binds_globals && elf && !x->suffix && s->frag && s->section == sec && s->binding == BIND_GLOBAL
+         && !s->common;
 }
 
 static void
@@ -315,7 +306,7 @@ encode_branch(struct Frag *f)
 {
   struct Code code;
 
-  if (!arch.encode(f->inst, f->longform, &code))
+  if (!arch->encode(f->inst, f->longform, &code))
     code.n = code.nfix = 0;
   f->n = f->nfix = 0;
   grow(f, code.n);
@@ -412,7 +403,13 @@ reaches(const struct Section *sec, const struct Frag *f, int pass, int64_t stret
   if (v.add->frag->pass != pass)
     to += stretch > 0 && v.add->frag->region != f->region ? carried(f, v.add->frag, stretch)
                                                           : stretch;
-  return fits(to - (int64_t)(f->addr + x->at + x->end), x->size, 1);
+  to -= (int64_t)(f->addr + x->at + x->end);
+  if (x->field) {
+    uint8_t scratch[CODE_MAX] = {0};
+
+    return arch->patch(scratch, to, x);
+  }
+  return fits(to, x->size, 1);
 }
 
 static void
@@ -456,11 +453,11 @@ relocate(struct Section *s, uint64_t at, struct Symbol *sym, int64_t addend, int
 {
   struct Reloc *r;
 
-  if (arch.tls_reloc(type))
+  if (arch->tls_reloc(type))
     sym->type = TYPE_TLS;
   /* a local symbol need not reach the object when its section can stand for it */
   /* an offset into a merged section names what to merge only when it is 0 */
-  if (elf && sym->frag && local_to(sym, sym->section) && arch.sectionable(type)
+  if (elf && sym->frag && local_to(sym, sym->section) && arch->sectionable(type)
       && !(sym->section->flags & SEC_TLS) && (!addend || !(sym->section->flags & SEC_MERGE))) {
     addend += symbol_address(sym);
     sym = &sym->section->sym;
@@ -506,7 +503,7 @@ apply(struct Section *s, struct Frag *f, const struct Fixup *x)
   }
   if (use.pcrel && v.add
       && (f->kind == FRAG_BRANCH ? jumps_to(v.add, s, f)
-                                 : settled(v.add, s, f) && suffix_allows_local(&use))) {
+                                 : settled(v.add, s, f) && arch->settles(&use))) {
     num += symbol_address(v.add) - (at + use.end);
     v.add = NULL;
   } else if (use.pcrel && !v.add && use.branch) {
@@ -517,15 +514,17 @@ apply(struct Section *s, struct Frag *f, const struct Fixup *x)
   if (elf && use.branch && v.add && v.add->frag && local_to(v.add, v.add->section))
     use.branch = 0;
   if (!v.add) {
-    if (!fits(num, use.size, use.pcrel)) {
+    uint8_t scratch[CODE_MAX];
+
+    if (use.field ? !arch->patch(s->data ? s->data + at : scratch, num, &use) : !fits(num, use.size, use.pcrel)) {
       as_error_at(x->loc, "value out of range");
       return;
     }
-    if (s->data)
+    if (s->data && !use.field)
       put(s->data + at, num, use.size);
     return;
   }
-  if ((type = arch.reloc(&use)) < 0) {
+  if ((type = arch->reloc(&use)) < 0) {
     as_error_at(x->loc, "no relocation of this width");
     return;
   }
@@ -547,7 +546,7 @@ fill(struct Section *s, struct Frag *f)
       break;
     case FRAG_ALIGN:
       if (!f->has_value && (s->flags & SEC_EXEC))
-        arch.nops(p, f->len, f->bits);
+        arch->nops(p, f->len, f->bits);
       else
         memset(p, f->value, f->len);
       break;

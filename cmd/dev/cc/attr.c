@@ -175,10 +175,12 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
 {
   static const struct {
     const char *name;
-    int         size;
+    int         size, kind;
   } modes[] = {
-      {"QI", 1},     {"byte", 1},    {"HI", 2}, {"SI", 4},  {"DI", 8},
-      {"word", 8},   {"pointer", 8}, {"TI", 16},
+      {"QI", 1, MODEINT},      {"byte", 1, MODEINT},    {"HI", 2, MODEINT},      {"SI", 4, MODEINT},
+      {"DI", 8, MODEINT},      {"word", 8, MODEINT},    {"pointer", 8, MODEINT}, {"TI", 16, MODEINT},
+      {"SF", 4, MODEFLOAT},    {"DF", 8, MODEFLOAT},    {"XF", 10, MODEFLOAT},   {"TF", 16, MODEFLOAT},
+      {"SC", 4, MODECOMPLEX},  {"DC", 8, MODECOMPLEX},  {"XC", 10, MODECOMPLEX}, {"TC", 16, MODECOMPLEX},
   };
   unsigned long long n;
   const char        *name;
@@ -241,7 +243,8 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
         ;
       if (!name || i == countof(modes))
         error(&tok.loc, "unsupported mode");
-      a->mode = modes[i].size;
+      a->mode     = modes[i].size;
+      a->modekind = modes[i].kind;
       next();
       expect(TRPAREN, "after mode");
       break;
@@ -312,16 +315,23 @@ oneattr(struct scope *s, struct attr *a, bool gnu)
   return true;
 }
 
-static bool
-stdspec(struct scope *s, struct attr *a)
+/* what follows the [[ of a c23 attribute specifier */
+void
+stdattrlist(struct scope *s, struct attr *a)
 {
-  if (tok.kind != TLBRACK || !peek(TLBRACK))
-    return false;
-  next();
   while (oneattr(s, a, false) || consume(TCOMMA))
     ;
   expect(TRBRACK, "to end attribute specifier");
   expect(TRBRACK, "to end attribute specifier");
+}
+
+static bool
+stdspec(struct scope *s, struct attr *a)
+{
+  /* a peek that finds the second bracket takes both */
+  if (tok.kind != TLBRACK || !peek(TLBRACK))
+    return false;
+  stdattrlist(s, a);
   return true;
 }
 
@@ -367,8 +377,10 @@ attrmerge(struct attr *a, const struct attr *b)
   a->kind |= b->kind;
   if (b->align > a->align)
     a->align = b->align;
-  if (b->mode)
-    a->mode = b->mode;
+  if (b->mode) {
+    a->mode     = b->mode;
+    a->modekind = b->modekind;
+  }
   if (b->vector)
     a->vector = b->vector;
   if (b->regparm)

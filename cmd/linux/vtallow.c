@@ -31,7 +31,7 @@ int
 main(int argc, char *argv[])
 {
   int fd;
-  int allow;
+  int allow = 0;
 
   ARGBEGIN
   {

@@ -10,7 +10,6 @@
 static long blksize = 512;
 static int  aflag   = 0;
 static int  hflag   = 0;
-static int  kflag   = 0;
 
 #define CALC_POWER(n, power, base, i)                                                              \
   do {                                                                                             \
@@ -117,11 +116,9 @@ main(int argc, char *argv[])
     // ?man -h: suppress headers or print help
     case 'h':
       hflag = 1;
-      kflag = 0;
       break;
     // ?man -k: specify option flag
     case 'k':
-      kflag   = 1;
       hflag   = 0;
       blksize = 1024;
       break;

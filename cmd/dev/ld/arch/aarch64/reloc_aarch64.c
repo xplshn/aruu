@@ -44,11 +44,21 @@ kind(uint32_t type)
     case A_ADR_GOT_PAGE:
       return R_GOT_PAGE;
     case A_LD64_GOT_LO12_NC:
-      return R_GOT_ABS;
+      return R_GOT_LOW;
+    case A_TLSDESC_ADR_PAGE21:
+      return R_TLSDESC_PAGE;
+    case A_TLSDESC_LD64_LO12:
+    case A_TLSDESC_ADD_LO12:
+      return R_TLSDESC_LOW;
+    case A_TLSDESC_CALL:
+      return R_TLSDESC_CALL;
+    case A_TLSLE_MOVW_TPREL_G1:
+    case A_TLSLE_MOVW_TPREL_G0_NC:
+      return R_TP;
     case A_TLSIE_ADR_GOTTPREL_PAGE21:
       return R_GOTTP_PAGE;
     case A_TLSIE_LD64_GOTTPREL_LO12_NC:
-      return R_GOTTP_ABS;
+      return R_GOTTP_LOW;
     default:
       if (type >= A_MOVW_UABS_G0 && type <= A_MOVW_UABS_G3)
         return R_ABS;
@@ -109,9 +119,11 @@ put(uint8_t *at, uint32_t type, uint64_t v)
     case A_ADR_PREL_PG_HI21_NC:
     case A_ADR_GOT_PAGE:
     case A_TLSIE_ADR_GOTTPREL_PAGE21:
+    case A_TLSDESC_ADR_PAGE21:
       adr(at, (uint64_t)((int64_t)v >> 12));
       return type == A_ADR_PREL_PG_HI21_NC || fits_signed(v, 33);
     case A_ADD_ABS_LO12_NC:
+    case A_TLSDESC_ADD_LO12:
     case A_LDST8_ABS_LO12_NC:
     case A_TLSLE_LDST8_TPREL_LO12:
     case A_TLSLE_LDST8_TPREL_LO12_NC:
@@ -139,6 +151,7 @@ put(uint8_t *at, uint32_t type, uint64_t v)
     case A_TLSLE_LDST64_TPREL_LO12_NC:
     case A_LD64_GOT_LO12_NC:
     case A_TLSIE_LD64_GOTTPREL_LO12_NC:
+    case A_TLSDESC_LD64_LO12:
       lo12(at, v, 3);
       return !(v & 7);
     case A_LDST128_ABS_LO12_NC:
@@ -154,6 +167,14 @@ put(uint8_t *at, uint32_t type, uint64_t v)
       return branch(at, v, 19, 5);
     case A_TSTBR14:
       return branch(at, v, 14, 5);
+    case A_TLSDESC_CALL:
+      return 1;
+    case A_TLSLE_MOVW_TPREL_G1:
+      patch(at, 0x1fffe0, (uint32_t)(v >> 16) << 5);
+      return fits_unsigned(v, 32);
+    case A_TLSLE_MOVW_TPREL_G0_NC:
+      patch(at, 0x1fffe0, (uint32_t)v << 5);
+      return 1;
     default:
       /* movw: 16 bits of the value, even types check nothing is above */
       {
@@ -178,6 +199,24 @@ iplt(uint8_t *code, uint64_t address, uint64_t slot, uint64_t got)
   wr(code + 12, 0xd503201f, 4);
 }
 
+/* the sequence leaves T in x0, by a movz and movk of it or by a load of its
+ * slot, and the rest does nothing */
+static uint32_t
+relax_desc(uint8_t *at, uint32_t type, int local)
+{
+  switch (type) {
+    case A_TLSDESC_ADR_PAGE21:
+      wr(at, local ? 0xd2a00000 : 0x90000000, 4); /* movz x0, lsl 16 or adrp x0 */
+      return local ? A_TLSLE_MOVW_TPREL_G1 : A_TLSIE_ADR_GOTTPREL_PAGE21;
+    case A_TLSDESC_LD64_LO12:
+      wr(at, local ? 0xf2800000 : 0xf9400000, 4); /* movk x0 or ldr x0, [x0] */
+      return local ? A_TLSLE_MOVW_TPREL_G0_NC : A_TLSIE_LD64_GOTTPREL_LO12_NC;
+    default:
+      wr(at, 0xd503201f, 4); /* nop */
+      return A_NONE;
+  }
+}
+
 /* variant i: two words for the thread, then the block */
 static int64_t
 tp_offset(uint64_t off, uint64_t size, uint64_t align)
@@ -192,9 +231,14 @@ const struct Arch arch_aarch64 = {
     .irelative = A_IRELATIVE,
     .relative = A_RELATIVE,
     .absolute = {A_ABS64},
+    .dtpmod = A_TLS_DTPMOD64,
+    .dtpoff = A_TLS_DTPREL64,
+    .tpoff = A_TLS_TPREL64,
+    .tlsdesc = A_TLSDESC,
     .iplt_size = 16,
     .kind      = kind,
     .put       = put,
     .iplt      = iplt,
     .tp_offset = tp_offset,
+    .relax_desc = relax_desc,
 };

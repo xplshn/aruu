@@ -49,6 +49,15 @@ flip(struct pair p)
 inline int plain_inline(int x) { return x + 1; }
 extern int plain_inline(int);
 
+/* an address that an inline function never reads is not named, so what it is of is not written and this is
+ * never linked */
+extern void missing(void);
+struct ops { void (*run)(void); };
+static const struct ops unread = { missing };
+static inline int pick(const struct ops *unused, int v) { return v; }
+static inline int quiet(const struct ops *o, int v) { (void)o; return v; }
+static inline void stub(const struct ops *o) {}
+
 #if defined __x86_64__ && !defined NOASM
 static always_inline long
 immediate(long v)
@@ -90,6 +99,12 @@ main(int argc, char **argv)
 	q = flip(p);
 	CHECK(q.a == 2 && q.b == 1 && p.a == 1);
 	CHECK(plain_inline(argc) == 2);
+	{
+		int calls = 0;
+
+		stub(&unread);
+		CHECK(pick(&unread, ++calls) == 1 && quiet(&unread, ++calls) == 2);
+	}
 	CHECK(__builtin_constant_p(12) && !__builtin_constant_p(argv));
 #if defined __x86_64__ && !defined NOASM
 	CHECK(immediate(42) == 42 && immediate(-1) == -1);

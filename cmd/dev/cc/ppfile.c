@@ -12,8 +12,9 @@
 #include "cc.h"
 #include "pp.h"
 
-/* the order in which the directories are searched */
-enum incclass { INCQUOTE, INCUSER, INCSYSTEM, INCAFTER };
+/* the order in which the directories are searched, as gcc and clang have it: those asked for, then
+ * the headers of the compiler, which sit over those of the libc and reach them by include_next */
+enum incclass { INCQUOTE, INCUSER, INCSYSTEM, INCCOMPILER, INCLIBC, INCAFTER };
 
 struct incdir {
   const char   *path;
@@ -59,7 +60,9 @@ int ppincdepth;
 static struct array incdirs, files, deps, onces, targets, forced, prefixmaps;
 /* the gcc a program is told it is compiled by. headers ask before they use an
  * attribute, and the C libraries take every one away from a compiler that says none */
-static const char *gnuc = "4.2.1";
+static const char *gnuc = "4.7";
+/* what __STDC_HOSTED__ is */
+static const char *hosted = "1";
 static struct ppbuf predefs, cmdline;
 static const char  *mainfile = "<stdin>";
 
@@ -170,7 +173,8 @@ ppoption(int argc, char **argv)
     const char   *name;
     enum incclass class;
   } dirs[] = {
-      {"-I", INCUSER}, {"-isystem", INCSYSTEM}, {"-iquote", INCQUOTE}, {"-idirafter", INCAFTER}
+      {"-I", INCUSER}, {"-internal-isystem", INCLIBC}, {"-isystem", INCSYSTEM},
+      {"-iquote", INCQUOTE}, {"-idirafter", INCAFTER}
   };
   const char *a = argv[0], *arg;
   size_t      i, len;
@@ -243,6 +247,10 @@ ppoption(int argc, char **argv)
     pedantry = PEDANTICERRORS;
   } else if (strcmp(a, "-nostdinc") == 0) {
     nostdinc = true;
+  } else if (strcmp(a, "-ffreestanding") == 0) {
+    hosted = "0";
+  } else if (strcmp(a, "-fhosted") == 0) {
+    hosted = "1";
   } else if (strcmp(a, "-undef") == 0) {
     noos = true;
   } else if (strcmp(a, "-P") == 0) {
@@ -259,8 +267,10 @@ ppoption(int argc, char **argv)
     shortwchar = true;
   } else if (strcmp(a, "-dM") == 0) {
     dumpmacros = true;
-  } else if (strncmp(a, "-fmacro-prefix-map=", 19) == 0 && strchr(a + 19, '=')) {
-    a += 19;
+  } else if ((strncmp(a, "-fmacro-prefix-map=", 19) == 0 || strncmp(a, "-ffile-prefix-map=", 18) == 0)
+             && strchr(strchr(a, '=') + 1, '=')) {
+    /* -ffile-prefix-map maps __FILE__ and the paths of debug info, and -g writes none of the latter */
+    a = strchr(a, '=') + 1;
     arrayaddbuf(&prefixmaps, &a, sizeof(a));
   } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
              || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
@@ -348,7 +358,7 @@ standardmacros(void)
   predefine("__STDC_EMBED_NOT_FOUND__", "0");
   predefine("__STDC_EMBED_FOUND__", "1");
   predefine("__STDC_EMBED_EMPTY__", "2");
-  predefine("__STDC_HOSTED__", "1");
+  predefine("__STDC_HOSTED__", hosted);
   /* the memory orders of the __atomic builtins, numbered as gcc numbers them */
   predefine("__ATOMIC_RELAXED", "0");
   predefine("__ATOMIC_CONSUME", "1");
@@ -580,10 +590,13 @@ compilerdirs(void)
   *dir = '\0';
   for (i = 0; i < countof(rel); ++i) {
     path = joined(self, strlen(self), rel[i]);
-    if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
-      adddir(path, INCSYSTEM);
-    else
+    if (stat(path, &st) != 0 || !S_ISDIR(st.st_mode)) {
       free(path);
+      continue;
+    }
+    adddir(path, INCCOMPILER);
+    if (targ->headers)
+      adddir(joined(path, strlen(path), targ->headers), INCCOMPILER);
   }
 }
 

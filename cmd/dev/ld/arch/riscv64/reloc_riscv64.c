@@ -24,9 +24,10 @@ kind(uint32_t type)
     case V_HI20:
     case V_LO12_I:
     case V_LO12_S:
+      return R_ABS;
     case V_SET_ULEB128:
     case V_SUB_ULEB128:
-      return R_ABS;
+      return R_PART;
     case V_BRANCH:
     case V_JAL:
     case V_CALL:
@@ -41,6 +42,8 @@ kind(uint32_t type)
       return R_PCREL_LO;
     case V_GOT_HI20:
       return R_GOT_PC;
+    case V_TLS_GD_HI20:
+      return R_TLSGD;
     case V_TLS_GOT_HI20:
       return R_GOTTP_PC;
     case V_TPREL_HI20:
@@ -49,7 +52,7 @@ kind(uint32_t type)
       return R_TP;
     default:
       if ((type >= V_ADD8 && type <= V_SUB64) || (type >= V_SUB6 && type <= V_SET32))
-        return R_ABS;
+        return R_PART;
       return R_UNKNOWN;
   }
 }
@@ -123,6 +126,7 @@ put(uint8_t *at, uint32_t type, uint64_t v)
     case V_PCREL_HI20:
     case V_GOT_HI20:
     case V_TLS_GOT_HI20:
+    case V_TLS_GD_HI20:
     case V_TPREL_HI20:
       return hi20(at, v);
     case V_LO12_I:
@@ -242,6 +246,11 @@ const struct Arch arch_riscv64 = {
     .irelative = V_IRELATIVE,
     .relative = V_RELATIVE,
     .absolute = {V_64},
+    .dtpmod = V_TLS_DTPMOD64,
+    .dtpoff = V_TLS_DTPREL64,
+    .tpoff = V_TLS_TPREL64,
+    .dtv_offset = 0x800,
+    .tls_pc = 1,
     .iplt_size = 16,
     .kind      = kind,
     .put       = put,

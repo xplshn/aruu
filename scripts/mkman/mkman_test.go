@@ -247,6 +247,7 @@ func TestParseOptionCompatibility(t *testing.T) {
 		"-a:str: use a",
 		"-?: use question",
 		"--color:when: use color",
+		"-msse4.2: use sse4.2",
 		"-a{mode}!: use mode a",
 		"-a:str{mode}!: use mode a",
 	} {

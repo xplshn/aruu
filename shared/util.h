@@ -35,6 +35,7 @@ void *erealloc(void *, size_t);
 void *reallocarray(void *, size_t, size_t);
 void *ereallocarray(void *, size_t, size_t);
 int   termcolumns(int);
+int   termrows(int);
 char *estrdup(const char *);
 char *estrndup(const char *, size_t);
 void *encalloc(int, size_t, size_t);
@@ -101,6 +102,7 @@ long long enstrtonum(int, const char *, long long, long long);
 long long estrtonum(const char *, long long, long long);
 size_t    unescape(char *);
 int       mkdirp(const char *, mode_t, mode_t);
+int       fill_random(void *, size_t);
 #undef memmem
 #define memmem xmemmem
 void *memmem(const void *, size_t, const void *, size_t);

@@ -15,5 +15,13 @@ main(void)
 	CHECK(__builtin_copysignf(2.0f, -1.0f) == -2.0f);
 	CHECK(sizeof __builtin_sinf(0.0f) == sizeof(float));
 	CHECK(sizeof __builtin_logl(1.0L) == sizeof(long double));
+	volatile double n = __builtin_nan(""), m = -0.0, one = 1.0, two = 2.0;
+	volatile float f = -1.0f;
+	volatile long double l = -1.0L, p = 1.0L;
+	CHECK(__builtin_signbit(m) && !__builtin_signbit(one) && __builtin_signbitf(f) && __builtin_signbitl(l));
+	CHECK(!__builtin_signbit(p) && __builtin_isunordered(n, one) && !__builtin_isunordered(one, two));
+	CHECK(__builtin_isgreater(two, one) && !__builtin_isgreater(n, one) && __builtin_isless(one, two));
+	CHECK(__builtin_isgreaterequal(one, one) && __builtin_islessequal(one, two) && !__builtin_islessgreater(n, n));
+	CHECK(__builtin_islessgreater(one, two) && !__builtin_islessgreater(one, one));
 	return 0;
 }

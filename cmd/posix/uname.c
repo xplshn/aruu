@@ -6,6 +6,11 @@
 
 #include "util.h"
 
+// a system with a name of its own sets what goes before the kernels in what -o says
+#ifndef ARUU_OS_PREFIX
+#define ARUU_OS_PREFIX ""
+#endif
+
 static void
 usage(void)
 {
@@ -22,15 +27,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: print all of -m, -n, -o, -r, -s and -v
     case 'a':
-      mflag = nflag = rflag = sflag = vflag = 1;
+      mflag = nflag = oflag = rflag = sflag = vflag = 1;
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: print the machine
     case 'm':
       mflag = 1;
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: print the host name
     case 'n':
       nflag = 1;
       break;
@@ -42,15 +47,15 @@ main(int argc, char *argv[])
     case 'p':
       pflag = 1;
       break;
-    // ?man -r: operate recursively
+    // ?man -r: print the kernel release
     case 'r':
       rflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: print the kernel name
     case 's':
       sflag = 1;
       break;
-    // ?man -v: verbose mode; show progress
+    // ?man -v: print the kernel version
     case 'v':
       vflag = 1;
       break;
@@ -78,9 +83,13 @@ main(int argc, char *argv[])
   // asked for by config.guess on a bsd. uname(3) names the machine alone, which is the processor on the ones built here
   if (pflag)
     putword(stdout, u.machine);
-  // a system here is named for its kernel, as freebsd answers this: configure scripts ask
-  if (oflag)
-    putword(stdout, u.sysname);
+  // the kernel is asked, so one program says the right name on each it runs on
+  if (oflag) {
+    char os[sizeof(ARUU_OS_PREFIX) + sizeof(u.sysname)];
+
+    snprintf(os, sizeof(os), "%s%s", ARUU_OS_PREFIX, u.sysname);
+    putword(stdout, os);
+  }
   putchar('\n');
 
   return fshut(stdout, "<stdout>");

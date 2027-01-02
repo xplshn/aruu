@@ -1851,7 +1851,7 @@ fetch(long *f, int a, int b, FILE *lb, int ch, int oldfile, int flags)
       c = getc(lb);
       if (c == EOF) {
         if (diff_format == D_EDIT || diff_format == D_REVERSE || diff_format == D_NREVERSE)
-          weprintf("No newline at end of file");
+          weprintf("No newline at end of file\n");
         else
           printf(
               "\n\\ No newline at end of "

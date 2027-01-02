@@ -68,6 +68,8 @@ void emptyoutbuf(struct output *);
 void flushall(void);
 void flushout(struct output *);
 void freestdout(void);
+char *memouttake(int *, int *);
+void  memoutgive(char *, int);
 int  outiserror(struct output *);
 void outclearerror(struct output *);
 void outfmt(struct output *, const char *, ...) __printflike(2, 3);

@@ -32,11 +32,6 @@
  * SUCH DAMAGE
  */
 
-#if FEATURE_SH_EXT
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
-#endif
-#endif
 #include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,10 +62,8 @@ size_t xstrlcpy(char *, const char *, size_t);
 #include "show.h"
 #include "syntax.h"
 #include "var.h"
-#ifndef NO_HISTORY
 #include "lineedit.h"
 #include "noreturn.h"
-#endif
 
 /*
  * shell command parser
@@ -959,6 +952,7 @@ struct tokenstate {
     TSTATE_VAR_NEW, /* other ${var...}, own dquote state */
     TSTATE_ARITH
   } category;
+  int innerquote; /* between quotes that NESTEDQUOTE took as text */
 };
 
 /*
@@ -1403,6 +1397,11 @@ readcstyleesc(char *out)
   parsearith_return:;                                                                              \
   }
 
+// the double quotes met here sit in the word of ${x-word}, ${x=word} and kin which is itself quoted
+#define NESTEDQUOTE()                                                                              \
+  (state[level].syntax == DQSYNTAX && state[level].category == TSTATE_VAR_OLD                      \
+   && state[level - 1].syntax == DQSYNTAX)
+
 static int
 readtoken1(int firstc, char const *initialsyntax, const char *eofmark, int striptabs)
 {
@@ -1425,6 +1424,7 @@ readtoken1(int firstc, char const *initialsyntax, const char *eofmark, int strip
   newvarnest              = 0;
   level                   = 0;
   state[level].syntax     = initialsyntax;
+  state[level].innerquote = 0;
   state[level].parenlevel = 0;
   state[level].category   = TSTATE_TOP;
 
@@ -1506,7 +1506,11 @@ loop:
         case CENDQUOTE:
           if (eofmark != NULL && newvarnest == 0)
             USTPUTC(c, out);
-          else {
+          else if (NESTEDQUOTE()) {
+            /* quotes in the word of a quoted ${x-word}: it stays quoted, and a } between them is text */
+            state[level].innerquote = !state[level].innerquote;
+            quotef++;
+          } else {
             if (state[level].category == TSTATE_VAR_OLD)
               USTPUTC(CTLQUOTEEND, out);
             state[level].syntax = BASESYNTAX;
@@ -1517,7 +1521,7 @@ loop:
           PARSESUB(); /* parse substitution */
           break;
         case CENDVAR: /* '}' */
-          if (level > 0
+          if (level > 0 && !state[level].innerquote
               && ((state[level].category == TSTATE_VAR_OLD
                    && state[level].syntax == state[level - 1].syntax)
                   || (state[level].category == TSTATE_VAR_NEW
@@ -1763,6 +1767,7 @@ parsesub:
         }
         level++;
         state[level].parenlevel = 0;
+        state[level].innerquote = 0;
         if (subtype == VSMINUS || subtype == VSPLUS || subtype == VSQUESTION
             || subtype == VSASSIGN) {
           /*
@@ -1810,6 +1815,7 @@ parsearith:
     }
     level++;
     state[level].syntax     = ARISYNTAX;
+    state[level].innerquote = 0;
     state[level].parenlevel = 0;
     state[level].category   = TSTATE_ARITH;
     USTPUTC(CTLARI, out);
@@ -1924,10 +1930,8 @@ setprompt(int which)
   if (which == 0)
     return;
 
-#ifndef NO_HISTORY
-  if (!sh_history_enabled)
-#endif
-  {
+  // the line editor draws the prompt itself
+  if (!(sh_history_enabled && editable())) {
     out2str(getprompt(NULL));
     flushout(out2);
   }
