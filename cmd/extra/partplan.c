@@ -427,11 +427,11 @@ static const char *
 type_of(const char *fs, const char *mount)
 {
   if (strcmp(fs, "swap") == 0)
-    return layout_swap_type;
+    return disk_layout()->swap_type;
   if (strcmp(fs, "vfat") == 0 && mount && strcmp(mount, ARUU_PATH_ESP) == 0)
     return "ef00";
   if (strcmp(fs, "bios") == 0)
-    return layout_bios_type;
+    return disk_layout()->bios_type;
   if (strcmp(fs, "vfat") == 0)
     return "0700";
   return layout_type_of(fs);
@@ -544,11 +544,11 @@ do_add(int argc, char *argv[])
       name,
       sizeof name,
       "%s",
-      strcmp(type, "ef00") == 0             ? "ESP"
-      : strcmp(type, layout_bios_type) == 0 ? "BIOS"
-      : strcmp(type, layout_swap_type) == 0 ? "SWAP"
-      : strcmp(mount, "/") == 0             ? "ROOT"
-                                            : "DATA"
+      strcmp(type, "ef00") == 0                     ? "ESP"
+      : strcmp(type, disk_layout()->bios_type) == 0 ? "BIOS"
+      : strcmp(type, disk_layout()->swap_type) == 0 ? "SWAP"
+      : strcmp(mount, "/") == 0                     ? "ROOT"
+                                                    : "DATA"
   );
   slot = plan_add(p, 0, sectors_of(p, argv[1]), type, name, fs, mount, label);
   if (slot < 0)
@@ -701,7 +701,7 @@ main(int argc, char *argv[])
     return do_set(argc - 1, argv + 1);
   /* what the guided layout puts ahead of the root, for a question to show */
   if (strcmp(argv[1], "layout") == 0) {
-    printf("BIOS boot|%u KiB\nEFI system|%d MiB\n", layout_bios_kib, PLAN_ESP_MIB);
+    printf("BIOS boot|%u KiB\nEFI system|%d MiB\n", disk_layout()->bios_kib, PLAN_ESP_MIB);
     return 0;
   }
   if (argc < 3)

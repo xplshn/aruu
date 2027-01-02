@@ -5,17 +5,22 @@
 #include "plan.h"
 
 /* what a kernel makes a disk of, a file each (layout_TAG.c): the filesystems it can put on a
- * partition, and the types by which its loader and itself know a partition */
-extern const struct plan_fs layout_filesystems[];
-extern const int            layout_nfilesystems;
+ * partition, and the types by which its loader and itself know a partition. it is asked for and
+ * not exported, since a program for more than one kernel picks by the call */
+struct disk_layout {
+  const struct plan_fs *fs;
+  int                   nfs;
+  /* gpt_types codes: of the partition the BIOS boots from and of swap */
+  const char *bios_type;
+  const char *swap_type;
+  /* the KiB a guided layout gives the BIOS boot partition, and the most one may be for its boot
+   * code to start it, 0 where there is no such limit */
+  unsigned bios_kib;
+  unsigned bios_max_kib;
+};
 
-/* gpt_types codes: of the partition the BIOS boots from, of swap, and of one that holds fs */
-extern const char *const layout_bios_type;
-/* the KiB a guided layout gives the BIOS boot partition, and the most one may be for its boot code
- * to start it, 0 where there is no such limit */
-extern const unsigned    layout_bios_kib;
-extern const unsigned    layout_bios_max_kib;
-extern const char *const layout_swap_type;
-const char              *layout_type_of(const char *fs);
+const struct disk_layout *disk_layout(void);
+/* the gpt_types code of a partition that holds fs */
+const char *layout_type_of(const char *fs);
 
 #endif
