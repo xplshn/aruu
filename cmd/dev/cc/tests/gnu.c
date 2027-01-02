@@ -101,6 +101,35 @@ overflow(void)
   return 0;
 }
 
+/* a sum of several words, each step taking the carry or the borrow of the one below */
+static int
+carries(void)
+{
+  unsigned char          b, cb;
+  unsigned               w, cw;
+  unsigned long long     x, cx;
+  volatile unsigned long a[2] = {-1ul, 1}, n[2] = {1, 2};
+  unsigned long          r[2], c;
+
+  b = __builtin_addcb(200, 55, 1, &cb);
+  CHECK(b == 0 && cb == 1);
+  b = __builtin_subcb(0, 255, 1, &cb);
+  CHECK(b == 0 && cb == 1);
+  w = __builtin_addc(0xffffffffu, 0xffffffffu, 1, &cw);
+  CHECK(w == 0xffffffffu && cw == 1);
+  w = __builtin_subc(5, 3, 1, &cw);
+  CHECK(w == 1 && cw == 0);
+  x = __builtin_addcll(~0ull, 0, 0, &cx);
+  CHECK(x == ~0ull && cx == 0);
+  r[0] = __builtin_addcl(a[0], n[0], 0, &c);
+  r[1] = __builtin_addcl(a[1], n[1], c, &c);
+  CHECK(r[0] == 0 && r[1] == 4 && c == 0);
+  r[0] = __builtin_subcl(n[0], n[1], 0, &c);
+  r[1] = __builtin_subcl(n[1], n[0], c, &c);
+  CHECK(r[0] == -1ul && r[1] == 0 && c == 0);
+  return 0;
+}
+
 static int folded[__builtin_popcount(7) + __builtin_ctz(8) + __builtin_ffs(16)];
 
 static int
@@ -282,9 +311,9 @@ main(void)
 {
   int r;
 
-  if ((r = empty_structs()) || (r = overflow()) || (r = bits()) || (r = other_builtins())
-      || (r = memory_builtins()) || (r = dead_references()) || (r = declarations())
-      || (r = pruned()) || (r = of_its_version()))
+  if ((r = empty_structs()) || (r = overflow()) || (r = carries()) || (r = bits())
+      || (r = other_builtins()) || (r = memory_builtins()) || (r = dead_references())
+      || (r = declarations()) || (r = pruned()) || (r = of_its_version()))
     return r;
   return 0;
 }

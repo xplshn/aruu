@@ -127,6 +127,18 @@ static struct decl builtins[] = {
      .kind      = DECLBUILTIN,
      .type      = &typefloat128,
      .u.builtin = BUILTINCOPYSIGNQ},
+    {.name = "__builtin_addcb", .kind = DECLBUILTIN, .type = &typeuchar, .u.builtin = BUILTINADDC},
+    {.name = "__builtin_addcs", .kind = DECLBUILTIN, .type = &typeushort, .u.builtin = BUILTINADDC},
+    {.name = "__builtin_addc", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINADDC},
+    {.name = "__builtin_addcl", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINADDC},
+    {.name = "__builtin_addcll", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINADDC
+    },
+    {.name = "__builtin_subcb", .kind = DECLBUILTIN, .type = &typeuchar, .u.builtin = BUILTINSUBC},
+    {.name = "__builtin_subcs", .kind = DECLBUILTIN, .type = &typeushort, .u.builtin = BUILTINSUBC},
+    {.name = "__builtin_subc", .kind = DECLBUILTIN, .type = &typeuint, .u.builtin = BUILTINSUBC},
+    {.name = "__builtin_subcl", .kind = DECLBUILTIN, .type = &typeulong, .u.builtin = BUILTINSUBC},
+    {.name = "__builtin_subcll", .kind = DECLBUILTIN, .type = &typeullong, .u.builtin = BUILTINSUBC
+    },
     {.name = "__builtin_add_overflow", .kind = DECLBUILTIN, .u.builtin = BUILTINADDOVERFLOW},
     {.name = "__builtin_add_overflow_p", .kind = DECLBUILTIN, .u.builtin = BUILTINADDOVERFLOWP},
     {.name = "__builtin_sub_overflow", .kind = DECLBUILTIN, .u.builtin = BUILTINSUBOVERFLOW},

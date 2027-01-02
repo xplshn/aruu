@@ -1620,6 +1620,32 @@ pmovmskbexpr(struct location *loc, struct expr *v)
   return exprconvert(mkcomma(mkassignexpr(tmp, v), acc), &typeint);
 }
 
+/* in[0] op in[1] op in[2] of the unsigned type t, and at res whether it carried out of t, or
+ * borrowed. the third is a carry or a borrow in, and at most one of the two steps can carry where
+ * it is 0 or 1 */
+static struct expr *
+carryexpr(enum tokenkind op, struct type *t, struct expr **in, struct expr *res)
+{
+  struct expr *v[3], *part = tempexpr(t), *sum = tempexpr(t), *first, *second, *e, *out;
+  int          i;
+
+  for (i = 0; i < 3; i++)
+    v[i] = tempexpr(t);
+  first  = op == TADD ? mkbinaryexpr(&tok.loc, TLESS, part, v[0])
+                      : mkbinaryexpr(&tok.loc, TLESS, v[0], v[1]);
+  second = op == TADD ? mkbinaryexpr(&tok.loc, TLESS, sum, part)
+                      : mkbinaryexpr(&tok.loc, TLESS, part, v[2]);
+  out    = mkassignexpr(
+      mkunaryexpr(TMUL, res), exprconvert(mkbinaryexpr(&tok.loc, TBOR, first, second), t)
+  );
+  e = mkcomma(out, sum);
+  e = mkcomma(mkassignexpr(sum, exprconvert(mkbinaryexpr(&tok.loc, op, part, v[2]), t)), e);
+  e = mkcomma(mkassignexpr(part, exprconvert(mkbinaryexpr(&tok.loc, op, v[0], v[1]), t)), e);
+  for (i = 2; i >= 0; i--)
+    e = mkcomma(mkassignexpr(v[i], in[i]), e);
+  return e;
+}
+
 /* computes in a type wide enough to be exact, stores what fits and says
  * whether that lost anything */
 static struct expr *
@@ -2055,6 +2081,19 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       if (consume(TCOMMA))
         delexpr(assignexpr(s));
       break;
+    case BUILTINADDC:
+    case BUILTINSUBC: {
+      struct expr *in[3];
+      int          i;
+
+      for (i = 0; i < 3; i++) {
+        in[i] = exprassign(assignexpr(s), operand);
+        expect(TCOMMA, "after an operand");
+      }
+      ptr = exprassign(assignexpr(s), mkpointertype(operand, QUALNONE));
+      e   = carryexpr(kind == BUILTINADDC ? TADD : TSUB, operand, in, ptr);
+      break;
+    }
     case BUILTINADDOVERFLOW:
     case BUILTINSUBOVERFLOW:
     case BUILTINMULOVERFLOW:

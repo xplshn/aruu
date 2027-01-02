@@ -184,6 +184,9 @@ enum builtinkind {
   BUILTINVAEND,
   BUILTINVALIST,
   BUILTINVASTART,
+  /* x + y + carry and x - y - borrow of one unsigned type, which give the carry or borrow out */
+  BUILTINADDC,
+  BUILTINSUBC,
   BUILTINADDOVERFLOW,
   BUILTINSUBOVERFLOW,
   BUILTINMULOVERFLOW,
