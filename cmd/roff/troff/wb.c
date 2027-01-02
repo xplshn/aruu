@@ -82,7 +82,11 @@ wb_bbox(struct wb *wb, int llx, int lly, int urx, int ury)
 static int
 wb_pendingfont(struct wb *wb)
 {
-  return wb->f != R_F(wb) || wb->s != R_S(wb) || (!n_cp && wb->m != R_M(wb));
+#if FEATURE_TROFF_COLOR
+  if (!n_cp && wb->m != R_M(wb))
+    return 1;
+#endif
+  return wb->f != R_F(wb) || wb->s != R_S(wb);
 }
 
 /* pending direction change */
@@ -107,10 +111,12 @@ wb_flushfont(struct wb *wb)
       sbuf_printf(&wb->sbuf, "%cs[%d]", c_ec, R_S(wb));
     wb->s = R_S(wb);
   }
+#if FEATURE_TROFF_COLOR
   if (!n_cp && wb->m != R_M(wb)) {
     sbuf_printf(&wb->sbuf, "%cm[%s]", c_ec, clr_str(R_M(wb)));
     wb->m = R_M(wb);
   }
+#endif
   wb_stsb(wb);
 }
 

@@ -55,7 +55,9 @@ out(char *s, ...)
 
 static int o_s = 10;
 static int o_f = 1;
+#if FEATURE_TROFF_COLOR
 static int o_m = 0;
+#endif
 
 static void
 out_ps(int n)
@@ -75,6 +77,7 @@ out_ft(int n)
   }
 }
 
+#if FEATURE_TROFF_COLOR
 static void
 out_clr(int n)
 {
@@ -83,6 +86,7 @@ out_clr(int n)
     out("m%s\n", clr_str(o_m));
   }
 }
+#endif
 
 static int
 tok_num(char **s, int scale)
@@ -220,10 +224,12 @@ out_line(char *s)
       case 'h':
         outnn("h%d", eval(c, 'm'));
         break;
+#if FEATURE_TROFF_COLOR
       case 'm':
         if (!n_cp)
           out_clr(clr_get(c));
         break;
+#endif
       case 's':
         out_ps(eval(c, 0));
         break;

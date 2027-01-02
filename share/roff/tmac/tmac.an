@@ -5,7 +5,8 @@
 .\" paragraph, }d how deep .RS is. a terminal has no pages, no hyphens and ragged lines, and -r LL=100n
 .\" sets its width
 .\" what troff is built to take beyond the Unix macros, it says in registers: }G the settings of -r
-.\" and -d, }L the macros of links, }Y those of synopses, }Q the quotes, }R .shift
+.\" and -d, }L the macros of links, }Y those of synopses, }Q the quotes, }R lists of
+.\" arguments: .shift and \$*
 .if n \{\
 .  if !\n(LL .nr LL 78n
 .  nr }O 0
@@ -227,7 +228,9 @@
 .ft \\*(}K
 .}t
 .ie \\n(.$ \{\
-\&\\$*
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\*(}a
 .  }B \}
 .el .it 1 }B
 ..
@@ -239,7 +242,9 @@
 .in \\n(}su
 .ft \\*(}K
 .ie \\n(.$ \{\
-\&\\$*
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\*(}a
 .  }B \}
 .el .it 1 }B
 ..
@@ -331,27 +336,59 @@
 .in \\n(}bu
 ..
 .\"
+.\" }J joins nine arguments into the string }a, where \$* does not. a macro hands its own
+.\" arguments on one by one
+.if !\n(}R \{\
+.de }J
+.ds }a "\\$1
+.if !\(br\\$2\(br\(br .as }a " \\$2
+.if !\(br\\$3\(br\(br .as }a " \\$3
+.if !\(br\\$4\(br\(br .as }a " \\$4
+.if !\(br\\$5\(br\(br .as }a " \\$5
+.if !\(br\\$6\(br\(br .as }a " \\$6
+.if !\(br\\$7\(br\(br .as }a " \\$7
+.if !\(br\\$8\(br\(br .as }a " \\$8
+.if !\(br\\$9\(br\(br .as }a " \\$9
+..
+.\}
+.\"
 .\" one font for the arguments, or for the next line
 .de B
-.ie \\n(.$ \&\\fB\\$*\\fP
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\fB\\*(}a\\fP
+.\}
 .el \{\
 .  ft B
 .  it 1 }R \}
 ..
 .de I
-.ie \\n(.$ \&\\fI\\$*\\fP
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\fI\\*(}a\\fP
+.\}
 .el \{\
 .  ft I
 .  it 1 }R \}
 ..
 .de SM
-.ie \\n(.$ \&\\s-1\\$*\\s0
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\s-1\\*(}a\\s0
+.\}
 .el \{\
 .  ps -1
 .  it 1 }R \}
 ..
 .de SB
-.ie \\n(.$ \&\\s-1\\fB\\$*\\fP\\s0
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\s-1\\fB\\*(}a\\fP\\s0
+.\}
 .el \{\
 .  ft B
 .  it 1 }R \}

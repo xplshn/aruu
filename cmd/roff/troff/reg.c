@@ -64,6 +64,7 @@ nreg(int id)
   return &nregs[id];
 }
 
+#if FEATURE_TROFF_FILE_DIRECTORY
 static char *
 directory(char *path)
 {
@@ -77,6 +78,7 @@ directory(char *path)
   dst[s - path] = '\0';
   return dst;
 }
+#endif
 
 static char *
 num_tabs(void)
@@ -111,9 +113,11 @@ num_str(int id)
       case 'k':
         sprintf(numbuf, "%d", f_hpos());
         return numbuf;
+#if FEATURE_TROFF_COLOR
       case 'm':
         sprintf(numbuf, "#%02x%02x%02x", CLR_R(n_m), CLR_G(n_m), CLR_B(n_m));
         return numbuf;
+#endif
       case 't':
         sprintf(numbuf, "%d", f_nexttrap());
         return numbuf;
@@ -124,18 +128,24 @@ num_str(int id)
       case 'F':
         snprintf(numbuf, sizeof(numbuf), "%s", in_filename());
         return numbuf;
+#if FEATURE_TROFF_FILE_DIRECTORY
       case 'D':
         snprintf(numbuf, sizeof(numbuf), "%s", directory(in_filename()));
         return numbuf;
+#endif
       case '$':
         sprintf(numbuf, "%d", in_nargs() - 1);
         return numbuf;
     }
   }
+#if FEATURE_TROFF_NEAT_REGISTER
   if (s[0] == '.' && !strcmp(".neat", s))
     return "1";
+#endif
+#if FEATURE_TROFF_ENV_COPY
   if (s[0] == '.' && s[1] == 'e' && s[2] == 'v' && !s[3])
     return map_name(env_id);
+#endif
   if (s[0] == '$' && s[1] == '$' && !s[2]) {
     sprintf(numbuf, "%d", getpid());
     return numbuf;
@@ -301,7 +311,9 @@ init_time(void)
   num_set(map("dy"), tm->tm_mday);
   num_set(map("mo"), tm->tm_mon + 1);
   num_set(map("yr"), tm->tm_year % 100);
+#if FEATURE_TROFF_YEAR_REGISTER
   num_set(map(".yr"), 1900 + tm->tm_year);
+#endif
 }
 
 static void

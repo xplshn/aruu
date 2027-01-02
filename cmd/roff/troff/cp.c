@@ -107,6 +107,7 @@ cp_numfmt(void)
   in_push(num_getfmt(regid()), NULL);
 }
 
+#if FEATURE_TROFF_ARG_LISTS
 /* interpolate \$*, \$@, and \$^ */
 static void
 cp_args(int quote, int escape)
@@ -128,6 +129,7 @@ cp_args(int quote, int escape)
   in_push(sbuf_buf(&sb), NULL);
   sbuf_done(&sb);
 }
+#endif
 
 /* interpolate \$1 */
 static void
@@ -137,6 +139,7 @@ cp_arg(void)
   char *arg = NULL;
   int   argnum;
   cparg(argname, sizeof(argname));
+#if FEATURE_TROFF_ARG_LISTS
   if (!strcmp("@", argname)) {
     cp_args(1, 0);
     return;
@@ -150,6 +153,10 @@ cp_arg(void)
     return;
   }
   argnum = atoi(argname);
+#else
+  /* \\$1 to \\$9 are all there are */
+  argnum = argname[0] >= '1' && argname[0] <= '9' && !argname[1] ? argname[0] - '0' : -1;
+#endif
   if (argnum >= 0 && argnum < NARGS)
     arg = in_arg(argnum);
   if (arg)
@@ -182,6 +189,7 @@ cp_numdef(void)
   free(arg);
 }
 
+#if FEATURE_TROFF_CONDITION_ESCAPE
 /* conditional interpolation as \?'cond@expr1@expr2@' */
 static void
 cp_cond(void)
@@ -214,6 +222,7 @@ cp_cond(void)
   in_push(n > 0 ? s1 : s2, NULL);
   free(arg);
 }
+#endif
 
 static int
 cp_raw(void)
@@ -273,11 +282,13 @@ cp_next(void)
     if (c == '"') {
       while (c >= 0 && c != '\n')
         c = cp_raw();
+#if FEATURE_TROFF_LINE_COMMENT
     } else if (c == '#') {
       while (c >= 0 && c != '\n')
         c = cp_raw();
       if (c >= 0)
         c = cp_next();
+#endif
     } else if (c == 'w' && !cp_cpmode) {
       cp_width();
       c = cp_next();
@@ -293,9 +304,11 @@ cp_next(void)
     } else if (c == '$') {
       cp_arg();
       c = cp_next();
+#if FEATURE_TROFF_CONDITION_ESCAPE
     } else if (c == '?') {
       cp_cond();
       c = cp_next();
+#endif
     } else if (c == 'R' && !cp_cpmode) {
       cp_numdef();
       c = cp_next();

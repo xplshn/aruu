@@ -104,7 +104,11 @@ c_hystop(char *s)
 int
 c_hymark(char *s)
 {
-  return !strcmp(c_bp, s) || !strcmp(c_hc, s);
+#if FEATURE_TROFF_BREAK_POINT
+  if (!strcmp(c_bp, s))
+    return 1;
+#endif
+  return !strcmp(c_hc, s);
 }
 
 /* character translation (.tr) */

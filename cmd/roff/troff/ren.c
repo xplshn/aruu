@@ -754,6 +754,7 @@ tr_fc(char **args)
   }
 }
 
+#if FEATURE_TROFF_COLOR
 static void
 ren_cl(char *s)
 {
@@ -762,7 +763,6 @@ ren_cl(char *s)
   n_m   = m;
 }
 
-#if FEATURE_TROFF_COLOR
 void
 tr_cl(char **args)
 {
@@ -814,9 +814,11 @@ ren_cmd(struct wb *wb, int c, char *arg)
     case 'l':
       ren_hlcmd(wb, arg);
       break;
+#if FEATURE_TROFF_COLOR
     case 'm':
       ren_cl(arg);
       break;
+#endif
     case 'o':
       ren_ocmd(wb, arg);
       break;
@@ -843,9 +845,11 @@ ren_cmd(struct wb *wb, int c, char *arg)
     case 'x':
       wb_els(wb, eval(arg, 'v'));
       break;
+#if FEATURE_TROFF_ZERO_WIDTH_STRING
     case 'Z':
       ren_zcmd(wb, arg);
       break;
+#endif
     case '0':
       wb_hmov(wb, zwid());
       break;
@@ -864,11 +868,13 @@ ren_cmd(struct wb *wb, int c, char *arg)
     case ',':
       wb_italiccorrectionleft(wb);
       break;
+#if FEATURE_TROFF_BIDI
     case '<':
     case '>':
       n_cd = c == '<';
       wb_flushdir(wb);
       break;
+#endif
   }
 }
 
@@ -899,7 +905,7 @@ ren_put(struct wb *wb, char *c, int (*next)(void), void (*back)(int))
       wb_hmov(wb, w - wb_wid(wb));
       return;
     }
-    if (strchr(" bCcDdefHhjkLlmNoprSsuvXxZz0^|!{}&/,<>", c[1])) {
+    if (strchr(" bCcDdefHhjkLlNoprSsuvXxz0^|!{}&/," ESC_ZERO_WIDTH ESC_COLOR ESC_BIDI, c[1])) {
       char *arg = NULL;
       if (strchr(ESC_P, c[1]))
         arg = unquotednext(c[1], next, back);

@@ -68,8 +68,31 @@
 /* a table of troff is full: going on would drop or overwrite what was asked for */
 noreturn void tr_full(const char *what, int max);
 
-#define ESC_Q "bCDhHjlLNoRSvwxXZ?" /* \X'ccc' quoted escape sequences */
-#define ESC_P "*fgkmns"            /* \Xc \X(cc \X[ccc] escape sequences */
+/* the letters of the escapes beyond the Unix ones, none of which a switch leaves */
+#if FEATURE_TROFF_ZERO_WIDTH_STRING
+#define ESC_ZERO_WIDTH "Z"
+#else
+#define ESC_ZERO_WIDTH ""
+#endif
+#if FEATURE_TROFF_CONDITION_ESCAPE
+#define ESC_CONDITION "?"
+#else
+#define ESC_CONDITION ""
+#endif
+#if FEATURE_TROFF_COLOR
+#define ESC_COLOR "m"
+#else
+#define ESC_COLOR ""
+#endif
+#if FEATURE_TROFF_BIDI
+#define ESC_BIDI "<>"
+#else
+#define ESC_BIDI ""
+#endif
+/* \X'ccc' quoted escape sequences */
+#define ESC_Q "bCDhHjlLNoRSvwxX" ESC_ZERO_WIDTH ESC_CONDITION
+/* \Xc \X(cc \X[ccc] escape sequences */
+#define ESC_P "*fgkns" ESC_COLOR
 
 /* special characters */
 extern int  c_ec;     /* escape character (\) */

@@ -128,7 +128,8 @@ cmdmac(char *dir, char *arg)
 #if FEATURE_TROFF_COLOR
 // ?man
 // ?man `cl color`
-// ?man : Sets the color of what follows.
+// ?man : Sets the color of what follows. The escape `\m` does so within a line,
+// ?man and the register `.m` is the color.
 #endif
 #if FEATURE_TROFF_STRING_COPY
 // ?man
@@ -213,10 +214,46 @@ cmdmac(char *dir, char *arg)
 // ?man `ssh n`
 // ?man : How far the spaces of a line may shrink, in percent.
 #endif
-#if FEATURE_TROFF_SHIFT
+#if FEATURE_TROFF_ARG_LISTS
 // ?man
 // ?man `shift n`
-// ?man : Drops the first arguments of a macro.
+// ?man : Drops the first arguments of a macro. The escapes `\$*`, `\$@` and `\$0`
+// ?man give all the arguments and the name of a macro, which may have more than nine.
+#endif
+#if FEATURE_TROFF_LINE_COMMENT
+// ?man
+// ?man `\#`
+// ?man : A comment which takes the end of its line with it.
+#endif
+#if FEATURE_TROFF_CONDITION_ESCAPE
+// ?man
+// ?man `\?'n@a@b@'`
+// ?man : The text a while n is more than zero, and b otherwise.
+#endif
+#if FEATURE_TROFF_ZERO_WIDTH_STRING
+// ?man
+// ?man `\Z'text'`
+// ?man : Sets the text and goes back to where it began.
+#endif
+#if FEATURE_TROFF_BREAK_POINT
+// ?man
+// ?man `\:`
+// ?man : Where a word may be broken without a hyphen.
+#endif
+#if FEATURE_TROFF_FILE_DIRECTORY
+// ?man
+// ?man `.D`
+// ?man : The register of the directory of the file being read.
+#endif
+#if FEATURE_TROFF_YEAR_REGISTER
+// ?man
+// ?man `.yr`
+// ?man : The register of the year with its century.
+#endif
+#if FEATURE_TROFF_NEAT_REGISTER
+// ?man
+// ?man `.neat`
+// ?man : The register which is one, by which macros know neatroff.
 #endif
 #if FEATURE_TROFF_BIDI
 // ?man
@@ -381,7 +418,7 @@ main(int argc, char *argv[])
 #if FEATURE_TROFF_MAN_QUOTES
   num_set(map("}Q"), 1);
 #endif
-#if FEATURE_TROFF_SHIFT
+#if FEATURE_TROFF_ARG_LISTS
   num_set(map("}R"), 1);
 #endif
   for (i = 0; i < nmacs; i++)

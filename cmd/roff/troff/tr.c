@@ -191,7 +191,7 @@ tr_nx(char **args)
   in_nx(args[1]);
 }
 
-#if FEATURE_TROFF_SHIFT
+#if FEATURE_TROFF_ARG_LISTS
 static void
 tr_shift(char **args)
 {
@@ -692,7 +692,7 @@ static struct cmd {
 #if FEATURE_TROFF_KERN
     {"kn", tr_kn, NULL},
 #endif
-#if FEATURE_TROFF_SHIFT
+#if FEATURE_TROFF_ARG_LISTS
     {"shift", tr_shift, NULL},
 #endif
 #if FEATURE_TROFF_SPACE_SHRINK
