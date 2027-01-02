@@ -1,0 +1,8 @@
+# a terminal: ten cells and six lines to the inch
+fonts 4 R I B BI
+sizes 10 0
+res 240
+hor 24
+vert 40
+unitwidth 10
+cell 24

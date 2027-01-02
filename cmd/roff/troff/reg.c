@@ -263,7 +263,7 @@ env_set(int id)
     n_L      = 1;
     n_s      = 10;
     n_u      = 1;
-    n_v      = 12 * SC_PT;
+    n_v      = dev_cell ? dev_vert : 12 * SC_PT;
     n_s0     = n_s;
     n_v0     = n_v;
     n_f0     = n_f;
@@ -300,7 +300,7 @@ init_time(void)
 static void
 init_globals(void)
 {
-  n_o  = SC_IN;
+  n_o  = dev_cell ? 0 : SC_IN;
   n_o0 = n_o;
   n_p  = SC_IN * 11;
   n_lg = 1;

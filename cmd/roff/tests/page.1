@@ -1,0 +1,53 @@
+.TH FROB 1 "2027-01-01" "ARUU 1" "User Commands"
+.SH NAME
+frob \- turn things over
+.SH SYNOPSIS
+.B frob
+.RB [ \-nv ]
+.RI [ "file name" " ..."]
+.SH DESCRIPTION
+Frob reads each \fIfile\fR and writes it turned over to the standard output, which is a long enough
+sentence to be filled over more than one line of the terminal, as any description would be.
+.PP
+A second paragraph. The registered \*R sign and \*(lqquotes\*(rq, and 'typed' `ascii` ~ ^ - \-.
+.SS Options
+.TP
+.B \-n
+Do nothing.
+.TP
+.BR \-v ", " \-\-verbose
+Say more, with a tag too long to sit beside its paragraph.
+.TP 12
+.SM ENVIRONMENT
+A wider indent set by TP.
+.IP \(bu 2
+a bullet
+.IP \(bu
+another one whose text is long enough that it has to wrap onto a second line and stay indented there
+.RS
+.PP
+Inside RS.
+.RS 4
+Deeper.
+.RE
+.RE
+After RE.
+.EX
+for x in *; do
+    frob "$x"
+done
+.EE
+.SH
+SEE ALSO
+.BR cat (1),
+.UR https://example.org
+the site
+.UE .
+.SH REFERENCES
+.MR cat 1 ,
+.MTO who@example.org "Somebody" .
+Names for characters: \(at \(sh \(lB \(rB \(bu \(em \(co, typed ones: ' ` \- ~ ^, and wide ones: 漢字.
+.de1 XX
+a macro defined as pages of other formats define them: \\$1
+..
+.XX here

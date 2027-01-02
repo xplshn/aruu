@@ -334,8 +334,9 @@ building one set leaves the log of the others whole.
 cmd/extra/fsck.ext4/tests/run.sh FSCK MKFS does the same for fsck.ext4 and mkfs.ext4 on images, with e2fsck and
 debugfs as the judges, and skips with a line saying so where they are not installed. "ninqu test" runs both.
 
-cmd/roff/tests/run.sh TROFF EQN REFER DPOST MKFN formats the documents beside it with a device of its own, describes
-the fonts beside it and compares with what is under want/; UPDATE=1 writes that anew.
+cmd/roff/tests/run.sh TROFF EQN REFER DPOST MKFN formats the documents beside it with a device of its own, formats a
+manual page for the terminal of share/roff, describes the fonts beside it and compares with what is under want/;
+UPDATE=1 writes that anew.
 
 TOOLS
 =====
@@ -383,7 +384,7 @@ extra:
 TODOs / PENDING RELEASE
 =======================
 init - vendor cowmonk's
-troff - tbl, pic, a terminal output and the man macros
+troff - tbl, pic, the mdoc macros, and man(1) and apropos(1) over it
 man - unsure, this is not a fun task
 vendor and publish my compiler toolchain (small binutils + cproc), even if incomplete - unsure
 

@@ -697,7 +697,7 @@
   (in test)
   (phony)
   (gate (and build_roff_troff build_roff_eqn build_roff_refer build_roff_dpost build_roff_mkfn))
-  (dep "glob:cmd/roff/tests/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost"
+  (dep "glob:cmd/roff/tests/**/*" "glob:share/roff/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost"
        "cmd/roff/mkfn/mkfn")
   (exec sh cmd/roff/tests/run.sh cmd/roff/troff/troff cmd/roff/eqn/eqn cmd/roff/refer cmd/roff/dpost/dpost cmd/roff/mkfn/mkfn))
 
@@ -912,6 +912,9 @@
     printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
     mkdir -p \"$d/share\"
     cp -R share/kmap \"$d/share/kmap\"
+    # the fonts of the typesetter
+    mkdir -p \"$d/share/roff\"
+    cp -R share/roff/font \"$d/share/roff/\"
     # what file knows files by
     mkdir -p \"$d/share/misc\"
     cp -R share/magic \"$d/share/misc/magic\"

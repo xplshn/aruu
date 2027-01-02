@@ -42,8 +42,10 @@ static void
 tr_vs(char **args)
 {
   int vs = args[1] ? eval_re(args[1], n_v, 'p') : n_v0;
-  n_v0   = n_v;
-  n_v    = MAX(0, vs);
+  if (dev_cell) /* a terminal has one line spacing */
+    return;
+  n_v0 = n_v;
+  n_v  = MAX(0, vs);
 }
 
 static void
@@ -297,9 +299,9 @@ if_cond(int (*next)(void), void (*back)(int))
     case 'e':
       return !(n_pg % 2);
     case 't':
-      return 1;
+      return !dev_cell;
     case 'n':
-      return 0;
+      return !!dev_cell;
   }
   return 0;
 }
@@ -1291,7 +1293,9 @@ static struct cmd {
     {"ad", tr_ad, NULL},
     {"af", tr_af, NULL},
     {"am", tr_de, mkargs_reg1},
+    {"am1", tr_de, mkargs_reg1},
     {"as", tr_as, mkargs_ds},
+    {"as1", tr_as, mkargs_ds},
     {"bd", tr_bd, NULL},
     {"blm", tr_blm, NULL},
     {"bp", tr_bp, NULL},
@@ -1311,8 +1315,10 @@ static struct cmd {
     {"cs", tr_cs, NULL},
     {"da", tr_di, NULL},
     {"de", tr_de, mkargs_reg1},
+    {"de1", tr_de, mkargs_reg1},
     {"di", tr_di, NULL},
     {"ds", tr_ds, mkargs_ds},
+    {"ds1", tr_ds, mkargs_ds},
     {"dt", tr_dt, NULL},
     {"dv", tr_dv, mkargs_eol},
     {"ec", tr_ec, NULL},

@@ -16,6 +16,7 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 #include "troff.h"
+#include <locale.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,11 +63,16 @@ cmdmac(char *dir, char *arg)
 // ?man The requests, escapes and registers are those of troff, with the
 // ?man extensions of neatroff.
 // ?man
+// ?man The device term is a terminal, where every character is a cell, ten to the
+// ?man inch, and six lines are an inch. A manual page is read with
+// ?man `troff -T term -man page | dpost -f txt`.
+// ?man
 // ?man -C: Read in compatibility mode, where names have two characters.
 // ?man -d name=value: Define a string.
 // ?man -F dir: Read fonts from the directory.
 // ?man -M dir: Read macros from the directory.
-// ?man -m name: Read the macros of that name before the files.
+// ?man -m name: Read the macros of that name before the files. -man reads those of
+// ?man a manual page, which set the line length from the register LL.
 // ?man -r name=value: Set a number register.
 // ?man -T device: Format for the device.
 // ?man ## ENVIRONMENT
@@ -99,11 +105,12 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char *fdir = getenv(ROFF_FONTS_ENV);
-  char *mdir = getenv(ROFF_MACROS_ENV);
-  char *dev  = getenv(ROFF_DEVICE_ENV);
-  char *arg, *def;
-  int   reg, ret, i;
+  char  *fdir = getenv(ROFF_FONTS_ENV);
+  char  *mdir = getenv(ROFF_MACROS_ENV);
+  char  *dev  = getenv(ROFF_DEVICE_ENV);
+  char  *arg, *def;
+  char **regs; /* the values of -r, which are in units only the device says */
+  int    reg, ret, i, nregs = 0;
 
   if (!dev)
     dev = ROFF_DEVICE;
@@ -111,6 +118,7 @@ main(int argc, char *argv[])
     fdir = ROFF_FONTS;
   if (!mdir)
     mdir = ROFF_MACROS;
+  regs = ecalloc(argc + 1, sizeof(regs[0]));
   ARGBEGIN
   {
     case 'C':
@@ -122,8 +130,7 @@ main(int argc, char *argv[])
         in_queue(arg);
       break;
     case 'r':
-      cmddef(EARGF(usage()), &reg, &def);
-      num_set(reg, eval_re(def, num_get(reg), 'u'));
+      regs[nregs++] = EARGF(usage());
       break;
     case 'd':
       cmddef(EARGF(usage()), &reg, &def);
@@ -143,11 +150,17 @@ main(int argc, char *argv[])
   }
   ARGEND
 
+  setlocale(LC_CTYPE, ""); /* the widths of characters */
   if (dev_open(fdir, dev))
     eprintf("cannot open the device %s of %s\n", dev, fdir);
   hyph_init();
   env_init();
   tr_init();
+  for (i = 0; i < nregs; i++) {
+    cmddef(regs[i], &reg, &def);
+    num_set(reg, eval_re(def, num_get(reg), 'u'));
+  }
+  free(regs);
   if (!argc)
     in_queue(NULL); /* standard input */
   for (i = 0; i < argc; i++)

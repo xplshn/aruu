@@ -47,6 +47,8 @@ extern int dev_res;  /* units in an inch */
 extern int dev_uwid; /* the size font widths are given at */
 extern int dev_hor;  /* smallest horizontal movement */
 extern int dev_vert; /* smallest vertical movement */
+extern int
+    dev_cell; /* of a terminal, where every character fills a cell or two: its width, else 0 */
 
 #define SC_IN dev_res      /* units in an inch */
 #define SC_PT (SC_IN / 72) /* units in a point */
@@ -64,6 +66,7 @@ struct glyph {
   short        llx, lly, urx, ury; /* bounding box */
   short        type;               /* ascender and descender */
   int          pos;                /* code */
+  int          idx;                /* its number in its font */
 };
 
 // the direction of the text being laid out, which some features follow

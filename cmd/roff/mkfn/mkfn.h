@@ -38,6 +38,7 @@ int mkfn_font(const char *name);
 /* chars.c: the characters of the font being described. chars_header writes them out, and the
  * kerning follows */
 void chars_add(const char *psname, int n, long code, int wid, const int bbox[4]);
+void chars_cell(int width);
 void chars_kern(const char *c1, const char *c2, int x);
 void chars_header(const char *fontname);
 

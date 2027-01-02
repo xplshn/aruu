@@ -100,6 +100,8 @@ slurp(void)
 // ?man -a: Read an AFM file. This is the default.
 // ?man -o: Read a TrueType or OpenType font, or a collection of them.
 // ?man -b: Write the bounding box of every glyph.
+// ?man -c width: Read nothing and write a font of a terminal, every character of
+// ?man which is a cell this many units wide.
 // ?man -f path: Name the file of the font, which dpost embeds.
 // ?man -F font: Describe this font of a collection, by name or by number from 1.
 // ?man -g: Name glyphs in the rules of an OpenType font, never number them.
@@ -123,7 +125,8 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-abglnosw] [-f path] [-F font] [-k min] [-L langs] [-p name] [-r res]\n"
+      "usage: %s [-abglnosw] [-c width] [-f path] [-F font] [-k min] [-L langs] [-p name] [-r "
+      "res]\n"
       "       [-S scripts] [-t name] <input >output\n",
       argv0
   );
@@ -132,7 +135,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  int afm = 1;
+  int afm = 1, cell = 0;
 
   ARGBEGIN
   {
@@ -144,6 +147,9 @@ main(int argc, char *argv[])
       break;
     case 'b':
       opt.bbox = 1;
+      break;
+    case 'c':
+      cell = estrtonum(EARGF(usage()), 1, INT_MAX);
       break;
     case 'f':
       opt.path = EARGF(usage());
@@ -193,6 +199,10 @@ main(int argc, char *argv[])
     usage();
   opt.listing = (opt.font && !strcmp(opt.font, "list")) || (opt.langs && !strcmp(opt.langs, "list"))
                 || (opt.scripts && !strcmp(opt.scripts, "list"));
+  if (cell) {
+    chars_cell(cell);
+    return fshut(stdout, "<stdout>");
+  }
   if (afm) {
     afm_read(stdin);
   } else {

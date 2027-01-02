@@ -1,0 +1,327 @@
+.\" the macros of a manual page, for a terminal and for paper
+.\"
+.\" registers: }b the left edge of the text, }p the indent of a tagged paragraph, }P the space before a
+.\" paragraph, }d how deep .RS is. a terminal has no pages, no hyphens and ragged lines, and -r LL=100n
+.\" sets its width
+.if n \{\
+.  if !\n(LL .nr LL 78n
+.  ll \n(LLu
+.  lt \n(LLu
+.  pl 32000v
+.  ad l
+.  nh \}
+.if t \{\
+.  po 1i
+.  ll 6.5i
+.  lt 6.5i \}
+.nr }P 1v
+.if t .nr }P .4v
+.ds R \(rg
+.ds S \s0
+.\" pages test for the formatter they were written against before they define their quotes
+.nr .g 1
+.\" pages made from other formats read the edge the text has
+.nr an-margin 5n
+.ds lq \(lq
+.ds rq \(rq
+.ds Tm \(tm
+.\"
+.\" the edge and the indent as a section starts with them
+.de }0
+.nr }d 0
+.nr }b 5n
+.nr an-margin 5n
+.nr }p 5n
+..
+.\" roman, filled, at the left edge of the text
+.de }r
+.ft R
+.ps 10
+.fi
+.in \\n(}bu
+..
+.\"
+.\" the manual a section is part of, when the page does not say
+.de }M
+.if "\\$1"1" .ds }4 General Commands Manual
+.if "\\$1"2" .ds }4 System Calls Manual
+.if "\\$1"3" .ds }4 Library Functions Manual
+.if "\\$1"4" .ds }4 Kernel Interfaces Manual
+.if "\\$1"5" .ds }4 File Formats Manual
+.if "\\$1"6" .ds }4 Games Manual
+.if "\\$1"7" .ds }4 Miscellaneous Information Manual
+.if "\\$1"8" .ds }4 System Manager's Manual
+.if "\\$1"9" .ds }4 Kernel Developer's Manual
+..
+.\" .TH name section date source manual
+.de TH
+.ds }1 \\$1(\\$2)
+.ds }2 "\\$3
+.ds }3 "\\$4
+.ds }4 "\\$5
+.if \\n(.$<5 .}M \\$2
+.}0
+.if n \{\
+.  tl |\\*(}1|\\*(}4|\\*(}1|
+.  \}
+..
+.de }E
+.br
+.if n \{\
+.  sp
+.  tl |\\*(}3|\\*(}2|\\*(}1|
+.  pl \\n(nlu \}
+..
+.em }E
+.if t \{\
+.  wh 0 }H
+.  wh -1i }F \}
+.de }H
+.sp .5i
+.tl |\\*(}1|\\*(}4|\\*(}1|
+.sp |1i
+..
+.de }F
+.sp |\\n(.pu-.6i
+.tl |\\*(}3|\\*(}2|%|
+.bp
+..
+.\"
+.\" headings, their words the arguments or the next line
+.de SH
+.sp \\n(}Pu
+.ne 3v
+.}0
+.}r
+.in 0
+.ft B
+.ie \\n(.$ \{\
+\&\\$*
+.  }B \}
+.el .it 1 }B
+..
+.de SS
+.sp \\n(}Pu
+.ne 3v
+.}0
+.}r
+.in 3n
+.ft B
+.ie \\n(.$ \{\
+\&\\$*
+.  }B \}
+.el .it 1 }B
+..
+.de }B
+.br
+.ft R
+.in \\n(}bu
+.\" the text follows its heading at once, whatever the first paragraph asks
+.ns
+..
+.\"
+.\" paragraphs
+.de PP
+.sp \\n(}Pu
+.}r
+.nr }p 5n
+..
+.de P
+.PP
+..
+.de LP
+.PP
+..
+.\" the next line of text is the tag: at the edge, the paragraph beside it or below
+.de TP
+.sp \\n(}Pu
+.}T \\$1
+..
+.de TQ
+.br
+.}T \\$1
+..
+.de }T
+.}r
+.if \\n(.$ .nr }p \\$1n
+.in \\n(}bu+\\n(}pu
+.ti \\n(}bu
+.it 1 }U
+..
+.de }U
+.ie \\n(.k<=\\n(}p \h'\\n(}pu-\\n(.ku'\c
+.el .br
+..
+.\" .IP tag indent
+.de IP
+.sp \\n(}Pu
+.}r
+.if \\n(.$>1 .nr }p \\$2n
+.in \\n(}bu+\\n(}pu
+.if \\n(.$ .ti \\n(}bu
+.if \\n(.$ \&\\$1
+.if \\n(.$ .}U
+..
+.de HP
+.sp \\n(}Pu
+.}r
+.if \\n(.$ .nr }p \\$1n
+.in \\n(}bu+\\n(}pu
+.ti \\n(}bu
+..
+.\"
+.\" .RS indent moves the edge in, .RE level moves it back
+.de RS
+.br
+.nr }d +1
+.nr }o\\n(}d \\n(}b
+.nr }q\\n(}d \\n(}p
+.ie \\n(.$ .nr }b +\\$1n
+.el .nr }b +\\n(}pu
+.nr }p 5n
+.in \\n(}bu
+..
+.de RE
+.br
+.ie \\n(.$ .}L \\$1
+.el .}L \\n(}d
+..
+.de }L
+.nr }l \\$1
+.if \\n(}l<1 .nr }l 1
+.if \\n(}l<=\\n(}d \{\
+.  nr }b \\n[}o\\n(}l]
+.  nr }p \\n[}q\\n(}l]
+.  nr }d \\n(}l-1 \}
+.in \\n(}bu
+..
+.\"
+.\" one font for the arguments, or for the next line
+.de B
+.ie \\n(.$ \&\\fB\\$*\\fP
+.el \{\
+.  ft B
+.  it 1 }R \}
+..
+.de I
+.ie \\n(.$ \&\\fI\\$*\\fP
+.el \{\
+.  ft I
+.  it 1 }R \}
+..
+.de SM
+.ie \\n(.$ \&\\s-1\\$*\\s0
+.el \{\
+.  ps -1
+.  it 1 }R \}
+..
+.de SB
+.ie \\n(.$ \&\\s-1\\fB\\$*\\fP\\s0
+.el \{\
+.  ft B
+.  it 1 }R \}
+..
+.de }R
+.ft R
+.ps 10
+..
+.\" two fonts which take turns over the arguments
+.de }A
+.ds }f \\$1
+.ds }g \\$2
+.shift 2
+.ds }a
+.if \\n(.$ .}C \\$@
+\&\\*(}a\\fP
+..
+.de }C
+.as }a \\f\\*(}f\\$1
+.shift
+.if \\n(.$ .}D \\$@
+..
+.de }D
+.as }a \\f\\*(}g\\$1
+.shift
+.if \\n(.$ .}C \\$@
+..
+.de BI
+.}A B I \\$@
+..
+.de BR
+.}A B R \\$@
+..
+.de IB
+.}A I B \\$@
+..
+.de IR
+.}A I R \\$@
+..
+.de RB
+.}A R B \\$@
+..
+.de RI
+.}A R I \\$@
+..
+.\"
+.\" examples, set as they are typed
+.de EX
+.nf
+.ft CW
+..
+.de EE
+.ft R
+.fi
+..
+.\" links: the address follows the text it names
+.de UR
+.ds }u \\$1
+..
+.de MT
+.ds }u \\$1
+..
+.de UE
+<\\*(}u>\\$1
+..
+.de ME
+<\\*(}u>\\$1
+..
+.\" .MR page section punctuation: a reference to another page
+.de MR
+\\fI\\$1\\fP(\\$2)\\$3
+..
+.\" .URL address text punctuation, and .MTO for mail
+.de URL
+\\$2 <\\$1>\\$3
+..
+.de MTO
+\\$2 <\\$1>\\$3
+..
+.\" .OP flag argument: an option of a synopsis
+.de OP
+.ie \\n(.$>1 [\\fB\\$1\\fP \\fI\\$2\\fP]
+.el [\\fB\\$1\\fP]
+..
+.\" .SY name and .YS: a synopsis, the later lines under its arguments
+.de SY
+.sp \\n(}Pu
+.}r
+.nr }w \\w'\\fB\\$1\\fP '
+.in \\n(}bu+\\n(}wu
+.ti \\n(}bu
+\\fB\\$1\\fP
+..
+.de YS
+.br
+.in \\n(}bu
+..
+.de PD
+.ie \\n(.$ .nr }P \\$1v
+.el .nr }P 1v
+..
+.\" requests of old pages which have nothing to do here
+.de DT
+..
+.de AT
+..
+.de UC
+..

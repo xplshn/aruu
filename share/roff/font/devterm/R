@@ -1,0 +1,718 @@
+spacewidth 24
+char ’	24	0	’
+char cq	"
+char +	24	0	+
+char pl	"
+char ″	24	0	″
+char sd	"
+char €	24	0	€
+char Eu	"
+char ™	24	0	™
+char tm	"
+char }	24	0	}
+char rC	"
+char {	24	0	{
+char lC	"
+char ]	24	0	]
+char rB	"
+char [	24	0	[
+char lB	"
+char @	24	0	@
+char at	"
+char $	24	0	$
+char Do	"
+char #	24	0	#
+char sh	"
+char -	24	0	-
+char hy	"
+char /	24	0	/
+char sl	"
+char =	24	0	=
+char eq	"
+char "	24	0	"
+char dq	"
+char \	24	0	\
+char bs	"
+char rs	"
+char _	24	0	_
+char ru	"
+char ul	"
+char ‘	24	0	‘
+char oq	"
+char |	24	0	|
+char or	"
+char ba	"
+char ¡	24	0	¡
+char !!	"
+char r!	"
+char ¢	24	0	¢
+char c|	"
+char ct	"
+char £	24	0	£
+char L-	"
+char ps	"
+char ¤	24	0	¤
+char xo	"
+char cr	"
+char ¥	24	0	¥
+char Y-	"
+char yn	"
+char ¦	24	0	¦
+char ||	"
+char §	24	0	§
+char so	"
+char sc	"
+char ©	24	0	©
+char co	"
+char ª	24	0	ª
+char a_	"
+char «	24	0	«
+char <<	"
+char Fo	"
+char ¬	24	0	¬
+char -,	"
+char no	"
+char ®	24	0	®
+char ro	"
+char rg	"
+char °	24	0	°
+char 0^	"
+char de	"
+char ±	24	0	±
+char +-	"
+char ²	24	0	²
+char 2^	"
+char ³	24	0	³
+char 3^	"
+char ¶	24	0	¶
+char P!	"
+char pg	"
+char ·	24	0	·
+char .^	"
+char ¹	24	0	¹
+char 1^	"
+char º	24	0	º
+char o_	"
+char »	24	0	»
+char >>	"
+char Fc	"
+char ¼	24	0	¼
+char 14	"
+char ½	24	0	½
+char 12	"
+char ¾	24	0	¾
+char 34	"
+char ¿	24	0	¿
+char ??	"
+char r?	"
+char À	24	0	À
+char A`	"
+char Á	24	0	Á
+char A'	"
+char Â	24	0	Â
+char A^	"
+char Ã	24	0	Ã
+char A~	"
+char Ä	24	0	Ä
+char A:	"
+char A"	"
+char Å	24	0	Å
+char A*	"
+char Æ	24	0	Æ
+char AE	"
+char Ç	24	0	Ç
+char C,	"
+char È	24	0	È
+char E`	"
+char É	24	0	É
+char E'	"
+char Ê	24	0	Ê
+char E^	"
+char Ë	24	0	Ë
+char E:	"
+char Ì	24	0	Ì
+char I`	"
+char Í	24	0	Í
+char I'	"
+char Î	24	0	Î
+char I^	"
+char Ï	24	0	Ï
+char I:	"
+char Ð	24	0	Ð
+char D-	"
+char Ñ	24	0	Ñ
+char N~	"
+char Ò	24	0	Ò
+char O`	"
+char Ó	24	0	Ó
+char O'	"
+char Ô	24	0	Ô
+char O^	"
+char Õ	24	0	Õ
+char O~	"
+char Ö	24	0	Ö
+char O:	"
+char Œ	24	0	Œ
+char OE	"
+char ×	24	0	×
+char xx	"
+char mu	"
+char Ø	24	0	Ø
+char O/	"
+char Ù	24	0	Ù
+char U`	"
+char Ú	24	0	Ú
+char U'	"
+char Û	24	0	Û
+char U^	"
+char Ü	24	0	Ü
+char U:	"
+char Ý	24	0	Ý
+char Y'	"
+char Þ	24	0	Þ
+char TH	"
+char ß	24	0	ß
+char ss	"
+char à	24	0	à
+char a`	"
+char á	24	0	á
+char a'	"
+char â	24	0	â
+char a^	"
+char ã	24	0	ã
+char a~	"
+char ä	24	0	ä
+char a:	"
+char å	24	0	å
+char a*	"
+char æ	24	0	æ
+char ae	"
+char ç	24	0	ç
+char c,	"
+char è	24	0	è
+char e`	"
+char é	24	0	é
+char e'	"
+char ê	24	0	ê
+char e^	"
+char ë	24	0	ë
+char e:	"
+char ì	24	0	ì
+char i`	"
+char í	24	0	í
+char i'	"
+char î	24	0	î
+char i^	"
+char ï	24	0	ï
+char i:	"
+char ð	24	0	ð
+char d-	"
+char ñ	24	0	ñ
+char n~	"
+char ò	24	0	ò
+char o`	"
+char ó	24	0	ó
+char o'	"
+char ô	24	0	ô
+char o^	"
+char õ	24	0	õ
+char o~	"
+char ö	24	0	ö
+char o:	"
+char œ	24	0	œ
+char oe	"
+char ÷	24	0	÷
+char di	"
+char -:	"
+char ø	24	0	ø
+char o/	"
+char ù	24	0	ù
+char u`	"
+char ú	24	0	ú
+char u'	"
+char û	24	0	û
+char u^	"
+char ü	24	0	ü
+char u:	"
+char ý	24	0	ý
+char y'	"
+char þ	24	0	þ
+char th	"
+char ÿ	24	0	ÿ
+char y:	"
+char Č	24	0	Č
+char C<	"
+char č	24	0	č
+char c<	"
+char Ď	24	0	Ď
+char D<	"
+char ď	24	0	ď
+char d<	"
+char ě	24	0	ě
+char e<	"
+char ň	24	0	ň
+char n<	"
+char Ő	24	0	Ő
+char O"	"
+char ő	24	0	ő
+char o"	"
+char Ř	24	0	Ř
+char R<	"
+char ř	24	0	ř
+char r<	"
+char Š	24	0	Š
+char S<	"
+char š	24	0	š
+char s<	"
+char Ť	24	0	Ť
+char T<	"
+char ť	24	0	ť
+char t<	"
+char Ů	24	0	Ů
+char U*	"
+char ů	24	0	ů
+char u*	"
+char Ű	24	0	Ű
+char U"	"
+char ű	24	0	ű
+char u"	"
+char Ÿ	24	0	Ÿ
+char Y:	"
+char Ž	24	0	Ž
+char Z<	"
+char ž	24	0	ž
+char z<	"
+char ƒ	24	0	ƒ
+char fn	"
+char ¸	24	0	¸
+char ,,	"
+char ,a	"
+char ´	24	0	´
+char aa	"
+char \'	"
+char ¯	24	0	¯
+char -a	"
+char ¨	24	0	¨
+char ""	"
+char :a	"
+char ga	24	0	ga
+char \`	"
+char ˆ	24	0	ˆ
+char ^a	"
+char ˇ	24	0	ˇ
+char va	"
+char ˘	24	0	˘
+char Ua	"
+char ˙	24	0	˙
+char .a	"
+char ˚	24	0	˚
+char oa	"
+char ˛	24	0	˛
+char Ca	"
+char ˝	24	0	˝
+char "a	"
+char ˜	24	0	˜
+char Α	24	0	Α
+char *A	"
+char Β	24	0	Β
+char *B	"
+char Γ	24	0	Γ
+char *G	"
+char Ε	24	0	Ε
+char *E	"
+char Ζ	24	0	Ζ
+char *Z	"
+char Η	24	0	Η
+char *Y	"
+char Θ	24	0	Θ
+char *H	"
+char Ι	24	0	Ι
+char *I	"
+char Κ	24	0	Κ
+char *K	"
+char Λ	24	0	Λ
+char *L	"
+char Μ	24	0	Μ
+char *M	"
+char Ν	24	0	Ν
+char *N	"
+char Ξ	24	0	Ξ
+char *C	"
+char Ο	24	0	Ο
+char *O	"
+char Π	24	0	Π
+char *P	"
+char Ρ	24	0	Ρ
+char *R	"
+char Σ	24	0	Σ
+char *S	"
+char Τ	24	0	Τ
+char *T	"
+char Υ	24	0	Υ
+char *U	"
+char Φ	24	0	Φ
+char *F	"
+char Χ	24	0	Χ
+char *X	"
+char Ψ	24	0	Ψ
+char *Q	"
+char Ω	24	0	Ω
+char *W	"
+char Ω	"
+char Ω	24	0	Ω
+char Ω	"
+char *W	"
+char α	24	0	α
+char *a	"
+char β	24	0	β
+char *b	"
+char γ	24	0	γ
+char *g	"
+char δ	24	0	δ
+char *d	"
+char ε	24	0	ε
+char *e	"
+char ζ	24	0	ζ
+char *z	"
+char η	24	0	η
+char *y	"
+char θ	24	0	θ
+char *h	"
+char ι	24	0	ι
+char *i	"
+char κ	24	0	κ
+char *k	"
+char λ	24	0	λ
+char *l	"
+char μ	24	0	μ
+char *m	"
+char µ	"
+char /u	"
+char µ	24	0	µ
+char /u	"
+char *m	"
+char μ	"
+char ν	24	0	ν
+char *n	"
+char ξ	24	0	ξ
+char *c	"
+char ο	24	0	ο
+char *o	"
+char π	24	0	π
+char *p	"
+char ρ	24	0	ρ
+char *r	"
+char ς	24	0	ς
+char ts	"
+char σ	24	0	σ
+char *s	"
+char τ	24	0	τ
+char *t	"
+char υ	24	0	υ
+char *u	"
+char φ	24	0	φ
+char *f	"
+char χ	24	0	χ
+char *x	"
+char ψ	24	0	ψ
+char *q	"
+char ω	24	0	ω
+char *w	"
+char –	24	0	–
+char en	"
+char —	24	0	—
+char em	"
+char --	"
+char ‚	24	0	‚
+char bq	"
+char “	24	0	“
+char ``	"
+char lq	"
+char ”	24	0	”
+char ''	"
+char rq	"
+char †	24	0	†
+char dg	"
+char ‡	24	0	‡
+char dd	"
+char •	24	0	•
+char bu	"
+char …	24	0	…
+char el	"
+char ‰	24	0	‰
+char %0	"
+char ′	24	0	′
+char fm	"
+char ‹	24	0	‹
+char fo	"
+char ›	24	0	›
+char fc	"
+char ⁄	24	0	⁄
+char fr	"
+char ℑ	24	0	ℑ
+char If	"
+char ℘	24	0	℘
+char ws	"
+char ℜ	24	0	ℜ
+char Rf	"
+char ℵ	24	0	ℵ
+char af	"
+char ←	24	0	←
+char <-	"
+char ↑	24	0	↑
+char ua	"
+char →	24	0	→
+char ->	"
+char ↓	24	0	↓
+char da	"
+char ↔	24	0	↔
+char ab	"
+char <>	"
+char ↵	24	0	↵
+char CR	"
+char ∀	24	0	∀
+char fa	"
+char ∂	24	0	∂
+char pd	"
+char ∃	24	0	∃
+char te	"
+char ∅	24	0	∅
+char es	"
+char ∆	24	0	∆
+char *D	"
+char Δ	"
+char Δ	24	0	Δ
+char ∆	"
+char *D	"
+char ∇	24	0	∇
+char gr	"
+char ∈	24	0	∈
+char mo	"
+char ∉	24	0	∉
+char !m	"
+char ∋	24	0	∋
+char st	"
+char ∏	24	0	∏
+char pr	"
+char ∑	24	0	∑
+char su	"
+char −	24	0	−
+char mi	"
+char ∓	24	0	∓
+char -+	"
+char ∗	24	0	∗
+char **	"
+char √	24	0	√
+char sr	"
+char ∝	24	0	∝
+char pt	"
+char ∞	24	0	∞
+char if	"
+char ∠	24	0	∠
+char an	"
+char ∧	24	0	∧
+char l&	"
+char ∨	24	0	∨
+char l|	"
+char ∩	24	0	∩
+char ca	"
+char ∪	24	0	∪
+char cu	"
+char ∫	24	0	∫
+char is	"
+char ∴	24	0	∴
+char tf	"
+char ∼	24	0	∼
+char ap	"
+char ≅	24	0	≅
+char cg	"
+char =~	"
+char ≈	24	0	≈
+char ~~	"
+char ≠	24	0	≠
+char !=	"
+char ≡	24	0	≡
+char ==	"
+char ≤	24	0	≤
+char <=	"
+char ≥	24	0	≥
+char >=	"
+char ⊂	24	0	⊂
+char sb	"
+char ⊃	24	0	⊃
+char sp	"
+char ⊄	24	0	⊄
+char !b	"
+char ⊆	24	0	⊆
+char ib	"
+char ⊇	24	0	⊇
+char ip	"
+char ⊕	24	0	⊕
+char O+	"
+char ⊗	24	0	⊗
+char Ox	"
+char ⊥	24	0	⊥
+char pp	"
+char ⋅	24	0	⋅
+char c.	"
+char md	"
+char 〈	24	0	〈
+char b<	"
+char 〉	24	0	〉
+char b>	"
+char ◊	24	0	◊
+char lz	"
+char ○	24	0	○
+char ci	"
+char ⟨	24	0	⟨
+char la	"
+char ⟩	24	0	⟩
+char ra	"
+char ⎛	24	0	⎛
+char LT	"
+char ⎜	24	0	⎜
+char LX	"
+char ⎝	24	0	⎝
+char LB	"
+char ⎡	24	0	⎡
+char lc	"
+char ⎢	24	0	⎢
+char lx	"
+char ⎣	24	0	⎣
+char lf	"
+char ⎧	24	0	⎧
+char lt	"
+char ⎨	24	0	⎨
+char lk	"
+char ⎩	24	0	⎩
+char lb	"
+char ⎪	24	0	⎪
+char bv	"
+char ⎞	24	0	⎞
+char RT	"
+char ⎟	24	0	⎟
+char RX	"
+char ⎠	24	0	⎠
+char RB	"
+char ⎤	24	0	⎤
+char rc	"
+char ⎥	24	0	⎥
+char rx	"
+char ⎦	24	0	⎦
+char rf	"
+char ⎫	24	0	⎫
+char rt	"
+char ⎬	24	0	⎬
+char rk	"
+char ⎭	24	0	⎭
+char rb	"
+char ﬀ	24	0	ﬀ
+char ff	"
+char ﬁ	24	0	ﬁ
+char fi	"
+char ﬂ	24	0	ﬂ
+char fl	"
+char ﬃ	24	0	ﬃ
+char ffi	"
+char Fi	"
+char ﬄ	24	0	ﬄ
+char ffl	"
+char Fl	"
+char ﬆ	24	0	ﬆ
+char st	"
+char ﺀ	24	0	ﺀ
+char ء	"
+char ﺁ	24	0	ﺁ
+char آ	"
+char ﺃ	24	0	ﺃ
+char أ	"
+char ﺅ	24	0	ﺅ
+char ؤ	"
+char ﺇ	24	0	ﺇ
+char إ	"
+char ﺉ	24	0	ﺉ
+char ئ	"
+char ﺍ	24	0	ﺍ
+char ا	"
+char ﺏ	24	0	ﺏ
+char ب	"
+char ﺓ	24	0	ﺓ
+char ة	"
+char ﺕ	24	0	ﺕ
+char ت	"
+char ﺙ	24	0	ﺙ
+char ث	"
+char ﺝ	24	0	ﺝ
+char ج	"
+char ﺡ	24	0	ﺡ
+char ح	"
+char ﺥ	24	0	ﺥ
+char خ	"
+char ﺩ	24	0	ﺩ
+char د	"
+char ﺫ	24	0	ﺫ
+char ذ	"
+char ﺭ	24	0	ﺭ
+char ر	"
+char ﺯ	24	0	ﺯ
+char ز	"
+char ﺱ	24	0	ﺱ
+char س	"
+char ﺵ	24	0	ﺵ
+char ش	"
+char ﺹ	24	0	ﺹ
+char ص	"
+char ﺽ	24	0	ﺽ
+char ض	"
+char ﻁ	24	0	ﻁ
+char ط	"
+char ﻅ	24	0	ﻅ
+char ظ	"
+char ﻉ	24	0	ﻉ
+char ع	"
+char ﻍ	24	0	ﻍ
+char غ	"
+char ـ	24	0	ـ
+char ـ	"
+char ﻑ	24	0	ﻑ
+char ف	"
+char ﻕ	24	0	ﻕ
+char ق	"
+char ﻙ	24	0	ﻙ
+char ك	"
+char ﻝ	24	0	ﻝ
+char ل	"
+char ﻡ	24	0	ﻡ
+char م	"
+char ﻥ	24	0	ﻥ
+char ن	"
+char ﻩ	24	0	ﻩ
+char ه	"
+char ﻭ	24	0	ﻭ
+char و	"
+char ﻯ	24	0	ﻯ
+char ى	"
+char ﻱ	24	0	ﻱ
+char ي	"
+char ﭖ	24	0	ﭖ
+char پ	"
+char ﭺ	24	0	ﭺ
+char چ	"
+char ﮊ	24	0	ﮊ
+char ژ	"
+char ﮎ	24	0	ﮎ
+char ک	"
+char ﮒ	24	0	ﮒ
+char گ	"
+char ﯼ	24	0	ﯼ
+char ی	"
+char `	24	0	`
+char ga	"
+char '	24	0	'
+char aq	"
+char ~	24	0	~
+char ti	"
+char ^	24	0	^
+char ha	"
+char -	24	0	-
+char \-	"

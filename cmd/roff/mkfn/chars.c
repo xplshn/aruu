@@ -258,6 +258,41 @@ chars_add(const char *psname, int n, long code, int wid, const int bbox[4])
   sbuf_done(&name);
 }
 
+/* the font of a terminal: it has every character, so only the names are listed */
+void
+chars_cell(int width)
+{
+  struct {
+    const char *c, *const *names;
+    int n;
+  } e;
+  size_t i;
+  int    j;
+  Rune   r;
+
+  printf("spacewidth %d\n", width);
+  for (i = 0; i < LEN(alts) + LEN(agl_exceptions); i++) {
+    if (i < LEN(alts)) {
+      e.c     = alts[i][0];
+      e.names = alts[i] + 1;
+      e.n     = LEN(alts[i]) - 1;
+    } else {
+      e.c     = agl_exceptions[i - LEN(alts)][0];
+      e.names = &agl_exceptions[i - LEN(alts)][1];
+      e.n     = 1;
+    }
+    chartorune(&r, e.c);
+    if (r >= 0xe000 && r <= 0xf8ff) /* private use: only a font of adobe has them */
+      continue;
+    printf("char %s\t%d\t0\t%s\n", e.c, width, e.c);
+    for (j = 0; j < e.n && e.names[j]; j++)
+      /* what is typed in ascii stays as it was typed, and so does \- */
+      if (e.names[j][1] && strcmp(e.names[j], "\\-"))
+        printf("char %s\t\"\n", e.names[j]);
+  }
+  printf("char -\t%d\t0\t-\nchar \\-\t\"\n", width);
+}
+
 void
 chars_kern(const char *c1, const char *c2, int x)
 {

@@ -22,6 +22,7 @@ int dev_res;
 int dev_uwid;
 int dev_hor;
 int dev_vert;
+int dev_cell;
 
 static void
 skipline(FILE *fp)
@@ -44,6 +45,7 @@ desc_read(const char *dir, const char *dev, char (*fonts)[FNLEN], int max, int *
       {"unitwidth", &dev_uwid},
       {"hor", &dev_hor},
       {"vert", &dev_vert},
+      {"cell", &dev_cell},
   };
   char   path[PATHLEN];
   char   tok[128];
@@ -55,6 +57,7 @@ desc_read(const char *dir, const char *dev, char (*fonts)[FNLEN], int max, int *
     return -1;
   if (!(desc = fopen(path, "r")))
     return -1;
+  dev_cell = 0;
   while (fscanf(desc, "%127s", tok) == 1 && strcmp(tok, "charset")) {
     if (tok[0] == '#') {
       skipline(desc);

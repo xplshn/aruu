@@ -48,6 +48,7 @@
 #define NREGS      8192        /* number of mapped names */
 #define NARGS      32          /* number of macro arguments */
 #define NPREV      16          /* environment stack depth */
+#define NINPUTS    10000       /* macros, strings and files inside one another */
 #define NTRAPS     1024        /* number of traps per page */
 #define NIES       128         /* number of nested .ie commands */
 #define NTABS      32          /* number of tab stops */

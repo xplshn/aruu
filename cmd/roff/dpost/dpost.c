@@ -19,6 +19,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <locale.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -651,7 +652,7 @@ cmdset(char *arg)
   }
 }
 
-static const struct backend *const backends[] = {&pdf_backend, &ps_backend};
+static const struct backend *const backends[] = {&pdf_backend, &ps_backend, &txt_backend};
 static int                         failed;
 
 void
@@ -686,11 +687,14 @@ post_readfile(struct sbuf *sb, const char *path)
 
 // ?man dpost: draw the pages troff describes
 // ?man Dpost reads the output of troff(1) and writes the document as PDF or
-// ?man PostScript. The device whose fonts it loads is the one the input names.
+// ?man PostScript, or as the text of a terminal, which takes the input of a
+// ?man terminal device such as term. The device whose fonts it loads is the one
+// ?man the input names.
 // ?man
 // ?man -d name=value: Set a variable of the format. PDF knows linewidth, linecap
-// ?man and linejoin.
-// ?man -f format: Write pdf, which is the default, or ps.
+// ?man and linejoin. Text knows style: overstrike, the default, writes bold and
+// ?man underlined characters over backspaces as less(1) reads them, and none does not.
+// ?man -f format: Write pdf, which is the default, ps or txt.
 // ?man -F dir: Read fonts from the directory.
 // ?man -l: Turn the paper to landscape.
 // ?man -n: In PostScript, draw every glyph by its name.
@@ -713,7 +717,7 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-ln] [-f pdf|ps] [-F fontdir] [-p paper] [-t title] [-w linewidth]"
+      "usage: %s [-ln] [-f pdf|ps|txt] [-F fontdir] [-p paper] [-t title] [-w linewidth]"
       " [-d name=value] <input >output\n",
       argv0
   );
@@ -728,6 +732,7 @@ main(int argc, char *argv[])
   int         landscape = 0, gname = 0;
   size_t      i;
 
+  setlocale(LC_CTYPE, ""); /* the widths of characters */
   if (getenv(ROFF_FONTS_ENV))
     postdir = getenv(ROFF_FONTS_ENV);
   ARGBEGIN

@@ -41,9 +41,9 @@ readunit(int c, eval_t n)
     case 'v':
       return n * n_v;
     case 'm':
-      return n * n_s * SC_IN / 72;
+      return n * (dev_cell ? dev_cell : n_s * SC_IN / 72);
     case 'n':
-      return n * n_s * SC_IN / 144;
+      return n * (dev_cell ? dev_cell : n_s * SC_IN / 144);
     case 'u':
       return n;
   }

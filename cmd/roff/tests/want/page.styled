@@ -1,0 +1,45 @@
+FROB(1)                         User Commands                          FROB(1)
+
+NNAAMMEE
+     frob - turn things over
+
+SSYYNNOOPPSSIISS
+     ffrroobb [--nnvv] [_f_i_l_e _n_a_m_e ..._]
+
+DDEESSCCRRIIPPTTIIOONN
+     Frob reads each _f_i_l_e and writes it turned over to the standard output,
+     which is a long enough sentence to be filled over more than one line of
+     the terminal, as any description would be.
+
+     A second paragraph. The registered ® sign and “quotes”, and 'typed'
+     `ascii` ~ ^ - -.
+
+   OOppttiioonnss
+     --nn   Do nothing.
+
+     --vv, ----vveerrbboossee
+          Say more, with a tag too long to sit beside its paragraph.
+
+     ENVIRONMENT A wider indent set by TP.
+
+     • a bullet
+
+     • another one whose text is long enough that it has to wrap onto a second
+       line and stay indented there
+
+       Inside RS.
+           Deeper.
+     After RE.
+     for x in *; do
+         frob "$x"
+     done
+
+SSEEEE AALLSSOO
+     ccaatt(1), tthhee ssiittee <<hhttttppss::////eexxaammppllee..oorrgg>>..
+
+RREEFFEERREENNCCEESS
+     _c_a_t(1), Somebody <who@example.org>.  Names for characters: @ # [ ] • — ©,
+     typed ones: ' ` - ~ ^, and wide ones: 漢字.  a macro defined as pages of
+     other formats define them: here
+
+ARUU 1                            2027-01-01                           FROB(1)

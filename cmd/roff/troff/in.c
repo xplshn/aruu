@@ -38,6 +38,7 @@ static char        **files; /* "" is the standard input */
 static int           nfiles, files_sz;
 static int           failed; /* an input could not be read */
 static int           cfile;
+static int           depth; /* the inputs inside one another */
 
 static char **args_init(char **args);
 static void   args_free(char **args);
@@ -45,9 +46,14 @@ static void   args_free(char **args);
 static void
 in_new(void)
 {
-  struct inbuf *next = ecalloc(1, sizeof(*next));
-  next->prev         = buf;
-  buf                = next;
+  struct inbuf *next;
+
+  /* a macro or string which uses itself would never end */
+  if (depth++ == NINPUTS)
+    tr_full("inputs inside one another", NINPUTS);
+  next       = ecalloc(1, sizeof(*next));
+  next->prev = buf;
+  buf        = next;
 }
 
 void
@@ -108,7 +114,8 @@ static void
 in_pop(void)
 {
   struct inbuf *old = buf;
-  buf               = buf->prev;
+  depth--;
+  buf = buf->prev;
   if (old->args)
     args_free(old->args);
   if (old->fin && old->fin != stdin)

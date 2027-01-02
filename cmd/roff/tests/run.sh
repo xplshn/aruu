@@ -55,7 +55,28 @@ want font.ttf
 "$mkfn" -b -t T -f test.afm <test.afm >"$tmp/font.afm" || status=1
 want font.afm
 
+# a manual page on a terminal, plain and with its bold and underlining
+roff=../../../share/roff
+"$troff" -F $roff/font -M $roff/tmac -T term -man page.1 >"$tmp/page.z" || status=1
+"$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/page.txt" || status=1
+want page.txt
+"$dpost" -F $roff/font -f txt <"$tmp/page.z" >"$tmp/page.styled" || status=1
+want page.styled
+"$troff" -F $roff/font -M $roff/tmac -T term -rLL=50n -man page.1 >"$tmp/page.z" || status=1
+"$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/narrow.txt" || status=1
+want narrow.txt
+# the font of the terminal is kept as mkfn writes it
+"$mkfn" -c 24 >"$tmp/term.font" || status=1
+if cmp -s "$tmp/term.font" $roff/font/devterm/R; then
+	printf 'ok font of the terminal\n'
+else
+	printf 'FAIL share/roff/font/devterm/R is not what mkfn -c 24 writes\n'
+	status=1
+fi
+
 # what cannot be done is said, and the status says so
+printf '.de X\nA\\\\$1\n..\n.X \\\\$1\n' | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
+says 1 'inside one another'
 head -c 200 "$tmp/test.ttf" | "$mkfn" -o >/dev/null 2>"$tmp/err"
 says 1 'cut short or damaged'
 "$mkfn" </dev/null >/dev/null 2>"$tmp/err"

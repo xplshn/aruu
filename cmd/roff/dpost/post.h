@@ -73,6 +73,7 @@ struct backend {
 
 extern const struct backend ps_backend;
 extern const struct backend pdf_backend;
+extern const struct backend txt_backend;
 
 /* reading PDF files */
 int pdf_ws(char *pdf, int len, int pos);

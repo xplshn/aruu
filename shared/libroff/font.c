@@ -18,7 +18,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <wchar.h>
+
 #include "roff.h"
+
+int wcwidth(wchar_t);
 
 int dir_do;
 
@@ -44,19 +48,19 @@ struct grule {
 };
 
 struct font {
-  char          name[FNLEN];
-  char          fontname[FNLEN];
-  char          desc[PATHLEN];
-  char          fontpath[PATHLEN];
-  int           spacewid;
-  int           special;
-  int           cs, cs_ps, bd, zoom; /* for .cs, .bd, .fzoom requests */
-  int           s1, n1, s2, n2;      /* for .tkf request */
-  struct glyph *gl;                  /* glyphs present in the font */
-  int           gl_n, gl_sz;         /* number of glyphs in the font */
-  struct dict  *gl_dict;             /* mapping from gl[i].id to i */
-  struct dict  *ch_dict;             /* charset mapping */
-  struct dict  *ch_map;              /* characters mapped via font_map() */
+  char           name[FNLEN];
+  char           fontname[FNLEN];
+  char           desc[PATHLEN];
+  char           fontpath[PATHLEN];
+  int            spacewid;
+  int            special;
+  int            cs, cs_ps, bd, zoom; /* for .cs, .bd, .fzoom requests */
+  int            s1, n1, s2, n2;      /* for .tkf request */
+  struct glyph **gl;                  /* glyphs present in the font, which stay where they are */
+  int            gl_n, gl_sz;         /* number of glyphs in the font */
+  struct dict   *gl_dict;             /* mapping from gl[i].id to i */
+  struct dict   *ch_dict;             /* charset mapping */
+  struct dict   *ch_map;              /* characters mapped via font_map() */
   /* font features and scripts */
   char feat_name[NFEATS][8]; /* feature names */
   int  feat_set[NFEATS];     /* feature enabled */
@@ -75,14 +79,38 @@ struct font {
   struct iset  *ggrp_rev; /* sets of groups for each glyph */
 };
 
+static int font_glyphput(struct font *fn, char *id, char *name, int type);
+
+/* a terminal shows any character, so its fonts need not list them */
+static int
+font_cellput(struct font *fn, char *name)
+{
+  Rune r;
+  int  i, cells;
+
+  if (!dev_cell || !utf8one(name))
+    return -1;
+  chartorune(&r, name);
+  if (r < 0x20)
+    return -1;
+  cells          = wcwidth((wchar_t)r);
+  i              = font_glyphput(fn, name, name, 0);
+  fn->gl[i]->wid = dev_cell * (cells < 0 ? 1 : cells);
+  dict_put(fn->ch_dict, fn->gl[i]->name, i);
+  return i;
+}
+
 /* find a glyph by its name */
 struct glyph *
 font_find(struct font *fn, char *name)
 {
   int i = dict_get(fn->ch_map, name);
-  if (i == -1) /* -2 means the glyph has been unmapped */
+  if (i == -1) { /* -2 means the glyph has been unmapped */
     i = dict_get(fn->ch_dict, name);
-  return i >= 0 ? fn->gl + i : NULL;
+    if (i < 0)
+      i = font_cellput(fn, name);
+  }
+  return i >= 0 ? fn->gl[i] : NULL;
 }
 
 /* find a glyph by its device-dependent identifier */
@@ -90,7 +118,7 @@ struct glyph *
 font_glyph(struct font *fn, char *id)
 {
   int i = dict_get(fn->gl_dict, id);
-  return i >= 0 ? &fn->gl[i] : NULL;
+  return i >= 0 ? fn->gl[i] : NULL;
 }
 
 static int
@@ -101,11 +129,13 @@ font_glyphput(struct font *fn, char *id, char *name, int type)
     fn->gl_sz = fn->gl_sz + 1024;
     fn->gl    = erecallocarray(fn->gl, fn->gl_n, fn->gl_sz, sizeof(fn->gl[0]));
   }
-  g = &fn->gl[fn->gl_n];
+  g      = ecalloc(1, sizeof(*g));
+  g->idx = fn->gl_n;
   snprintf(g->id, sizeof(g->id), "%s", id);
   snprintf(g->name, sizeof(g->name), "%s", name);
-  g->type = type;
-  g->font = fn;
+  g->type          = type;
+  g->font          = fn;
+  fn->gl[fn->gl_n] = g;
   dict_put(fn->gl_dict, g->id, fn->gl_n);
   return fn->gl_n++;
 }
@@ -116,7 +146,7 @@ font_map(struct font *fn, char *name, char *id)
 {
   int gidx = -1;
   if (id)
-    gidx = font_glyph(fn, id) ? font_glyph(fn, id) - fn->gl : -2;
+    gidx = font_glyph(fn, id) ? font_glyph(fn, id)->idx : -2;
   dict_put(fn->ch_map, name, gidx);
   return 0;
 }
@@ -151,7 +181,8 @@ font_featkn(struct font *fn, int val)
 static int
 font_idx(struct font *fn, struct glyph *g)
 {
-  return g ? g - fn->gl : -1;
+  (void)fn;
+  return g ? g->idx : -1;
 }
 
 static int
@@ -357,7 +388,7 @@ font_layout(
   if (kn)
     font_featkn(fn, featkn);
   for (i = 0; i < ndst; i++)
-    gdst[i] = fn->gl + dst[i];
+    gdst[i] = fn->gl[dst[i]];
   return ndst;
 }
 
@@ -377,7 +408,7 @@ font_readchar(struct font *fn, FILE *fin, int *n, int *gid)
     if (fscanf(fin, "%d " GNFMT, &type, id) != 2)
       return 1;
     *gid = font_glyphput(fn, id, name, type);
-    g    = &fn->gl[*gid];
+    g    = fn->gl[*gid];
     sscanf(tok, "%hd,%hd,%hd,%hd,%hd", &g->wid, &g->llx, &g->lly, &g->urx, &g->ury);
     // the code of the glyph, where the description has one
     g->pos = 0;
@@ -781,6 +812,8 @@ font_close(struct font *fn)
   iset_free(fn->ggrp_rev);
   free(fn->gsub);
   free(fn->gpos);
+  for (i = 0; i < fn->gl_n; i++)
+    free(fn->gl[i]);
   free(fn->gl);
   free(fn);
 }
@@ -795,6 +828,8 @@ font_special(struct font *fn)
 int
 font_wid(struct font *fn, int sz, int w)
 {
+  if (dev_cell) /* a cell is one size */
+    return w;
   sz = font_zoom(fn, sz);
   return w >= 0 ? DEVWID(sz, w) : -DEVWID(sz, -w);
 }
@@ -817,6 +852,8 @@ int
 font_gwid(struct font *fn, struct font *cfn, int sz, int w)
 {
   struct font *xfn = cfn ? cfn : fn;
+  if (dev_cell)
+    return w;
   if (xfn->cs)
     return xfn->cs * (font_zoom(fn, xfn->cs_ps ? xfn->cs_ps : sz) * SC_IN / 72) / 36;
   return font_wid(fn, sz, w) + (cfn ? font_twid(fn, sz) : 0)
@@ -922,11 +959,12 @@ font_desc(struct font *fn)
 int
 font_glnum(struct font *fn, struct glyph *g)
 {
-  return g - fn->gl;
+  (void)fn;
+  return g->idx;
 }
 
 struct glyph *
 font_glget(struct font *fn, int id)
 {
-  return id >= 0 && id < fn->gl_n ? &fn->gl[id] : NULL;
+  return id >= 0 && id < fn->gl_n ? fn->gl[id] : NULL;
 }
