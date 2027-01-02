@@ -163,6 +163,7 @@ void
 emit_ninja(const char *path, struct StrList *wanted)
 {
   FILE *f = fopen(path, "w");
+  char  programs[NINQU_PROGRAMS_MAX];
   int   i, k;
 
   if (!f)
@@ -194,6 +195,13 @@ emit_ninja(const char *path, struct StrList *wanted)
       fputs("  deps = gcc\n", f);
       free(esc);
     }
+    /* ninja hashes a response file with the command, so a changed program runs the step again
+     * and the command stays what it is */
+    cmd_programs(inst, programs, sizeof programs);
+    if (programs[0])
+      fprintf(
+          f, "  rspfile = " NINQU_STATE_DIR "/programs.r%d\n  rspfile_content = %s\n", i, programs
+      );
     if (inst->restat)
       fputs("  restat = 1\n", f);
     if (inst->pool)

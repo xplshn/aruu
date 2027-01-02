@@ -1,5 +1,5 @@
 # a step whose program changed runs again, though its command and what it reads did not, and stays
-# built while the program stays
+# built while the program stays. by ninqu itself and by the ninja it hands the work to
 . "$LIB"
 mkdir bin
 tool() {
@@ -11,12 +11,16 @@ cat > ninqu.rules <<'X'
 (group default A)
 X
 printf 'x\n' > in
-tool one
-"$NINQU" -DBACKEND=internal -f ninqu.rules > first
-[ "$(cat a)" = one ]
-"$NINQU" -DBACKEND=internal -f ninqu.rules > second
-! grep -q ' A ' second
-tool three
-"$NINQU" -DBACKEND=internal -f ninqu.rules > third
-grep -q ' A ' third
-[ "$(cat a)" = three ]
+for how in internal ninja; do
+	[ $how = internal ] || command -v ninja > /dev/null || { echo "ninja is not installed"; continue; }
+	rm -rf .ninqu a
+	tool one
+	"$NINQU" -DBACKEND=$how -f ninqu.rules > first
+	[ "$(cat a)" = one ]
+	"$NINQU" -DBACKEND=$how -f ninqu.rules > second
+	! grep -q ' A ' second
+	tool three
+	"$NINQU" -DBACKEND=$how -f ninqu.rules > third
+	grep -q ' A ' third
+	[ "$(cat a)" = three ]
+done

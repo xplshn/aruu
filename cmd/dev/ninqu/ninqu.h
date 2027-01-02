@@ -275,6 +275,7 @@ void              announce_inst(struct Inst *inst);
 void              run_inst_sync(int idx);
 void              drop_output(const struct Inst *inst);
 int               cmd_changed(const struct Inst *inst);
+void              cmd_programs(const struct Inst *inst, char *id, size_t idsz);
 void              cmd_begin(const struct Inst *inst);
 void              cmd_sync(void);
 void              cmd_record(const struct Inst *inst);
@@ -302,6 +303,8 @@ char             *capture_argv(struct StrList *argv);
 #define NINQU_CMDS_FILE    NINQU_STATE_DIR "/commands"
 #define NINQU_CMDS_TMP     NINQU_STATE_DIR "/commands.new"
 #define NINQU_STATE_PARENT "."
+/* room for the size and time of each program of a step, which has one but for a pipe */
+#define NINQU_PROGRAMS_MAX 512
 #define NINJA_LOG_FILE     NINQU_STATE_DIR "/.ninja_log"
 #define NINQU_RESTATS_FILE NINQU_STATE_DIR "/restats"
 /* what a step that is not on the critical path adds to its niceness, so the chain that decides the

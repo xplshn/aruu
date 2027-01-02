@@ -67,56 +67,70 @@ hash_word(uint64_t h, const char *s)
   return h;
 }
 
-/* the program a step runs is part of its command: what a compiler made is made again once the
- * compiler changed. its size and time stand for its bytes, and one not found adds nothing */
-static uint64_t
-hash_program(uint64_t h, const char *name, const char *workdir)
+/* adds to id what stands for the bytes of the program name, its size and time. one not found, as
+ * before the step that makes it has run, adds nothing */
+static void
+add_program(char *id, size_t idsz, const char *name, const char *workdir)
 {
-  char        path[PATH_MAX], id[64], *found;
+  char        path[PATH_MAX], *found;
+  size_t      len = strlen(id);
   struct stat st;
 
   if (name[0] != '/' && workdir[0] && strchr(name, '/')) {
     if ((size_t)snprintf(path, sizeof path, "%s/%s", workdir, name) >= sizeof path)
-      return h;
+      return;
     name = path;
   }
   if (!(found = wwhich(name)))
-    return h;
-  if (stat(found, &st) == 0) {
+    return;
+  if (stat(found, &st) == 0)
     snprintf(
-        id,
-        sizeof id,
-        "%lld %lld.%09ld",
+        id + len,
+        idsz - len,
+        "%lld %lld.%09ld;",
         (long long)st.st_size,
         (long long)st.st_mtim.tv_sec,
         (long)st.st_mtim.tv_nsec
     );
-    h = hash_word(h, id);
-  }
   free(found);
-  return h;
+}
+
+/* the programs a step runs are part of its command: what a compiler made is made again once the
+ * compiler changed */
+void
+cmd_programs(const struct Inst *inst, char *id, size_t idsz)
+{
+  int i;
+
+  id[0] = '\0';
+  if (!inst->cmd.is_pipe) {
+    if (inst->cmd.argv.n)
+      add_program(id, idsz, inst->cmd.argv.v[0], inst->workdir);
+    return;
+  }
+  for (i = 0; i < inst->cmd.nstages; i++)
+    if (inst->cmd.stages[i]->n)
+      add_program(id, idsz, inst->cmd.stages[i]->v[0], inst->workdir);
 }
 
 static void
 cmd_hash(const struct Inst *inst, char *out, size_t outsz)
 {
   uint64_t h = hash_word(14695981039346656037ull, inst->workdir);
+  char     programs[NINQU_PROGRAMS_MAX];
   int      i, j;
 
   if (inst->cmd.is_pipe)
     for (i = 0; i < inst->cmd.nstages; i++) {
       for (j = 0; j < inst->cmd.stages[i]->n; j++)
         h = hash_word(h, inst->cmd.stages[i]->v[j]);
-      if (inst->cmd.stages[i]->n)
-        h = hash_program(h, inst->cmd.stages[i]->v[0], inst->workdir);
       h = hash_word(h, "|");
     }
-  else {
+  else
     for (i = 0; i < inst->cmd.argv.n; i++)
       h = hash_word(h, inst->cmd.argv.v[i]);
-    if (inst->cmd.argv.n)
-      h = hash_program(h, inst->cmd.argv.v[0], inst->workdir);
-  }
+  cmd_programs(inst, programs, sizeof programs);
+  h = hash_word(h, programs);
   snprintf(out, outsz, "%016" PRIx64, h);
 }
 
