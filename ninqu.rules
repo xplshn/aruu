@@ -72,6 +72,10 @@
 (use LIB LIBREDLINE libredline "line editing used by sh and any other interactive tool"
      (use OBJ -Ishared/libredline))
 
+(use LIB LIBPAGER libpager "what more and yap are built of: files, the screen over them and the terminal"
+     (dep $(MATCH) "shared/pager.h" "shared/libpager/parts.h" "shared/redline.h" "shared/util.h" FEATURES_H)
+     (use OBJ))
+
 (use LIB LIBBLAKE3 libblake3 "the BLAKE3 hash algorithm, linked into b3sum, not embedded in it"
      (use OBJ -Ishared/libblake3))
 
@@ -296,14 +300,14 @@
 (use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBREDLINE LIBUTIL LIBUTF) ()
      ((glob "cmd/posix/sh/*.c") (skip "mknodes.c" "mksyntax.c") (gate (not skip_$(IDENT))) (after POSIX_SH_C)
       (use OBJ -includeshared/source.h -DSHELL -Icmd/posix/sh)))
+(use MULTI POSIX_MORE build_posix_more cmd/posix/more cmd/posix/more/more more (posix more) (LIBPAGER LIBREDLINE LIBUTIL LIBUTF) ()
+     ((glob "cmd/posix/more/*.c") (use OBJ)))
 (use MULTI POSIX_MAKE build_posix_make cmd/posix/make cmd/posix/make/make make (posix make) (LIBUTIL LIBUTF) ()
      ((glob "cmd/posix/make/*.c") (use OBJ)))
-; yap requires terminfo, which is an optional system dependency: linking it unconditionally breaks builds on systems
-; without ncurses-dev when yap is disabled
-(use MULTI EXTRA_YAP build_extra_yap cmd/extra/yap cmd/extra/yap/yap yap (extra yap) (LIBUTIL LIBUTF) (-ltinfo)
+(use MULTI EXTRA_YAP build_extra_yap cmd/extra/yap cmd/extra/yap/yap yap (extra yap) (LIBPAGER LIBREDLINE LIBUTIL LIBUTF) ()
      ((glob "cmd/extra/yap/*.c") (use OBJ)))
 
-(join posix POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE)
+(join posix POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE POSIX_MORE)
 (join extra EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4)
 
 ; the typesetter: troff formats, the programs of its directory before it make its input and dpost makes pages of its output
@@ -483,15 +487,16 @@
 (map SEC_OF
   (cmd/posix 1)
   (cmd/posix/make 1)
+  (cmd/posix/more 1)
   (cmd/dev/cc 1)
   (cmd/linux 8)
   (cmd/net 8)
   (cmd/xsi 1)
   (cmd/pseudo 1)
   (cmd/extra 1)
+  (cmd/extra/yap 1)
   (cmd/extra/fsck.fat 1)
   (cmd/extra/fsck.ext4 1)
-  (cmd/extra/yap 1)
   (cmd/roff 1)
   (cmd/roff/troff 1)
   (cmd/roff/eqn 1)
@@ -624,6 +629,16 @@
   (gate (and build_posix_printf build_posix_sh))
   (dep "cmd/posix/tests/printf.sh" "cmd/posix/printf" "cmd/posix/sh/sh")
   (exec sh cmd/posix/tests/printf.sh cmd/posix/printf cmd/posix/sh/sh))
+
+; more and yap as a person meets them, on a pseudo terminal
+(rule PAGER_TEST
+  (in test)
+  (phony)
+  (gate (and build_posix_more build_extra_yap))
+  (dep "cmd/posix/tests/more.sh" "cmd/extra/tests/yap.sh" "shared/libredline/tests/pty.c"
+       "cmd/posix/more/more" "cmd/extra/yap/yap")
+  (exec sh cmd/posix/tests/more.sh cmd/posix/more/more $(CC) $(CFLAGS))
+  (exec sh cmd/extra/tests/yap.sh cmd/extra/yap/yap $(CC) $(CFLAGS)))
 
 ; how sh reads its command line
 (rule SH_TEST
@@ -1027,7 +1042,7 @@
 (use INSTALL INSTALL install "" (ALL_BINS CCRT LIBUTIL MAN_MDOC MAN_TXT))
 (use INSTALL INSTALL_BASE install-base "! -path 'cmd/dev/*'"
      (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN ROFF_TBL ROFF_PIC ROFF_MDOC POSIX_BC POSIX_AWK POSIX_SH
-      POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
+      POSIX_MAKE POSIX_MORE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
 
 ; remove exactly what install would have copied
 (rule REMOVE
@@ -1052,9 +1067,11 @@
       rm -f \"$m/$sec/$name\"
     done
 
-    if [ \"`readlink \"$d/bin/fsck.vfat\"`\" = fsck.fat ]; then
-      rm -f \"$d/bin/fsck.vfat\"
-    fi
+    for link in apropos:man whatis:man fsck.vfat:fsck.fat; do
+      if [ \"`readlink \"$d/bin/${link%:*}\"`\" = \"${link#*:}\" ]; then
+        rm -f \"$d/bin/${link%:*}\"
+      fi
+    done
     rm -f \"$d/share/licenses/aruu/fsck.fat\"
     rm -f \"$d/share/licenses/aruu/fsck.ext4\"
 
@@ -1137,16 +1154,15 @@
   (exec sh $(IN))
   (redirect))
 
-; libm is linked unconditionally because bc requires it, and unused library references are safe. yap requires
-; terminfo: genconfig.sh exports BOX_EXTRA_LIBS as "-ltinfo" or an empty string by whether yap is enabled. b3sum's
-; libblake3 is the same story, but EXTRA_LIBS only applies to PERFILE's own link line, so the box has it in its
-; dependencies unconditionally
+; libm is linked unconditionally because bc requires it, and unused library references are safe. b3sum needs
+; libblake3, and EXTRA_LIBS only applies to PERFILE's own link line, so the box has it in its dependencies
+; unconditionally
 (rule BOX
   (in box)
-  (dep BOX_DISPATCH BOX_OBJ boxparts LIBROFF LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
+  (dep BOX_DISPATCH BOX_OBJ boxparts LIBROFF LIBDISK LIBPAGER LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
-  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm $(BOX_EXTRA_LIBS)"))
+  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm"))
 
 ; (group all) holds every build target except clean and box: box makes a different binary from different .o
 ; files, and mixing it in would confuse, and clean removes what all builds
@@ -1156,7 +1172,7 @@
   (after LIBUTIL LIBUTF LIBREDLINE
          POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
          PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN ROFF_TBL ROFF_PIC ROFF_MDOC
-         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
+         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE POSIX_MORE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
          AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV)
   (exec true))
 

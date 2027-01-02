@@ -211,7 +211,9 @@ feature_tags() {
                 feature_tag=$(printf '%s' "${f#FEATURE_}" | tr '[:upper:]' '[:lower:]')
                 tag_all_features="$tag_all_features $feature_tag"
                 eval "val=\$$f"
-                [ "$val" = 1 ] && tag_features="$tag_features $feature_tag"
+                if [ "$val" = 1 ]; then
+                        tag_features="$tag_features $feature_tag"
+                fi
         done
 }
 
@@ -302,9 +304,6 @@ config_resolve() {
                 done
         done
 
-        box_extra_libs=""
-        [ "${BUILD_EXTRA_YAP:-0}" != 0 ] && box_extra_libs=-ltinfo
-        config_build_tools="${config_build_tools} BOX_EXTRA_LIBS=${box_extra_libs}"
         features=$(feature_names)
 
         cppflags_common="-DPREFIX=\"${PREFIX}\" -D_POSIX_C_SOURCE=200809L -D_FILE_OFFSET_BITS=64 -include scripts/mk/features.h ${CPPFLAGS_TLS}"

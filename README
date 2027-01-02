@@ -9,8 +9,7 @@ complete SBASE & UBASE.
 The codebase has diverged a lot since the project started. And we have
 a myriad of utilities which were written specifically for ARUU.
 We also have greatly simplified ports of components from other systems
-and projects, such as FreeBSD sh, minix yap (pager (thanks shrub)),
-onetrueawk, etc.
+and projects, such as FreeBSD sh, onetrueawk, etc.
 
 OVERVIEW
 ========
@@ -171,7 +170,7 @@ What stays out. su and passwd are not in the box: they must be standalone
 files installed setuid, and a setuid box would make every tool in it
 privileged. They build to setuid/ by themselves. A tool that cannot give up a
 global of its own to the shared link is joined by a partial link first, as
-bc, awk, sh, make, yap and ninqu are, rather than renamed in the source.
+bc, awk, sh, make, more, yap and ninqu are, rather than renamed in the source.
 
 LIBUTIL
 =======
@@ -345,7 +344,7 @@ posix:
 	[, awk, basename, bc, cal, cat, chgrp, chmod, chown, cksum, cmp, comm,
 	cp, cut, date, dd, df, diff, dirname, du, echo, ed, env, expand, expr,
 	false, find, fold, getconf, grep, head, id, join, kill, link, ln,
-	logger, logname, ls, make, man, mesg, mkdir, mkfifo, mv, nice, nl, nohup,
+	logger, logname, ls, make, man, mesg, mkdir, mkfifo, more, mv, nice, nl, nohup,
 	od, paste, patch, pathchk, pax, printf, ps, pwd, readlink, realpath, renice,
 	rm,
 	rmdir, sed, sh, sleep, sort, split, tail, tee, test, time, timeout, touch,
