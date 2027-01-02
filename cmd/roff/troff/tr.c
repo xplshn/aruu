@@ -1382,6 +1382,7 @@ static struct cmd {
     {"ffsc", tr_ffsc, NULL},
     {"fspecial", tr_fspecial, NULL},
     {"ft", tr_ft, NULL},
+    {"ftr", tr_ftr, NULL},
     {"fzoom", tr_fzoom, NULL},
     {"hc", tr_hc, NULL},
     {"hcode", tr_hcode, NULL},

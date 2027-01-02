@@ -59,3 +59,7 @@ Second page.
 .if F R the font R is there
 .if !v not a preview
 .if !S x no style
+.ftr V R
+.br
+\f[V]translated\fP
+.ftr V

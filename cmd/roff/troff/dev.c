@@ -30,6 +30,43 @@ static int          fn_n;                   /* number of device fonts */
 /* .fspecial request */
 static int fn_special[NFONTS][NFONTSPCL]; /* .fspecial fonts */
 
+// the names .ftr says stand for another font
+static char ftr_from[NFONTS][FNLEN];
+static char ftr_to[NFONTS][FNLEN];
+
+static char *
+translated(char *id)
+{
+  int i;
+  for (i = 0; i < NFONTS; i++)
+    if (ftr_from[i][0] && !strcmp(ftr_from[i], id))
+      return ftr_to[i];
+  return id;
+}
+
+// .ftr name [font]: name means font from here on, itself again without one
+void
+tr_ftr(char **args)
+{
+  int i, at = -1;
+  if (!args[1])
+    return;
+  for (i = 0; i < NFONTS; i++) {
+    if (!strcmp(ftr_from[i], args[1])) {
+      at = i;
+      break;
+    }
+    if (at < 0 && !ftr_from[i][0])
+      at = i;
+  }
+  if (at < 0) {
+    weprintf("more than %d font names stand for others\n", NFONTS);
+    return;
+  }
+  snprintf(ftr_from[at], sizeof(ftr_from[at]), "%s", args[2] ? args[1] : "");
+  snprintf(ftr_to[at], sizeof(ftr_to[at]), "%s", args[2] ? args[2] : "");
+}
+
 /* find a position for the given font */
 static int
 dev_position(char *id)
@@ -50,7 +87,8 @@ dev_mnt(int pos, char *id, char *name)
   struct font *fn;
   if (pos >= NFONTS)
     return -1;
-  fn = font_opendev(dev_dir, dev_dev, name);
+  name = translated(name);
+  fn   = font_opendev(dev_dir, dev_dev, name);
   if (!fn)
     return -1;
   if (pos < 0)
@@ -157,6 +195,7 @@ dev_pos(char *id)
     }
     return num;
   }
+  id = translated(id);
   for (i = 1; i < NFONTS; i++)
     if (!strcmp(fn_name[i], id))
       return i;
