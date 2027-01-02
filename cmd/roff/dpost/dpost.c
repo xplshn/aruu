@@ -348,7 +348,8 @@ postps(void)
       backend->drawmbeg(arg);
     else
       backend->drawmend(arg);
-  } else if (strcmp("rotate", cmd) && strcmp("eps", cmd) && strcmp("pdf", cmd)
+  } else if (!strchr(cmd, ':') /* a word ending in one names the device it is for, not this */
+             && strcmp("rotate", cmd) && strcmp("eps", cmd) && strcmp("pdf", cmd)
              && strcmp("name", cmd) && strcmp("mark", cmd) && strcmp("link", cmd)
              && strcmp("info", cmd) && strcmp("set", cmd)) {
     weprintf("no \\X %s is known\n", cmd);

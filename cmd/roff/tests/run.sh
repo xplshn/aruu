@@ -92,6 +92,12 @@ says 1 'PostScript cannot hold the PDF other.pdf'
 x odd.z 'frob'
 "$dpost" -F font <"$tmp/odd.z" >/dev/null 2>"$tmp/err"
 says 0 'X frob is known'
+x tty.z 'tty: link https://example.org'
+"$dpost" -F font <"$tmp/tty.z" >/dev/null 2>"$tmp/err"
+if [ -s "$tmp/err" ]; then
+	printf 'FAIL a command for another device is not passed over\n'
+	status=1
+fi
 "$dpost" -F font -d linewidth=wide <"$tmp/odd.z" >/dev/null 2>"$tmp/err"
 says 1 'linewidth takes a number'
 printf "\\\\X'eps picture.eps'word\n" | "$troff" -F $roff/font -T term >"$tmp/eps.z"
