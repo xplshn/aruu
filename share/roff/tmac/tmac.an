@@ -80,6 +80,8 @@
 .sp .5i
 .tl |\\*(}1|\\*(}4|\\*(}1|
 .sp |1i
+.\" the heading rows of a table which goes on, as tbl defines them
+.if d tbl.head .tbl.head
 ..
 .de }F
 .sp |\\n(.pu-.6i

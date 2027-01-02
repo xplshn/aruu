@@ -116,6 +116,12 @@ printf '.TS\nq.\nx\n.TE\n' | "$tbl" >/dev/null 2>"$tmp/err"
 says 1 'which is no kind of column'
 printf '.TS\nl.\nx\n.T&\nl l.\ny\n.TE\n' | "$tbl" >/dev/null 2>"$tmp/err"
 says 1 'cannot add columns'
+printf '.TS\nl.\nx\ty\n.TE\n' | "$tbl" >/dev/null 2>"$tmp/err"
+says 0 'no column is left for y'
+printf '.TS\nl -.\nx\ty\n.TE\n' | "$tbl" >/dev/null 2>"$tmp/err"
+says 0 'y is in the place of a rule'
+printf '.ll 8n\n.TS\nexpand;\nl l.\naaaaa\tbbbbb\n.TE\n' | "$tbl" | "$troff" -F $roff/font -T term >/dev/null 2>"$tmp/err"
+says 0 'pressed together'
 echo text | "$troff" -F font -T none >/dev/null 2>"$tmp/err"
 says 1 'cannot open the device'
 i=0

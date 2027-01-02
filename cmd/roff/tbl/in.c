@@ -50,9 +50,6 @@ options(struct table *t, struct input *in, char *s)
       {"doublebox", offsetof(struct table, doublebox)},
       {"doubleframe", offsetof(struct table, doublebox)},
   };
-  /* accepted, and of no effect here */
-  static const char *const idle[] = {"nokeep", "nospaces", "nowarn", "delim", "linesize"};
-
   while (*s) {
     char  *name, *arg = NULL;
     size_t i, n;
@@ -82,11 +79,17 @@ options(struct table *t, struct input *in, char *s)
       t->tab = (unsigned char)*arg;
     } else if (!strcmp(name, "decimalpoint") && arg && *arg) {
       t->point = (unsigned char)*arg;
-    } else {
-      for (i = 0; i < LEN(idle) && strcmp(idle[i], name); i++)
-        ;
-      if (i == LEN(idle))
-        bad(in, "no table option is called %s\n", name);
+    } else if (!strcmp(name, "linesize") && arg && *arg && strlen(arg) < sizeof(t->linesize)
+               && strspn(arg, "0123456789.") == strlen(arg)) {
+      strlcpy(t->linesize, arg, sizeof(t->linesize));
+    } else if (!strcmp(name, "delim") && arg && strlen(arg) == 2) {
+      strlcpy(t->delim, arg, sizeof(t->delim));
+    } else if (!strcmp(name, "nospaces")) {
+      t->nospaces = 1;
+    } else if (!strcmp(name, "nowarn")) {
+      t->nowarn = 1;
+    } else if (strcmp(name, "nokeep")) { /* rows are kept whole without diversions as it is */
+      bad(in, "no table option is called %s, or its argument is wrong\n", name);
     }
   }
 }
@@ -215,16 +218,22 @@ formats(struct table *t, struct input *in, const char *s)
         break;
       case 'w':
         modarg(in, &s, t->col[f->n - 1].width, sizeof(t->col[0].width), 31, "0123456789.icpPnmv");
+        t->col[f->n - 1].expand = 0;
         break;
-      case 'v': { /* the spacing of filled lines is the one around the table */
-        char skip[8];
-
-        modarg(in, &s, skip, sizeof(skip), 3, digits);
+      case 'v':
+        modarg(in, &s, k->vs, sizeof(k->vs), 3, digits);
         break;
-      }
+      case 'm':
+        modarg(in, &s, k->macro, sizeof(k->macro), 2, names);
+        break;
       case 'e':
+        t->col[f->n - 1].equal  = 1;
+        t->col[f->n - 1].expand = 0;
+        break;
       case 'x':
-        t->col[f->n - 1].equal = 1;
+        t->col[f->n - 1].expand = 1;
+        t->col[f->n - 1].equal  = 0;
+        *t->col[f->n - 1].width = '\0';
         break;
       case 't':
         k->top = 1;
@@ -233,7 +242,10 @@ formats(struct table *t, struct input *in, const char *s)
         k->bottom = 1;
         break;
       case 'u':
+        k->up = 1;
+        break;
       case 'z':
+        k->zero = 1;
         break;
       default:
         bad(in, "no column modifier is called %c\n", c);
@@ -268,19 +280,27 @@ escape(const char *s)
 /* where a number has its point: after \&, before the last point beside a digit, or after its last
  * digit. -1 when it has none */
 static int
-numsplit(const char *s, int point)
+numsplit(const char *s, const struct table *t)
 {
   int dot = -1, end = -1;
   int i;
 
   for (i = 0; s[i]; i++) {
+    if (*t->delim && s[i] == t->delim[0]) {
+      const char *close = strchr(s + i + 1, t->delim[1]);
+
+      if (close) {
+        i = (int)(close - s);
+        continue;
+      }
+    }
     if (s[i] == '\\') {
       if (s[i + 1] == '&')
         return i;
       i += escape(s + i) - 1;
       continue;
     }
-    if ((unsigned char)s[i] == point
+    if ((unsigned char)s[i] == t->point
         && (isdigit((unsigned char)s[i + 1]) || (i && isdigit((unsigned char)s[i - 1]))))
       dot = i;
     if (isdigit((unsigned char)s[i]))
@@ -308,7 +328,7 @@ set_cell(struct table *t, struct cell *c, char *text)
     c->type = CELL_TEXT;
     c->text = estrdup(text);
     if (c->key.type == 'n')
-      c->split = numsplit(text, t->point);
+      c->split = numsplit(text, t);
   }
 }
 
@@ -342,6 +362,29 @@ rule_format(const struct format *f)
   return f->n ? rule : 0;
 }
 
+/* a line of data which ends in a backslash goes on in the next one */
+static void
+continued(struct input *in)
+{
+  for (;;) {
+    size_t n = strlen(in->s), slashes = 0, more;
+    char  *head;
+
+    while (slashes < n && in->s[n - 1 - slashes] == '\\')
+      slashes++;
+    if (!(slashes & 1))
+      return;
+    head = estrndup(in->s, n - 1);
+    need_line(in);
+    more = strlen(in->s);
+    head = ereallocarray(head, n + more, 1);
+    memcpy(head + n - 1, in->s, more + 1);
+    free(in->s);
+    in->s    = head;
+    in->size = n + more;
+  }
+}
+
 /* the text of a block, from the line after T{ to the line which starts with T}. what follows T}
  * there is left at *rest */
 static char *
@@ -357,9 +400,33 @@ block(struct input *in, char **rest)
     sbuf_append(&sb, in->s);
     sbuf_add(&sb, '\n');
   }
+  continued(in); /* the fields after it are a line of data as any */
   *rest = in->s + 2;
   sbuf_add(&sb, '\0');
   return sbuf_buf(&sb);
+}
+
+static char *
+trim(char *s)
+{
+  size_t n;
+
+  s += strspn(s, " ");
+  for (n = strlen(s); n && s[n - 1] == ' '; n--)
+    s[n - 1] = '\0';
+  return s;
+}
+
+/* whether the row read last is the first of data */
+static int
+first_data(const struct table *t)
+{
+  int i;
+
+  for (i = 0; i < t->nrow - 1; i++)
+    if (t->row[i].type == ROW_DATA)
+      return 0;
+  return 1;
 }
 
 /* a line of data: its fields, by the format line f */
@@ -383,6 +450,8 @@ data(struct table *t, struct input *in, const struct format *f)
     else
       c->key.type = 'l';
     if (c->key.type == 's') {
+      if (!i)
+        bad(in, "the first column goes on with none\n");
       c->type = CELL_LEFT;
       continue;
     }
@@ -394,6 +463,8 @@ data(struct table *t, struct input *in, const struct format *f)
         *end = '\0';
       s = end ? end + 1 : NULL;
     }
+    if (t->nospaces)
+      field = trim(field);
     if (!strcmp(field, "T{")) {
       char *rest;
 
@@ -406,14 +477,23 @@ data(struct table *t, struct input *in, const struct format *f)
       copy = estrdup(rest + (*rest != '\0'));
       s    = *rest ? copy : NULL;
     } else if (c->key.type == '-' || c->key.type == '=') {
+      if (*field)
+        weprintf("%s:%ld: %s is in the place of a rule, and left out\n", in->name, in->line, field);
       c->type = CELL_RULE;
       c->rule = c->key.type == '=' ? 2 : 1;
     } else {
       set_cell(t, c, field);
     }
-    if (c->key.type == '^')
+    if (c->key.type == '^') {
+      if (c->type != CELL_EMPTY && c->type != CELL_ABOVE)
+        weprintf("%s:%ld: the entry above goes on, %s is left out\n", in->name, in->line, field);
       c->type = CELL_ABOVE;
+    }
+    if (c->type == CELL_ABOVE && first_data(t))
+      bad(in, "the first row has no entry above it\n");
   }
+  if (s && *s)
+    weprintf("%s:%ld: no column is left for %s\n", in->name, in->line, s);
   free(copy);
 }
 
@@ -469,6 +549,8 @@ table_read(struct table *t, struct input *in)
   memset(t, 0, sizeof(*t));
   t->tab   = '\t';
   t->point = '.';
+  t->file  = in->name;
+  t->at    = in->line;
   need_line(in);
   if (*in->s && in->s[strlen(in->s) - 1] == ';') {
     options(t, in, in->s);
@@ -493,8 +575,10 @@ table_read(struct table *t, struct input *in)
         bad(in, ".T& cannot add columns\n");
       continue;
     }
-    if (!strncmp(in->s, ".TH", 3)) /* the end of the heading, which is set once */
+    if (!strncmp(in->s, ".TH", 3)) { /* the end of the heading */
+      t->head = t->nrow;
       continue;
+    }
     if ((*in->s == '.' || *in->s == '\'') && !isdigit((unsigned char)in->s[1])) {
       new_row(t, ROW_REQUEST)->request = estrdup(in->s);
       continue;
@@ -508,10 +592,18 @@ table_read(struct table *t, struct input *in)
       new_row(t, ROW_RULE)->rule = rule;
       used++;
     }
+    continued(in);
     data(t, in, &t->fmt[base + used < t->nfmt ? base + used : t->nfmt - 1]);
     if (base + used < t->nfmt - 1)
       used++;
   }
+  if (t->col[t->ncol - 1].sep != 3)
+    weprintf(
+        "%s:%ld: no column follows the last, to be %d ens off\n",
+        t->file,
+        t->at,
+        t->col[t->ncol - 1].sep
+    );
   spans(t);
 }
 

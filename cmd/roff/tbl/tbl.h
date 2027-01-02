@@ -11,6 +11,10 @@ struct key {
   char font[8];
   char size[8];
   char top, bottom; /* where an entry over several lines stands */
+  char up;          /* half a line above its row */
+  char zero;        /* its width does not count */
+  char vs[8];       /* the line spacing of filled lines */
+  char macro[32];   /* called before filled lines are set */
 };
 
 struct format {
@@ -24,6 +28,7 @@ struct column {
   int  sep;       /* the space after it, in ens */
   char width[32]; /* the least width, "" when none is asked */
   int  equal;     /* as wide as the other columns so marked */
+  int  expand;    /* takes a share of what the line has left */
 };
 
 enum {
@@ -58,7 +63,14 @@ struct row {
 
 struct table {
   int center, expand, box, allbox, doublebox;
-  int tab, point;
+  int  tab, point;
+  int  nospaces, nowarn;
+  char linesize[8]; /* the weight of the rules in points, "" for that of the type */
+  char delim[3];    /* around what eqn reads, which holds no point of a number */
+  int  head;        /* the rows repeated at the top of each page */
+
+  const char *file; /* where the table begins, for what troff finds wrong */
+  long        at;
 
   struct column *col;
   int            ncol;

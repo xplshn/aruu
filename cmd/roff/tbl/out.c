@@ -173,6 +173,16 @@ istext(const struct cell *c)
 }
 
 static int
+expands(const struct table *t)
+{
+  int c, n = 0;
+
+  for (c = 0; c < t->ncol; c++)
+    n += t->col[c].expand;
+  return n;
+}
+
+static int
 issplit(const struct cell *c)
 {
   return c->type == CELL_TEXT && c->key.type == 'n' && c->split >= 0;
@@ -238,6 +248,9 @@ prologue(const struct table *t)
       ".el .nr tbl.o \\n(.v*2u/5u\n"
       ".ie n .nr tbl.rh \\n(.v\n"
       ".el .nr tbl.rh \\n(.v/2u\n"
+      /* up: how far a staggered entry rises, which a terminal cannot */
+      ".ie n .nr tbl.up 0\n"
+      ".el .nr tbl.up \\n(.v/2u\n"
       ".ie n .ds tbl.1 \u2500\n"
       ".el .ds tbl.1 \\(ru\n"
       ".ie n .ds tbl.2 \u2550\n"
@@ -250,7 +263,39 @@ prologue(const struct table *t)
     printf(".nr tbl.g%d %dn\n", c, t->col[c].sep);
 }
 
-/* filled entries become diversions, as wide as the column asks or as a share of the line */
+/* a width as the format gives it, in ens when it has no unit */
+static const char *
+unit(const char *w)
+{
+  return strchr("0123456789.", w[strlen(w) - 1]) ? "n" : "";
+}
+
+/* leaves in tbl.bw how wide to fill the entry over n columns from c: what those ask, the share
+ * of the line of a column which expands, or else a share of the line by the columns */
+static void
+blockwidth(const struct table *t, int c, int n)
+{
+  int i, asked = 1;
+
+  for (i = c; i < c + n; i++)
+    asked &= *t->col[i].width || t->col[i].expand;
+  if (!asked) {
+    printf(".nr tbl.bw \\n(.l-\\n(.i*%d/%d\n", n, t->ncol + 1);
+    return;
+  }
+  puts(".nr tbl.bw 0");
+  for (i = c; i < c + n; i++) {
+    if (t->col[i].expand)
+      printf(".nr tbl.bw +\\n[tbl.c%d]+\\n[tbl.e]\n", i);
+    else
+      printf(".nr tbl.bw +%s%s\n", t->col[i].width, unit(t->col[i].width));
+    if (i > c)
+      printf(".nr tbl.bw +\\n[tbl.g%d]\n", i - 1);
+  }
+  printf(".if \\n[tbl.bw]<1n .nr tbl.bw \\n(.l-\\n(.i*%d/%d\n", n, t->ncol + 1);
+}
+
+/* filled entries become diversions */
 static void
 blocks(const struct table *t)
 {
@@ -259,16 +304,10 @@ blocks(const struct table *t)
   for (r = 0; r < t->nrow; r++) {
     for (c = 0; isdata(t, r) && c < t->ncol; c++) {
       const struct cell *cell = &t->row[r].cell[c];
-      const char        *w    = t->col[c].width;
-      int                n;
 
       if (cell->type != CELL_BLOCK)
         continue;
-      n = span(t, r, c);
-      if (*w && n == 1)
-        printf(".nr tbl.bw %s%s\n", w, strchr("0123456789.", w[strlen(w) - 1]) ? "n" : "");
-      else
-        printf(".nr tbl.bw \\n(.l-\\n(.i*%d/%d\n", n, t->ncol + 1);
+      blockwidth(t, c, span(t, r, c));
       printf(
           ".ev tbl.ev\n.ll \\n[tbl.bw]u\n.in 0\n.ft \\n[tbl.f]\n.ps \\n[tbl.s]\n"
           ".vs \\n[tbl.v]u\n.fi\n.ad %c\n",
@@ -278,6 +317,10 @@ blocks(const struct table *t)
         printf(".ft %s\n", cell->key.font);
       if (*cell->key.size)
         printf(".ps %s\n", cell->key.size);
+      if (*cell->key.vs)
+        printf(".vs %s\n", cell->key.vs);
+      if (*cell->key.macro)
+        printf(".%s\n", cell->key.macro);
       printf(".di tbl.d%d.%d\n%s.br\n.di\n.ev\n", r, c, cell->text);
       printf(".nr tbl.w%d.%d \\n(dl\n.nr tbl.h%d.%d \\n(dn\n", r, c, r, c);
     }
@@ -293,7 +336,7 @@ measures(const struct table *t)
     for (c = 0; isdata(t, r) && c < t->ncol; c++) {
       const struct cell *cell = &t->row[r].cell[c];
 
-      if (cell->type != CELL_TEXT)
+      if (cell->type != CELL_TEXT || cell->key.zero)
         continue;
       measure('w', r, c, cell, cell->text, strlen(cell->text));
       if (issplit(cell)) {
@@ -304,11 +347,12 @@ measures(const struct table *t)
   }
 }
 
-/* the widths of the columns: c of a column, nl and nr of its numbers, a of its letters */
+/* the widths of the columns as the lines of text ask: c of a column, nl and nr of its numbers,
+ * a of its letters, which are set an en in from both sides */
 static void
-widths(const struct table *t)
+textwidths(const struct table *t)
 {
-  int r, c, k, equal = 0;
+  int r, c;
 
   for (c = 0; c < t->ncol; c++)
     printf(".nr tbl.c%d 0\n.nr tbl.nl%d 0\n.nr tbl.nr%d 0\n.nr tbl.a%d 0\n", c, c, c, c);
@@ -316,7 +360,7 @@ widths(const struct table *t)
     for (c = 0; isdata(t, r) && c < t->ncol; c++) {
       const struct cell *cell = &t->row[r].cell[c];
 
-      if (!istext(cell) || span(t, r, c) > 1)
+      if (cell->type != CELL_TEXT || cell->key.zero || span(t, r, c) > 1)
         continue;
       if (issplit(cell)) {
         atleast("nl", c, "l", r, c);
@@ -333,12 +377,27 @@ widths(const struct table *t)
 
     printf(".nr tbl.t \\n[tbl.nl%d]+\\n[tbl.nr%d]\n", c, c);
     printf(".if \\n[tbl.t]>\\n[tbl.c%d] .nr tbl.c%d \\n[tbl.t]\n", c, c);
-    printf(".if \\n[tbl.a%d]>\\n[tbl.c%d] .nr tbl.c%d \\n[tbl.a%d]\n", c, c, c, c);
+    printf(".nr tbl.t 0\n.if \\n[tbl.a%d] .nr tbl.t 2n+\\n[tbl.a%d]\n", c, c);
+    printf(".if \\n[tbl.t]>\\n[tbl.c%d] .nr tbl.c%d \\n[tbl.t]\n", c, c);
     if (*w) {
-      const char *unit = strchr("0123456789.", w[strlen(w) - 1]) ? "n" : "";
-
-      printf(".nr tbl.t %s%s\n", w, unit);
+      printf(".nr tbl.t %s%s\n", w, unit(w));
       printf(".if \\n[tbl.t]>\\n[tbl.c%d] .nr tbl.c%d \\n[tbl.t]\n", c, c);
+    }
+  }
+}
+
+/* adds what filled entries and entries over several columns ask */
+static void
+widths(const struct table *t)
+{
+  int r, c, k, equal = 0;
+
+  for (r = 0; r < t->nrow; r++) {
+    for (c = 0; isdata(t, r) && c < t->ncol; c++) {
+      const struct cell *cell = &t->row[r].cell[c];
+
+      if (cell->type == CELL_BLOCK && !cell->key.zero && span(t, r, c) == 1)
+        atleast("c", c, "w", r, c);
     }
   }
   /* what an entry over several columns lacks is shared among them, the narrow spans first */
@@ -347,7 +406,7 @@ widths(const struct table *t)
       for (c = 0; isdata(t, r) && c < t->ncol; c++) {
         int i;
 
-        if (!istext(&t->row[r].cell[c]) || span(t, r, c) != k)
+        if (!istext(&t->row[r].cell[c]) || t->row[r].cell[c].key.zero || span(t, r, c) != k)
           continue;
         printf(".nr tbl.t \\n[tbl.c%d]", c);
         for (i = c + 1; i < c + k; i++)
@@ -386,29 +445,64 @@ total(const struct table *t)
   putchar('\n');
 }
 
+/* the room of the table beside its columns */
+static void
+margins(const struct table *t)
+{
+  puts(anybar(t, 0) ? ".nr tbl.pl 1n+\\n[tbl.k]" : ".nr tbl.pl 0");
+  puts(anybar(t, t->ncol) ? ".nr tbl.pr 1n+\\n[tbl.k]" : ".nr tbl.pr 0");
+}
+
+/* leaves in tbl.e what the line has left for each column which expands */
+static void
+share(const struct table *t)
+{
+  total(t);
+  printf(".nr tbl.e \\n(.l-\\n(.i-\\n[tbl.t]/%d/\\n[tbl.q]*\\n[tbl.q]\n", expands(t));
+  puts(".if \\n[tbl.e]<0 .nr tbl.e 0");
+}
+
 /* places the columns and the rules between them, and indents the table */
 static void
 positions(const struct table *t)
 {
   int c, n = t->ncol;
 
-  if (anybar(t, 0))
-    puts(".nr tbl.pl 1n+\\n[tbl.k]");
-  else
-    puts(".nr tbl.pl 0");
-  if (anybar(t, n))
-    puts(".nr tbl.pr 1n+\\n[tbl.k]");
-  else
-    puts(".nr tbl.pr 0");
+  if (expands(t)) {
+    share(t);
+    for (c = 0; c < n; c++)
+      if (t->col[c].expand)
+        printf(".nr tbl.c%d +\\n[tbl.e]\n", c);
+  }
   total(t);
-  if (t->expand) {
-    puts(".nr tbl.e \\n(.l-\\n(.i-\\n[tbl.t]\n.if \\n[tbl.e]<0 .nr tbl.e 0");
-    for (c = 0; c < n - 1; c++)
-      printf(".nr tbl.g%d +\\n[tbl.e]/%d/\\n[tbl.q]*\\n[tbl.q]\n", c, n - 1);
-    if (n == 1)
-      puts(".nr tbl.c0 +\\n[tbl.e]");
+  if (t->expand && !expands(t)) {
+    /* the space between columns takes what is left, or gives what is lacking */
+    puts(".nr tbl.e \\n(.l-\\n(.i-\\n[tbl.t]");
+    if (n == 1) {
+      puts(".if \\n[tbl.e]>0 .nr tbl.c0 +\\n[tbl.e]");
+    } else {
+      puts(".nr tbl.d 0\n.if \\n[tbl.e]<0 .nr tbl.d 0-\\n[tbl.e]\n.if \\n[tbl.e]<0 .nr tbl.e 0");
+      printf(".nr tbl.d +\\n[tbl.q]*%d-1/(\\n[tbl.q]*%d)*\\n[tbl.q]\n", n - 1, n - 1);
+      for (c = 0; c < n - 1; c++) {
+        printf(".nr tbl.g%d +\\n[tbl.e]/%d/\\n[tbl.q]*\\n[tbl.q]-\\n[tbl.d]\n", c, n - 1);
+        printf(".if \\n[tbl.g%d]<0 .nr tbl.g%d 0\n", c, c);
+      }
+      if (!t->nowarn)
+        printf(
+            ".if \\n[tbl.d] .tm %s:%ld: the columns of the table are pressed together to fit\n",
+            t->file,
+            t->at
+        );
+    }
     total(t);
   }
+  if (!t->nowarn)
+    printf(
+        ".if \\n[tbl.t]>(\\n(.l-\\n(.i) .tm %s:%ld: the table is wider than the line\n",
+        t->file,
+        t->at
+    );
+  puts(".nr TW \\n[tbl.t]");
   puts(".nr tbl.x0 \\n[tbl.pl]");
   for (c = 1; c < n; c++)
     printf(".nr tbl.x%d \\n[tbl.x%d]+\\n[tbl.c%d]+\\n[tbl.g%d]\n", c, c - 1, c - 1, c - 1);
@@ -458,6 +552,8 @@ move_to_entry(const struct table *t, int r, int c)
         printf("+\\n[tbl.nl%d]u-\\n[tbl.l%d.%d]u", c, r, c);
       putchar(')');
     }
+    if (type == 'a')
+      fputs("+1n", stdout);
   }
   putchar('\'');
 }
@@ -469,13 +565,21 @@ drawn(const struct table *t, int next, int c)
   return c >= 0 && c < t->ncol && (next < 0 || !t->row[next].cell[c].joined);
 }
 
+/* the weight the format asks of the rules, around what draws them */
+static void
+heavy(const struct table *t, int on)
+{
+  if (*t->linesize)
+    printf("\\D't %sp'", on ? t->linesize : "-1");
+}
+
 /* a rule across the table, where rows prev and next are the data around it */
 static void
 rule(const struct table *t, int prev, int next, int weight, int top, int bottom)
 {
   int b, c, n = t->ncol;
 
-  puts(".ne \\n[tbl.rh]u\n.mk tbl.y");
+  puts(".ne \\n[tbl.rh]u+1u\n.mk tbl.y");
 
   fputs(".if n \\h'|0'\\&", stdout);
   for (c = 0; c < n; c++) {
@@ -498,6 +602,7 @@ rule(const struct table *t, int prev, int next, int weight, int top, int bottom)
   putchar('\n');
 
   fputs(".if t \\h'|0'\\&\\v'(\\n[tbl.o]u-\\n(.vu)'", stdout);
+  heavy(t, 1);
   for (c = 0; c < n; c++) {
     int k;
 
@@ -522,6 +627,7 @@ rule(const struct table *t, int prev, int next, int weight, int top, int bottom)
       printf("%s\\D'l 0 \\n[tbl.rh]u'\\v'-\\n[tbl.rh]u'", k ? "\\h'" TWIN "'" : "");
     }
   }
+  heavy(t, 0);
   puts("\n.sp |(\\n[tbl.y]u+\\n[tbl.rh]u)");
   for (c = 0; c < n; c++)
     if (!drawn(t, next, c))
@@ -568,6 +674,7 @@ bars(const struct table *t, int r, int tall)
   puts("\n.sp |\\n[tbl.y]u");
 
   fputs(".if t \\h'|0'\\&\\v'(\\n[tbl.o]u-\\n(.vu)'", stdout);
+  heavy(t, 1);
   for (b = 0; b <= t->ncol; b++) {
     int k, n = bar(t, r, b);
 
@@ -576,6 +683,7 @@ bars(const struct table *t, int r, int tall)
       printf("%s\\D'l 0 \\n[tbl.h]u'\\v'-\\n[tbl.h]u'", k ? "\\h'" TWIN "'" : "");
     }
   }
+  heavy(t, 0);
   puts("\n.sp |\\n[tbl.y]u");
 }
 
@@ -593,7 +701,7 @@ datarow(const struct table *t, int r)
 
     if (on && !row->cell[c].joined) {
       if (block)
-        printf(".ne \\n[tbl.h%d.%d]u\n.nr tbl.s%d \\n[tbl.h%d.%d]\n", r, c, c, r, c);
+        printf(".ne \\n[tbl.h%d.%d]u+1u\n.nr tbl.s%d \\n[tbl.h%d.%d]\n", r, c, c, r, c);
       else
         printf(".nr tbl.s%d 0\n", c);
     } else if (!on && row->cell[c].joined) {
@@ -606,7 +714,9 @@ datarow(const struct table *t, int r)
   }
   for (c = 0; c <= n; c++)
     ruled |= bar(t, r, c);
-  puts(".ne \\n[tbl.h]u\n.mk tbl.y");
+  /* a row is drawn as several lines at one height, so it must not reach the end of a page, which
+   * would turn the page between them */
+  puts(".ne \\n[tbl.h]u+1u\n.mk tbl.y");
   if (ruled)
     bars(t, r, tall);
   for (c = 0; c < n; c++) {
@@ -616,6 +726,8 @@ datarow(const struct table *t, int r)
     printf(".nr tbl.e \\w" DELIM);
     move_to_entry(t, r, c);
     puts(DELIM);
+    if (row->cell[c].key.up)
+      puts(".sp -\\n[tbl.up]u");
     printf(".in +\\n[tbl.e]u\n.tbl.d%d.%d\n.in \\n[tbl.in]u\n.sp |\\n[tbl.y]u\n", r, c);
   }
 
@@ -626,7 +738,11 @@ datarow(const struct table *t, int r)
     switch (cell->type) {
       case CELL_TEXT:
         move_to_entry(t, r, c);
+        if (cell->key.up)
+          fputs("\\v'-\\n[tbl.up]u'", stdout);
         entry(cell, cell->text, strlen(cell->text));
+        if (cell->key.up)
+          fputs("\\v'\\n[tbl.up]u'", stdout);
         break;
       case CELL_SHORT:
         move_to_entry(t, r, c);
@@ -655,14 +771,16 @@ datarow(const struct table *t, int r)
       printf(".nr tbl.s%d -\\n[tbl.h]\n", c);
 }
 
+/* the rows from row from to before row end, with the sides of a box above the first of the table
+ * and below its last */
 static void
-rows(const struct table *t)
+rows(const struct table *t, int from, int end)
 {
-  int r, first = 1, last = t->nrow - 1, after = 0;
+  int r, first = !from, last = t->nrow - 1, after = from > 0;
 
-  if (boxed(t))
+  if (!from && boxed(t))
     rule(t, -1, nearest(t, -1, 1), t->doublebox ? 2 : 1, 1, 0);
-  for (r = 0; r <= last; r++) {
+  for (r = from; r < end; r++) {
     const struct row *row  = &t->row[r];
     int               prev = nearest(t, r, -1), next = nearest(t, r, 1);
 
@@ -683,8 +801,22 @@ rows(const struct table *t)
         break;
     }
   }
-  if (boxed(t))
+  if (end == t->nrow && boxed(t))
     rule(t, nearest(t, t->nrow, -1), -1, t->doublebox ? 2 : 1, 0, 1);
+}
+
+/* defines tbl.head, which a macro package calls at the top of a page while the table lasts. the
+ * page may turn while the height of a row is being found, so that is put back */
+static void
+heading(const struct table *t)
+{
+  int next = nearest(t, t->head - 1, 1);
+
+  puts(".eo\n.de tbl.head\n.nr tbl.hs \\n[tbl.h]");
+  rows(t, 0, t->head);
+  if (t->allbox && next >= 0)
+    rule(t, nearest(t, next, -1), next, 1, 0, 0);
+  puts(".nr tbl.h \\n[tbl.hs]\n..\n.ec");
 }
 
 static void
@@ -697,16 +829,28 @@ epilogue(const struct table *t)
     for (c = 0; isdata(t, r) && c < t->ncol; c++)
       if (t->row[r].cell[c].type == CELL_BLOCK)
         printf(".rm tbl.d%d.%d\n", r, c);
+  if (t->head)
+    puts(".rm tbl.head");
 }
 
 void
 table_write(const struct table *t)
 {
   prologue(t);
-  blocks(t);
   measures(t);
+  margins(t);
+  textwidths(t);
+  if (expands(t))
+    share(t);
+  blocks(t);
   widths(t);
   positions(t);
-  rows(t);
+  if (t->head) {
+    rows(t, 0, t->head);
+    heading(t);
+    rows(t, t->head, t->nrow);
+  } else {
+    rows(t, 0, t->nrow);
+  }
   epilogue(t);
 }
