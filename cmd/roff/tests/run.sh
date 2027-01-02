@@ -1,8 +1,8 @@
 #!/bin/sh
 # the typesetter on documents of its own device, against the output kept beside them
-# usage: run.sh troff eqn refer dpost mkfn; UPDATE=1 writes the output anew
+# usage: run.sh troff eqn refer dpost mkfn tbl; UPDATE=1 writes the output anew
 set -u
-troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4") mkfn=$(realpath "$5")
+troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4") mkfn=$(realpath "$5") tbl=$(realpath "$6")
 cd "$(dirname "$0")" || exit 1
 [ "${UPDATE:-0}" = 1 ] && mkdir -p want
 tmp=$(mktemp -d) || exit 1
@@ -65,6 +65,13 @@ want page.styled
 "$troff" -F $roff/font -M $roff/tmac -T term -rLL=50n -man page.1 >"$tmp/page.z" || status=1
 "$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/narrow.txt" || status=1
 want narrow.txt
+# tables on a terminal, and for a device which draws lines
+"$tbl" tables.tr >"$tmp/tables.roff" || status=1
+"$troff" -F $roff/font -T term "$tmp/tables.roff" >"$tmp/tables.z" || status=1
+"$dpost" -F $roff/font -f txt -d style=none <"$tmp/tables.z" >"$tmp/tables.txt" || status=1
+want tables.txt
+"$troff" -F font -T test "$tmp/tables.roff" >"$tmp/tables.drawn" || status=1
+want tables.drawn
 # the font of the terminal is kept as mkfn writes it
 "$mkfn" -c 24 >"$tmp/term.font" || status=1
 if cmp -s "$tmp/term.font" $roff/font/devterm/R; then
@@ -83,6 +90,14 @@ says 1 'cut short or damaged'
 says 1 'not an afm font'
 echo '.so nofile' | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
 says 1 'nofile'
+printf '.TS\nl.\nx\n' | "$tbl" >/dev/null 2>"$tmp/err"
+says 1 'does not end with .TE'
+printf '.TS\nnobox;\nl.\nx\n.TE\n' | "$tbl" >/dev/null 2>"$tmp/err"
+says 1 'no table option is called nobox'
+printf '.TS\nq.\nx\n.TE\n' | "$tbl" >/dev/null 2>"$tmp/err"
+says 1 'which is no kind of column'
+printf '.TS\nl.\nx\n.T&\nl l.\ny\n.TE\n' | "$tbl" >/dev/null 2>"$tmp/err"
+says 1 'cannot add columns'
 echo text | "$troff" -F font -T none >/dev/null 2>"$tmp/err"
 says 1 'cannot open the device'
 i=0

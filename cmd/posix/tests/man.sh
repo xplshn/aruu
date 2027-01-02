@@ -1,6 +1,6 @@
 #!/bin/sh
-# man.sh MAN TROFF DPOST: pages are found by section, path and language, shown and searched
-[ $# = 3 ] || { echo "usage: man.sh MAN TROFF DPOST" >&2; exit 2; }
+# man.sh MAN TROFF DPOST TBL: pages are found by section, path and language, shown and searched
+[ $# = 4 ] || { echo "usage: man.sh MAN TROFF DPOST TBL" >&2; exit 2; }
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "${T:?}"' EXIT
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -35,7 +35,11 @@ printf '.so man1/frob.1\n' >"$T/m/man1/unfrob.1"
 page man1/packed.1 PACKED 'packed \- a page kept packed' 'Unpacked to be read.'
 printf '.Dd today\n.Sh NAME\n.Nm other\n.Nd written in other macros\n' >"$T/m/man1/other.1"
 
+page man1/table.1 TABLE 'table \- a page with one' 'Below.'
+printf '.TS\nallbox tab(;);\nl l.\nleft;right\n.TE\n' >>"$T/m/man1/table.1"
+
 check 'Frob turns them.' frob
+check '│ left │ right │' table
 check 'Call it.' 3 frob
 check 'Call it.' -s 3 frob
 check 'Frob turns them.' unfrob

@@ -1,0 +1,66 @@
+.po 0
+.ll 60n
+rules in a box
+.TS
+box tab(;);
+c | c | c.
+a;b;c
+_;d;=
+=;_;e
+\_;\=;\Rx
+f;g;h
+.TE
+spans and blocks
+.TS
+allbox tab(:);
+cb s s
+c c c
+l r ^.
+Spans and blocks
+Option:Value:Note
+-a:1:both rows
+-bee:22:\^
+-c:T{
+A filled block of text which has to wrap over several lines to fit.
+T}:x
+.TE
+a block which flows into the rows below, and entries placed in their span
+.TS
+tab(;);
+l | lb | n.
+T{
+a block which flows down over the three rows which are beside it in the table
+T};x;1.5
+\^;y;200
+\^;z;.25
+_
+top;mid;bot
+.TE
+.TS
+allbox tab(;);
+c c ct cd.
+a;b;c;d
+\^;e;\^;\^
+\^;f;\^;\^
+.TE
+widths, equal columns, letters and a new format
+.TS
+center doublebox tab(;);
+lw(8) ce ce || a a.
+_;x;y;alpha;be
+one;two;three;gamma;d
+.T&
+r s s s s.
+tail across
+=
+.TE
+.TS
+expand tab(;);
+l n.
+.ft I
+x;1
+.ft R
+y;2.25
+z;none
+.TE
+end

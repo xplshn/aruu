@@ -18,7 +18,7 @@
 
 enum {
   WIDTH_MAX = 78, /* lines of text wider than this are hard to read */
-  STAGES    = 3   /* the formatter, what writes its pages and the pager */
+  STAGES    = 4   /* what sets tables, the formatter, what writes its pages and the pager */
 };
 
 /* the sections in the order a name is looked for in them */
@@ -317,6 +317,16 @@ request(const char *s, const char *req)
   return s + n + strspn(s + n, " \t");
 }
 
+/* whether some line of src is the request req */
+static int
+uses(const char *src, const char *req)
+{
+  for (; *src; src = nextline(src))
+    if (request(src, req))
+      return 1;
+  return 0;
+}
+
 /* a line of troff input as words: escapes and quotes gone */
 static void
 plain(FILE *out, const char *s)
@@ -472,10 +482,11 @@ show(const struct page *p)
   struct text src;
   const char *s;
   char        ll[32];
-  char       *troff[]  = {"troff", "-T", "term", "-man", ll, NULL};
-  char       *dpost[]  = {"dpost", "-f", "txt", NULL, NULL, NULL};
-  char       *pager[]  = {"sh", "-c", NULL, NULL};
-  char      **stages[] = {troff, dpost, pager};
+  char       *tbl[]   = {"tbl", NULL};
+  char       *troff[] = {"troff", "-T", "term", "-man", ll, NULL};
+  char       *dpost[] = {"dpost", "-f", "txt", NULL, NULL, NULL};
+  char       *pager[] = {"sh", "-c", NULL, NULL};
+  char      **stages[STAGES];
   pid_t       pid[STAGES];
   int         feed[2], link[2], n, i, tty = isatty(1), in, out, ok = 1;
 
@@ -496,7 +507,13 @@ show(const struct page *p)
   if (!(pager[2] = getenv("MANPAGER")) || !*pager[2])
     if (!(pager[2] = getenv("PAGER")) || !*pager[2])
       pager[2] = "more";
-  n = tty ? STAGES : STAGES - 1;
+  n = 0;
+  if (uses(src.s, "TS"))
+    stages[n++] = tbl;
+  stages[n++] = troff;
+  stages[n++] = dpost;
+  if (tty)
+    stages[n++] = pager;
 
   fflush(stdout);
   apipe(feed);
@@ -507,7 +524,7 @@ show(const struct page *p)
       apipe(link);
       out = link[1];
     }
-    pid[i] = start(stages[i], in, out, i ? NULL : p->root);
+    pid[i] = start(stages[i], in, out, stages[i] == troff ? p->root : NULL);
     close(in);
     if (out != 1)
       close(out);
@@ -517,7 +534,7 @@ show(const struct page *p)
     weprintf("write:");
   close(feed[1]);
   for (i = 0; i < n; i++)
-    ok &= ended(pid[i]) || i == STAGES - 1;
+    ok &= ended(pid[i]) || stages[i] == pager;
   text_close(&src);
   return !ok;
 
@@ -556,7 +573,7 @@ issection(const char *s)
 // ?man MANPAGER
 // ?man : The pager, before PAGER and more(1).
 // ?man ## SEE ALSO
-// ?man dpost(1), troff(1)
+// ?man dpost(1), tbl(1), troff(1)
 // ?man ## DIAGNOSTICS
 // ?man The exit status is 1 when a name has no page, nothing matches, or a page
 // ?man cannot be shown.
