@@ -1,0 +1,126 @@
+x T test
+x res 240 24 40
+x init
+x font 1 R
+x font 2 I
+x font 3 B
+s10
+f1
+p1
+V0
+H240
+V156
+h0clh24ceh24cfh24cth24h624c-h24h24c1h24h24c-h24h600crh24cih24cgh24chh24cth24
+H240
+V264
+cVh24cah24clh24cuh24ceh24h36c0h24h36cih24csh24h36chh24ceh24crh24ceh24c,h24h36cah24h36
+f3
+cbh24coh24clh24cdh24h36
+f1
+cah24cnh24cdh24
+H240
+V300
+f2
+cih24cth24cah24clh24cih24cch24h24
+f1
+csh24cth24crh24cih24cnh24cgh24h24cAh24cVh24cAh24cTh24cAh24cRh24h24cTh24coh24h24
+Cfi
+h48h24
+Cfl
+h48c,h24
+H240
+V336
+crh24coh24cmh24cah24cnh24h24c1h24c7h24c.h24
+H240
+V372
+cah24h192cbh24h228cch24h180cdh24
+H240
+V408
+h0clh24ceh24cfh24cth24h24crh24cih24cgh24chh24cth24h228cxh24
+H240
+V444
+s11
+cDh26cih26cvh26ceh26crh26cth26ceh26cdh26h42cth26ceh26cxh26cth26h42cwh26chh26cih26cch26chh26h42cih26csh26h42clh26coh26cnh26cgh26
+H240
+V480
+ceh26cnh26coh26cuh26cgh26chh26h29cth26coh26h29cbh26ceh26h29cbh26crh26coh26c’
+h26
+H240
+V516
+ckh26ceh26cnh26h29cih26cnh26cth26coh26h28csh26ceh26cvh26c’
+h26
+H240
+V552
+ceh26crh26cah26clh26h36clh26cih26cnh26ceh26csh26h36cbh26cyh26h36cth26chh26ceh26h36cfh26coh26crh26cmh26cah26cth26c’
+h26
+H240
+V588
+cth26ceh26crh26c,h26h434chh26cyh26cph26chh26ceh26cnh26c’
+h26
+H240
+V624
+cah26cth26cih26coh26cnh26h24cih26cnh26cch26clh26cuh26cdh26ceh26cdh26c:h26h24cih26cnh26cth26ceh26crh26cnh26cah26c’
+h26
+H240
+V660
+cth26cih26coh26cnh26cah26clh26cih26czh26cah26cth26cih26coh26cnh26h24crh26ceh26csh26cph26coh26cnh26csh26cih26cbh26cih26clh26cih26c’
+h26
+H240
+V696
+cth26cih26ceh26csh26h122cch26chh26cah26crh26cah26cch26cth26ceh26crh26cih26csh26cth26cih26cch26cah26clh26clh26cyh26c.h26
+H240
+V732
+s10
+cHh24ceh24cih24cgh24chh24cth24h42c2h24c1h24c6h24c.h24h66cyh24ceh24csh24c,h24h42cmh24coh24crh24ceh24h42cth24chh24cah24cnh24
+H240
+V768
+cth24ceh24cnh24c.h24h104h240h80v-36v33h0v-30v33h0v-36h0h80
+Dc 120
+H240
+V804
+De 240 72
+h24
+D~ 48 24 48 -24
+h24h12h-12c=h24h-12h-12c/h24h-12h12h24c+h24h-24cOh24h24h120cgh24cah24cph24v-18cuh24cph24v18
+H240
+V840
+c9h24c6h24
+H240
+V876
+h228cch24ceh24cnh24cth24crh24ceh24cdh24h24coh24cnh24ceh24
+H240
+V912
+h228cch24ceh24cnh24cth24crh24ceh24cdh24h24cth24cwh24coh24
+H240
+V948
+cah24cah24cah24h24c(h24csh24cmh24c)h24h24h24h24
+f3
+h24
+f1
+s12
+cbh29cih29cgh29h24
+s10
+m#ff0000
+crh24ceh24cdh24
+H240
+V984
+h60
+m0
+cIh24cnh24cdh24ceh24cnh24cth24ceh24cdh24h28cph24cah24crh24cah24cgh24crh24cah24cph24chh24h28cwh24cih24cth24chh24h28cah24c-h24cbh24
+H240
+V1020
+h120chh24cyh24cph24chh24ceh24cnh24cah24cth24cih24coh24cnh24h264cah24cnh24cdh24
+H240
+V1056
+h120cnh24coh24cnh24h24cbh24crh24ceh24cah24ckh24cih24cnh24cgh24h24csh24cph24cah24cch24ceh24c.h24
+p2
+V0
+H240
+V156
+h0clh24ceh24cfh24cth24h624c-h24h24c2h24h24c-h24h600crh24cih24cgh24chh24cth24
+H240
+V264
+h120cSh24ceh24cch24coh24cnh24cdh24h24cph24cah24cgh24ceh24c.h24
+V2640
+x trailer
+x stop

@@ -1,0 +1,14 @@
+.LP
+The language is described
+.[
+kr
+.]
+and so are
+.[
+pike t3 kr
+.]
+the notes. Inline \*[cite pike] and \*[cite nothing] too.
+.cite t3
+.[
+$LIST$
+.]

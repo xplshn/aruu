@@ -34,6 +34,8 @@ void *erealloc(void *, size_t);
 #undef reallocarray
 void *reallocarray(void *, size_t, size_t);
 void *ereallocarray(void *, size_t, size_t);
+/* an array grown from oldn to n members, the new ones zeroed */
+void *erecallocarray(void *, size_t, size_t, size_t);
 int   termcolumns(int);
 int   termrows(int);
 char *estrdup(const char *);

@@ -16,6 +16,7 @@ CPPFLAGS ?= -Ishared -D_POSIX_C_SOURCE=200809L \
 
 NINQU_LIB_SRC =\
         shared/libutil/ealloc.c\
+        shared/libutil/reallocarray.c\
         shared/libutil/eprintf.c\
         shared/libutil/strlcpy.c\
         shared/libutil/strlcat.c\

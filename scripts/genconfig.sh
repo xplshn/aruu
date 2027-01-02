@@ -235,13 +235,17 @@ config_resolve() {
         LDFLAGS="${LDFLAGS:-} ${LDFLAGS_TLS}"
         LDLIBS="${LDLIBS:-}"
 
-        for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+        category_gates=""
+        for category in $CATEGORIES; do
+                category_gates="$category_gates $(category_gate "$category")"
+        done
+        for g in $category_gates; do
                 eval "${g}=\${${g}:-0}"
         done
 
         # a group directory named for a tag (cmd/linux) builds only where that tag is active, whatever the preset says
         tag_target
-        for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+        for g in $category_gates; do
                 group=$(printf '%s' "${g#BUILD_}" | tr '[:upper:]' '[:lower:]')
                 tag_is "$group" && ! tag_active "$group" && eval "${g}=0"
         done
@@ -267,7 +271,7 @@ config_resolve() {
         done
 
         config_build_tools=""
-        for category in posix xsi net pseudo extra linux dev; do
+        for category in $CATEGORIES; do
                 [ -d "cmd/$category" ] || continue
                 u_category=$(printf '%s' "$category" | tr '[:lower:]' '[:upper:]')
                 tools=""
@@ -353,7 +357,7 @@ config_kv() {
                 emit_kv LDLIBS_RESOLV "${LDLIBS_RESOLV}"
                 emit_kv NINJA_TRY "${NINJA_TRY}"
 
-                for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+                for g in $category_gates; do
                         eval "val=\$$g"
                         emit_kv "$g" "$val"
                 done
@@ -403,7 +407,7 @@ config_set() {
                 emit_set LDLIBS_RESOLV "${LDLIBS_RESOLV}"
                 emit_set NINJA_TRY "${NINJA_TRY}"
 
-                for g in BUILD_POSIX BUILD_XSI BUILD_NET BUILD_PSEUDO BUILD_EXTRA BUILD_LINUX BUILD_DEV; do
+                for g in $category_gates; do
                         eval "val=\$$g"
                         emit_set "$g" "$val"
                 done

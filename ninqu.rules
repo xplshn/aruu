@@ -65,6 +65,10 @@
      (depfile "$(OUT).d")
      (exec $(CC) $(DEPFLAGS) $(CPPFLAGS_LIBUTIL) -Ishared -Ishared/libutil $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
+(use LIB LIBROFF libroff "fonts, devices, strings and tables of troff and what feeds and follows it"
+     (dep $(MATCH) "shared/roff.h")
+     (use OBJ))
+
 (use LIB LIBREDLINE libredline "line editing used by sh and any other interactive tool"
      (use OBJ -Ishared/libredline))
 
@@ -151,7 +155,7 @@
   (rule $(NAME)
     (glob "cmd/$(CATEGORY)/*.c")
     (gate build_$(CATEGORY)_$(IDENT))
-    (dep $(MATCH) LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
+    (dep $(MATCH) LIBROFF LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
     (after "scripts/mk/features.h" $(AFTER))
     (out $(STEM))
     (description $(DESC))
@@ -164,18 +168,21 @@
 (join xsi lib)
 (join pseudo lib)
 (join extra lib)
+(join roff lib)
 (use PERFILE POSIX_BIN posix "one POSIX2024 utility per source file under cmd/posix" GETCONF_H)
 (use PERFILE LINUX_BIN linux "linux-only utility, one source file per binary under cmd/linux")
 (use PERFILE NET_BIN net "networking utility, one source file per binary under cmd/net")
 (use PERFILE XSI_BIN xsi "xsi-specified utility, one source file per binary under cmd/xsi")
 (use PERFILE PSEUDO_BIN pseudo "common but undefined utility, one source file per binary under cmd/pseudo")
 (use PERFILE EXTRA_BIN extra "extra utility outside POSIX/XSI scope, one source file per binary under cmd/extra")
+(use PERFILE ROFF_BIN roff "a tool of the typesetter, one source file per binary under cmd/roff")
 (join posix POSIX_BIN)
 (join linux LINUX_BIN)
 (join net NET_BIN)
 (join xsi XSI_BIN)
 (join pseudo PSEUDO_BIN)
 (join extra EXTRA_BIN)
+(join roff ROFF_BIN)
 
 ; codegen: sources the build rules below consume. ungated ones always run, conditional ones use (req) so they run
 ; only when their inputs exist in this checkout
@@ -298,6 +305,15 @@
 
 (join posix POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE)
 (join extra EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4)
+
+; the typesetter: troff formats, the programs of its directory before it make its input and dpost makes pages of its output
+(template ROFF (RULE NAME)
+  (use MULTI $(RULE) build_roff_$(NAME) cmd/roff/$(NAME) cmd/roff/$(NAME)/$(NAME) $(NAME) (roff $(NAME)) (LIBROFF LIBUTIL LIBUTF) ()
+       ((glob "cmd/roff/$(NAME)/*.c") (use OBJ))))
+(use ROFF ROFF_TROFF troff)
+(use ROFF ROFF_EQN eqn)
+(use ROFF ROFF_DPOST dpost)
+(join roff ROFF_TROFF ROFF_EQN ROFF_DPOST)
 
 ; dev: the aruu toolchain. ar, as and ld are standalone and cc shares one object pool linked into three frontends,
 ; every one static: these tools run inside whatever rootfs they target, not just the host that built
@@ -472,6 +488,10 @@
   (cmd/extra/fsck.fat 1)
   (cmd/extra/fsck.ext4 1)
   (cmd/extra/yap 1)
+  (cmd/roff 1)
+  (cmd/roff/troff 1)
+  (cmd/roff/eqn 1)
+  (cmd/roff/dpost 1)
   (cmd/dev 1)
   (cmd/dev/nm 1)
   (cmd/dev/xelf 1)
@@ -669,6 +689,14 @@
   (gate build_posix_cat)
   (dep "cmd/posix/tests/cat.sh" "cmd/posix/cat")
   (exec sh cmd/posix/tests/cat.sh cmd/posix/cat))
+
+; the typesetter on documents of its own, and what it says when it cannot
+(rule ROFF_TEST
+  (in test)
+  (phony)
+  (gate (and build_roff_troff build_roff_eqn build_roff_refer build_roff_dpost))
+  (dep "glob:cmd/roff/tests/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost")
+  (exec sh cmd/roff/tests/run.sh cmd/roff/troff/troff cmd/roff/eqn/eqn cmd/roff/refer cmd/roff/dpost/dpost))
 
 (rule DD_TEST
   (in test)
@@ -924,8 +952,8 @@
 
 (use INSTALL INSTALL install "" (ALL_BINS CCRT LIBUTIL MAN_MDOC MAN_TXT))
 (use INSTALL INSTALL_BASE install-base "! -path 'cmd/dev/*'"
-     (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
-      EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
+     (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST POSIX_BC POSIX_AWK POSIX_SH
+      POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
 
 ; remove exactly what install would have copied
 (rule REMOVE
@@ -1019,11 +1047,12 @@
   (cmd/net net)
   (cmd/pseudo pseudo)
   (cmd/xsi xsi)
-  (cmd/extra extra))
+  (cmd/extra extra)
+  (cmd/roff roff))
 
 (rule BOX_OBJ
   (glob "cmd/posix/*.c" "cmd/linux/*.c" "cmd/net/*.c" "cmd/pseudo/*.c"
-        "cmd/xsi/*.c" "cmd/extra/*.c")
+        "cmd/xsi/*.c" "cmd/extra/*.c" "cmd/roff/*.c")
   (skip "su.c" "passwd.c")
   (gate build_$(CATEGORY_OF:$(DIR))_$(IDENT))
   (dep $(MATCH) FEATURES_H)
@@ -1058,7 +1087,7 @@
 ; dependencies unconditionally
 (rule BOX
   (in box)
-  (dep BOX_DISPATCH BOX_OBJ boxparts LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
+  (dep BOX_DISPATCH BOX_OBJ boxparts LIBROFF LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
   (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm $(BOX_EXTRA_LIBS)"))
@@ -1070,7 +1099,7 @@
   (phony)
   (after LIBUTIL LIBUTF LIBREDLINE
          POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
-         PSEUDO_BIN EXTRA_BIN
+         PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST
          POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
          AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV)
   (exec true))

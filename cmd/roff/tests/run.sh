@@ -1,0 +1,62 @@
+#!/bin/sh
+# the typesetter on documents of its own device, against the output kept beside them
+# usage: run.sh troff eqn refer dpost; UPDATE=1 writes the output anew
+set -u
+troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4")
+cd "$(dirname "$0")" || exit 1
+[ "${UPDATE:-0}" = 1 ] && mkdir -p want
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "${tmp:?}"' EXIT
+status=0
+
+# want NAME: the file $tmp/NAME is the one kept under want/
+want() {
+	if [ "${UPDATE:-0}" = 1 ]; then
+		cp "$tmp/$1" "want/$1"
+	elif ! cmp -s "$tmp/$1" "want/$1"; then
+		printf 'FAIL %s\n' "$1"
+		status=1
+		return
+	fi
+	printf 'ok %s\n' "$1"
+}
+
+# says WANTED MESSAGE: the run before it ended in WANTED and said MESSAGE
+says() {
+	got=$?
+	if [ "$got" = "$1" ] && grep -q "$2" "$tmp/err"; then
+		printf 'ok says %s\n' "$2"
+	else
+		printf 'FAIL status %s, wanted %s and %s\n' "$got" "$1" "$2"
+		status=1
+	fi
+}
+
+"$troff" -F font -T test doc.tr >"$tmp/doc.z" || status=1
+want doc.z
+"$eqn" <math.eqn >"$tmp/math.tr" || status=1
+want math.tr
+"$refer" -p refs -o cite <cite.tr >"$tmp/cite.out" 2>"$tmp/err"
+says 0 'no reference is labelled nothing'
+want cite.out
+"$refer" -p refs -o cite -i -m -s a -e <cite.tr >"$tmp/cite.all" 2>/dev/null || status=1
+want cite.all
+"$dpost" -F font -p letter <"$tmp/doc.z" >"$tmp/doc.pdf" || status=1
+want doc.pdf
+"$dpost" -F font -f ps <"$tmp/doc.z" >"$tmp/doc.ps" || status=1
+want doc.ps
+
+# what cannot be done is said, and the status says so
+echo '.so nofile' | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
+says 1 'nofile'
+echo text | "$troff" -F font -T none >/dev/null 2>"$tmp/err"
+says 1 'cannot open the device'
+i=0
+while [ $i -lt 40 ]; do
+	echo ".di d$i"
+	i=$((i + 1))
+done | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
+says 1 'nested diversions'
+"$dpost" -F font -p folio </dev/null >/dev/null 2>"$tmp/err"
+says 1 'no paper is called folio'
+exit $status

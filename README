@@ -103,6 +103,7 @@ SOURCE LAYOUT
       *.h             project headers (util.h, arg.h, utf.h, ...)
       libutil/        utility library (eprintf, ealloc, recurse, ...)
       libutf/         UTF-8/rune library
+      libroff/        fonts, devices and tables of the typesetter (roff.h)
     cmd/
       posix/          POSIX.1-2008 tools (sh, make, grep, sed, pax, ...)
       linux/          Linux-specific tools (mount, dmesg, insmod, ...)
@@ -110,6 +111,7 @@ SOURCE LAYOUT
       pseudo/         widely-used non-POSIX tools (tar, stat, seq, ...)
       xsi/            XSI-extension tools (mknod, su, passwd)
       extra/          third-party-flavored extras (yap, b3sum, fdisk, ...)
+      roff/           the typesetter: troff, eqn, refer and dpost
       dev/            small toolchain tooling (ninqu, in the future: as, cc, ld, ar)
 
       See PRESET_UTILS in build.cfg to understand, en/dis/able the build of a set
@@ -334,6 +336,9 @@ building one set leaves the log of the others whole.
 cmd/extra/fsck.ext4/tests/run.sh FSCK MKFS does the same for fsck.ext4 and mkfs.ext4 on images, with e2fsck and
 debugfs as the judges, and skips with a line saying so where they are not installed. "ninqu test" runs both.
 
+cmd/roff/tests/run.sh TROFF EQN REFER DPOST formats the documents beside it with a device of its own and compares
+with what is under want/; UPDATE=1 writes that anew.
+
 TOOLS
 =====
 
@@ -380,7 +385,7 @@ extra:
 TODOs / PENDING RELEASE
 =======================
 init - vendor cowmonk's
-troff - neatroff? create cmd/9?
+troff - tbl, pic, font descriptions (mkfn), a terminal output and the man macros
 man - unsure, this is not a fun task
 vendor and publish my compiler toolchain (small binutils + cproc), even if incomplete - unsure
 
@@ -390,6 +395,7 @@ LICENSE
 ISC, see ./LICENSE for details. Credits:
 Copyright (c) 1998 Robert Nordier
 Copyright (C) 2006, 2019 Rob Landley [rob@landley.net](mailto:rob@landley.net)
+Copyright (c) 2011-2026 Ali Gholami Rudi (ali at rudi dot ir)
 Copyright (c) 2011 Connor Lane Smith [cls@lubutu.com](mailto:cls@lubutu.com)
 Copyright (c) 2011-2016 Dimitris Papastamos [sin@2f30.org](mailto:sin@2f30.org)
 Copyright (c) 2011 Hiltjo Posthuma [hiltjo@codemadness.org](mailto:hiltjo@codemadness.org)
@@ -447,6 +453,7 @@ Our line editing library is partially based on work by Salvatore Sanfilippo (lin
 mkfs.ext4 is based on lwext4's formatter (BSD 3-Clause).
 mkfs.fat is a port of OpenBSD's newfs_msdos (BSD 2-Clause).
 fsck.fat is from Android's BSD fsck_msdos. See cmd/extra/fsck.fat/NOTICE for its licence notices.
+The typesetter (cmd/roff, shared/libroff) is based on neatroff, neateqn, neatrefer and neatpost by Ali Gholami Rudi.
 The rest are based on SBASE/UBASE source code
 
 =~= Argentino Roca Unix Utilities =~= https://github.com/xplshn/aruu =~=

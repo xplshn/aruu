@@ -1,0 +1,49 @@
+.ll 3i
+.ad b
+.hy 14
+.de HD
+'sp .5i
+.tl 'left'- % -'right'
+'sp .3i
+..
+.wh 0 HD
+.ds s a \fBbold\fR and \fIitalic\fP string AVATAR To fi fl
+.nr x 5*3+2
+Value \n(xx is here, \*s, roman \n+x.
+.ta 1iR 2iC 2.8i
+.nf
+a	b	c	d
+.fc # ^
+#left^right#	x
+.fi
+.di XX
+Diverted text which is long enough to be broken into several lines by the formatter, hyphenation included: internationalization responsibilities characteristically.
+.br
+.di
+.XX
+Height \n(dn.
+.if '\*s'x' no
+.ie \nx>10 yes, more than ten.
+.el no.
+.while \nx>12 \{\
+\nx
+.nr x -1
+.\}
+\l'1i' \L'-1v' \D'c .5i' \D'e 1i .3i' \D'~ .2i .1i .2i -.1i'
+\o'=/' \z+O \h'.5i'gap\v'-.5v'up\v'.5v' \w'wide'
+.\" a comment
+.ce 2
+centred one
+centred two
+.tr aA
+aaa
+.tr aa
+.char \[sm] (sm)
+\[sm] \(em \(bu \fB\(co\fP \s+2big\s-2 \m[red]red\m[]
+.in .5i
+.ti -.25i
+Indented paragraph with a\-b hy\%phen\%ation and non\~breaking space.
+.ne 10
+.sp 3i
+.bp
+Second page.

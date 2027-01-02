@@ -1,0 +1,166 @@
+/*
+ * NEATROFF TYPESETTING SYSTEM
+ *
+ * Copyright (C) 2012-2026 Ali Gholami Rudi <ali at rudi dot ir> et al.
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+#include "troff.h"
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+void
+tr_full(const char *what, int max)
+{
+  eprintf("more than %d %s\n", max, what);
+}
+
+/* parse the argument of -r and -d options */
+static void
+cmddef(char *arg, int *reg, char **def)
+{
+  char  regname[RNLEN] = "";
+  char *eq             = strchr(arg, '=');
+  memcpy(regname, arg, eq ? MIN(RNLEN - 1, (int)(eq - arg)) : 1);
+  *reg = map(regname);
+  *def = eq ? eq + 1 : arg + 1;
+}
+
+/* find the macro specified with -m option */
+static int
+cmdmac(char *dir, char *arg)
+{
+  char path[PATHLEN];
+  snprintf(path, sizeof(path), "%s/%s.tmac", dir, arg);
+  if (access(path, R_OK) != 0)
+    snprintf(path, sizeof(path), "%s/tmac.%s", dir, arg);
+  if (access(path, R_OK) != 0)
+    snprintf(path, sizeof(path), "%s/%s", dir, arg);
+  if (access(path, R_OK) != 0)
+    return 1;
+  in_queue(path);
+  return 0;
+}
+
+// ?man troff: format documents
+// ?man arguments: [file ...]
+// ?man Troff reads text with formatting requests from the files, or from its
+// ?man standard input, and writes a description of the pages which dpost(1) draws.
+// ?man The requests, escapes and registers are those of troff, with the
+// ?man extensions of neatroff.
+// ?man
+// ?man -C: Read in compatibility mode, where names have two characters.
+// ?man -d name=value: Define a string.
+// ?man -F dir: Read fonts from the directory.
+// ?man -M dir: Read macros from the directory.
+// ?man -m name: Read the macros of that name before the files.
+// ?man -r name=value: Set a number register.
+// ?man -T device: Format for the device.
+// ?man ## ENVIRONMENT
+// ?man ROFF_DEVICE
+// ?man : The device, when -T does not name one.
+// ?man ROFF_FONTS
+// ?man : The directory of the fonts, when -F does not name one.
+// ?man ROFF_MACROS
+// ?man : The directory of the macros, when -M does not name one.
+// ?man ## SEE ALSO
+// ?man dpost(1), eqn(1), refer(1)
+// ?man ## DIAGNOSTICS
+// ?man The exit status is 1 when the device or a file cannot be read, and when a
+// ?man document needs more of something than troff holds.
+// ?man ## HISTORY
+// ?man Troff was written by Joseph F. Ossanna in about 1973, in PDP-11 assembly
+// ?man language, to drive the Graphic Systems CAT typesetter. It was rewritten in C
+// ?man about 1975. In 1979 Brian W. Kernighan changed it to produce output for many
+// ?man typesetters. This one descends from neatroff, by Ali Gholami Rudi.
+static void
+usage(void)
+{
+  eprintf(
+      "usage: %s [-C] [-m macros] [-r reg=value] [-d string=value] [-T device] [-F fontdir]"
+      " [-M macrodir] [file ...]\n",
+      argv0
+  );
+}
+
+int
+main(int argc, char *argv[])
+{
+  char *fdir = getenv(ROFF_FONTS_ENV);
+  char *mdir = getenv(ROFF_MACROS_ENV);
+  char *dev  = getenv(ROFF_DEVICE_ENV);
+  char *arg, *def;
+  int   reg, ret, i;
+
+  if (!dev)
+    dev = ROFF_DEVICE;
+  if (!fdir)
+    fdir = ROFF_FONTS;
+  if (!mdir)
+    mdir = ROFF_MACROS;
+  ARGBEGIN
+  {
+    case 'C':
+      n_cp = 1;
+      break;
+    case 'm':
+      arg = EARGF(usage());
+      if (strchr(arg, '/') || (cmdmac(mdir, arg) && cmdmac(".", arg)))
+        in_queue(arg);
+      break;
+    case 'r':
+      cmddef(EARGF(usage()), &reg, &def);
+      num_set(reg, eval_re(def, num_get(reg), 'u'));
+      break;
+    case 'd':
+      cmddef(EARGF(usage()), &reg, &def);
+      str_set(reg, def);
+      break;
+    case 'F':
+      fdir = EARGF(usage());
+      break;
+    case 'M':
+      mdir = EARGF(usage());
+      break;
+    case 'T':
+      dev = EARGF(usage());
+      break;
+    default:
+      usage();
+  }
+  ARGEND
+
+  if (dev_open(fdir, dev))
+    eprintf("cannot open the device %s of %s\n", dev, fdir);
+  hyph_init();
+  env_init();
+  tr_init();
+  if (!argc)
+    in_queue(NULL); /* standard input */
+  for (i = 0; i < argc; i++)
+    in_queue(!strcmp("-", argv[i]) ? NULL : argv[i]);
+  out("s%d\n", n_s);
+  out("f%d\n", n_f);
+  ret = render();
+  out("V%d\n", n_p);
+  hyph_done();
+  tr_done();
+  env_done();
+  dev_close();
+  map_done();
+  dir_done();
+  return fshut(stdout, "<stdout>") || in_failed() || ret;
+}
