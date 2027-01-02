@@ -445,7 +445,9 @@ fsck.fat is from Android's BSD fsck_msdos. See cmd/extra/fsck.fat/NOTICE for its
 The typesetter (cmd/roff, shared/libroff) is based on neatroff, neateqn, neatrefer, neatpost and neatmkfn by Ali
 Gholami Rudi. cmd/roff/tbl, cmd/roff/pic and cmd/roff/mdoc are our own,
 written from the languages they read. cmd/roff/mkfn/agl.h is the Adobe Glyph
-List (BSD 3-Clause, notice in the file).
+List (BSD 3-Clause, notice in the file). share/roff/font/devutf is made by
+scripts/devutf.sh from Adobe's metrics of the fonts every PDF reader has
+(their terms are in each file).
 The rest are based on SBASE/UBASE source code
 
 =~= Argentino Roca Unix Utilities =~= https://github.com/xplshn/aruu =~=

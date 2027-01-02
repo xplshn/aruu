@@ -566,8 +566,10 @@ char ○	24	0	○
 char ci	"
 char ⟨	24	0	⟨
 char la	"
+char b<	"
 char ⟩	24	0	⟩
 char ra	"
+char b>	"
 char ⎛	24	0	⎛
 char LT	"
 char ⎜	24	0	⎜
@@ -714,5 +716,9 @@ char ~	24	0	~
 char ti	"
 char ^	24	0	^
 char ha	"
+char 〈	24	0	〈
+char ⟨	"
+char 〉	24	0	〉
+char ⟩	"
 char -	24	0	-
 char \-	"

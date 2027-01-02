@@ -1,0 +1,530 @@
+# Copyright (c) 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
+# Modified: made a font description for troff by mkfn, from the AFM file of the font.
+#
+# This file and the 14 PostScript(R) AFM files it accompanies may be used, copied, and
+# distributed for any purpose and without charge, with or without modification, provided
+# that all copyright notices are retained; that the AFM files are not distributed without
+# this file; that all modifications to this file or any of the AFM files are prominently
+# noted in the modified file(s); and that this paragraph is not modified. Adobe Systems
+# has no responsibility or obligation to support the use of the AFM files.
+name CI
+fontname Courier-Oblique
+spacewidth 60
+ligatures fi fl 0
+char ---	60	0	space	32
+char !	60,24,-2,46,57	2	exclam	33
+char "	60,27,33,53,56	2	quotedbl	34
+char dq	"
+char #	60,13,-3,60,64	2	numbersign	35
+char sh	"
+char $	60,11,-13,60,66	2	dollar	36
+char Do	"
+char %	60,13,-2,60,62	2	percent	37
+char &	60,9,-2,58,54	2	ampersand	38
+char ’	60,28,33,50,56	3	quoteright	39
+char '	"
+char cq	"
+char (	60,31,-11,57,62	3	parenleft	40
+char )	60,14,-11,40,62	3	parenright	41
+char *	60,21,26,58,61	2	asterisk	42
+char +	60,13,4,58,47	0	plus	43
+char pl	"
+char ,	60,16,-11,37,12	1	comma	44
+char -	60,15,23,56,29	0	hyphen	45
+char hy	"
+char .	60,24,-2,38,11	0	period	46
+char /	60,11,-8,60,63	2	slash	47
+char sl	"
+char 0	60,15,-2,58,62	2	zero	48
+char 1	60,10,0,52,62	2	one	49
+char 2	60,7,0,57,62	2	two	50
+char 3	60,8,-2,54,62	2	three	51
+char 4	60,11,0,54,62	2	four	52
+char 5	60,10,-2,59,61	2	five	53
+char 6	60,16,-2,63,62	2	six	54
+char 7	60,18,0,61,61	2	seven	55
+char 8	60,13,-2,59,62	2	eight	56
+char 9	60,9,-2,57,62	2	nine	57
+char :	60,24,-2,44,39	0	colon	58
+char ;	60,16,-11,44,39	1	semicolon	59
+char <	60,10,4,61,47	0	less	60
+char =	60,11,14,60,38	0	equal	61
+char eq	"
+char >	60,9,4,60,47	0	greater	62
+char ?	60,22,-2,58,57	2	question	63
+char @	60,13,-2,58,62	3	at	64
+char at	"
+char A	60,0,0,61,56	2	A	65
+char B	60,4,0,62,56	2	B	66
+char C	60,9,-2,66,58	2	C	67
+char D	60,4,0,65,56	2	D	68
+char E	60,5,0,66,56	2	E	69
+char F	60,5,0,66,56	2	F	70
+char G	60,8,-2,65,58	2	G	71
+char H	60,3,0,69,56	2	H	72
+char I	60,10,0,62,56	2	I	73
+char J	60,5,-2,69,56	3	J	74
+char K	60,4,0,67,56	2	K	75
+char L	60,5,0,61,56	2	L	76
+char M	60,0,0,72,56	2	M	77
+char N	60,1,-1,71,56	2	N	78
+char O	60,9,-2,63,58	2	O	79
+char P	60,8,0,64,56	2	P	80
+char Q	60,10,-14,63,58	3	Q	81
+char R	60,4,0,60,56	2	R	82
+char S	60,8,-2,65,58	2	S	83
+char T	60,11,0,67,56	2	T	84
+char U	60,13,-2,70,56	2	U	85
+char V	60,11,-1,72,56	2	V	86
+char W	60,11,-1,72,56	2	W	87
+char X	60,2,0,68,56	2	X	88
+char Y	60,13,0,70,56	2	Y	89
+char Z	60,9,0,61,56	2	Z	90
+char [	60,25,-11,57,62	3	bracketleft	91
+char lB	"
+char \	60,25,-8,47,63	2	backslash	92
+char bs	"
+char rs	"
+char ]	60,14,-11,46,62	3	bracketright	93
+char rB	"
+char ha	60,18,35,59,62	3	asciicircum	94
+char _	60,-3,-13,58,-8	1	underscore	95
+char ru	"
+char ul	"
+char ‘	60,34,33,46,56	3	quoteleft	96
+char `	"
+char oq	"
+char a	60,8,-2,57,44	0	a	97
+char b	60,3,-2,63,63	2	b	98
+char c	60,11,-2,61,44	0	c	99
+char d	60,9,-2,64,63	2	d	100
+char e	60,11,-2,60,44	0	e	101
+char f	60,11,0,66,63	2	f	102
+char g	60,6,-16,66,44	1	g	103
+char h	60,3,0,59,63	2	h	104
+char i	60,10,0,52,66	2	i	105
+char j	60,5,-16,55,66	3	j	106
+char k	60,6,0,63,63	2	k	107
+char l	60,10,0,52,63	2	l	108
+char m	60,-1,0,62,44	0	m	109
+char n	60,3,0,59,44	0	n	110
+char o	60,10,-2,59,44	0	o	111
+char p	60,-2,-16,61,44	1	p	112
+char q	60,9,-16,68,44	1	q	113
+char r	60,6,0,64,44	0	r	114
+char s	60,8,-2,58,44	0	s	115
+char t	60,17,-2,56,56	2	t	116
+char u	60,10,-2,57,43	0	u	117
+char v	60,9,-1,68,43	0	v	118
+char w	60,8,-1,70,43	0	w	119
+char x	60,2,0,66,43	0	x	120
+char y	60,0,-16,68,43	1	y	121
+char z	60,10,0,59,43	0	z	122
+char {	60,23,-11,57,62	2	braceleft	123
+char lC	"
+char |	60,22,-25,49,75	3	bar	124
+char or	"
+char ba	"
+char }	60,14,-11,48,62	2	braceright	125
+char rC	"
+char ti	60,12,20,60,32	0	asciitilde	126
+char ¡	60,23,-16,45,43	1	exclamdown	161
+char !!	"
+char r!	"
+char ¢	60,15,-5,59,61	2	cent	162
+char c|	"
+char ct	"
+char £	60,12,-2,62,61	2	sterling	163
+char L-	"
+char ps	"
+char ⁄	60,8,-6,65,67	2	fraction	164
+char fr	"
+char ¥	60,12,0,69,56	2	yen	165
+char Y-	"
+char yn	"
+char ƒ	60,-3,-14,67,62	2	florin	166
+char fn	"
+char §	60,10,-8,59,58	2	section	167
+char so	"
+char sc	"
+char ¤	60,9,6,63,51	0	currency	168
+char xo	"
+char cr	"
+char aq	60,35,33,46,56	2	quotesingle	169
+char “	60,26,33,54,56	2	quotedblleft	170
+char ``	"
+char lq	"
+char «	60,9,7,65,45	0	guillemotleft	171
+char <<	"
+char Fo	"
+char ‹	60,20,7,54,45	0	guilsinglleft	172
+char fo	"
+char ›	60,17,7,51,45	0	guilsinglright	173
+char fc	"
+char ﬁ	60,0,0,62,63	2	fi	174
+char fi	"
+char ﬂ	60,0,0,62,63	2	fl	175
+char fl	"
+char –	60,12,23,59,29	0	endash	177
+char en	"
+char \-	"
+char †	60,22,-8,55,58	2	dagger	178
+char dg	"
+char ‡	60,16,-8,55,58	2	daggerdbl	179
+char dd	"
+char ·	60,28,19,43,33	0	periodcentered	180
+char .^	"
+char ¶	60,10,-8,63,56	2	paragraph	182
+char P!	"
+char pg	"
+char •	60,22,13,49,38	0	bullet	183
+char bu	"
+char ‚	60,19,-13,40,10	0	quotesinglbase	184
+char bq	"
+char „	60,12,-13,48,10	0	quotedblbase	185
+char ”	60,21,33,58,56	2	quotedblright	186
+char ''	"
+char rq	"
+char »	60,6,7,62,45	0	guillemotright	187
+char >>	"
+char Fc	"
+char …	60,5,-2,58,11	0	ellipsis	188
+char el	"
+char ‰	60,6,-2,63,62	2	perthousand	189
+char %0	"
+char ¿	60,11,-16,47,43	1	questiondown	191
+char ??	"
+char r?	"
+char ga	60,29,50,48,67	2	grave	193
+char \`	"
+char ´	60,35,50,61,67	2	acute	194
+char aa	"
+char \'	"
+char ˆ	60,23,48,58,65	2	circumflex	195
+char ^	"
+char ^a	"
+char ˜	60,21,49,63,61	2	tilde	196
+char ~	"
+char ¯	60,23,53,60,57	2	macron	197
+char -a	"
+char ˘	60,28,50,58,61	2	breve	198
+char Ua	"
+char ˙	60,37,54,48,64	2	dotaccent	199
+char .a	"
+char ¨	60,27,54,58,64	2	dieresis	200
+char ""	"
+char :a	"
+char ˚	60,33,46,50,63	2	ring	202
+char oa	"
+char ¸	60,20,-15,34,1	0	cedilla	203
+char ,,	"
+char ,a	"
+char ˝	60,24,50,68,67	2	hungarumlaut	205
+char "a	"
+char ˛	60,19,-17,38,0	1	ogonek	206
+char Ca	"
+char ˇ	60,26,49,61,67	2	caron	207
+char va	"
+char —	60,5,23,66,29	0	emdash	208
+char em	"
+char --	"
+char Æ	60,0,0,66,56	2	AE	225
+char AE	"
+char ª	60,21,25,51,58	2	ordfeminine	227
+char a_	"
+char Ł	60,5,0,61,56	2	Lslash	232
+char Ø	60,9,-8,63,63	2	Oslash	233
+char O/	"
+char Œ	60,6,0,67,56	2	OE	234
+char OE	"
+char º	60,21,25,54,58	2	ordmasculine	235
+char o_	"
+char æ	60,4,-2,63,44	0	ae	241
+char ae	"
+char ı	60,10,0,52,43	0	dotlessi	245
+char ł	60,10,0,59,63	2	lslash	248
+char ø	60,10,-8,59,51	0	oslash	249
+char o/	"
+char œ	60,5,-2,62,44	0	oe	250
+char oe	"
+char ß	60,5,-2,62,63	2	germandbls	251
+char ss	"
+char Ï	60,10,0,62,75	2	Idieresis	
+char I:	"
+char é	60,11,-2,61,67	2	eacute	
+char e'	"
+char ă	60,8,-2,58,61	2	abreve	
+char ű	60,10,-2,72,67	2	uhungarumlaut	
+char u"	"
+char ě	60,11,-2,61,67	2	ecaron	
+char e<	"
+char Ÿ	60,13,0,70,75	2	Ydieresis	
+char Y:	"
+char ÷	60,14,5,57,47	0	divide	
+char di	"
+char -:	"
+char Ý	60,13,0,70,81	2	Yacute	
+char Y'	"
+char Â	60,0,0,61,79	2	Acircumflex	
+char A^	"
+char á	60,8,-2,61,67	2	aacute	
+char a'	"
+char Û	60,13,-2,70,79	2	Ucircumflex	
+char U^	"
+char ý	60,0,-16,68,67	3	yacute	
+char y'	"
+char ș	60,8,-25,58,44	1	scommaaccent	
+char ê	60,11,-2,60,65	2	ecircumflex	
+char e^	"
+char Ů	60,13,-2,70,76	2	Uring	
+char U*	"
+char Ü	60,13,-2,70,75	2	Udieresis	
+char U:	"
+char ą	60,8,-17,57,44	1	aogonek	
+char Ú	60,13,-2,70,81	2	Uacute	
+char U'	"
+char ų	60,10,-17,57,43	1	uogonek	
+char Ë	60,5,0,66,75	2	Edieresis	
+char E:	"
+char Đ	60,4,0,65,56	2	Dcroat	
+char 	60,15,-25,32,-6	1	commaaccent	
+char ©	60,5,-2,67,58	2	copyright	
+char co	"
+char Ē	60,5,0,66,70	2	Emacron	
+char č	60,11,-2,61,67	2	ccaron	
+char c<	"
+char å	60,8,-2,57,63	2	aring	
+char a*	"
+char Ņ	60,1,-25,71,56	3	Ncommaaccent	
+char ĺ	60,10,0,64,81	2	lacute	
+char à	60,8,-2,57,67	2	agrave	
+char a`	"
+char Ţ	60,11,-25,67,56	3	Tcommaaccent	
+char Ć	60,9,-2,66,81	2	Cacute	
+char ã	60,8,-2,63,61	2	atilde	
+char a~	"
+char Ė	60,5,0,66,75	2	Edotaccent	
+char š	60,8,-2,61,67	2	scaron	
+char s<	"
+char ş	60,8,-15,58,44	0	scedilla	
+char í	60,10,0,61,67	2	iacute	
+char i'	"
+char ◊	60,9,0,52,71	2	lozenge	
+char lz	"
+char Ř	60,4,0,64,80	2	Rcaron	
+char R<	"
+char Ģ	60,8,-25,65,58	3	Gcommaaccent	
+char û	60,10,-2,57,65	2	ucircumflex	
+char u^	"
+char â	60,8,-2,58,65	2	acircumflex	
+char a^	"
+char Ā	60,0,0,61,70	2	Amacron	
+char ř	60,6,0,64,67	2	rcaron	
+char r<	"
+char ç	60,11,-15,61,44	0	ccedilla	
+char c,	"
+char Ż	60,9,0,61,75	2	Zdotaccent	
+char Þ	60,8,0,61,56	2	Thorn	
+char TH	"
+char Ō	60,9,-2,63,70	2	Omacron	
+char Ŕ	60,4,0,67,81	2	Racute	
+char Ś	60,8,-2,65,81	2	Sacute	
+char ď	60,9,-2,85,63	2	dcaron	
+char d<	"
+char Ū	60,13,-2,70,70	2	Umacron	
+char ů	60,10,-2,57,63	2	uring	
+char u*	"
+char ³	60,21,24,50,62	2	threesuperior	
+char 3^	"
+char Ò	60,9,-2,63,81	2	Ograve	
+char O`	"
+char À	60,0,0,61,81	2	Agrave	
+char A`	"
+char Ă	60,0,0,61,73	2	Abreve	
+char ×	60,10,4,61,47	0	multiply	
+char xx	"
+char mu	"
+char ú	60,10,-2,60,67	2	uacute	
+char u'	"
+char Ť	60,11,0,67,80	2	Tcaron	
+char T<	"
+char ∂	60,5,-4,55,71	2	partialdiff	
+char pd	"
+char ÿ	60,0,-16,68,62	3	ydieresis	
+char y:	"
+char Ń	60,1,-1,71,81	2	Nacute	
+char î	60,10,0,55,65	2	icircumflex	
+char i^	"
+char Ê	60,5,0,66,79	2	Ecircumflex	
+char E^	"
+char ä	60,8,-2,58,62	2	adieresis	
+char a:	"
+char ë	60,11,-2,60,62	2	edieresis	
+char e:	"
+char ć	60,11,-2,61,67	2	cacute	
+char ń	60,3,0,60,67	2	nacute	
+char ū	60,10,-2,60,57	2	umacron	
+char Ň	60,1,-1,71,80	2	Ncaron	
+char Í	60,10,0,64,81	2	Iacute	
+char I'	"
+char ±	60,10,4,59,56	2	plusminus	
+char +-	"
+char ¦	60,24,-18,47,68	3	brokenbar	
+char ||	"
+char ®	60,5,-2,67,58	2	registered	
+char ro	"
+char rg	"
+char Ğ	60,8,-2,65,73	2	Gbreve	
+char İ	60,10,0,62,75	2	Idotaccent	
+char ∑	60,2,-1,67,71	2	summation	
+char su	"
+char È	60,5,0,66,81	2	Egrave	
+char E`	"
+char ŕ	60,6,0,64,67	2	racute	
+char ō	60,10,-2,60,57	2	omacron	
+char Ź	60,9,0,67,81	2	Zacute	
+char Ž	60,9,0,64,80	2	Zcaron	
+char Z<	"
+char ≥	60,10,0,59,71	2	greaterequal	
+char >=	"
+char Ð	60,4,0,65,56	2	Eth	
+char D-	"
+char Ç	60,9,-15,66,58	2	Ccedilla	
+char C,	"
+char ļ	60,10,-25,52,63	3	lcommaaccent	
+char ť	60,17,-2,59,72	2	tcaron	
+char t<	"
+char ę	60,11,-17,60,44	1	eogonek	
+char Ų	60,12,-17,70,56	3	Uogonek	
+char Á	60,0,0,66,81	2	Aacute	
+char A'	"
+char Ä	60,0,0,61,75	2	Adieresis	
+char A:	"
+char A"	"
+char è	60,11,-2,60,67	2	egrave	
+char e`	"
+char ź	60,10,0,61,67	2	zacute	
+char į	60,10,-17,52,66	3	iogonek	
+char Ó	60,9,-2,64,81	2	Oacute	
+char O'	"
+char ó	60,10,-2,61,67	2	oacute	
+char o'	"
+char ā	60,8,-2,60,57	2	amacron	
+char ś	60,8,-2,61,67	2	sacute	
+char ï	60,10,0,55,62	2	idieresis	
+char i:	"
+char Ô	60,9,-2,63,79	2	Ocircumflex	
+char O^	"
+char Ù	60,13,-2,70,81	2	Ugrave	
+char U`	"
+char ∆	60,1,0,60,69	2	Delta	
+char *D	"
+char Δ	"
+char þ	60,-2,-16,61,63	3	thorn	
+char th	"
+char ²	60,23,25,54,62	2	twosuperior	
+char 2^	"
+char Ö	60,9,-2,63,75	2	Odieresis	
+char O:	"
+char µ	60,7,-16,57,43	1	mu	
+char /u	"
+char *m	"
+char μ	"
+char ì	60,10,0,52,67	2	igrave	
+char i`	"
+char ő	60,10,-2,72,67	2	ohungarumlaut	
+char o"	"
+char Ę	60,5,-17,66,56	3	Eogonek	
+char đ	60,9,-2,70,63	2	dcroat	
+char ¾	60,7,-6,66,67	2	threequarters	
+char 34	"
+char Ş	60,8,-15,65,58	2	Scedilla	
+char ľ	60,10,0,67,63	2	lcaron	
+char Ķ	60,4,-25,67,56	3	Kcommaaccent	
+char Ĺ	60,5,0,61,81	2	Lacute	
+char ™	60,8,26,74,56	2	trademark	
+char tm	"
+char ė	60,11,-2,60,62	2	edotaccent	
+char Ì	60,10,0,62,81	2	Igrave	
+char I`	"
+char Ī	60,10,0,63,70	2	Imacron	
+char Ľ	60,5,0,63,56	2	Lcaron	
+char ½	60,7,-6,67,67	2	onehalf	
+char 12	"
+char ≤	60,10,0,65,71	2	lessequal	
+char <=	"
+char ô	60,10,-2,59,65	2	ocircumflex	
+char o^	"
+char ñ	60,3,0,63,61	2	ntilde	
+char n~	"
+char Ű	60,13,-2,76,81	2	Uhungarumlaut	
+char U"	"
+char É	60,5,0,67,81	2	Eacute	
+char E'	"
+char ē	60,11,-2,60,57	2	emacron	
+char ğ	60,6,-16,66,61	3	gbreve	
+char ¼	60,7,-6,67,67	2	onequarter	
+char 14	"
+char Š	60,8,-2,67,80	2	Scaron	
+char S<	"
+char Ș	60,8,-25,65,58	3	Scommaaccent	
+char Ő	60,9,-2,75,81	2	Ohungarumlaut	
+char O"	"
+char °	60,21,27,58,62	2	degree	
+char 0^	"
+char de	"
+char ò	60,10,-2,59,67	2	ograve	
+char o`	"
+char Č	60,9,-2,67,80	2	Ccaron	
+char C<	"
+char ù	60,10,-2,57,67	2	ugrave	
+char u`	"
+char √	60,9,-2,77,79	2	radical	
+char sr	"
+char Ď	60,4,0,65,80	2	Dcaron	
+char D<	"
+char ŗ	60,6,-25,64,44	1	rcommaaccent	
+char Ñ	60,1,-1,71,73	2	Ntilde	
+char N~	"
+char õ	60,10,-2,63,61	2	otilde	
+char o~	"
+char Ŗ	60,4,-25,60,56	3	Rcommaaccent	
+char Ļ	60,5,-25,61,56	3	Lcommaaccent	
+char Ã	60,0,0,66,73	2	Atilde	
+char A~	"
+char Ą	60,0,-17,61,56	3	Aogonek	
+char Å	60,0,0,61,75	2	Aring	
+char A*	"
+char Õ	60,9,-2,66,73	2	Otilde	
+char O~	"
+char ż	60,10,0,59,62	2	zdotaccent	
+char Ě	60,5,0,66,80	2	Ecaron	
+char Į	60,10,-17,62,56	3	Iogonek	
+char ķ	60,6,-25,63,63	3	kcommaaccent	
+char −	60,13,23,58,28	0	minus	
+char mi	"
+char Î	60,10,0,62,79	2	Icircumflex	
+char I^	"
+char ň	60,3,0,61,67	2	ncaron	
+char n<	"
+char ţ	60,17,-25,56,56	3	tcommaaccent	
+char ¬	60,16,11,59,37	0	logicalnot	
+char -,	"
+char no	"
+char ö	60,10,-2,59,62	2	odieresis	
+char o:	"
+char ü	60,10,-2,58,62	2	udieresis	
+char u:	"
+char ≠	60,4,-2,62,53	0	notequal	
+char !=	"
+char ģ	60,6,-16,66,71	3	gcommaaccent	
+char ð	60,10,-2,64,63	2	eth	
+char d-	"
+char ž	60,10,0,62,67	2	zcaron	
+char z<	"
+char ņ	60,3,-25,59,44	1	ncommaaccent	
+char ¹	60,23,25,49,62	2	onesuperior	
+char 1^	"
+char ī	60,10,0,54,57	2	imacron	
+char €	60	0	Euro	
+char Eu	"

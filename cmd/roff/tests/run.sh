@@ -90,6 +90,15 @@ want mdoc.man
 "$tbl" "$tmp/mdoc.man" | "$troff" -F $roff/font -M $roff/tmac -T term -man >"$tmp/page.z" || status=1
 "$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/mdoc.txt" || status=1
 want mdoc.txt
+# the same page for paper, with the device of share/roff which needs no option
+"$troff" -F $roff/font -M $roff/tmac -man <"$tmp/mdoc.man" >"$tmp/paper.z" 2>"$tmp/err" || status=1
+"$dpost" -F $roff/font <"$tmp/paper.z" >"$tmp/paper.pdf" 2>>"$tmp/err" || status=1
+if [ ! -s "$tmp/err" ] && grep -q 'BaseFont /Times-Roman' "$tmp/paper.pdf" && grep -q '^%%EOF' "$tmp/paper.pdf"; then
+	printf 'ok a page for paper\n'
+else
+	printf 'FAIL a page for paper\n'
+	status=1
+fi
 # the font of the terminal is kept as mkfn writes it
 "$mkfn" -c 24 >"$tmp/term.font" || status=1
 if cmp -s "$tmp/term.font" $roff/font/devterm/R; then

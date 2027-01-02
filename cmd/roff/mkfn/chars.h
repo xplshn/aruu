@@ -16,6 +16,9 @@ static const char *const agl_exceptions[][2] = {
     {"'", "aq"}, /* quotesingle; using quoteright for ' */
     {"~", "ti"}, /* asciitilde; using tilde for ~ */
     {"^", "ha"}, /* asciicircum; using circumflex for ^ */
+    /* the list gives the angle brackets code points unicode has since given up */
+    {"\u2329", "\u27e8"},
+    {"\u232a", "\u27e9"},
 };
 
 /* a character and the other names troff has for it */
@@ -288,8 +291,8 @@ static const char *const alts[][8] = {
     {"〉", "b>"},
     {"◊", "lz"},
     {"○", "ci"},
-    {"⟨", "la"},
-    {"⟩", "ra"},
+    {"⟨", "la", "b<"},
+    {"⟩", "ra", "b>"},
     {"", "co"},
     {"", "rg"},
     {"", "tm"},
