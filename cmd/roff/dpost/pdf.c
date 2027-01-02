@@ -39,6 +39,7 @@ static int  pages_object, root_object;
 
 static struct list page_objects, annotations;
 static int         npages;
+static int         part; /* the page of the output being written, from 1 */
 static int         outline_object, dests_object;
 
 static struct sbuf pg; /* the content of the page */
@@ -860,9 +861,10 @@ done:
 static void
 absolute(int h, int v)
 {
-  sbuf_cut(&tmp, 0);
-  position(&tmp, llround(h * 100.0 * job.magnify), llround(v * 100.0 * job.magnify));
-  out("%s", sbuf_buf(&tmp));
+  double x = h * job.magnify * 72 / dev_res, y = height - v * job.magnify * 72 / dev_res;
+
+  post_onsheet(part, &x, &y);
+  out("%.2f %.2f", x, y);
 }
 
 #if FEATURE_DPOST_LINKS
@@ -879,17 +881,21 @@ pdf_link(const char *target, int w, int h)
   if (*target == '#')
     out("  /A << /S /GoTo /D /%s >>\n", name(target + 1));
   else if (isdigit((unsigned char)*target) && atoi(target) > 0)
-    out("  /Dest [ %d 0 R /XYZ null null null ]\n", pageobject(atoi(target) - 1));
+    out("  /Dest [ %d 0 R /XYZ null null null ]\n", pageobject(post_sheet(atoi(target)) - 1));
   else
     out("  /A << /S /URI /URI %s >>\n", string(target));
   out(">>\n");
   endobject();
 }
 
-static int
-top_of(const struct dest *d)
+/* the page and the view of a place, as the end of a destination */
+static void
+view(const struct dest *d)
 {
-  return height - (int)llround(d->off * job.magnify * 72 / dev_res);
+  double x, y;
+  int    sheet = post_place(d->page, d->off, &x, &y);
+
+  out("[ %d 0 R /XYZ %.0f %.0f 0 ]\n", pageobject(sheet - 1), x, y);
 }
 
 static void
@@ -899,12 +905,12 @@ pdf_names(const struct dest *d, size_t n)
 
   dests_object = beginobject(0);
   out("<<\n");
-  for (i = 0; i < n; i++)
-    if (d[i].page)
-      out("  /%s [ %d 0 R /XYZ 0 %d 0 ]\n",
-          name(d[i].text),
-          pageobject(d[i].page - 1),
-          top_of(&d[i]));
+  for (i = 0; i < n; i++) {
+    if (d[i].page) {
+      out("  /%s ", name(d[i].text));
+      view(&d[i]);
+    }
+  }
   out(">>\n");
   endobject();
 }
@@ -950,8 +956,10 @@ pdf_marks(const struct dest *d, size_t n)
       out("  /Prev %d 0 R\n", object[k - 1]);
     if (below)
       out("  /Count %zu\n  /First %d 0 R\n  /Last %d 0 R\n", below, object[i + 1], object[child]);
-    if (d[i].page)
-      out("  /Dest [ %d 0 R /XYZ 0 %d 0 ]\n", pageobject(d[i].page - 1), top_of(&d[i]));
+    if (d[i].page) {
+      out("  /Dest ");
+      view(&d[i]);
+    }
     out(">>\n");
     endobject();
   }
@@ -991,20 +999,33 @@ pdf_begin(void)
   newobject(); /* the first number stands for no object */
   root_object  = newobject();
   pages_object = newobject();
-  width        = (job.width * 72 + 127) / 254;
-  height       = (job.height * 72 + 127) / 254;
-  linewidth    = job.linewidth;
+  post_paper(&width, &height);
+  linewidth = job.linewidth;
   out("%%PDF-1.6\n\n");
+}
+
+static void
+pdf_sheet(int number, int ordinal)
+{
+  (void)number;
+  (void)ordinal;
+  sbuf_cut(&pg, 0);
 }
 
 static void
 pdf_page(int number, int ordinal)
 {
   (void)number;
-  (void)ordinal;
-  sbuf_cut(&pg, 0);
+  part   = ordinal;
   text_h = text_v = text_font = text_size = colour = 0;
-  font                                             = -1;
+  font = line_page = -1; /* what a page sets is not there on the next */
+  if (job.up > 1) {      /* onto its part of the sheet, with a line around it */
+    double m[6];
+
+    post_lay(ordinal, m);
+    sbuf_printf(&pg, "q %.5f %.5f %.5f %.5f %.3f %.3f cm\n", m[0], m[1], m[2], m[3], m[4], m[5]);
+    sbuf_printf(&pg, "q %.3f w 0 0 %d %d re S Q\n", 0.1 / (fabs(m[0]) + fabs(m[1])), width, height);
+  }
   if (job.magnify != 1) /* about the top left corner */
     sbuf_printf(
         &pg, "q %.5f 0 0 %.5f 0 %.3f cm\n", job.magnify, job.magnify, height * (1 - job.magnify)
@@ -1014,14 +1035,21 @@ pdf_page(int number, int ordinal)
 static void
 pdf_pageend(void)
 {
-  int content, i;
-
   textend();
   if (turned) /* a turn ends with its page */
     sbuf_append(&pg, "Q\n");
   turned = 0;
   if (job.magnify != 1)
     sbuf_append(&pg, "Q\n");
+  if (job.up > 1)
+    sbuf_append(&pg, "Q\n");
+}
+
+static void
+pdf_sheetend(void)
+{
+  int content, i;
+
   content = beginobject(0);
   out("<<\n  /Length %d\n>>\nstream\n", MAX(0, sbuf_len(&pg) - 1));
   outmem(sbuf_buf(&pg), sbuf_len(&pg));
@@ -1123,6 +1151,8 @@ const struct backend pdf_backend = {
     .end       = pdf_end,
     .page      = pdf_page,
     .pageend   = pdf_pageend,
+    .sheet     = pdf_sheet,
+    .sheetend  = pdf_sheetend,
     .glyph     = pdf_glyph,
     .path      = pdf_path,
     .line      = pdf_line,

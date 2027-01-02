@@ -37,6 +37,7 @@ struct job {
   int    width, height; /* of the paper, in tenths of a millimetre */
   int    linewidth;     /* of lines, in thousandths of an em */
   int    copies;
+  int    up; /* pages on each sheet of paper */
   double magnify;
   int    glyph_names; /* PostScript draws every glyph by its name */
 };
@@ -66,6 +67,9 @@ struct backend {
   void (*end)(void);
   void (*page)(int number, int ordinal); /* what troff calls it, and which of the output it is */
   void (*pageend)(void);
+  /* a sheet of paper, around the one or more pages on it. NULL when it has one page */
+  void (*sheet)(int number, int ordinal);
+  void (*sheetend)(void);
   void (*glyph)(struct glyph *g, const char *name);
   void (*path)(void);
   void (*line)(int h, int v);
@@ -89,6 +93,17 @@ extern const struct backend txt_backend;
 #if FEATURE_DPOST_PDF
 extern const struct backend pdf_backend;
 #endif
+
+/* the paper in points */
+void post_paper(int *width, int *height);
+/* the sheet a page of the output is on, both counted from 1 */
+int post_sheet(int page);
+/* the matrix from the points of a page to those of its sheet, as PDF and PostScript take it */
+void post_lay(int page, double m[6]);
+/* a point of a page moved to where it is on the sheet */
+void post_onsheet(int page, double *x, double *y);
+/* where the place so far down a page, in units of the device, is on its sheet. the sheet */
+int post_place(int page, int down, double *x, double *y);
 
 /* the fonts of the device the input was formatted for */
 void         dev_open(const char *dir, const char *device);

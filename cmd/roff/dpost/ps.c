@@ -391,7 +391,7 @@ ps_link(const char *target, int w, int h)
     printf("/Dest ");
     name_of(target + 1);
   } else if (isdigit((unsigned char)*target)) {
-    printf("/Page %d", atoi(target));
+    printf("/Page %d", post_sheet(atoi(target)));
   } else {
     printf("/Action << /Subtype /URI /URI ");
     print_string(target);
@@ -400,11 +400,20 @@ ps_link(const char *target, int w, int h)
   printf(" /Subtype /Link /LNK pdfmark\n");
 }
 
+/* /Page and /View of a place */
 static void
 view(const struct dest *d)
 {
-  if (d->off > 0)
-    printf(" /View [/XYZ null %d null]", (height - d->off) * 72 / dev_res);
+  double x, y;
+
+  printf(" /Page %d", post_place(d->page, d->off, &x, &y));
+  if (d->off <= 0)
+    return;
+  /* across the sheet is as it was when one page fills it */
+  if (job.up > 1)
+    printf(" /View [/XYZ %.0f %.0f null]", x, y);
+  else
+    printf(" /View [/XYZ null %.0f null]", y);
 }
 
 static void
@@ -417,7 +426,6 @@ ps_names(const struct dest *d, size_t n)
       continue;
     printf("[ /Dest ");
     name_of(d[i].text);
-    printf(" /Page %d", d[i].page);
     view(&d[i]);
     printf(" /DEST pdfmark\n");
   }
@@ -435,11 +443,10 @@ ps_marks(const struct dest *d, size_t n)
       below += d[j].level == d[i].level + 1;
     printf("[ /Title ");
     print_string(d[i].text);
-    if (d[i].page)
-      printf(" /Page %d", d[i].page);
     if (below)
       printf(" /Count %d", below);
-    view(&d[i]);
+    if (d[i].page)
+      view(&d[i]);
     printf(" /OUT pdfmark\n");
   }
 }
@@ -486,11 +493,55 @@ ps_set(const char *name, const char *value)
 
 static int npages;
 
+/* the page onto its part of the sheet, with a line around it. the matrix is between points,
+ * while what is in force has its origin at the top left and the units of the device */
+static void
+onto_part(int page)
+{
+  double m[6], unit = 72.0 / dev_res, scale;
+  int    w, h;
+
+  post_paper(&w, &h);
+  post_lay(page, m);
+  printf(
+      "[%.5f %.5f %.5f %.5f %.2f %.2f] concat\n",
+      m[0],
+      m[1],
+      m[2],
+      m[3],
+      (m[2] * h + m[4]) / unit,
+      (m[3] * h + m[5] - h) / unit
+  );
+  scale = fabs(m[0]) + fabs(m[1]);
+  printf(
+      "gsave %.2f setlinewidth 0 0 moveto %.0f 0 rlineto 0 %.0f rlineto %.0f 0 rlineto"
+      " closepath stroke grestore newpath\n",
+      0.1 / scale / unit,
+      w / unit,
+      -h / unit,
+      -w / unit
+  );
+}
+
+static void
+ps_sheet(int number, int ordinal)
+{
+  npages = ordinal;
+  printf("%%%%Page: %d %d\n", job.up > 1 ? ordinal : number, ordinal);
+}
+
+static void
+ps_sheetend(void)
+{
+  printf("showpage\n");
+}
+
 static void
 ps_page(int number, int ordinal)
 {
-  npages = ordinal;
-  printf("%%%%Page: %d %d\n/saveobj save def\nmark\n%d pagesetup\n", number, ordinal, number);
+  printf("/saveobj save def\nmark\n%d pagesetup\n", number);
+  if (job.up > 1)
+    onto_part(ordinal);
   if (job.magnify != 1)
     printf("%.4f dup scale\n", job.magnify);
   /* a restored state holds none of what was set */
@@ -509,19 +560,22 @@ ps_pageend(void)
 #if FEATURE_DPOST_SETTINGS
   in_page = 0;
 #endif
-  printf("cleartomark\nshowpage\nsaveobj restore\n");
+  printf("cleartomark\nsaveobj restore\n");
 }
 
 static void
 ps_begin(void)
 {
+  int w, h;
+
   height = job.height * dev_res / 254;
   printf("%%!PS-Adobe-2.0\n%%%%Version: 1.0\n");
   if (info[INFO_TITLE])
     printf("%%%%Title: %.*s\n", (int)strcspn(info[INFO_TITLE], "\r\n"), info[INFO_TITLE]);
   printf("%%%%Creator: troff\n%%%%DocumentFonts: (atend)\n%%%%Pages: (atend)\n%%%%EndComments\n");
   printf("%%%%BeginProlog\n/resolution %d def\n", dev_res);
-  printf("/pagesize [%d %d] def\n", (job.width * 72 + 127) / 254, (job.height * 72 + 127) / 254);
+  post_paper(&w, &h);
+  printf("/pagesize [%d %d] def\n", w, h);
   printf("/linewidth %d.%02d def\n\n%s", job.linewidth / 100, job.linewidth % 100, prolog);
   printf("%%%%EndProlog\n%%%%BeginSetup\n");
   printf("<< /PageSize pagesize /ImagingBBox null >> setpagedevice\n");
@@ -559,6 +613,8 @@ const struct backend ps_backend = {
     .end       = ps_end,
     .page      = ps_page,
     .pageend   = ps_pageend,
+    .sheet     = ps_sheet,
+    .sheetend  = ps_sheetend,
     .glyph     = ps_glyph,
     .path      = ps_path,
     .line      = ps_line,

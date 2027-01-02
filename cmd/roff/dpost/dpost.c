@@ -30,7 +30,9 @@
 #include "post.h"
 
 struct cursor at;
-struct job    job = {.width = 2100, .height = 2970, .linewidth = 40, .copies = 1, .magnify = 1};
+struct job    job = {
+       .width = 2100, .height = 2970, .linewidth = 40, .copies = 1, .up = 1, .magnify = 1
+};
 
 const char *const info_keys[NINFO] = {"Title", "Author", "Subject", "Keywords", "Creator"};
 const char       *info[NINFO]      = {[INFO_CREATOR] = "troff"};
@@ -748,6 +750,8 @@ endpage(void)
 {
   if (inpage && out->pageend)
     out->pageend();
+  if (inpage && out->sheetend && npages % job.up == 0)
+    out->sheetend();
   inpage = 0;
 }
 
@@ -779,6 +783,8 @@ newpage(int number)
     numbers  = ereallocarray(numbers, pages_sz, sizeof(numbers[0]));
   }
   numbers[npages++] = number;
+  if (out->sheet && (npages - 1) % job.up == 0)
+    out->sheet(number, post_sheet((int)npages));
   if (out->page)
     out->page(number, (int)npages);
 }
@@ -924,12 +930,102 @@ finish(void)
   endpage();
   if (!begun)
     return;
+  /* the last sheet may have room left */
+  if (backend->sheetend && npages % job.up)
+    backend->sheetend();
 #if FEATURE_DPOST_LINKS
   place(&names, backend->names);
   place(&marks, backend->marks);
 #endif
   if (backend->end)
     backend->end();
+}
+
+void
+post_paper(int *width, int *height)
+{
+  *width  = (job.width * 72 + 127) / 254;
+  *height = (job.height * 72 + 127) / 254;
+}
+
+int
+post_sheet(int page)
+{
+  return (page - 1) / job.up + 1;
+}
+
+/* the pages of a sheet are in rows, filled from the top left, with as many across as
+ * down or one more. the sheet is turned when that leaves them larger */
+void
+post_lay(int page, double m[6])
+{
+  const double edge = 5; /* room for the lines around the pages */
+  int          i    = (page - 1) % job.up;
+  int          w, h, across = 1, down, turned;
+  double       free_w, free_h, upright, sideways, scale, x, y;
+
+  if (job.up == 1) {
+    m[0] = m[3] = 1;
+    m[1] = m[2] = m[4] = m[5] = 0;
+    return;
+  }
+  post_paper(&w, &h);
+  while (across * across < job.up)
+    across++;
+  down = (job.up + across - 1) / across;
+  if (w > h) {
+    int t  = across;
+    across = down;
+    down   = t;
+  }
+  free_w   = w - 2 * edge;
+  free_h   = h - 2 * edge;
+  upright  = MIN(free_w / ((double)across * w), free_h / ((double)down * h));
+  sideways = MIN(free_h / ((double)across * w), free_w / ((double)down * h));
+  turned   = sideways > upright;
+  scale    = turned ? sideways : upright;
+  /* from the lower left corner of the sheet as it is read */
+  x = ((turned ? free_h : free_w) - across * scale * w) / 2 + (i % across) * scale * w;
+  y = ((turned ? free_w : free_h) - down * scale * h) / 2 + (down - 1 - i / across) * scale * h;
+  if (turned) { /* a quarter turn, with the tops of the pages to the left of the paper */
+    m[0] = m[3] = 0;
+    m[1]        = scale;
+    m[2]        = -scale;
+    m[4]        = w - edge - y;
+    m[5]        = edge + x;
+  } else {
+    m[0] = m[3] = scale;
+    m[1] = m[2] = 0;
+    m[4]        = edge + x;
+    m[5]        = edge + y;
+  }
+}
+
+void
+post_onsheet(int page, double *x, double *y)
+{
+  double m[6], px = *x, py = *y;
+
+  post_lay(page, m);
+  *x = m[0] * px + m[2] * py + m[4];
+  *y = m[1] * px + m[3] * py + m[5];
+}
+
+int
+post_place(int page, int down, double *x, double *y)
+{
+  double m[6];
+  int    w, h;
+
+  post_paper(&w, &h);
+  *x = 0;
+  *y = h - down * job.magnify * 72 / dev_res;
+  post_onsheet(page, x, y);
+  /* a turned page reads across the sheet, which is then shown from its top */
+  post_lay(page, m);
+  if (m[1] != 0)
+    *y = h;
+  return post_sheet(page);
 }
 
 /* -o: pages and ranges of them, such as 1,3-5,-2,8- */
@@ -1089,7 +1185,7 @@ static const struct backend *const backends[] = {
 // ?man too.
 // ?man
 #endif
-// ?man -c copies: Print this many copies of each page.
+// ?man -c copies: Print this many copies of each sheet.
 // ?man -d name=value: Set a variable of the format. Text knows style: overstrike,
 // ?man the default, writes bold and underlined characters over backspaces as
 // ?man less(1) reads them, sgr writes them and the colours as a terminal takes
@@ -1099,8 +1195,11 @@ static const struct backend *const backends[] = {
 // ?man -l: Turn the paper to landscape.
 // ?man -m factor: Magnify the pages by the factor, from their top left corner.
 #if FEATURE_DPOST_GLYPH_NAMES
-// ?man -n: In PostScript, draw every glyph by its name.
+// ?man -g: In PostScript, draw every glyph by its name.
 #endif
+// ?man -n pages: Put this many pages on each sheet of paper, made small enough to
+// ?man fit in rows, each with a line around it. The sheet is turned when that
+// ?man leaves the pages larger. Text has no sheets.
 // ?man -o list: Write only the pages listed, such as 1,3-5,8-, by the numbers
 // ?man troff gives them.
 #if FEATURE_DPOST_PAPER
@@ -1131,9 +1230,9 @@ usage(void)
   eprintf(
       "usage: %s [-l"
 #if FEATURE_DPOST_GLYPH_NAMES
-      "n"
+      "g"
 #endif
-      "] [-c copies] [-d name=value] [-F fontdir] [-f format] [-m factor] [-o list]"
+      "] [-c copies] [-d name=value] [-F fontdir] [-f format] [-m factor] [-n pages] [-o list]"
 #if FEATURE_DPOST_PAPER
       " [-p paper]"
 #endif
@@ -1183,10 +1282,13 @@ main(int argc, char *argv[])
       break;
     }
 #if FEATURE_DPOST_GLYPH_NAMES
-    case 'n':
+    case 'g':
       job.glyph_names = 1;
       break;
 #endif
+    case 'n':
+      job.up = estrtonum(EARGF(usage()), 1, 10000);
+      break;
     case 'o':
       page_list(EARGF(usage()));
       break;
@@ -1222,7 +1324,9 @@ main(int argc, char *argv[])
   if (i == LEN(backends))
     eprintf("no format is called %s\n", format);
   backend = backends[i];
-  out     = &nowhere;
+  if (job.up > 1 && !backend->sheet)
+    eprintf("%s cannot put several pages on a sheet\n", backend->noun);
+  out = &nowhere;
   if (landscape) {
     int t      = job.width;
     job.width  = job.height;

@@ -147,6 +147,14 @@ printf "\\\\X'mark one 1 0 0'1\n\\\\X'link #end 100 -100'go\n.bp\n\\\\X'mark two
 	"$troff" -F font -T test >"$tmp/marks.z"
 "$dpost" -F font -o 1,3 -m 2 -x 1 -y .5 -c 3 "$tmp/marks.z" >"$tmp/marks.pdf" || status=1
 want marks.pdf
+# several pages on a sheet: turned for two, upright for four, and the last one not full.
+# links, places and bookmarks go where their pages went
+"$dpost" -F font -n 2 "$tmp/marks.z" >"$tmp/two.pdf" || status=1
+want two.pdf
+"$dpost" -F font -f ps -n 2 "$tmp/marks.z" >"$tmp/two.ps" || status=1
+want two.ps
+"$dpost" -F font -n 4 "$tmp/marks.z" >"$tmp/four.pdf" || status=1
+want four.pdf
 # a page of another PDF, whose objects are packed, and one written by dpost itself
 unhex packed.pdf.hex >"$tmp/packed.pdf"
 printf "\\\\X'pdf %s 2000 0'x\n" "$tmp/packed.pdf" | "$troff" -F font -T test >"$tmp/form.z"
@@ -301,6 +309,8 @@ done | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
 says 1 'nested diversions'
 "$dpost" -F font -p folio </dev/null >/dev/null 2>"$tmp/err"
 says 1 'no paper is called folio'
+"$dpost" -F $roff/font -f txt -n 2 </dev/null >/dev/null 2>"$tmp/err"
+says 1 'cannot put several pages on a sheet'
 head -c 200 "$tmp/packed.pdf" >"$tmp/cut.pdf"
 printf "\\\\X'pdf %s'x\n" "$tmp/cut.pdf" | "$troff" -F font -T test >"$tmp/cut.z"
 "$dpost" -F font <"$tmp/cut.z" >/dev/null 2>"$tmp/err"
