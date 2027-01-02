@@ -11,6 +11,8 @@ DDEESSCCRRIIPPTTIIOONN
      which is a long enough sentence to be filled over more than one line of
      the terminal, as any description would be.
 
+     BBoollddroman again after both fonts.
+
      A second paragraph. The registered ® sign and “quotes”, and 'typed'
      `ascii` ~ ^ - -.
 
@@ -35,7 +37,7 @@ DDEESSCCRRIIPPTTIIOONN
      done
 
 SSEEEE AALLSSOO
-     ccaatt(1), tthhee ssiittee <<hhttttppss::////eexxaammppllee..oorrgg>>..
+     ccaatt(1), the site <https://example.org>.
 
 RREEFFEERREENNCCEESS
      _c_a_t(1), Somebody <who@example.org>.  Names for characters: @ # [ ] • — ©,

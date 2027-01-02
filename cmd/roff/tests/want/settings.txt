@@ -16,6 +16,8 @@
        which is a long enough sentence to be filled over more than one line of
        the terminal, as any description would be.
 
+       Boldroman again after both fonts.
+
        A second paragraph. The registered ® sign and “quotes”, and 'typed'
        `ascii` ~ ^ - -.
 
@@ -47,8 +49,6 @@
        cat(1), Somebody <who@example.org>.  Names for characters: @ # [ ] • — ©,
        typed ones: ' ` - ~ ^, and wide ones: 漢字.  a macro defined as pages of
        other formats define them: here
-
-
 
 
 
@@ -79,6 +79,8 @@
        which is a long enough sentence to be filled over more than one line of
        the terminal, as any description would be.
 
+       Boldroman again after both fonts.
+
        A second paragraph. The registered ® sign and “quotes”, and 'typed'
        `ascii` ~ ^ - -.
 
@@ -110,8 +112,6 @@
        cat(1), Somebody <who@example.org>.  Names for characters: @ # [ ] • — ©,
        typed ones: ' ` - ~ ^, and wide ones: 漢字.  a macro defined as pages of
        other formats define them: here
-
-
 
 
 

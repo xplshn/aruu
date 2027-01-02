@@ -11,6 +11,8 @@ DESCRIPTION
      which is a long enough sentence to be filled over more than one line of
      the terminal, as any description would be.
 
+     Boldroman again after both fonts.
+
      A second paragraph. The registered ® sign and “quotes”, and 'typed'
      `ascii` ~ ^ - -.
 
