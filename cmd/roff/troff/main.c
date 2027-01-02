@@ -75,6 +75,45 @@ cmdmac(char *dir, char *arg)
 // ?man a manual page, which set the line length from the register LL.
 // ?man -r name=value: Set a number register.
 // ?man -T device: Format for the device.
+// ?man ### Settings of a manual page
+// ?man The macros of -man take these from -r and -d. Lengths are written with a
+// ?man unit, as in `-r IN=7n`. The addresses of links are always written out.
+// ?man
+// ?man `-r LL=length`, `-r LT=length`, `-r PO=length`
+// ?man : The line length, the length of headings and footings, and the offset of
+// ?man the page.
+// ?man
+// ?man `-r BP=length`, `-r IN=length`, `-r SN=length`
+// ?man : The inset of paragraphs, of tagged and indented ones from there, and of
+// ?man subsection headings.
+// ?man
+// ?man `-r TS=length`
+// ?man : The least room between a tag of TP and the text beside it.
+// ?man
+// ?man `-r CS=1`, `-r CT=1`
+// ?man : Section headings, and the title in headings and footings, in capitals.
+// ?man
+// ?man `-d HF=font`, `-d MF=font`
+// ?man : The font of headings, and of the names of pages.
+// ?man
+// ?man `-d AD=mode`, `-r HY=mode`
+// ?man : How lines are adjusted and hyphenated, as ad and hy take it. Zero
+// ?man hyphenates nothing.
+// ?man
+// ?man `-r cR=0`
+// ?man : Cut the page of a terminal into sheets with their own headings, in place of
+// ?man one as long as the text.
+// ?man
+// ?man `-r C1=1`, `-r P=number`, `-r X=number`
+// ?man : Number sheets on from one manual page to the next, begin at this number,
+// ?man and number those after this one with letters.
+// ?man
+// ?man `-r D1=1`, `-r FT=length`
+// ?man : Lay footings out for two sided printing, and put them this far from the
+// ?man foot of the sheet, a negative length.
+// ?man
+// ?man `-r S=size`
+// ?man : The point size of the text on paper.
 // ?man ## ENVIRONMENT
 // ?man ROFF_DEVICE
 // ?man : The device, when -T does not name one.

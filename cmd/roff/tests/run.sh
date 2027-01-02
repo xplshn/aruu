@@ -71,6 +71,11 @@ want page.styled
 "$troff" -F $roff/font -M $roff/tmac -T term -rLL=50n -man page.1 >"$tmp/page.z" || status=1
 "$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/narrow.txt" || status=1
 want narrow.txt
+# the settings of the macros, on two pages of one run cut into sheets
+"$troff" -F $roff/font -M $roff/tmac -T term -rcR=0 -rD1=1 -rX=1 -rCS=1 -rCT=1 -rPO=2n -rIN=8n -rSN=1n \
+	-rTS=3n -man page.1 page.1 >"$tmp/page.z" || status=1
+"$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/settings.txt" || status=1
+want settings.txt
 # tables on a terminal, and for a device which draws lines
 "$tbl" tables.tr >"$tmp/tables.roff" || status=1
 "$troff" -F $roff/font -T term "$tmp/tables.roff" >"$tmp/tables.z" || status=1
