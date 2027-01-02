@@ -572,6 +572,8 @@ struct target {
   bool coherenticache;
   /* long and pointers are of 32 bits */
   bool ilp32;
+  /* the constraint letters of floating and vector registers, null where x says them */
+  const char *floatregs;
   /* the most words of arguments regparm can ask registers for, 0 where there is no regparm */
   int maxregparm;
   /* what __builtin_ia32_pause is, null where the machine is not an x86 */

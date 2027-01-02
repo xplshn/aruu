@@ -17,6 +17,13 @@
 #define ANYX87 "tu"
 #define ANYIMM "ineNIJKLMZOsEFg"
 
+/* whether the constraint takes an operand in a register */
+static bool
+inregister(const char *cons)
+{
+  return strpbrk(cons, ANYREG) || (targ->floatregs && strpbrk(cons, targ->floatregs));
+}
+
 static void
 add(struct array *a, const char *s)
 {
@@ -134,7 +141,7 @@ operand(struct scope *s, struct asmstmt *a, bool output)
     p = num;
   }
   d = op->expr->kind == EXPRIDENT ? op->expr->u.ident.decl : NULL;
-  if (d && d->kind == DECLOBJECT && d->reg && strpbrk(p, ANYREG)) {
+  if (d && d->kind == DECLOBJECT && d->reg && inregister(p)) {
     const char *reg = d->asmname + (*d->asmname == '%');
 
     add(&cons, "{");
@@ -154,8 +161,8 @@ operand(struct scope *s, struct asmstmt *a, bool output)
   } else if (!output) {
     op->imm = immediate(p, &op->expr);
     /* what only takes a constant may have one once copied into a caller */
-    if (!op->imm && strpbrk(p, ANYIMM) && !strpbrk(p, ANYREG) && !strpbrk(p, ANYMEM)
-        && s != &filescope && op->expr->type->size <= 8
+    if (!op->imm && strpbrk(p, ANYIMM) && !inregister(p) && !strpbrk(p, ANYMEM) && s != &filescope
+        && op->expr->type->size <= 8
         && (op->expr->type->prop & PROPINT || op->expr->type->kind == TYPEPOINTER)) {
       op->imm   = "?";
       op->defer = true;
@@ -167,7 +174,7 @@ operand(struct scope *s, struct asmstmt *a, bool output)
     p = "m";
   if (*p == '@') {
     op->flag = true;
-  } else if (!op->imm && !isdigit((unsigned char)*p) && !strpbrk(p, ANYREG)) {
+  } else if (!op->imm && !isdigit((unsigned char)*p) && !inregister(p)) {
     op->x87 = strpbrk(p, ANYX87) != NULL;
     if (!strpbrk(p, ANYMEM) && !op->x87)
       error(

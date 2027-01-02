@@ -151,6 +151,7 @@ static const struct target alltargs[] = {
     {
         .name         = "aarch64",
         .stackpointer = "sp",
+        .floatregs    = "wxy",
         .fence        = "dmb ish",
         .typevalist =
             &(struct type){
@@ -165,6 +166,7 @@ static const struct target alltargs[] = {
     {
         .name         = "riscv64",
         .stackpointer = "sp",
+        .floatregs    = "f",
         .fence        = "fence",
         .typevalist =
             &(struct type){

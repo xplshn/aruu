@@ -1,7 +1,8 @@
 #!/bin/sh
 # emulated.sh CC: programs of aarch64 and riscv64 that run under the emulator of each. the atomic
-# accesses (emulated/ops.c, checked by emulated/check.c, which clang compiles for the target) and
-# vector.c are compiled by cc and qbe for the target and assembled by as, and lld links them
+# accesses (emulated/ops.c, checked by emulated/check.c, which clang compiles for the target),
+# vector.c and the inline assembly of emulated/fpasm.c are compiled by cc and qbe for the target
+# and assembled by as, and lld links them
 # into static programs that the emulator runs. long double, which is binary128 on both, is run the
 # same way: float128/float128.c and emulated/quad.c, with the runtime of cc (shared/libccrt) compiled
 # by cc for the target. a target whose emulator is not installed is not
@@ -82,6 +83,12 @@ for arch in aarch64 riscv64; do
 	ld.lld $ldflags -static -e _start -o "$d/vector" "$d/start.o" "$d/vector.o" ||
 		fail "$arch: ld.lld fails on the vector program"
 	"$emu" "$d/vector" || fail "$arch: the vector program exits with $?"
+
+	# the floating operands of inline assembly, which exit the same way
+	compile "$src/fpasm.c" "$arch" "$d" fpasm
+	ld.lld $ldflags -static -e _start -o "$d/fpasm" "$d/start.o" "$d/fpasm.o" ||
+		fail "$arch: ld.lld fails on the inline assembly program"
+	"$emu" "$d/fpasm" || fail "$arch: the inline assembly program exits with $?"
 
 	rt=
 	for name in quad tf_binary128 tfround_$machine complex wide_int128; do
