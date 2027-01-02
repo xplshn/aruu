@@ -13,11 +13,11 @@
  * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
-/* font handling */
+/* fonts: the description of a font, and the rules of substitution and positioning in it */
 #include <ctype.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-
 #include <wchar.h>
 
 #include "roff.h"
@@ -26,25 +26,41 @@ int wcwidth(wchar_t);
 
 int dir_do;
 
-/* convert wid in device unitwidth size to size sz */
+/* a width at the size the font is described at, in the size sz */
 #define DEVWID(sz, wid) (((wid) * (sz) + (dev_uwid / 2)) / dev_uwid)
 
-/* flags for gpat->flg */
-#define GF_PAT 1 /* gsub/gpos pattern glyph */
-#define GF_REP 2 /* gsub replacement glyph */
-#define GF_CON 4 /* context glyph */
-#define GF_GRP 8 /* glyph group */
+/* what a part of a rule is: matched and replaced, put in its place, or only looked at */
+enum { PAT = 1, REP = 2, CON = 4, GRP = 8 };
 
-/* glyph substitution and positioning rules */
-struct grule {
-  struct gpat {             /* rule description */
-    int   g;                /* glyph index */
-    short flg;              /* pattern flags; GF_* */
-    short x, y, xadv, yadv; /* gpos data */
-  }    *pats;               /* rule pattern */
-  int   sec;                /* rule section (OFF lookup) */
-  short len;                /* pats[] length */
-  short feat, scrp, lang;   /* rule's feature and script */
+struct part {
+  int   g; /* a glyph, or with GRP a group of them */
+  short flg;
+  short x, y, xadv, yadv; /* what positioning moves */
+};
+
+struct rule {
+  struct part *part;
+  int          sec; /* the lookup it is of: one rule of each applies to a glyph */
+  short        len, feat, scrp, lang;
+};
+
+/* a rule which may start at some glyph, with what rules it out without looking at it */
+struct cand {
+  int   rule;
+  int   second; /* the glyph which has to follow, or -1 */
+  short feat;
+};
+
+struct cands {
+  struct cand *v;
+  int          n, sz;
+};
+
+struct rules {
+  struct rule  *v;
+  int           n, sz;
+  struct cands *at;   /* by the glyph a match starts with */
+  int           at_n; /* glyphs there were when the font was read. a terminal gains more */
 };
 
 struct font {
@@ -54,36 +70,48 @@ struct font {
   char           fontpath[PATHLEN];
   int            spacewid;
   int            special;
-  int            cs, cs_ps, bd, zoom; /* for .cs, .bd, .fzoom requests */
-  int            s1, n1, s2, n2;      /* for .tkf request */
-  struct glyph **gl;                  /* glyphs present in the font, which stay where they are */
-  int            gl_n, gl_sz;         /* number of glyphs in the font */
-  struct dict   *gl_dict;             /* mapping from gl[i].id to i */
-  struct dict   *ch_dict;             /* charset mapping */
-  struct dict   *ch_map;              /* characters mapped via font_map() */
-  /* font features and scripts */
-  char feat_name[NFEATS][8]; /* feature names */
-  int  feat_set[NFEATS];     /* feature enabled */
-  char scrp_name[NSCRPS][8]; /* script names */
-  int  scrp;                 /* current script */
-  char lang_name[NLANGS][8]; /* language names */
-  int  lang;                 /* current language */
-  /* glyph substitution and positioning */
-  struct grule *gsub; /* glyph substitution rules */
-  int           gsub_n, gsub_sz;
-  struct grule *gpos; /* glyph positioning rules */
-  int           gpos_n, gpos_sz;
-  struct iset  *gsub0;    /* rules matching a glyph at pos 0 */
-  struct iset  *gpos0;    /* rules matching a glyph at pos 0 */
-  struct iset  *ggrp;     /* sets of glyphs for each group */
-  struct iset  *ggrp_rev; /* sets of groups for each glyph */
+  int            cs, cs_ps, bd, zoom; /* of .cs, .bd and .fzoom */
+  int            s1, n1, s2, n2;      /* of .tkf */
+  struct glyph **gl;                  /* glyphs of the font, which stay where they are */
+  int            gl_n, gl_sz;
+  struct dict   *gl_dict; /* glyph of an identifier */
+  struct dict   *ch_dict; /* glyph of a character */
+  struct dict   *ch_map;  /* characters mapped elsewhere */
+  char           feat_name[NFEATS][8];
+  int            feat_set[NFEATS]; /* the feature is on */
+  char           scrp_name[NSCRPS][8];
+  int            scrp; /* the script in use, or -1 for any */
+  char           lang_name[NLANGS][8];
+  int            lang;
+  short          liga, rlig, kern, curs; /* the features layout turns on by itself */
+  struct rules   gsub, gpos;
+  struct iset   *ggrp;     /* the glyphs of a group */
+  struct iset   *ggrp_rev; /* the groups of a glyph */
 };
 
-static int font_glyphput(struct font *fn, char *id, char *name, int type);
+static int
+font_glyphput(struct font *fn, const char *id, const char *name, int type)
+{
+  struct glyph *g;
+
+  if (fn->gl_n == fn->gl_sz) {
+    fn->gl_sz = fn->gl_sz ? fn->gl_sz * 2 : 256;
+    fn->gl    = ereallocarray(fn->gl, fn->gl_sz, sizeof(fn->gl[0]));
+  }
+  g = ecalloc(1, sizeof(*g));
+  snprintf(g->id, sizeof(g->id), "%s", id);
+  snprintf(g->name, sizeof(g->name), "%s", name);
+  g->type          = type;
+  g->font          = fn;
+  g->idx           = fn->gl_n;
+  fn->gl[fn->gl_n] = g;
+  dict_put(fn->gl_dict, g->id, fn->gl_n);
+  return fn->gl_n++;
+}
 
 /* a terminal shows any character, so its fonts need not list them */
 static int
-font_cellput(struct font *fn, char *name)
+font_cellput(struct font *fn, const char *name)
 {
   Rune r;
   int  i, cells;
@@ -100,12 +128,12 @@ font_cellput(struct font *fn, char *name)
   return i;
 }
 
-/* find a glyph by its name */
 struct glyph *
 font_find(struct font *fn, char *name)
 {
   int i = dict_get(fn->ch_map, name);
-  if (i == -1) { /* -2 means the glyph has been unmapped */
+
+  if (i == -1) { /* -2 has been unmapped */
     i = dict_get(fn->ch_dict, name);
     if (i < 0)
       i = font_cellput(fn, name);
@@ -113,11 +141,21 @@ font_find(struct font *fn, char *name)
   return i >= 0 ? fn->gl[i] : NULL;
 }
 
-/* find a glyph by its device-dependent identifier */
+/* the number of the glyph with this identifier, or -1 */
+static int
+font_id(struct font *fn, const char *id)
+{
+  char key[IDLEN];
+
+  snprintf(key, sizeof(key), "%s", id);
+  return dict_get(fn->gl_dict, key);
+}
+
 struct glyph *
 font_glyph(struct font *fn, char *id)
 {
-  int i = dict_get(fn->gl_dict, id);
+  int i = font_id(fn, id);
+
   return i >= 0 ? fn->gl[i] : NULL;
 }
 
@@ -132,210 +170,155 @@ font_code(struct font *fn, int code)
   return NULL;
 }
 
-static int
-font_glyphput(struct font *fn, char *id, char *name, int type)
-{
-  struct glyph *g;
-  if (fn->gl_n == fn->gl_sz) {
-    fn->gl_sz = fn->gl_sz + 1024;
-    fn->gl    = erecallocarray(fn->gl, fn->gl_n, fn->gl_sz, sizeof(fn->gl[0]));
-  }
-  g      = ecalloc(1, sizeof(*g));
-  g->idx = fn->gl_n;
-  snprintf(g->id, sizeof(g->id), "%s", id);
-  snprintf(g->name, sizeof(g->name), "%s", name);
-  g->type          = type;
-  g->font          = fn;
-  fn->gl[fn->gl_n] = g;
-  dict_put(fn->gl_dict, g->id, fn->gl_n);
-  return fn->gl_n++;
-}
-
-/* map character name to the given glyph; remove the mapping if id is NULL */
+/* map a character to the glyph with this identifier, or take the mapping away with NULL */
 int
 font_map(struct font *fn, char *name, char *id)
 {
-  int gidx = -1;
+  int g = -1;
+
   if (id)
-    gidx = font_glyph(fn, id) ? font_glyph(fn, id)->idx : -2;
-  dict_put(fn->ch_map, name, gidx);
+    g = font_id(fn, id) >= 0 ? font_id(fn, id) : -2;
+  dict_put(fn->ch_map, name, g);
   return 0;
 }
 
-/* return nonzero if character name has been mapped with font_map() */
 int
 font_mapped(struct font *fn, char *name)
 {
   return dict_get(fn->ch_map, name) != -1;
 }
 
-static int font_findfeat(struct font *fn, char *feat);
-
-/* enable/disable ligatures; first bit for liga and the second bit for rlig */
+/* the number of a name in a table of them, adding it. -1 when the table is full */
 static int
-font_featlg(struct font *fn, int val)
+intern(char (*names)[8], int max, const char *name)
 {
-  int ret = 0;
-  ret |= font_feat(fn, "liga", val & 1);
-  ret |= font_feat(fn, "rlig", val & 2) << 1;
-  return ret;
+  char key[8];
+  int  i;
+
+  snprintf(key, sizeof(key), "%s", name);
+  for (i = 0; i < max && names[i][0]; i++)
+    if (!strcmp(key, names[i]))
+      return i;
+  if (i == max)
+    return -1;
+  memcpy(names[i], key, sizeof(key));
+  return i;
 }
 
-/* enable/disable pairwise kerning */
-static int
-font_featkn(struct font *fn, int val)
-{
-  return font_feat(fn, "kern", val);
-}
-
-/* glyph index in fn->glyphs[] */
-static int
-font_idx(struct font *fn, struct glyph *g)
-{
-  (void)fn;
-  return g ? g->idx : -1;
-}
+/* layout */
 
 static int
-font_gpatmatch(struct font *fn, struct gpat *p, int g)
+part_matches(struct font *fn, const struct part *p, int g)
 {
-  if (!(p->flg & GF_GRP))
-    return p->g == g;
-  return iset_has(fn->ggrp_rev, g, p->g);
+  return p->flg & GRP ? iset_has(fn->ggrp_rev, g, p->g) : p->g == g;
 }
 
+/* whether the rule matches at src, with before holding the nbefore glyphs which precede it */
 static int
-font_rulematch(struct font *fn, struct grule *rule, int *src, int slen, int *dst, int dlen)
+rule_matches(
+    struct font *fn, const struct rule *r, const int *src, int slen, const int *before, int nbefore
+)
 {
-  int          sidx = 0; /* the index of matched glyphs in src */
-  int          ncon = 0; /* number of initial context glyphs */
-  struct gpat *pats = rule->pats;
-  int          j;
-  /* enable only the active script if set */
-  if (fn->scrp >= 0 && fn->scrp != rule->scrp)
+  const struct part *p = r->part;
+  int                ncon, j, s = 0;
+
+  if (fn->scrp >= 0 && fn->scrp != r->scrp)
     return 0;
-  /* enable common script features and those in the active language */
-  if (rule->lang >= 0 && fn->lang != rule->lang)
+  if (r->lang >= 0 && fn->lang != r->lang)
     return 0;
-  if (!fn->feat_set[rule->feat])
+  /* the parts which come first and are only looked at, are looked for behind */
+  for (ncon = 0; ncon < r->len && p[ncon].flg & CON; ncon++)
+    ;
+  if (nbefore < ncon)
     return 0;
-  /* the number of initial context glyphs */
-  for (j = 0; j < rule->len && pats[j].flg & GF_CON; j++)
-    ncon++;
-  if (dlen < ncon)
-    return 0;
-  /* matching the base pattern */
-  for (; j < rule->len; j++) {
-    if (pats[j].flg & GF_REP)
+  for (j = ncon; j < r->len; j++) {
+    if (p[j].flg & REP)
       continue;
-    if (sidx >= slen || !font_gpatmatch(fn, &pats[j], src[sidx]))
+    if (s >= slen || !part_matches(fn, &p[j], src[s]))
       return 0;
-    sidx++;
+    s++;
   }
-  /* matching the initial context */
-  for (j = 0; j < rule->len && pats[j].flg & GF_CON; j++)
-    if (!font_gpatmatch(fn, &pats[j], dst[j - ncon]))
+  for (j = 0; j < ncon; j++)
+    if (!part_matches(fn, &p[j], before[j - ncon]))
       return 0;
   return 1;
 }
 
-/* find a matching gsub/gpos rule; *idx should be -1 initially */
-static int
-font_findrule(
-    struct font *fn, int gsub, int pos, int *fwd, int fwdlen, int *ctx, int ctxlen, int *idx
-)
+/* the rules which may start at a glyph */
+static const struct cands *
+cands_of(const struct rules *set, int g)
 {
-  struct grule *rules = gsub ? fn->gsub : fn->gpos;
-  int          *r1    = iset_get(gsub ? fn->gsub0 : fn->gpos0, fwd[0]);
-  while (r1 && r1[++*idx] >= 0) {
-    if (r1[*idx] >= pos && font_rulematch(fn, &rules[r1[*idx]], fwd, fwdlen, ctx, ctxlen))
-      return r1[*idx];
-  }
-  return -1;
+  static const struct cands none;
+
+  return g < set->at_n ? &set->at[g] : &none;
 }
 
-/* perform all possible gpos rules on src */
-static void
-font_performgpos(struct font *fn, int *src, int slen, int *x, int *y, int *xadv, int *yadv)
+/* the first candidate of a glyph whose rule is numbered from or later */
+static int
+cand_from(const struct cands *c, int from)
 {
-  struct grule *gpos = fn->gpos;
-  struct gpat  *pats;
-  int           curs_feat = dir_do ? font_findfeat(fn, "curs") : -1;
-  int           curs_beg  = -1;
-  int           curs_dif  = 0;
-  int           i, k;
+  int l = 0, h = c->n;
+
+  while (l < h) {
+    int m = (l + h) / 2;
+
+    if (c->v[m].rule < from)
+      l = m + 1;
+    else
+      h = m;
+  }
+  return l;
+}
+
+static int
+cand_may(const struct font *fn, const struct cand *c, const int *src, int slen)
+{
+  return fn->feat_set[c->feat] && (c->second < 0 || (slen > 1 && src[1] == c->second));
+}
+
+/* the earliest substitution rule from the one numbered from which matches anywhere, or -1 */
+static int
+first_gsub(struct font *fn, int from, const int *src, int slen)
+{
+  int best = fn->gsub.n;
+  int i, k;
+
   for (i = 0; i < slen; i++) {
-    int idx      = -1;
-    int curs_cur = 0;
-    int lastsec  = -1;
-    while (1) {
-      int r = font_findrule(fn, 0, 0, src + i, slen - i, src + i, i, &idx);
-      if (r < 0) /* no rule found */
-        break;
-      if (gpos[r].sec > 0 && gpos[r].sec <= lastsec)
-        continue; /* perform at most one rule from each lookup */
-      lastsec = gpos[r].sec;
-      pats    = gpos[r].pats;
-      for (k = 0; k < gpos[r].len; k++) {
-        x[i + k] += pats[k].x;
-        y[i + k] += pats[k].y;
-        xadv[i + k] += pats[k].xadv;
-        yadv[i + k] += pats[k].yadv;
-      }
-      if (gpos[r].feat == curs_feat) {
-        curs_cur = 1;
-        if (curs_beg < 0)
-          curs_beg = i;
-        for (k = 0; k < gpos[r].len; k++)
-          curs_dif += pats[k].yadv;
-      }
-    }
-    if (curs_beg >= 0 && !curs_cur) {
-      yadv[curs_beg] -= curs_dif;
-      curs_beg = -1;
-      curs_dif = 0;
-    }
+    const struct cands *c = cands_of(&fn->gsub, src[i]);
+
+    for (k = cand_from(c, from); k < c->n && c->v[k].rule < best; k++)
+      if (cand_may(fn, &c->v[k], src + i, slen - i)
+          && rule_matches(fn, &fn->gsub.v[c->v[k].rule], src + i, slen - i, src + i, i))
+        best = c->v[k].rule;
   }
-  if (curs_beg >= 0)
-    yadv[curs_beg] -= curs_dif;
+  return best < fn->gsub.n ? best : -1;
 }
 
-/* find the first gsub rule after pos that matches any glyph in src */
+/* apply a rule wherever it matches. smap says which glyph of the word each one stands for */
 static int
-font_firstgsub(struct font *fn, int pos, int *src, int slen)
+gsub_apply(struct font *fn, const struct rule *r, int *src, int slen, int *smap)
 {
-  int best = -1;
-  int i;
-  for (i = 0; i < slen; i++) {
-    int idx = -1;
-    int r   = font_findrule(fn, 1, pos, src + i, slen - i, src + i, i, &idx);
-    if (r >= 0 && (best < 0 || r < best))
-      best = r;
-  }
-  return best;
-}
-
-/* apply the given gsub rule to all matches in src */
-static int
-font_gsubapply(struct font *fn, struct grule *rule, int *src, int slen, int *smap)
-{
-  int dst[WORDLEN];
-  int dlen = 0;
-  int dmap[WORDLEN];
+  int dst[WORDLEN], dmap[WORDLEN];
+  int npat = 0, nrep = 0, dlen = 0;
   int i, j;
-  memset(dmap, 0, slen * sizeof(dmap[i]));
-  for (i = 0; i < slen; i++) {
-    dmap[dlen] = smap[i];
-    if (font_rulematch(fn, rule, src + i, slen - i, dst + dlen, dlen)) {
-      for (j = 0; j < rule->len; j++) {
-        if (rule->pats[j].flg & GF_REP)
-          dst[dlen++] = rule->pats[j].g;
-        if (rule->pats[j].flg & GF_PAT)
-          i++;
-      }
-      i--;
+
+  for (j = 0; j < r->len; j++) {
+    npat += !!(r->part[j].flg & PAT);
+    nrep += !!(r->part[j].flg & REP);
+  }
+  for (i = 0; i < slen;) {
+    /* a rule which would make the word longer than a word can be is left alone */
+    if (dlen + nrep + (slen - i - npat) <= WORDLEN
+        && rule_matches(fn, r, src + i, slen - i, dst + dlen, dlen)) {
+      for (j = 0; j < r->len; j++)
+        if (r->part[j].flg & REP) {
+          dmap[dlen]  = smap[i];
+          dst[dlen++] = r->part[j].g;
+        }
+      i += npat;
     } else {
-      dst[dlen++] = src[i];
+      dmap[dlen]  = smap[i];
+      dst[dlen++] = src[i++];
     }
   }
   memcpy(src, dst, dlen * sizeof(dst[0]));
@@ -343,17 +326,64 @@ font_gsubapply(struct font *fn, struct grule *rule, int *src, int slen, int *sma
   return dlen;
 }
 
-/* perform all possible gsub rules on src */
+/* the rules apply in the order the font lists them, each over the whole word */
 static int
-font_performgsub(struct font *fn, int *src, int slen, int *smap)
+perform_gsub(struct font *fn, int *src, int slen, int *smap)
 {
-  int i = -1;
-  while (++i >= 0) {
-    if ((i = font_firstgsub(fn, i, src, slen)) < 0)
-      break;
-    slen = font_gsubapply(fn, &fn->gsub[i], src, slen, smap);
-  }
+  int r = 0;
+
+  if (!fn->gsub.n)
+    return slen;
+  while ((r = first_gsub(fn, r, src, slen)) >= 0)
+    slen = gsub_apply(fn, &fn->gsub.v[r++], src, slen, smap);
   return slen;
+}
+
+static void
+perform_gpos(struct font *fn, const int *src, int slen, int *x, int *y, int *xadv, int *yadv)
+{
+  int curs     = dir_do ? fn->curs : -1;
+  int curs_beg = -1, curs_dif = 0;
+  int i, j, k;
+
+  if (!fn->gpos.n)
+    return;
+  for (i = 0; i < slen; i++) {
+    const struct cands *c       = cands_of(&fn->gpos, src[i]);
+    int                 lastsec = -1, joined = 0;
+
+    for (k = 0; k < c->n; k++) {
+      const struct rule *r;
+
+      if (!cand_may(fn, &c->v[k], src + i, slen - i))
+        continue;
+      r = &fn->gpos.v[c->v[k].rule];
+      if ((r->sec > 0 && r->sec <= lastsec) || !rule_matches(fn, r, src + i, slen - i, src + i, i))
+        continue;
+      lastsec = r->sec;
+      for (j = 0; j < r->len; j++) {
+        x[i + j] += r->part[j].x;
+        y[i + j] += r->part[j].y;
+        xadv[i + j] += r->part[j].xadv;
+        yadv[i + j] += r->part[j].yadv;
+      }
+      if (r->feat == curs) {
+        joined = 1;
+        if (curs_beg < 0)
+          curs_beg = i;
+        for (j = 0; j < r->len; j++)
+          curs_dif += r->part[j].yadv;
+      }
+    }
+    /* a cursive run ends: what it climbed is given back at its start */
+    if (curs_beg >= 0 && !joined) {
+      yadv[curs_beg] -= curs_dif;
+      curs_beg = -1;
+      curs_dif = 0;
+    }
+  }
+  if (curs_beg >= 0)
+    yadv[curs_beg] -= curs_dif;
 }
 
 int
@@ -372,437 +402,550 @@ font_layout(
     int            kn
 )
 {
-  (void)sz;
   int dst[WORDLEN];
-  int ndst = nsrc;
-  int i;
-  int featlg = 0, featkn = 0;
-  /* initialising dst */
-  for (i = 0; i < nsrc; i++)
-    dst[i] = font_idx(fn, gsrc[i]);
-  for (i = 0; i < ndst; i++)
+  int liga = fn->feat_set[fn->liga], rlig = fn->feat_set[fn->rlig], kern = fn->feat_set[fn->kern];
+  int n, i;
+
+  (void)sz;
+  for (i = 0; i < nsrc; i++) {
+    dst[i]  = gsrc[i]->idx;
     dmap[i] = i;
-  memset(x, 0, ndst * sizeof(x[0]));
-  memset(y, 0, ndst * sizeof(y[0]));
-  memset(xadv, 0, ndst * sizeof(xadv[0]));
-  memset(yadv, 0, ndst * sizeof(yadv[0]));
-  /* substitution rules */
+  }
   if (lg)
-    featlg = font_featlg(fn, 3);
-  ndst = font_performgsub(fn, dst, ndst, dmap);
-  if (lg)
-    font_featlg(fn, featlg);
-  /* positioning rules */
+    fn->feat_set[fn->liga] = fn->feat_set[fn->rlig] = 1;
   if (kn)
-    featkn = font_featkn(fn, 1);
-  font_performgpos(fn, dst, ndst, x, y, xadv, yadv);
-  if (kn)
-    font_featkn(fn, featkn);
-  for (i = 0; i < ndst; i++)
+    fn->feat_set[fn->kern] = 1;
+  n = perform_gsub(fn, dst, nsrc, dmap);
+  memset(x, 0, n * sizeof(x[0]));
+  memset(y, 0, n * sizeof(y[0]));
+  memset(xadv, 0, n * sizeof(xadv[0]));
+  memset(yadv, 0, n * sizeof(yadv[0]));
+  perform_gpos(fn, dst, n, x, y, xadv, yadv);
+  fn->feat_set[fn->liga] = liga;
+  fn->feat_set[fn->rlig] = rlig;
+  fn->feat_set[fn->kern] = kern;
+  for (i = 0; i < n; i++)
     gdst[i] = fn->gl[dst[i]];
-  return ndst;
+  return n;
+}
+
+/* the reading of a description */
+
+struct reader {
+  struct font *fn;
+  long         line;
+  char        *s;    /* what is left of the line */
+  int          bad;  /* the description cannot be used */
+  int          gpos; /* the rules which follow are of positioning */
+  int          sec, feat, scrp, lang;
+  int          last;    /* the glyph a second name goes to */
+  int          charset; /* the lines which follow are characters */
+  char (*ligs)[GNLEN];
+  size_t nligs, ligsz;
+};
+
+static void
+damaged(struct reader *r, const char *what)
+{
+  if (!r->bad)
+    weprintf("%s:%ld: %s\n", r->fn->desc, r->line, what);
+  r->bad = 1;
+}
+
+static char *
+word(struct reader *r)
+{
+  char *s;
+
+  while (isspace((unsigned char)*r->s))
+    r->s++;
+  if (!*r->s)
+    return NULL;
+  s = r->s;
+  while (*r->s && !isspace((unsigned char)*r->s))
+    r->s++;
+  if (*r->s)
+    *r->s++ = '\0';
+  return s;
+}
+
+/* the next word, which has to be there */
+static const char *
+field(struct reader *r)
+{
+  const char *s = word(r);
+
+  if (s)
+    return s;
+  damaged(r, "the line ends too soon");
+  return "";
 }
 
 static int
-font_readchar(struct font *fn, FILE *fin, int *n, int *gid)
+number(struct reader *r, const char *s)
 {
+  char *end;
+  long  v = strtol(s, &end, 10);
+
+  if (end == s || *end || v < INT_MIN / 2 || v > INT_MAX / 2) {
+    damaged(r, "a number is expected");
+    return 0;
+  }
+  return v;
+}
+
+static void
+read_char(struct reader *r, const char *name)
+{
+  struct font  *fn = r->fn;
   struct glyph *g;
-  char          tok[128];
-  char          name[GNLEN];
-  char          id[GNLEN];
+  const char   *metrics = field(r), *pos;
+  char          made[GNLEN], cut[GNLEN];
   int           type;
-  if (fscanf(fin, GNFMT " %127s", name, tok) != 2)
-    return 1;
-  if (!strcmp("---", name))
-    sprintf(name, "c%04d", *n);
-  if (strcmp("\"", tok)) {
-    if (fscanf(fin, "%d " GNFMT, &type, id) != 2)
-      return 1;
-    *gid = font_glyphput(fn, id, name, type);
-    g    = fn->gl[*gid];
-    sscanf(tok, "%hd,%hd,%hd,%hd,%hd", &g->wid, &g->llx, &g->lly, &g->urx, &g->ury);
-    // the code of the glyph, where the description has one
-    g->pos = 0;
-    if (fgets(tok, sizeof(tok), fin)) {
-      sscanf(tok, "%d", &g->pos);
-      if (strchr(tok, '\n'))
-        ungetc('\n', fin);
-    }
-    dict_put(fn->ch_dict, name, *gid);
-    (*n)++;
-  } else {
-    dict_put(fn->ch_map, name, *gid);
+
+  if (!strcmp(name, "---")) {
+    snprintf(made, sizeof(made), "c%04d", fn->gl_n);
+    name = made;
   }
-  return 0;
-}
-
-static int
-font_findfeat(struct font *fn, char *feat)
-{
-  int i;
-  for (i = 0; i < NELEM(fn->feat_name) && fn->feat_name[i][0]; i++)
-    if (!strcmp(feat, fn->feat_name[i]))
-      return i;
-  if (i < NELEM(fn->feat_name)) {
-    snprintf(fn->feat_name[i], sizeof(fn->feat_name[i]), "%s", feat);
-    return i;
+  snprintf(cut, sizeof(cut), "%s", name);
+  if (!strcmp(metrics, "\"")) { /* another name of the glyph before */
+    if (r->last < 0)
+      damaged(r, "no character comes before this one");
+    else
+      dict_put(fn->ch_map, cut, r->last);
+    return;
   }
-  return -1;
+  type    = number(r, field(r));
+  r->last = font_glyphput(fn, field(r), cut, type);
+  g       = fn->gl[r->last];
+  if (sscanf(metrics, "%hd,%hd,%hd,%hd,%hd", &g->wid, &g->llx, &g->lly, &g->urx, &g->ury) < 1)
+    damaged(r, "a width is expected");
+  if ((pos = word(r)))
+    g->pos = atoi(pos);
+  dict_put(fn->ch_dict, cut, r->last);
 }
 
-static int
-font_findscrp(struct font *fn, char *scrp)
+static struct rule *
+rule_new(struct rules *set, int len)
 {
-  int i;
-  for (i = 0; i < NELEM(fn->scrp_name) && fn->scrp_name[i][0]; i++)
-    if (!strcmp(scrp, fn->scrp_name[i]))
-      return i;
-  if (i == LEN(fn->scrp_name))
-    return -1;
-  snprintf(fn->scrp_name[i], sizeof(fn->scrp_name[i]), "%s", scrp);
-  return i;
-}
+  struct rule *rule;
 
-static int
-font_findlang(struct font *fn, char *lang)
-{
-  int i;
-  for (i = 0; i < NELEM(fn->lang_name) && fn->lang_name[i][0]; i++)
-    if (!strcmp(lang, fn->lang_name[i]))
-      return i;
-  if (i == LEN(fn->lang_name))
-    return -1;
-  snprintf(fn->lang_name[i], sizeof(fn->lang_name[i]), "%s", lang);
-  return i;
-}
-
-static struct gpat *
-font_gpat(struct font *fn, int len)
-{
-  (void)fn;
-  struct gpat *pats = ecalloc(len, sizeof(pats[0]));
-  return pats;
-}
-
-static struct grule *
-font_gsub(struct font *fn, int len, int sec, int feat, int scrp, int lang)
-{
-  struct grule *rule;
-  struct gpat  *pats = font_gpat(fn, len);
-  if (fn->gsub_n == fn->gsub_sz) {
-    fn->gsub_sz = fn->gsub_sz + 1024;
-    fn->gsub    = erecallocarray(fn->gsub, fn->gsub_n, fn->gsub_sz, sizeof(fn->gsub[0]));
+  if (set->n == set->sz) {
+    set->sz = set->sz ? set->sz * 2 : 256;
+    set->v  = ereallocarray(set->v, set->sz, sizeof(set->v[0]));
   }
-  rule       = &fn->gsub[fn->gsub_n++];
-  rule->pats = pats;
-  rule->len  = len;
-  rule->sec  = sec;
-  rule->feat = feat;
-  rule->scrp = scrp;
-  rule->lang = lang;
+  rule  = &set->v[set->n++];
+  *rule = (struct rule){.part = ecalloc(len, sizeof(rule->part[0])), .len = len};
   return rule;
 }
 
-static struct grule *
-font_gpos(struct font *fn, int len, int sec, int feat, int scrp, int lang)
+static void
+rule_drop(struct rules *set)
 {
-  struct grule *rule;
-  struct gpat  *pats = font_gpat(fn, len);
-  if (fn->gpos_n == fn->gpos_sz) {
-    fn->gpos_sz = fn->gpos_sz + 1024;
-    fn->gpos    = erecallocarray(fn->gpos, fn->gpos_n, fn->gpos_sz, sizeof(fn->gpos[0]));
-  }
-  rule       = &fn->gpos[fn->gpos_n++];
-  rule->pats = pats;
-  rule->len  = len;
-  rule->sec  = sec;
-  rule->feat = feat;
-  rule->scrp = scrp;
-  rule->lang = lang;
-  return rule;
+  free(set->v[--set->n].part);
 }
 
+/* the glyph or group a part of a rule names. 0 when the font has no such glyph */
 static int
-font_readgpat(struct font *fn, struct gpat *p, char *s)
+read_part(struct reader *r, struct part *p, const char *s)
 {
-  if (isdigit((unsigned char)s[0])) {
-    p->g = atoi(s);
-  } else if (s[0] == '@') {
-    p->g = atoi(s + 1);
+  struct font *fn = r->fn;
+
+  if (s[0] == '@') {
+    p->g = number(r, s + 1);
     if (iset_len(fn->ggrp, p->g) == 1)
       p->g = iset_get(fn->ggrp, p->g)[0];
     else
-      p->flg |= GF_GRP;
+      p->flg |= GRP;
+    return p->g >= 0;
+  }
+  if (isdigit((unsigned char)s[0])) {
+    p->g = number(r, s);
+    if (p->g >= fn->gl_n)
+      damaged(r, "the font has not that many glyphs");
   } else {
-    p->g = font_idx(fn, font_glyph(fn, s));
+    p->g = font_id(fn, s);
   }
-  return p->g < 0 || p->g >= fn->gl_n;
+  return p->g >= 0 && p->g < fn->gl_n;
 }
 
+/* the feature, script and language of the rules which follow: feat[:script[:language]] */
 static void
-font_readfeat(struct font *fn, char *tok, int *feat, int *scrp, int *lang)
+read_feat(struct reader *r, char *tag)
 {
-  char *ftag = tok;
-  char *stag = NULL;
-  char *ltag = NULL;
-  *scrp      = -1;
-  *lang      = -1;
-  if (strchr(ftag, ':')) {
-    stag     = strchr(ftag, ':') + 1;
-    stag[-1] = '\0';
+  char *scrp = strchr(tag, ':'), *lang = NULL;
+
+  if (scrp) {
+    *scrp++ = '\0';
+    if ((lang = strchr(scrp, ':')))
+      *lang++ = '\0';
   }
-  if (stag && strchr(stag, ':')) {
-    ltag     = strchr(stag, ':') + 1;
-    ltag[-1] = '\0';
+  r->feat = intern(r->fn->feat_name, NFEATS, tag);
+  r->scrp = scrp ? intern(r->fn->scrp_name, NSCRPS, scrp) : -1;
+  r->lang = lang ? intern(r->fn->lang_name, NLANGS, lang) : -1;
+  if (r->feat < 0 || (scrp && r->scrp < 0) || (lang && r->lang < 0)) {
+    damaged(r, "too many features, scripts or languages");
+    r->feat = 0;
   }
-  if (stag)
-    *scrp = font_findscrp(fn, stag);
-  if (ltag)
-    *lang = font_findlang(fn, ltag);
-  *feat = font_findfeat(fn, tok);
 }
 
-static int
-font_readgsub(struct font *fn, FILE *fin, int n, int sec, int feat, int scrp, int lang)
+/* a rule of len parts. one which names a glyph the font lacks can never apply */
+static void
+read_rule(struct reader *r, int gpos, int len)
 {
-  char          tok[128];
-  struct grule *rule;
-  int           i;
-  rule = font_gsub(fn, n, sec, feat, scrp, lang);
-  for (i = 0; i < n; i++) {
-    if (fscanf(fin, "%127s", tok) != 1)
-      return 1;
-    if (tok[0] == '-')
-      rule->pats[i].flg = GF_PAT;
-    if (tok[0] == '=')
-      rule->pats[i].flg = GF_CON;
-    if (tok[0] == '+')
-      rule->pats[i].flg = GF_REP;
-    if (!tok[0] || font_readgpat(fn, &rule->pats[i], tok + 1))
-      return 0;
-  }
-  return 0;
-}
+  struct rules *set = gpos ? &r->fn->gpos : &r->fn->gsub;
+  struct rule  *rule;
+  int           i, known = 1, pats = 0;
 
-static int
-font_readgpos(struct font *fn, FILE *fin, int n, int sec, int feat, int scrp, int lang)
-{
-  char          tok[128];
-  char         *col;
-  struct grule *rule;
-  int           i;
-  rule = font_gpos(fn, n, sec, feat, scrp, lang);
-  for (i = 0; i < n; i++) {
-    if (fscanf(fin, "%127s", tok) != 1)
-      return 1;
-    col = strchr(tok, ':');
-    if (col)
-      *col = '\0';
-    rule->pats[i].flg = GF_PAT;
-    if (!tok[0] || font_readgpat(fn, &rule->pats[i], tok))
-      return 0;
-    if (col)
-      sscanf(
-          col + 1,
-          "%hd%hd%hd%hd",
-          &rule->pats[i].x,
-          &rule->pats[i].y,
-          &rule->pats[i].xadv,
-          &rule->pats[i].yadv
-      );
+  if (len < 1 || len > WORDLEN) {
+    damaged(r, "a rule of no possible length");
+    return;
   }
-  return 0;
-}
+  rule       = rule_new(set, len);
+  rule->sec  = r->sec;
+  rule->feat = r->feat;
+  rule->scrp = r->scrp;
+  rule->lang = r->lang;
+  for (i = 0; i < len && !r->bad; i++) {
+    struct part *p = &rule->part[i];
+    char        *s = word(r), *move;
 
-static int
-font_readggrp(struct font *fn, FILE *fin)
-{
-  char tok[GNLEN];
-  int  id, n, i, g;
-  if (fscanf(fin, "%d %d", &id, &n) != 2)
-    return 1;
-  for (i = 0; i < n; i++) {
-    if (fscanf(fin, GNFMT, tok) != 1)
-      return 1;
-    if (isdigit((unsigned char)tok[0])) {
-      g = atoi(tok);
+    if (!s) {
+      damaged(r, "the rule ends too soon");
+      break;
+    }
+    if (gpos) {
+      if ((move = strchr(s, ':')))
+        *move++ = '\0';
+      p->flg = PAT;
+      known &= read_part(r, p, s);
+      if (move)
+        sscanf(move, "%hd%hd%hd%hd", &p->x, &p->y, &p->xadv, &p->yadv);
     } else {
-      g = font_idx(fn, font_glyph(fn, tok));
+      p->flg = *s == '-' ? PAT : *s == '=' ? CON : *s == '+' ? REP : 0;
+      if (!p->flg)
+        damaged(r, "a part of a substitution starts with -, = or +");
+      else
+        known &= read_part(r, p, s + 1);
     }
-    if (g >= 0 && g < fn->gl_n) {
-      iset_put(fn->ggrp, id, g);
-      iset_put(fn->ggrp_rev, g, id);
+    pats += !!(p->flg & PAT);
+  }
+  if (!pats && !r->bad)
+    damaged(r, "a rule which matches nothing");
+  if (!known || r->bad)
+    rule_drop(set);
+}
+
+static void
+read_gsec(struct reader *r, const char *unused)
+{
+  const char *s = field(r);
+  char       *kind, *tag;
+
+  (void)unused;
+  r->sec = number(r, s);
+  if ((kind = word(r))) {
+    r->gpos = !strcmp(kind, "gpos");
+    if ((tag = word(r)))
+      read_feat(r, tag);
+  }
+}
+
+static void
+read_named_rule(struct reader *r, const char *kind)
+{
+  char *tag = word(r);
+
+  if (!tag) {
+    damaged(r, "the line ends too soon");
+    return;
+  }
+  read_feat(r, tag);
+  read_rule(r, !strcmp(kind, "gpos"), number(r, field(r)));
+}
+
+static void
+read_ggrp(struct reader *r, const char *unused)
+{
+  struct font *fn = r->fn;
+  int          id = number(r, field(r));
+  int          n  = number(r, field(r));
+  int          i;
+
+  (void)unused;
+  if (id < 0 || id >= 1 << 20) {
+    damaged(r, "a group of no possible number");
+    return;
+  }
+  for (i = 0; i < n && !r->bad; i++) {
+    struct part p = {0};
+    const char *s = field(r);
+
+    if (*s && *s != '@' && read_part(r, &p, s)) {
+      iset_put(fn->ggrp, id, p.g);
+      iset_put(fn->ggrp_rev, p.g, id);
     }
   }
-  return 0;
 }
 
 static void
-font_readgsec(struct font *fn, char *ln, int *sec, int *gpos, int *feat, int *scrp, int *lang)
+read_kern(struct reader *r, const char *unused)
 {
-  char cmd[16], tok[128];
-  int  n = sscanf(ln, "%d %15s %127s", sec, cmd, tok);
-  if (n > 1)
-    *gpos = !strcmp(cmd, "gpos");
-  if (n > 2)
-    font_readfeat(fn, tok, feat, scrp, lang);
+  struct rule *rule;
+  int          g1 = font_id(r->fn, field(r));
+  int          g2 = font_id(r->fn, field(r));
+  int          v  = number(r, field(r));
+
+  (void)unused;
+  if (g1 < 0 || g2 < 0)
+    return;
+  rule          = rule_new(&r->fn->gpos, 2);
+  rule->feat    = r->fn->kern;
+  rule->scrp    = -1;
+  rule->lang    = -1;
+  rule->part[0] = (struct part){.g = g1, .flg = PAT, .xadv = v};
+  rule->part[1] = (struct part){.g = g2, .flg = PAT};
 }
 
-static int
-font_readkern(struct font *fn, FILE *fin)
+/* the ligatures are made into rules once every glyph is known */
+static void
+read_ligatures(struct reader *r, const char *unused)
 {
-  char          c1[GNLEN], c2[GNLEN];
-  struct grule *rule;
-  int           val;
-  if (fscanf(fin, GNFMT " " GNFMT " %d", c1, c2, &val) != 3)
-    return 1;
-  rule               = font_gpos(fn, 2, 0, font_findfeat(fn, "kern"), -1, -1);
-  rule->pats[0].g    = font_idx(fn, font_glyph(fn, c1));
-  rule->pats[1].g    = font_idx(fn, font_glyph(fn, c2));
-  rule->pats[0].xadv = val;
-  rule->pats[0].flg  = GF_PAT;
-  rule->pats[1].flg  = GF_PAT;
-  return 0;
+  const char *s;
+
+  (void)unused;
+  while ((s = word(r)) && strcmp(s, "0")) {
+    if (r->nligs == r->ligsz) {
+      r->ligsz = r->ligsz ? r->ligsz * 2 : 32;
+      r->ligs  = ereallocarray(r->ligs, r->ligsz, sizeof(r->ligs[0]));
+    }
+    snprintf(r->ligs[r->nligs++], sizeof(r->ligs[0]), "%s", s);
+  }
 }
 
 static void
-font_lig(struct font *fn, char *lig)
+add_ligature(struct font *fn, char *lig)
 {
   char          c[GNLEN];
-  int           g[WORDLEN];
-  struct grule *rule;
-  char         *s = lig;
+  int           g[GNLEN];
+  struct rule  *rule;
+  struct glyph *out = font_find(fn, lig), *in;
+  char         *s   = lig;
   int           j, n = 0;
-  while (utf8read(&s, c) > 0)
-    g[n++] = font_idx(fn, font_find(fn, c));
-  rule = font_gsub(fn, n + 1, 0, font_findfeat(fn, "liga"), -1, -1);
-  for (j = 0; j < n; j++) {
-    rule->pats[j].g   = g[j];
-    rule->pats[j].flg = GF_PAT;
+
+  if (!out)
+    return;
+  while (utf8read(&s, c) > 0) {
+    if (!(in = font_find(fn, c)))
+      return;
+    g[n++] = in->idx;
   }
-  rule->pats[n].g   = font_idx(fn, font_find(fn, lig));
-  rule->pats[n].flg = GF_REP;
+  if (!n)
+    return;
+  rule       = rule_new(&fn->gsub, n + 1);
+  rule->feat = fn->liga;
+  rule->scrp = -1;
+  rule->lang = -1;
+  for (j = 0; j < n; j++)
+    rule->part[j] = (struct part){.g = g[j], .flg = PAT};
+  rule->part[n] = (struct part){.g = out->idx, .flg = REP};
 }
 
 static void
-skipline(FILE *filp)
+read_text(struct reader *r, const char *key)
 {
-  int c;
-  do {
-    c = getc(filp);
-  } while (c != '\n' && c != EOF);
+  struct font *fn = r->fn;
+  char        *s  = word(r);
+
+  if (!s)
+    return;
+  if (!strcmp(key, "spacewidth"))
+    fn->spacewid = number(r, s);
+  else
+    snprintf(!strcmp(key, "name") ? fn->name : fn->fontname, FNLEN, "%s", s);
 }
 
-static struct gpat *
-font_rulefirstpat(struct font *fn, struct grule *rule)
+static void
+read_fontpath(struct reader *r, const char *unused)
 {
-  (void)fn;
+  size_t n;
+
+  (void)unused;
+  while (isspace((unsigned char)*r->s))
+    r->s++;
+  n = strcspn(r->s, "\n");
+  snprintf(r->fn->fontpath, sizeof(r->fn->fontpath), "%.*s", (int)n, r->s);
+}
+
+static void
+read_special(struct reader *r, const char *unused)
+{
+  (void)unused;
+  r->fn->special = 1;
+}
+
+static void
+read_charset(struct reader *r, const char *unused)
+{
+  (void)unused;
+  r->charset = 1;
+}
+
+static void
+read_named_char(struct reader *r, const char *unused)
+{
+  const char *name = word(r);
+
+  (void)unused;
+  if (name)
+    read_char(r, name);
+}
+
+static void
+read_line(struct reader *r)
+{
+  static const struct {
+    const char *key;
+    void (*read)(struct reader *, const char *key);
+  } lines[] = {
+      {"char", read_named_char},
+      {"kern", read_kern},
+      {"ligatures", read_ligatures},
+      {"gsec", read_gsec},
+      {"gsub", read_named_rule},
+      {"gpos", read_named_rule},
+      {"ggrp", read_ggrp},
+      {"spacewidth", read_text},
+      {"name", read_text},
+      {"fontname", read_text},
+      {"fontpath", read_fontpath},
+      {"special", read_special},
+      {"charset", read_charset},
+  };
+  const char *key = word(r);
+  size_t      i;
+
+  if (!key)
+    return;
+  if (r->charset) {
+    read_char(r, key);
+    return;
+  }
+  /* a rule without its feature is of the section it is in */
+  if (isdigit((unsigned char)key[0])) {
+    read_rule(r, r->gpos, number(r, key));
+    return;
+  }
+  /* comments, and what other descriptions say which is of no use here, are passed over */
+  for (i = 0; i < LEN(lines); i++)
+    if (!strcmp(key, lines[i].key)) {
+      lines[i].read(r, key);
+      return;
+    }
+}
+
+static void
+cand_add(struct cands *c, struct cand cand)
+{
+  /* a group may list a glyph twice */
+  if (c->n && c->v[c->n - 1].rule == cand.rule)
+    return;
+  if (c->n == c->sz) {
+    c->sz = c->sz ? c->sz * 2 : 4;
+    c->v  = ereallocarray(c->v, c->sz, sizeof(c->v[0]));
+  }
+  c->v[c->n++] = cand;
+}
+
+/* list each rule under the glyphs a match of it may start with */
+static void
+rules_index(struct font *fn, struct rules *set)
+{
+  int i, j;
+
+  set->at_n = fn->gl_n;
+  set->at   = ecalloc(fn->gl_n ? fn->gl_n : 1, sizeof(set->at[0]));
+  for (i = 0; i < set->n; i++) {
+    const struct rule *r      = &set->v[i];
+    const struct part *seq[2] = {NULL, NULL};
+    struct cand        cand   = {.rule = i, .second = -1, .feat = r->feat};
+    const int         *g;
+    int                n = 0;
+
+    for (j = 0; j < r->len && r->part[j].flg & CON; j++)
+      ;
+    for (; j < r->len && n < 2; j++)
+      if (!(r->part[j].flg & REP))
+        seq[n++] = &r->part[j];
+    if (!seq[0])
+      continue;
+    if (seq[1] && !(seq[1]->flg & GRP))
+      cand.second = seq[1]->g;
+    if (!(seq[0]->flg & GRP)) {
+      cand_add(&set->at[seq[0]->g], cand);
+      continue;
+    }
+    for (g = iset_get(fn->ggrp, seq[0]->g); g && *g >= 0; g++)
+      cand_add(&set->at[*g], cand);
+  }
+}
+
+static void
+rules_free(struct rules *set)
+{
   int i;
-  for (i = 0; i < rule->len; i++)
-    if (!(rule->pats[i].flg & (GF_REP | GF_CON)))
-      return &rule->pats[i];
-  return NULL;
-}
 
-static void
-font_isetinsert(struct font *fn, struct iset *iset, int rule, struct gpat *p)
-{
-  if (p->flg & GF_GRP) {
-    int *r = iset_get(fn->ggrp, p->g);
-    while (r && *r >= 0)
-      iset_put(iset, *r++, rule);
-  } else {
-    if (p->g >= 0)
-      iset_put(iset, p->g, rule);
-  }
+  for (i = 0; i < set->n; i++)
+    free(set->v[i].part);
+  for (i = 0; i < set->at_n; i++)
+    free(set->at[i].v);
+  free(set->at);
+  free(set->v);
 }
 
 struct font *
 font_open(const char *path)
 {
-  struct font *fn;
-  int          ch_g = -1; /* last glyph in the charset */
-  int          ch_n = 0;  /* number of glyphs in the charset */
-  char         tok[128];
-  FILE        *fin;
-  char         ligs[512][GNLEN];
-  int          ligs_n = 0;
-  int          sec = 0, feat = 0, scrp = 0, lang = 0;
-  int          sec_gpos = 0; /* 0: gsub, 1: gpos */
-  int          cnt;
-  int          i;
-  fin = fopen(path, "r");
-  if (!fin)
+  struct reader r = {.scrp = -1, .lang = -1, .last = -1};
+  struct font  *fn;
+  FILE         *in;
+  char         *line = NULL;
+  size_t        sz   = 0, i;
+
+  if (!(in = fopen(path, "r")))
     return NULL;
-  fn = ecalloc(1, sizeof(*fn));
+  r.fn = fn = ecalloc(1, sizeof(*fn));
   snprintf(fn->desc, sizeof(fn->desc), "%s", path);
   fn->gl_dict  = dict_make(1024, 1);
   fn->ch_dict  = dict_make(1024, 1);
   fn->ch_map   = dict_make(1024, 1);
   fn->ggrp     = iset_make();
   fn->ggrp_rev = iset_make();
-  while (fscanf(fin, "%127s", tok) == 1) {
-    if (!strcmp("char", tok)) {
-      font_readchar(fn, fin, &ch_n, &ch_g);
-    } else if (!strcmp("kern", tok)) {
-      font_readkern(fn, fin);
-    } else if (!strcmp("ligatures", tok)) {
-      while (fscanf(fin, GNFMT, ligs[ligs_n]) == 1) {
-        if (!strcmp("0", ligs[ligs_n]))
-          break;
-        if (ligs_n < NELEM(ligs))
-          ligs_n++;
-      }
-    } else if (!strcmp("gsec", tok)) {
-      fgets(tok, sizeof(tok), fin);
-      font_readgsec(fn, tok, &sec, &sec_gpos, &feat, &scrp, &lang);
-      continue;
-    } else if (!strcmp("gsub", tok)) {
-      if (fscanf(fin, "%127s %d", tok, &cnt) == 2) {
-        font_readfeat(fn, tok, &feat, &scrp, &lang);
-        font_readgsub(fn, fin, cnt, sec, feat, scrp, lang);
-      }
-    } else if (!strcmp("gpos", tok)) {
-      if (fscanf(fin, "%127s %d", tok, &cnt) == 2) {
-        font_readfeat(fn, tok, &feat, &scrp, &lang);
-        font_readgpos(fn, fin, cnt, sec, feat, scrp, lang);
-      }
-    } else if (isdigit((unsigned char)tok[0])) {
-      if (sec_gpos) /* compact gpos rule */
-        font_readgpos(fn, fin, atoi(tok), sec, feat, scrp, lang);
-      else /* compact gsub rule */
-        font_readgsub(fn, fin, atoi(tok), sec, feat, scrp, lang);
-    } else if (!strcmp("ggrp", tok)) {
-      font_readggrp(fn, fin);
-    } else if (!strcmp("spacewidth", tok)) {
-      fscanf(fin, "%d", &fn->spacewid);
-    } else if (!strcmp("special", tok)) {
-      fn->special = 1;
-    } else if (!strcmp("name", tok)) {
-      fscanf(fin, "%63s", fn->name);
-    } else if (!strcmp("fontname", tok)) {
-      fscanf(fin, "%63s", fn->fontname);
-    } else if (!strcmp("fontpath", tok)) {
-      if (fscanf(fin, " %1023[^\n]", fn->fontpath) != 1)
-        fn->fontpath[0] = '\0';
-    } else if (!strcmp("charset", tok)) {
-      while (!font_readchar(fn, fin, &ch_n, &ch_g))
-        skipline(fin);
-      break;
-    }
-    skipline(fin);
+  fn->liga     = intern(fn->feat_name, NFEATS, "liga");
+  fn->rlig     = intern(fn->feat_name, NFEATS, "rlig");
+  fn->kern     = intern(fn->feat_name, NFEATS, "kern");
+  fn->curs     = intern(fn->feat_name, NFEATS, "curs");
+  r.feat       = fn->liga;
+  while (!r.bad && getline(&line, &sz, in) >= 0) {
+    r.line++;
+    r.s = line;
+    read_line(&r);
   }
-  for (i = 0; i < ligs_n; i++)
-    font_lig(fn, ligs[i]);
-  fclose(fin);
-  fn->gsub0 = iset_make();
-  fn->gpos0 = iset_make();
-  for (i = 0; i < fn->gsub_n; i++)
-    font_isetinsert(fn, fn->gsub0, i, font_rulefirstpat(fn, &fn->gsub[i]));
-  for (i = 0; i < fn->gpos_n; i++)
-    font_isetinsert(fn, fn->gpos0, i, font_rulefirstpat(fn, &fn->gpos[i]));
+  if (ferror(in))
+    damaged(&r, "it cannot be read");
+  fclose(in);
+  free(line);
+  for (i = 0; i < r.nligs; i++)
+    add_ligature(fn, r.ligs[i]);
+  free(r.ligs);
+  rules_index(fn, &fn->gsub);
+  rules_index(fn, &fn->gpos);
   fn->scrp = -1;
   fn->lang = -1;
+  if (r.bad) {
+    font_close(fn);
+    return NULL;
+  }
   return fn;
 }
 
@@ -810,19 +953,14 @@ void
 font_close(struct font *fn)
 {
   int i;
-  for (i = 0; i < fn->gsub_n; i++)
-    free(fn->gsub[i].pats);
-  for (i = 0; i < fn->gpos_n; i++)
-    free(fn->gpos[i].pats);
+
+  rules_free(&fn->gsub);
+  rules_free(&fn->gpos);
   dict_free(fn->gl_dict);
   dict_free(fn->ch_dict);
   dict_free(fn->ch_map);
-  iset_free(fn->gsub0);
-  iset_free(fn->gpos0);
   iset_free(fn->ggrp);
   iset_free(fn->ggrp_rev);
-  free(fn->gsub);
-  free(fn->gpos);
   for (i = 0; i < fn->gl_n; i++)
     free(fn->gl[i]);
   free(fn->gl);
@@ -924,29 +1062,28 @@ font_setzoom(struct font *fn, int zoom)
   fn->zoom = zoom;
 }
 
-/* enable/disable font features; returns the previous value */
+/* whether a feature is on, which it then is or is not as val says */
 int
 font_feat(struct font *fn, char *name, int val)
 {
-  int idx = font_findfeat(fn, name);
-  int old = idx >= 0 ? fn->feat_set[idx] : 0;
-  if (idx >= 0)
-    fn->feat_set[idx] = (val != 0);
+  int i   = intern(fn->feat_name, NFEATS, name);
+  int old = i >= 0 ? fn->feat_set[i] : 0;
+
+  if (i >= 0)
+    fn->feat_set[i] = val != 0;
   return old;
 }
 
-/* set font script */
 void
 font_scrp(struct font *fn, char *name)
 {
-  fn->scrp = name ? font_findscrp(fn, name) : -1;
+  fn->scrp = name ? intern(fn->scrp_name, NSCRPS, name) : -1;
 }
 
-/* set font language */
 void
 font_lang(struct font *fn, char *name)
 {
-  fn->lang = name ? font_findlang(fn, name) : -1;
+  fn->lang = name ? intern(fn->lang_name, NLANGS, name) : -1;
 }
 
 char *

@@ -46,6 +46,7 @@ enum {
   PATHLEN = 1024, /* a file name */
   FNLEN   = 64,   /* a font name */
   GNLEN   = 32,   /* a glyph name */
+  IDLEN   = 64,   /* the name a font file gives a glyph */
   WORDLEN = 256,  /* the glyphs of a word */
   NFEATS  = 128,  /* features of a font */
   NSCRPS  = 64,   /* scripts of a font */
@@ -74,7 +75,7 @@ int desc_read(const char *dir, const char *dev, char (*fonts)[FNLEN], int max, i
 
 /* fonts */
 struct glyph {
-  char         id[GNLEN];          /* device dependent identifier */
+  char         id[IDLEN];          /* device dependent identifier */
   char         name[GNLEN];        /* the first character mapped to it */
   struct font *font;               /* its font */
   short        wid;                /* width */

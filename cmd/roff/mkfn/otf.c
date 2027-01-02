@@ -6,6 +6,7 @@
 #include "names.h"
 #include "util.h"
 
+#if FEATURE_MKFN_OPENTYPE
 struct blob
 face_table(const struct face *f, const char *tag)
 {
@@ -281,3 +282,4 @@ otf_read(struct blob file)
   for (i = 0; i < n; i++)
     read_face(file, u32(file, 12 + i * 4));
 }
+#endif

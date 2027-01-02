@@ -90,6 +90,9 @@ desc_read(const char *dir, const char *dev, char (*fonts)[FNLEN], int max, int *
       eprintf("%s: %s is not a number\n", path, tok);
   }
   efshut(desc, path);
+  /* every measure is divided by, and a point has to be some units */
+  if (dev_res < 72 || dev_uwid <= 0 || dev_hor <= 0 || dev_vert <= 0)
+    eprintf("%s: res of 72 or more, unitwidth, hor and vert are needed\n", path);
   return 0;
 }
 

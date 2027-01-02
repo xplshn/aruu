@@ -5,6 +5,7 @@
 #include "names.h"
 #include "util.h"
 
+#if FEATURE_MKFN_OPENTYPE
 /* the operators of the top dictionary which are looked for. two byte ones are 1200 and up */
 enum { OP_CHARSET = 15, OP_CHARSTRINGS = 17, OP_ESCAPE = 12, OP_ROS = 1230 };
 
@@ -189,3 +190,4 @@ cff_glyphs(struct face *f, struct blob cff)
     }
   }
 }
+#endif

@@ -5,7 +5,7 @@
 #include "roff.h"
 
 /* the longest name a glyph of a font keeps */
-enum { PSLEN = 64 };
+enum { PSLEN = IDLEN };
 
 /* bytes of a font. a font is data from anywhere, so every read is checked against its end */
 struct blob {

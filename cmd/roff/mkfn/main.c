@@ -17,6 +17,7 @@ mkfn_units(int w)
   return (w < 0 ? w - d / 20 : w + d / 20) * 10 / d;
 }
 
+#if FEATURE_MKFN_OPENTYPE
 /* whether a tag, which spaces pad, is in the list */
 static int
 listed(const char *list, const char *tag)
@@ -86,37 +87,43 @@ slurp(void)
   len = sbuf_len(sb);
   return (struct blob){(unsigned char *)sbuf_take(sb), len};
 }
+#endif
 
 // ?man mkfn: describe a font for troff
-// ?man Mkfn reads the metrics of a font, an AFM file or a TrueType or OpenType
-// ?man font, and writes the description which troff(1) formats with and dpost(1)
-// ?man draws with: the width and the name of every character, the ligatures, the
-// ?man kerning and the rules of substitution and positioning. An output device is
-// ?man a directory of such descriptions beside a file DESC.
+// ?man Mkfn reads the metrics of a font and writes the description which troff(1)
+// ?man formats with and dpost(1) draws with: the width and the name of every
+// ?man character, the ligatures and the kerning. An output device is a directory of
+// ?man such descriptions beside a file DESC.
 // ?man
-// ?man The boxes of the glyphs of a font with CFF outlines are not known, so a
-// ?man font eqn(1) is to set with wants TrueType outlines.
+#if FEATURE_MKFN_OPENTYPE
+// ?man Besides AFM files it reads TrueType and OpenType fonts, whose rules of
+// ?man substitution and positioning it writes too. The boxes of the glyphs of a
+// ?man font with CFF outlines are not known, so a font eqn(1) is to set with wants
+// ?man TrueType outlines.
 // ?man
+#endif
 // ?man -a: Read an AFM file. This is the default.
-// ?man -o: Read a TrueType or OpenType font, or a collection of them.
 // ?man -b: Write the bounding box of every glyph.
 // ?man -c width: Read nothing and write a font of a terminal, every character of
 // ?man which is a cell this many units wide.
 // ?man -f path: Name the file of the font, which dpost embeds.
-// ?man -F font: Describe this font of a collection, by name or by number from 1.
-// ?man -g: Name glyphs in the rules of an OpenType font, never number them.
 // ?man -k min: Leave out kerning smaller than this.
 // ?man -l: Leave out the line of ligatures.
-// ?man -L list: Keep the rules of these languages, separated by commas.
 // ?man -n: Leave out the positions of the glyphs.
 // ?man -p name: Use this PostScript name, not the one of the font.
 // ?man -r res: Set the resolution of the device. The default is 720.
 // ?man -s: Mark the font as special, searched for characters other fonts lack.
-// ?man -S list: Keep the rules of these scripts, separated by commas.
 // ?man -t name: Set the name troff knows the font by.
+#if FEATURE_MKFN_OPENTYPE
+// ?man -F font: Describe this font of a collection, by name or by number from 1.
+// ?man -g: Name glyphs in the rules of an OpenType font, never number them.
+// ?man -L list: Keep the rules of these languages, separated by commas.
+// ?man -o: Read a TrueType or OpenType font, or a collection of them.
+// ?man -S list: Keep the rules of these scripts, separated by commas.
 // ?man -w: Warn of rules which cannot be written.
 // ?man
 // ?man Given the word list, -F, -L and -S print what they could have been given.
+#endif
 // ?man ## SEE ALSO
 // ?man dpost(1), eqn(1), troff(1)
 // ?man ## HISTORY
@@ -124,26 +131,36 @@ slurp(void)
 static void
 usage(void)
 {
+#if FEATURE_MKFN_OPENTYPE
   eprintf(
       "usage: %s [-abglnosw] [-c width] [-f path] [-F font] [-k min] [-L langs] [-p name] [-r "
       "res]\n"
       "       [-S scripts] [-t name] <input >output\n",
       argv0
   );
+#else
+  eprintf(
+      "usage: %s [-ablns] [-c width] [-f path] [-k min] [-p name] [-r res] [-t name] <input "
+      ">output\n",
+      argv0
+  );
+#endif
 }
 
 int
 main(int argc, char *argv[])
 {
-  int afm = 1, cell = 0;
+  int cell = 0;
+#if FEATURE_MKFN_OPENTYPE
+  int afm = 1;
+#endif
 
   ARGBEGIN
   {
     case 'a':
+#if FEATURE_MKFN_OPENTYPE
       afm = 1;
-      break;
-    case 'o':
-      afm = 0;
+#endif
       break;
     case 'b':
       opt.bbox = 1;
@@ -154,20 +171,11 @@ main(int argc, char *argv[])
     case 'f':
       opt.path = EARGF(usage());
       break;
-    case 'F':
-      opt.font = EARGF(usage());
-      break;
-    case 'g':
-      opt.byname = 1;
-      break;
     case 'k':
       opt.kmin = estrtonum(EARGF(usage()), 0, INT_MAX);
       break;
     case 'l':
       opt.noligs = 1;
-      break;
-    case 'L':
-      opt.langs = EARGF(usage());
       break;
     case 'n':
       opt.nopos = 1;
@@ -181,15 +189,29 @@ main(int argc, char *argv[])
     case 's':
       opt.special = 1;
       break;
-    case 'S':
-      opt.scripts = EARGF(usage());
-      break;
     case 't':
       opt.name = EARGF(usage());
+      break;
+#if FEATURE_MKFN_OPENTYPE
+    case 'o':
+      afm = 0;
+      break;
+    case 'F':
+      opt.font = EARGF(usage());
+      break;
+    case 'g':
+      opt.byname = 1;
+      break;
+    case 'L':
+      opt.langs = EARGF(usage());
+      break;
+    case 'S':
+      opt.scripts = EARGF(usage());
       break;
     case 'w':
       opt.warn = 1;
       break;
+#endif
     default:
       usage();
   }
@@ -203,13 +225,15 @@ main(int argc, char *argv[])
     chars_cell(cell);
     return fshut(stdout, "<stdout>");
   }
-  if (afm) {
-    afm_read(stdin);
-  } else {
+#if FEATURE_MKFN_OPENTYPE
+  if (!afm) {
     struct blob file = slurp();
 
     if (!ferror(stdin))
       otf_read(file);
+    return fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>");
   }
+#endif
+  afm_read(stdin);
   return fshut(stdin, "<stdin>") | fshut(stdout, "<stdout>");
 }

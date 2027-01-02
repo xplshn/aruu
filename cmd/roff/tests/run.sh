@@ -241,6 +241,36 @@ fi
 # what cannot be done is said, and the status says so
 printf '.de X\nA\\\\$1\n..\n.X \\\\$1\n' | "$troff" -F font -T test >/dev/null 2>"$tmp/err"
 says 1 'inside one another'
+# a font description which asks for what cannot be is said with its line, and the
+# rest is used as far as it can be
+mkdir -p "$tmp/devbad" && printf 'fonts 1 R\nres 720\nhor 1\nvert 1\nunitwidth 10\n' >"$tmp/devbad/DESC"
+# font STATUS PATTERN LINES
+font() {
+	printf "name R\nspacewidth 20\nchar a 50 0 a\nchar b 50 0 b\n$3\n" >"$tmp/devbad/R"
+	echo abab | "$troff" -F "$tmp" -T bad >/dev/null 2>"$tmp/err"
+	says "$1" "$2"
+}
+font 1 'devbad/R:5: a rule which matches nothing' 'gsub liga 1 +a'
+font 1 'devbad/R:5: a rule of no possible length' 'gsub liga 0'
+font 1 'devbad/R:5: the rule ends too soon' 'gsub liga 3 -a -b'
+font 1 'devbad/R:5: a number is expected' 'kern a b x'
+font 1 'too many features' "$(for i in $(seq 200); do printf 'gsub f%d 2 -a +b\\n' $i; done)"
+# a ligature the font lacks the glyph of, many of them, and a rule which only grows
+# are no reason to say anything
+usable() {
+	printf "name R\nspacewidth 20\nchar a 50 0 a\nchar b 50 0 b\n$2\n" >"$tmp/devbad/R"
+	if echo abab | "$troff" -F "$tmp" -T bad >/dev/null 2>"$tmp/err" && [ ! -s "$tmp/err" ]; then
+		printf 'ok %s\n' "$1"
+	else
+		printf 'FAIL %s\n' "$1"
+		status=1
+	fi
+}
+usable 'a ligature of no glyph' 'char f 40 0 f\nligatures ab 0'
+usable 'many ligatures' "ligatures $(for i in $(seq 700); do printf 'ab '; done)0"
+usable 'a rule which only grows' 'gsub liga 9 -a +b +b +b +b +b +b +b +b'
+printf 'fonts 1 R\nres 720\nhor 1\nvert 1\nunitwidth 0\n' >"$tmp/devbad/DESC"
+font 1 'unitwidth, hor and vert are needed' ''
 head -c 200 "$tmp/test.ttf" | "$mkfn" -o >/dev/null 2>"$tmp/err"
 says 1 'cut short or damaged'
 "$mkfn" </dev/null >/dev/null 2>"$tmp/err"

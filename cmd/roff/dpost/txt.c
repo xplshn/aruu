@@ -13,7 +13,7 @@ enum { BOLD = 1, UNDER = 2 };
 enum { LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, ROUND = 16 };
 
 struct cell {
-  char          s[GNLEN]; /* the character, "" where there is none */
+  char          s[IDLEN]; /* the character, "" where there is none */
   char          style;    /* BOLD and UNDER */
   char          covered;  /* the second half of a wide character */
   unsigned char ink;      /* the lines through it */

@@ -5,6 +5,7 @@
 #include "mkfn.h"
 #include "util.h"
 
+#if FEATURE_MKFN_OPENTYPE
 /* a list of glyph numbers, with the class of each for the tables which give one */
 struct ids {
   unsigned *g, *cls;
@@ -938,3 +939,4 @@ layout_write(const struct face *f)
   while (groups.n)
     free(groups.v[--groups.n].g);
 }
+#endif

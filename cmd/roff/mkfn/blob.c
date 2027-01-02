@@ -1,6 +1,7 @@
 #include "mkfn.h"
 #include "util.h"
 
+#if FEATURE_MKFN_OPENTYPE
 void
 damaged(void)
 {
@@ -55,3 +56,4 @@ u32(struct blob b, size_t off)
 {
   return (unsigned long)u16(b, off) << 16 | u16(b, off + 2);
 }
+#endif
