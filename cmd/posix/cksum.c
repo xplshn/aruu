@@ -82,7 +82,7 @@ usage(void)
 
 // ?man cksum: checksum and count bytes
 // ?man arguments: file ...
-// ?man print crc checksum and byte counts for files
+// ?man Print crc checksum and byte counts for files.
 int
 main(int argc, char *argv[])
 {

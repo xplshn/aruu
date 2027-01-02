@@ -147,20 +147,20 @@ list(const char *path)
 
 // ?man nm: list the symbols of elf files
 // ?man synopsis: [-aguSnpU] [--defined-only] [--numeric-sort] [--print-size] [--no-sort] file ...
-// ?man each symbol is one line: its value in hex, its size when -S is given, a letter
+// ?man Each symbol is one line: its value in hex, its size when -S is given, a letter
 // ?man for what it is (upper case when global, lower case when local, u when undefined)
-// ?man and its name. with more than one file each is headed by its name, and a file
+// ?man and its name. With more than one file each is headed by its name, and a file
 // ?man with no symbols says so on stderr.
-// ?man the symbols are sorted by name, a name given twice by where it is, unless -p or -n
-// ?man changes that. section and file symbols, and the mapping symbols of arm, are left out unless -a is given.
-// ?man -a:list every symbol, section and file symbols included
-// ?man -g:list only the global symbols
-// ?man -u:list only the undefined symbols
-// ?man -U:list only the defined symbols, the same as --defined-only
-// ?man -S:print the size of each symbol after its value
-// ?man -n:sort by address, the same as --numeric-sort
-// ?man -v:sort by address, as -n
-// ?man -p:list the symbols in the order they are in the file, the same as --no-sort
+// ?man The symbols are sorted by name, a name given twice by where it is, unless -p or -n
+// ?man changes that. Section and file symbols, and the mapping symbols of arm, are left out unless -a is given.
+// ?man -a: List every symbol, section and file symbols included.
+// ?man -g: List only the global symbols.
+// ?man -u: List only the undefined symbols.
+// ?man -U: List only the defined symbols, the same as --defined-only.
+// ?man -S: Print the size of each symbol after its value.
+// ?man -n: Sort by address, the same as --numeric-sort.
+// ?man -v: Sort by address, as -n.
+// ?man -p: List the symbols in the order they are in the file, the same as --no-sort.
 int
 main(int argc, char *argv[])
 {

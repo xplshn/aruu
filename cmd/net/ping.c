@@ -126,7 +126,7 @@ print_stats(
 
 // ?man ping: send icmp echo requests
 // ?man arguments: host
-// ?man send icmp echo requests to verify network connectivity
+// ?man Send icmp echo requests to verify network connectivity.
 int
 main(int argc, char *argv[])
 {
@@ -164,27 +164,27 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c:str: print count or perform stdout action
+    // ?man -c str: Print count or perform stdout action.
     case 'c':
       cflag = EARGF(usage());
       break;
-    // ?man -i:str: interactive mode or prompt for confirmation
+    // ?man -i str: Interactive mode or prompt for confirmation.
     case 'i':
       iflag = EARGF(usage());
       break;
-    // ?man -s:str: silent mode or print summary
+    // ?man -s str: Silent mode or print summary.
     case 's':
       sflag = EARGF(usage());
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t str: Sort or specify timestamp.
     case 't':
       tflag = EARGF(usage());
       break;
-    // ?man -w:str: wait for completion
+    // ?man -w str: Wait for completion.
     case 'w':
       wflag = EARGF(usage());
       break;
-    // ?man -q: quiet mode; suppress output
+    // ?man -q: Quiet mode; suppress output.
     case 'q':
       qflag = 1;
       break;

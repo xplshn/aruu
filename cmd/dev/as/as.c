@@ -129,20 +129,20 @@ harmless(const char *a)
 
 // ?man as: assemble a source file into an object file
 // ?man synopsis: [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] [--32] [--64] [--code16gcc] [-v] [--help] file...
-// ?man the files are read one after another as one source. with no file, or the name -, it reads standard input.
-// ?man the object is elf unless -f macho is given. the object is a.out when -o is not given.
-// ?man the machine is x86_64, aarch64 or riscv64, the one cc was built for unless -t is given.
-// ?man -t:assemble for this machine, named as cc names it
-// ?man -o:write the object to this file
-// ?man -I:search this directory for the sources that are included
-// ?man -f:write the object in this format, elf or macho
-// ?man --defsym:define the symbol name with the value given
-// ?man --32:write a 32-bit elf object
-// ?man --code16gcc:start as after .code16gcc, for what -m16 compiles
-// ?man --64:accepted; the object is 64-bit unless --32 is given
-// ?man --debug-prefix-map:accepted with old=new, as clang gives it; no debug sections are written, so nothing is mapped
-// ?man -v:print the version, the same as --version
-// ?man --help:print the usage line
+// ?man The files are read one after another as one source. With no file, or the name -, it reads standard input.
+// ?man The object is elf unless -f macho is given. The object is a.out when -o is not given.
+// ?man The machine is x86_64, aarch64 or riscv64, the one cc was built for unless -t is given.
+// ?man -t: Assemble for this machine, named as cc names it.
+// ?man -o: Write the object to this file.
+// ?man -I: Search this directory for the sources that are included.
+// ?man -f: Write the object in this format, elf or macho.
+// ?man --defsym: Define the symbol name with the value given.
+// ?man --32: Write a 32-bit elf object.
+// ?man --code16gcc: Start as after .code16gcc, for what -m16 compiles.
+// ?man --64: accepted; the object is 64-bit unless --32 is given.
+// ?man --debug-prefix-map: Accepted with old=new, as clang gives it; no debug sections are written, so nothing is mapped.
+// ?man -v: Print the version, the same as --version.
+// ?man --help: Print the usage line
 // ?man the flags that other assemblers take and this one does not need, such as -march=, -mtune=, -W, --warn, --noexecstack, -K, --fatal-warnings, -Q, --divide and -mrelax-relocations=, are accepted and change nothing.
 int
 main(int argc, char *argv[])

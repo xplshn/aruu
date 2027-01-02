@@ -47,7 +47,7 @@ forbidden(char *path, struct stat *root)
 
 // ?man rm: remove files
 // ?man arguments: file ...
-// ?man remove files and directory hierarchies
+// ?man Remove files and directory hierarchies.
 int
 main(int argc, char *argv[])
 {
@@ -56,17 +56,17 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: ignore nonexistent files and never prompt
+    // ?man -f: Ignore nonexistent files and never prompt.
     case 'f':
       r.flags |= SILENT | IGNORE;
       break;
-    // ?man -i: prompt before every removal
+    // ?man -i: Prompt before every removal.
     case 'i':
       r.flags |= CONFIRM;
       break;
-    // ?man -R: remove directories and their contents recursively
+    // ?man -R: Remove directories and their contents recursively.
     case 'R':
-    // ?man -r: remove directories and their contents recursively
+    // ?man -r: Remove directories and their contents recursively.
     case 'r':
       r.maxdepth = 0;
       break;

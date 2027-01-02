@@ -15,7 +15,7 @@ usage(void)
 
 // ?man mkdir: create directories
 // ?man arguments: name ...
-// ?man create directories at specified paths
+// ?man Create directories at specified paths.
 int
 main(int argc, char *argv[])
 {
@@ -27,11 +27,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -p: create parent directories as needed
+    // ?man -p: Create parent directories as needed.
     case 'p':
       pflag = 1;
       break;
-    // ?man -m:mode: set file mode bits for created directories
+    // ?man -m mode: Set file mode bits for created directories.
     case 'm':
       mode = parsemode(EARGF(usage()), 0777, mask);
       break;

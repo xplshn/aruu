@@ -1695,18 +1695,18 @@ init(char *fname)
 
 // ?man ed: line editor
 // ?man arguments: file
-// ?man simple text line editor
+// ?man Simple text line editor.
 int
 main(int argc, char *argv[])
 {
   ARGBEGIN
   {
-    // ?man -p:str: preserve file attributes
+    // ?man -p str: Preserve file attributes.
     case 'p':
       prompt    = EARGF(usage());
       optprompt = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       optdiag = 0;
       break;

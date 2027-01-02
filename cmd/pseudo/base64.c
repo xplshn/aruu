@@ -127,7 +127,7 @@ decode_stream(FILE *fp, int iflag)
 
 // ?man base64: encode or decode base64
 // ?man arguments: file
-// ?man encode or decode data in base64 format
+// ?man Encode or decode data in base64 format.
 int
 main(int argc, char *argv[])
 {
@@ -143,15 +143,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d: specify directory
+    // ?man -d: Specify directory.
     case 'd':
       dflag = 1;
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       iflag = 1;
       break;
-    // ?man -w:num: wait for completion
+    // ?man -w num: Wait for completion.
     case 'w':
       wrap = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SSIZE_MAX)

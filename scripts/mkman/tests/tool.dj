@@ -1,0 +1,76 @@
+# tool\(8\)
+
+## NAME
+
+tool \- show what mkman does
+
+## SYNOPSIS
+
+```
+tool [-v] [-n num] [file ...]
+```
+
+## DESCRIPTION
+
+{_Tool_} shows what mkman makes of `-x`, `/etc/tool`, [ls\(1\)](ls.1.html) and {_words_}\.
+
+A second paragraph, from the message file\.
+
+: label
+
+  What the label means\.
+
+```
+static const int answer = ANSWER;
+```
+
+```
+// says hello to whom it is told
+static void
+greet(const char *whom);
+```
+
+![What the window looks like\.](scripts/mkman/tests/shot.png)
+
+What the window looks like\.
+
+The options are\:
+
+: `-n num`
+
+  Do it num times\.
+
+: `-v`
+
+  Say what is done\. It is said on the standard error\.
+
+### A part
+
+It is part of the description\. A type such as \_\_int128 keeps its name\.
+
+## EXAMPLES
+
+```
+// tool -n 2 a b
+```
+
+## SOURCE
+
+`scripts/mkman/tests/tool.c`
+
+## SEE ALSO
+
+[ar\(1\)](ar.1.html), [cat\(1\)](cat.1.html)
+
+## STANDARDS
+
+POSIX\.1\-2008 mandates\:
+
+- [x] Do this\.
+- [x] Do what the configuration turns on\.
+- [ ] Do what the configuration turns off\.
+
+## HISTORY
+
+Tool was written for the tests\.
+

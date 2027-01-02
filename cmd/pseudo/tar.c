@@ -885,8 +885,8 @@ usage(void)
 
 // ?man tar: tape archiver
 // ?man arguments: [x | t | -x | -t] [file ...]
-// ?man tar [c | -c] [-C dir] [-J | -Z | -a | -j | -z] [-h] [-T file] [-X file] path ... [-f file]
-// ?man manipulate tape archive files
+// ?man Tar [c | -c] [-C dir] [-J | -Z | -a | -j | -z] [-h] [-T file] [-X file] path ... [-f file]
+// ?man manipulate tape archive files.
 int
 main(int argc, char *argv[])
 {
@@ -908,84 +908,84 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -x: extract files from an archive
+    // ?man -x: Extract files from an archive.
     case 'x':
 #if FEATURE_TAR_CREATE
-    // ?man -c: create a new archive
+    // ?man -c: Create a new archive.
     case 'c':
 #endif
-    // ?man -t: list the contents of an archive
+    // ?man -t: List the contents of an archive.
     case 't':
       mode = ARGC();
       break;
-    // ?man -C:dir: specify option flag
+    // ?man -C dir: Specify option flag.
     case 'C':
       dir = EARGF(usage());
       break;
-    // ?man -f:file: specify archive file
+    // ?man -f file: Specify archive file.
     case 'f':
       file = EARGF(usage());
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Specify mode or limit.
     case 'm':
       mflag = 1;
       break;
-    // ?man -J: specify option flag
+    // ?man -J: Specify option flag.
     case 'J':
-    // ?man -Z: specify option flag
+    // ?man -Z: Specify option flag.
     case 'Z':
-    // ?man -a: print or show all entries
+    // ?man -a: Print or show all entries.
     case 'a':
-    // ?man -j: specify option flag
+    // ?man -j: Specify option flag.
     case 'j':
-    // ?man -z: specify option flag
+    // ?man -z: Specify option flag.
     case 'z':
       filtermode = ARGC();
       filtertool = filtertools[filtermode];
       break;
-    // ?man -h: suppress headers or print help
+    // ?man -h: Suppress headers or print help.
     case 'h':
 #if FEATURE_TAR_CREATE
       r.follow = 'L';
 #endif
       break;
-    // ?man -v: verbosely list files processed
+    // ?man -v: Verbosely list files processed.
     case 'v':
       vflag = 1;
       break;
-    // ?man -o: give extracted files to the user, not to the owner in the archive
+    // ?man -o: Give extracted files to the user, not to the owner in the archive.
     case 'o':
       no_same_owner = 1;
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Preserve file attributes.
     case 'p':
       break; /* do nothing as already default behaviour */
 #if FEATURE_TAR_TO_STDOUT
-    // ?man -O: extract files to stdout
+    // ?man -O: Extract files to stdout.
     case 'O':
       Oflag_stdout = 1;
       break;
 #endif
 #if FEATURE_TAR_KEEP_OLD
-    // ?man -k: keep existing files, do not overwrite
+    // ?man -k: Keep existing files, do not overwrite.
     case 'k':
       kflag_keep = 1;
       break;
 #endif
 #if FEATURE_TAR_FILES_FROM
-    // ?man -T:file: -T file: read filenames from file
+    // ?man -T file: Read filenames from file.
     case 'T':
       load_files_from_file(EARGF(usage()));
       break;
 #endif
 #if FEATURE_TAR_EXCLUDE_FROM
-    // ?man -X:file: -X file: exclude patterns in file
+    // ?man -X file: Exclude patterns in file.
     case 'X':
       load_excludes_from_file(EARGF(usage()));
       break;
 #endif
 #if FEATURE_TAR_STRIP_COMPONENTS
-    // ?man -s:num: -strip-components num: strip num components
+    // ?man -s num: -strip-components num: strip num components.
     case 's':
       if (strcmp(argv[0], "strip-components") == 0) {
         argv[0]                = "s";
@@ -999,7 +999,7 @@ main(int argc, char *argv[])
       }
       break;
 #endif
-    // ?man --:num: specify - option
+    // ?man -- num: Specify - option.
     case '-':
       if (strcmp(argv[0], "-no-same-owner") == 0) {
         no_same_owner = 1;

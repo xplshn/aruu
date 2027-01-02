@@ -454,12 +454,11 @@
 
 (join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT CCRT32)
 
-; man pages: mdoc and text pages from ?man-marked sources
+; man pages from ?man-marked sources, in the man macros (scripts/mkman/README)
 (rule MKMAN
-  (dir "scripts/mkman")
-  (dep "glob:scripts/mkman/*.go")
+  (dep "glob:scripts/mkman/*.c" "scripts/mkman/mkman.h" "scripts/mkman/build.sh" "shared/arg.h")
   (out "scripts/mkman/mkman")
-  (exec go build -o mkman .))
+  (exec sh scripts/mkman/build.sh $(OUT)))
 
 (map SEC_OF
   (cmd/posix 1)
@@ -485,26 +484,42 @@
 
 ; a page takes the stem of its file, or the name of the directory for a main.c (PAGE in
 ; expand.c). the cc driver is named by a literal rule, which claims the file and so the wildcard steps aside
-(template MAN (NAME GLOB PAGE FMT SUFFIX)
+(template MAN (NAME GLOB PAGE)
   (rule MAN_$(NAME)
     (in man)
     (glob "$(GLOB)")
     (mark "?man")
     (dep $(MATCH) CONFIG_KV (after MKMAN))
-    (out "man/man$(SEC_OF:$(DIR))/$(PAGE).$(SEC_OF:$(DIR))$(SUFFIX)")
-    (exec scripts/mkman/mkman -fmt $(FMT) -config scripts/mk/config.kv $(MATCH))
-    (redirect)))
-(use MAN MDOC "cmd/**/*.c" "$(PAGE)" mdoc "")
-(use MAN TXT "cmd/**/*.c" "$(PAGE)" txt .txt)
-(use MAN CC_MDOC "cmd/dev/cc/driver.c" cc mdoc "")
-(use MAN CC_TXT "cmd/dev/cc/driver.c" cc txt .txt)
-(use MAN BC_MDOC "cmd/posix/bc.y" bc mdoc "")
-(use MAN BC_TXT "cmd/posix/bc.y" bc txt .txt)
+    (out "man/man$(SEC_OF:$(DIR))/$(PAGE).$(SEC_OF:$(DIR))")
+    (depfile "man/man$(SEC_OF:$(DIR))/$(PAGE).d")
+    (exec scripts/mkman/mkman -c scripts/mk/config.kv -s $(SEC_OF:$(DIR)) -o $(OUT) -M man/man$(SEC_OF:$(DIR))/$(PAGE).d $(MATCH))))
+(use MAN MDOC "cmd/**/*.c" "$(PAGE)")
+(use MAN CC "cmd/dev/cc/driver.c" cc)
+(use MAN BC "cmd/posix/bc.y" bc)
 ; su and passwd are claimed by SETUID_BIN, which the wildcard above steps aside for, so each is named here
-(use MAN SU_MDOC "cmd/xsi/su.c" su mdoc "")
-(use MAN SU_TXT "cmd/xsi/su.c" su txt .txt)
-(use MAN PASSWD_MDOC "cmd/xsi/passwd.c" passwd mdoc "")
-(use MAN PASSWD_TXT "cmd/xsi/passwd.c" passwd txt .txt)
+(use MAN SU "cmd/xsi/su.c" su)
+(use MAN PASSWD "cmd/xsi/passwd.c" passwd)
+
+; the same pages as djot, which dejot makes web pages of
+(template WEB (NAME GLOB PAGE)
+  (rule WEB_$(NAME)
+    (in web)
+    (glob "$(GLOB)")
+    (mark "?man")
+    (dep $(MATCH) CONFIG_KV (after MKMAN))
+    (out "man/djot/$(PAGE).$(SEC_OF:$(DIR)).dj")
+    (exec scripts/mkman/mkman -f djot -c scripts/mk/config.kv -s $(SEC_OF:$(DIR)) -o $(OUT) $(MATCH))))
+(use WEB DJOT "cmd/**/*.c" "$(PAGE)")
+(use WEB CC "cmd/dev/cc/driver.c" cc)
+(use WEB BC "cmd/posix/bc.y" bc)
+(use WEB SU "cmd/xsi/su.c" su)
+(use WEB PASSWD "cmd/xsi/passwd.c" passwd)
+
+(rule MKMAN_TEST
+  (in test)
+  (phony)
+  (dep "glob:scripts/mkman/tests/*" (after MKMAN))
+  (exec sh scripts/mkman/tests/run.sh scripts/mkman/mkman))
 
 ; qbe, the code generator cc runs, beside cc: the driver finds it in its own directory (scripts/qbe.sh)
 (rule CC_QBE
@@ -648,6 +663,13 @@
   (exec sh cmd/posix/tests/id.sh cmd/posix/id))
 
 ; the sizes dd takes
+(rule CAT_TEST
+  (in test)
+  (phony)
+  (gate build_posix_cat)
+  (dep "cmd/posix/tests/cat.sh" "cmd/posix/cat")
+  (exec sh cmd/posix/tests/cat.sh cmd/posix/cat))
+
 (rule DD_TEST
   (in test)
   (phony)

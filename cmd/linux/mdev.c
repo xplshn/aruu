@@ -428,18 +428,18 @@ listen_kernel(void)
 
 // ?man mdev: gives the kernel's devices their owner, mode and place, and runs what mdev.conf says for them
 // ?man arguments: [-s | -d [-f]] [-v]
-// ?man mdev reads /etc/mdev.conf, BusyBox mdev's table, a line each:
+// ?man Mdev reads /etc/mdev.conf, BusyBox mdev's table, a line each:
 // ?man "[-][$VAR=]regex user:group mode [=path|>path|!] [@cmd|$cmd|*cmd]", or
-// ?man "@major,minor[-minor] ..." for a device by its numbers. the regex is
+// ?man "@major,minor[-minor] ..." for a device by its numbers. The regex is
 // ?man matched against the device's name under /dev, or with $VAR= against the
-// ?man event's VAR (SUBSYSTEM, MODALIAS, DEVPATH...). the first line that
+// ?man event's VAR (SUBSYSTEM, MODALIAS, DEVPATH...). The first line that
 // ?man matches is taken, and one starting with - is taken and the matching goes
 // ?man on. =path moves the node there, >path moves it and leaves a link, !
 // ?man takes it away. @cmd runs once the device is added, $cmd before it goes,
 // ?man *cmd both, through sh with the event's fields and MDEV, the device's
-// ?man name, in the environment. the kernel's devtmpfs makes and removes the
-// ?man nodes, mdev gives them what the table says. run with no option, it is a
-// ?man hotplug helper and takes the one event in its environment
+// ?man name, in the environment. The kernel's devtmpfs makes and removes the
+// ?man nodes, mdev gives them what the table says. Run with no option, it is a
+// ?man hotplug helper and takes the one event in its environment.
 int
 main(int argc, char *argv[])
 {
@@ -448,19 +448,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -s: set every node there is now, and stop
+    // ?man -s: Set every node there is now, and stop.
     case 's':
       sflag = 1;
       break;
-    // ?man -d: listen to the kernel's events and stay, having had every device
-    // ?man there already say again that it was added
+    // ?man -d: Listen to the kernel's events and stay, having had every device
+    // ?man there already say again that it was added.
     case 'd':
       dflag = 1;
       break;
-    // ?man -f: in the foreground, which mdev always is: for BusyBox's command lines
+    // ?man -f: In the foreground, which mdev always is: for BusyBox's command lines.
     case 'f':
       break;
-    // ?man -v: say each node it sets
+    // ?man -v: Say each node it sets.
     case 'v':
       vflag = 1;
       break;

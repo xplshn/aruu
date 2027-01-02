@@ -23,11 +23,11 @@ usage(void)
 /* reads one line with echo off into a reusable static buffer */
 // ?man su: become another user
 // ?man arguments: [-l] [-s shell] [-c command] [name [arg ...]]
-// ?man authenticate as name (default: root) and start a shell as them
+// ?man Authenticate as name (default: root) and start a shell as them
 // ?man with -l, also chdir to their home directory and run a login shell,
-// ?man same as login would. with -c, the shell runs command and ends.
-// ?man args after name go to the shell as they are, so su name -c cmd
-// ?man runs cmd as on the BSDs and util-linux
+// ?man same as login would. With -c, the shell runs command and ends.
+// ?man Args after name go to the shell as they are, so su name -c cmd
+// ?man runs cmd as on the BSDs and util-linux.
 int
 main(int argc, char *argv[])
 {
@@ -41,15 +41,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -l: start a login shell, chdir home like login does
+    // ?man -l: Start a login shell, chdir home like login does.
     case 'l':
       lflag = 1;
       break;
-    // ?man -s:shell run shell, not the one in the password database
+    // ?man -s: Shell run shell, not the one in the password database.
     case 's':
       shell = EARGF(usage());
       break;
-    // ?man -c:command have the shell run command, and end
+    // ?man -c: Command have the shell run command, and end.
     case 'c':
       command = EARGF(usage());
       break;

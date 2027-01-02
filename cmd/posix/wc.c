@@ -71,7 +71,7 @@ usage(void)
 
 // ?man wc: count lines, words, and bytes
 // ?man arguments: file ...
-// ?man display the number of lines, words, and bytes in files
+// ?man Display the number of lines, words, and bytes in files.
 int
 main(int argc, char *argv[])
 {
@@ -81,19 +81,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
       cmode = 'c';
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Specify mode or limit.
     case 'm':
       cmode = 'm';
       break;
-    // ?man -l: list in long format
+    // ?man -l: List in long format.
     case 'l':
       lflag = 1;
       break;
-    // ?man -w: wait for completion
+    // ?man -w: Wait for completion.
     case 'w':
       wflag = 1;
       break;

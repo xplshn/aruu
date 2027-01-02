@@ -13,7 +13,7 @@ usage(void)
 }
 
 // ?man pagesize: print system page size
-// ?man display the size of a page in memory
+// ?man Display the size of a page in memory.
 int
 main(int argc, char *argv[])
 {

@@ -17,7 +17,7 @@ usage(void)
 
 // ?man truncate: set file size
 // ?man arguments: -s size file...
-// ?man shrink or extend a file to a specified size
+// ?man Shrink or extend a file to a specified size.
 int
 main(int argc, char *argv[])
 {
@@ -27,12 +27,12 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -s:num: silent mode or print summary
+    // ?man -s num: Silent mode or print summary.
     case 's':
       sflag = 1;
       size  = estrtol(EARGF(usage()), 10);
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
       cflag = 1;
       break;

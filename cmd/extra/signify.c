@@ -1,10 +1,10 @@
 /* see LICENSE file for copyright and license details */
 // ?man signify: make keys, sign and verify files
 // ?man arguments: -G [-n] [-c comment] -p pubkey -s seckey | -S -s seckey -m message [-x sigfile] | -V [-q] -p pubkey -m message [-x sigfile]
-// ?man signify signs a file with an ed25519 key and checks such a signature,
-// ?man in the files openbsd's signify reads and writes. a secret key is kept
-// ?man without a passphrase. the signature of message is message.sig
-// ?man unless another file is named
+// ?man Signify signs a file with an ed25519 key and checks such a signature,
+// ?man in the files openbsd's signify reads and writes. A secret key is kept
+// ?man without a passphrase. The signature of message is message.sig
+// ?man unless another file is named.
 #include "arg.h"
 #include "signify.h"
 #include "util.h"
@@ -61,40 +61,40 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -G: make a key pair
+    // ?man -G: Make a key pair.
     case 'G':
-    // ?man -S: sign message
+    // ?man -S: Sign message.
     case 'S':
-    // ?man -V: verify message
+    // ?man -V: Verify message.
     case 'V':
       if (mode)
         usage();
       mode = ARGC();
       break;
-    // ?man -c:str: -c comment: the comment of a new key pair
+    // ?man -c str: -c comment: the comment of a new key pair.
     case 'c':
       comment = EARGF(usage());
       break;
-    // ?man -m:str: -m message: the file signed or checked
+    // ?man -m str: -m message: the file signed or checked.
     case 'm':
       msg = EARGF(usage());
       break;
-    // ?man -n: a key without a passphrase, which is the only kind made here
+    // ?man -n: A key without a passphrase, which is the only kind made here.
     case 'n':
       break;
-    // ?man -p:str: -p pubkey: the public key
+    // ?man -p str: -p pubkey: the public key.
     case 'p':
       pub = EARGF(usage());
       break;
-    // ?man -q: say nothing when the signature matches
+    // ?man -q: Say nothing when the signature matches.
     case 'q':
       quiet = 1;
       break;
-    // ?man -s:str: -s seckey: the secret key
+    // ?man -s str: -s seckey: the secret key.
     case 's':
       sec = EARGF(usage());
       break;
-    // ?man -x:str: -x sigfile: the signature, message.sig when not given
+    // ?man -x str: -x sigfile: the signature, message.sig when not given.
     case 'x':
       sig = EARGF(usage());
       break;

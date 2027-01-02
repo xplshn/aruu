@@ -11,7 +11,7 @@ usage(void)
 }
 
 // ?man clear: clear terminal screen
-// ?man clear the terminal screen and scrollback buffer
+// ?man Clear the terminal screen and scrollback buffer.
 int
 main(int argc, char *argv[])
 {

@@ -29,7 +29,7 @@ usage(void)
 }
 
 // ?man pwd: print working directory
-// ?man display the pathname of the current working directory
+// ?man Display the pathname of the current working directory.
 int
 main(int argc, char *argv[])
 {
@@ -38,9 +38,9 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -L: specify option flag
+    // ?man -L: Specify option flag.
     case 'L':
-    // ?man -P: specify option flag
+    // ?man -P: Specify option flag.
     case 'P':
       mode = ARGC();
       break;

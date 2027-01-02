@@ -33,7 +33,7 @@ usage(void)
 
 // ?man respawn: restart command on exit
 // ?man arguments: cmd [args ...]
-// ?man run a command and restart it automatically when it exits
+// ?man Run a command and restart it automatically when it exits.
 int
 main(int argc, char *argv[])
 {
@@ -48,11 +48,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d:num: specify directory
+    // ?man -d num: Specify directory.
     case 'd':
       delay = estrtol(EARGF(usage()), 0);
       break;
-    // ?man -l:str: list in long format
+    // ?man -l str: List in long format.
     case 'l':
       fifo = EARGF(usage());
       break;

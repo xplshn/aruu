@@ -475,7 +475,7 @@ usage(void)
 
 // ?man sdhcp: minimal DHCP client
 // ?man arguments: [ifname] [clientid]
-// ?man obtain an IPv4 lease via DHCP on the given interface
+// ?man Obtain an IPv4 lease via DHCP on the given interface.
 int
 main(int argc, char *argv[])
 {

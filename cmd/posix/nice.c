@@ -25,7 +25,7 @@ usage(void)
 
 // ?man nice: run command with modified priority
 // ?man arguments: cmd [arg ...]
-// ?man run a command with modified scheduling priority
+// ?man Run a command with modified scheduling priority.
 int
 main(int argc, char *argv[])
 {
@@ -33,7 +33,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -n:num: print line numbers or counts
+    // ?man -n num: Print line numbers or counts.
     case 'n':
       val = estrtonum(EARGF(usage()), PRIO_MIN, PRIO_MAX);
       break;

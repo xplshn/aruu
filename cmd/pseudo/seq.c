@@ -85,7 +85,7 @@ usage(void)
 }
 
 // ?man seq: print sequence of numbers
-// ?man print a sequence of numbers from start to end
+// ?man Print a sequence of numbers from start to end.
 int
 main(int argc, char *argv[])
 {
@@ -96,17 +96,17 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f:str: force the operation
+    // ?man -f str: Force the operation.
     case 'f':
       if (!validfmt(tmp = EARGF(usage())))
         eprintf("%s: invalid format\n", tmp);
       fmt = tmp;
       break;
-    // ?man -s:str: silent mode or print summary
+    // ?man -s str: Silent mode or print summary.
     case 's':
       sep = EARGF(usage());
       break;
-    // ?man -w: wait for completion
+    // ?man -w: Wait for completion.
     case 'w':
       wflag = 1;
       break;

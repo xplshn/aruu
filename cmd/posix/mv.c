@@ -44,7 +44,7 @@ usage(void)
 
 // ?man mv: move or rename files
 // ?man arguments: source ... dest
-// ?man move or rename files and directories
+// ?man Move or rename files and directories.
 int
 main(int argc, char *argv[])
 {
@@ -52,7 +52,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: do not prompt before overwriting
+    // ?man -f: Do not prompt before overwriting.
     case 'f':
       break;
     default:

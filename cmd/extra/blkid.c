@@ -80,8 +80,8 @@ do_blkid(const char *path)
 
 // ?man blkid: print block device attributes
 // ?man arguments: [device ...]
-// ?man blkid locates and prints attributes (such as uuid, volume label, and filesystem type)
-// ?man of block devices or partition images
+// ?man Blkid locates and prints attributes (such as uuid, volume label, and filesystem type)
+// ?man of block devices or partition images.
 int
 main(int argc, char *argv[])
 {
@@ -89,19 +89,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -o:specify output format (full, value, export)
+    // ?man -o: Specify output format (full, value, export).
     case 'o':
       oflag = EARGF(usage());
       break;
-    // ?man -s:only show specified tag (e.g. UUID, LABEL, TYPE)
+    // ?man -s: Only show specified tag (e.g. UUID, LABEL, TYPE).
     case 's':
       sflag = EARGF(usage());
       break;
-    // ?man -U:print UUID only
+    // ?man -U: Print UUID only.
     case 'U':
       Uflag = 1;
       break;
-    // ?man -L:print volume label only
+    // ?man -L: Print volume label only.
     case 'L':
       Lflag = 1;
       break;

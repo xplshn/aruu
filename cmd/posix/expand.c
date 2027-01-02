@@ -89,7 +89,7 @@ usage(void)
 
 // ?man expand: convert tabs to spaces
 // ?man arguments: file ...
-// ?man convert tab characters to space characters
+// ?man Convert tab characters to space characters.
 int
 main(int argc, char *argv[])
 {
@@ -99,11 +99,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       iflag = 1;
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t str: Sort or specify timestamp.
     case 't':
       tl = EARGF(usage());
       if (!*tl)

@@ -282,7 +282,7 @@ parse(char *expr[], int numexpr)
 }
 
 // ?man expr: evaluate expression
-// ?man evaluate a command line expression and print the result
+// ?man Evaluate a command line expression and print the result.
 int
 main(int argc, char *argv[])
 {

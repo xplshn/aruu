@@ -186,7 +186,7 @@ usage(void)
 
 // ?man tsort: topological sort
 // ?man arguments: file
-// ?man perform a topological sort on input pairs
+// ?man Perform a topological sort on input pairs.
 int
 main(int argc, char *argv[])
 {

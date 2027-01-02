@@ -272,7 +272,7 @@ squeezed(Rune r, int sets)
 
 // ?man tr: translate characters
 // ?man arguments: set1 [set2]
-// ?man translate, squeeze, or delete characters from standard input
+// ?man Translate, squeeze, or delete characters from standard input.
 int
 main(int argc, char *argv[])
 {
@@ -286,17 +286,17 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
-    // ?man -C: specify option flag
+    // ?man -C: Specify option flag.
     case 'C':
       cflag = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d: Specify directory.
     case 'd':
       dflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       sflag = 1;
       break;

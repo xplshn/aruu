@@ -22,7 +22,7 @@ usage(void)
 
 // ?man env: run command in modified environment
 // ?man arguments: [var=value ...] [cmd [arg ...]]
-// ?man set environment variables and run a command
+// ?man Set environment variables and run a command.
 int
 main(int argc, char *argv[])
 {
@@ -30,11 +30,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       *environ = NULL;
       break;
-    // ?man -u:str: unbuffered output
+    // ?man -u str: Unbuffered output.
     case 'u':
       if (unsetenv(EARGF(usage())) < 0)
         eprintf("unsetenv:");

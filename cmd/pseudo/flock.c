@@ -21,7 +21,7 @@ usage(void)
 
 // ?man flock: manage locks
 // ?man arguments: file cmd [arg ...]
-// ?man acquire or release locks from shell scripts
+// ?man Acquire or release locks from shell scripts.
 int
 main(int argc, char *argv[])
 {
@@ -30,23 +30,23 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       nonblk = LOCK_NB;
       break;
-    // ?man -o: specify output file
+    // ?man -o: Specify output file.
     case 'o':
       oflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       flags = LOCK_SH;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Unbuffered output.
     case 'u':
       flags = LOCK_UN;
       break;
-    // ?man -x: hex format or match whole lines
+    // ?man -x: Hex format or match whole lines.
     case 'x':
       flags = LOCK_EX;
       break;

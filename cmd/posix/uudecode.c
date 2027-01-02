@@ -243,7 +243,7 @@ usage(void)
 
 // ?man uudecode: decode uuencoded file
 // ?man arguments: file
-// ?man decode a file created by uuencode
+// ?man Decode a file created by uuencode.
 int
 main(int argc, char *argv[])
 {
@@ -255,11 +255,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -m: specify mode or limit
+    // ?man -m: Specify mode or limit.
     case 'm':
       /* the header says which encoding it is */
       break;
-    // ?man -o:str: specify output file
+    // ?man -o str: Specify output file.
     case 'o':
       oflag  = 1;
       ofname = EARGF(usage());

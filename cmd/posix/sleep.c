@@ -13,7 +13,7 @@ usage(void)
 
 // ?man sleep: delay for a duration
 // ?man arguments: num
-// ?man pause execution for a specified amount of time, which may have a fraction
+// ?man Pause execution for a specified amount of time, which may have a fraction.
 int
 main(int argc, char *argv[])
 {

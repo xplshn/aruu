@@ -234,7 +234,7 @@ usage(void)
 }
 
 // ?man od: dump files in formats
-// ?man display file contents in octal, hex, or other formats
+// ?man Display file contents in octal, hex, or other formats.
 int
 main(int argc, char *argv[])
 {
@@ -246,48 +246,48 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -A:str: specify option flag
+    // ?man -A str: Specify option flag.
     case 'A':
       s = EARGF(usage());
       if (strlen(s) != 1 || !strchr("doxn", s[0]))
         usage();
       addr_format = s[0];
       break;
-    // ?man -b: specify block size or base directory
+    // ?man -b: Specify block size or base directory.
     case 'b':
       addtype('o', 1);
       break;
-    // ?man -d: specify directory
+    // ?man -d: Specify directory.
     case 'd':
       addtype('u', 2);
       break;
 #if FEATURE_OD_ENDIAN
-    // ?man -E: specify option flag
+    // ?man -E: Specify option flag.
     case 'E':
-    // ?man -e: specify expression or pattern
+    // ?man -e: Specify expression or pattern.
     case 'e':
       big_endian = (ARGC() == 'E');
       break;
 #endif
-    // ?man -j:str: specify option flag
+    // ?man -j str: Specify option flag.
     case 'j':
       if ((skip = parseoffset(EARGF(usage()))) < 0)
         usage();
       break;
-    // ?man -N:str: specify option flag
+    // ?man -N str: Specify option flag.
     case 'N':
       if ((max = parseoffset(EARGF(usage()))) < 0)
         usage();
       break;
-    // ?man -o: specify output file
+    // ?man -o: Specify output file.
     case 'o':
       addtype('o', 2);
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       addtype('d', 2);
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t str: Sort or specify timestamp.
     case 't':
       s = EARGF(usage());
       for (; *s; s++) {
@@ -333,11 +333,11 @@ main(int argc, char *argv[])
         }
       }
       break;
-    // ?man -v: verbose mode; show progress
+    // ?man -v: Verbose mode; show progress.
     case 'v':
       /* always set, use uniq(1) to handle duplicate lines */
       break;
-    // ?man -x: hex format or match whole lines
+    // ?man -x: Hex format or match whole lines.
     case 'x':
       addtype('x', 2);
       break;

@@ -15,9 +15,9 @@ usage(void)
 
 // ?man rmmod: remove a module from the kernel
 // ?man arguments: module...
-// ?man rmmod removes a kernel module from the running kernel
-// ?man -f: force removal of a module even if it is busy or in use
-// ?man -w: wait for the module to become unused before removing, where the kernel can
+// ?man Rmmod removes a kernel module from the running kernel.
+// ?man -f: Force removal of a module even if it is busy or in use.
+// ?man -w: Wait for the module to become unused before removing, where the kernel can.
 int
 main(int argc, char *argv[])
 {

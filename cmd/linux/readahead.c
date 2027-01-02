@@ -24,7 +24,7 @@ usage(void)
 
 // ?man readahead: read files into page cache
 // ?man arguments: file...
-// ?man preload file contents into the page cache
+// ?man Preload file contents into the page cache.
 int
 main(int argc, char *argv[])
 {

@@ -769,11 +769,11 @@ usage(void)
 
 // ?man xelf: records inside an executable
 // ?man arguments: add bin manifest [icon ...] | dump bin | rm bin | check bin
-// ?man keeps records in ELF notes owned by xELF: a manifest and icons
-// ?man (qx or svg). add
+// ?man Keeps records in ELF notes owned by xELF: a manifest and icons
+// ?man (qx or svg). Add
 // ?man replaces what the program carries, dump prints it, rm takes it
 // ?man out and check says whether the program is laid out as a loader
-// ?man needs it
+// ?man needs it.
 int
 main(int argc, char *argv[])
 {

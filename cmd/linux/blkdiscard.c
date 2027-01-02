@@ -24,7 +24,7 @@ usage(void)
 
 // ?man blkdiscard: discard sectors on a device
 // ?man arguments: device
-// ?man discard sectors on a block device
+// ?man Discard sectors on a block device.
 int
 main(int argc, char *argv[])
 {

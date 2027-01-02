@@ -32,7 +32,7 @@ usage(void)
 
 // ?man comm: compare two sorted files
 // ?man arguments: file1 file2
-// ?man compare two sorted files line by line
+// ?man Compare two sorted files line by line.
 int
 main(int argc, char *argv[])
 {
@@ -44,11 +44,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -1: specify option flag
+    // ?man -1: Specify option flag.
     case '1':
-    // ?man -2: specify option flag
+    // ?man -2: Specify option flag.
     case '2':
-    // ?man -3: specify option flag
+    // ?man -3: Specify option flag.
     case '3':
       show &= 0x07 ^ (1 << (ARGC() - '1'));
       break;

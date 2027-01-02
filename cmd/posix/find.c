@@ -1581,7 +1581,7 @@ find(char *path, struct findhist *hist)
 
 // ?man find: search for files
 // ?man arguments: [path ...] [expression ...]
-// ?man search for files in a directory hierarchy
+// ?man Search for files in a directory hierarchy.
 int
 main(int argc, char **argv)
 {
@@ -1598,8 +1598,8 @@ main(int argc, char **argv)
   argc--;
   // only -H and -L are options: what else starts with - is the expression, which may come first
   //
-  // ?man -H: specify option flag
-  // ?man -L: specify option flag
+  // ?man -H: Specify option flag.
+  // ?man -L: Specify option flag.
   for (; argc && (*argv)[0] == '-' && (*argv)[1] && !(*argv)[1 + strspn(*argv + 1, "HL")]; argv++, argc--) {
     for (p = *argv + 1; *p; p++) {
       gflags.h = *p == 'H';

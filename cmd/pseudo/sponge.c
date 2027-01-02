@@ -15,7 +15,7 @@ usage(void)
 
 // ?man sponge: soak up input
 // ?man arguments: file
-// ?man soak up standard input and write to a file
+// ?man Soak up standard input and write to a file.
 int
 main(int argc, char *argv[])
 {

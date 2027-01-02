@@ -43,7 +43,7 @@ usage(void)
 
 // ?man renice: alter priority of processes
 // ?man arguments: -n num id ...
-// ?man change the scheduling priority of running processes
+// ?man Change the scheduling priority of running processes.
 int
 main(int argc, char *argv[])
 {
@@ -55,19 +55,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -n:str: print line numbers or counts
+    // ?man -n str: Print line numbers or counts.
     case 'n':
       adj = EARGF(usage());
       break;
-    // ?man -g: specify option flag
+    // ?man -g: Specify option flag.
     case 'g':
       which = PRIO_PGRP;
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Preserve file attributes.
     case 'p':
       which = PRIO_PROCESS;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Unbuffered output.
     case 'u':
       which = PRIO_USER;
       break;

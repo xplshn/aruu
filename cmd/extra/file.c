@@ -262,10 +262,10 @@ file(const char *name)
 
 // ?man file: determine file type
 // ?man arguments: file ...
-// ?man file classifies each file by the file system first (directory, device, fifo,
+// ?man File classifies each file by the file system first (directory, device, fifo,
 // ?man socket, symbolic link, empty) and then by its bytes, with the magic(5) tests of
-// ?man the file(1) databases: a compiled magic.mgc or the text sources. without -M
-// ?man the default databases are MAGIC from the environment, else a built in list
+// ?man the file(1) databases: a compiled magic.mgc or the text sources. Without -M
+// ?man the default databases are MAGIC from the environment, else a built in list.
 int
 main(int argc, char *argv[])
 {
@@ -273,40 +273,40 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d: apply the default tests, where it appears among -M and -m
+    // ?man -d: Apply the default tests, where it appears among -M and -m.
     case 'd':
       if (!dflag)
         dbpath_add_default();
       dflag = 1;
       break;
-    // ?man -h: identify a symbolic link itself, not the file it points to
+    // ?man -h: Identify a symbolic link itself, not the file it points to.
     case 'h':
       follow = 0;
       break;
-    // ?man -i: dont classify regular files further than regular file
+    // ?man -i: Dont classify regular files further than regular file.
     case 'i':
       iflag = 1;
       break;
-    // ?man -M:file: use the tests in file instead of the default tests
+    // ?man -M file: Use the tests in file instead of the default tests.
     case 'M':
       dbpath_add(EARGF(usage()));
       Mflag = 1;
       break;
-    // ?man -m:file: use the tests in file before the default tests
+    // ?man -m file: Use the tests in file before the default tests.
     case 'm':
       dbpath_add(EARGF(usage()));
       break;
 #if FEATURE_FILE_EXT
-    // ?man -b: brief, dont prefix lines with the file name
+    // ?man -b: Brief, dont prefix lines with the file name.
     case 'b':
       bflag = 1;
       break;
-    // ?man -L: follow symbolic links
+    // ?man -L: Follow symbolic links.
     case 'L':
       follow = 1;
       break;
-    // ?man --mime-type: print the mime type instead of the description
-    // ?man --mime: print the mime type and the charset
+    // ?man --mime-type: Print the mime type instead of the description.
+    // ?man --mime: Print the mime type and the charset.
     case '-':
       if (strcmp(argv[0], "-mime-type") == 0)
         output = OUT_MIME_TYPE;

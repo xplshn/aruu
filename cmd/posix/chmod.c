@@ -34,7 +34,7 @@ usage(void)
 
 // ?man chmod: change file modes
 // ?man arguments: mode file ...
-// ?man change the file mode bits of files and directories
+// ?man Change the file mode bits of files and directories.
 int
 main(int argc, char *argv[])
 {

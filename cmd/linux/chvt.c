@@ -32,7 +32,7 @@ usage(void)
 
 // ?man chvt: change foreground virtual terminal
 // ?man arguments: num
-// ?man change the active virtual terminal
+// ?man Change the active virtual terminal.
 int
 main(int argc, char *argv[])
 {

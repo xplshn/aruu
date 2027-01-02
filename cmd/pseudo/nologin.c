@@ -6,7 +6,7 @@
 #include "aruu_paths.h"
 
 // ?man nologin: politely refuse login
-// ?man politely refuse a login attempt by exiting with status 1
+// ?man Politely refuse a login attempt by exiting with status 1.
 int
 main(void)
 {

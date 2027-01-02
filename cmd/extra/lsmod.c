@@ -20,7 +20,7 @@ show(const struct Module *m, void *arg)
 }
 
 // ?man lsmod: show the status of modules in the kernel
-// ?man lsmod formats and displays the modules the kernel has loaded
+// ?man Lsmod formats and displays the modules the kernel has loaded.
 int
 main(int argc, char *argv[])
 {

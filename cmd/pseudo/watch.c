@@ -17,7 +17,7 @@ usage(void)
 
 // ?man watch: execute periodically
 // ?man arguments: command
-// ?man run a program periodically, showing output fullscreen
+// ?man Run a program periodically, showing output fullscreen.
 int
 main(int argc, char *argv[])
 {
@@ -29,10 +29,10 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -t: sort or specify timestamp
+    // ?man -t: Sort or specify timestamp.
     case 't':
       break;
-    // ?man -n:str: print line numbers or counts
+    // ?man -n str: Print line numbers or counts.
     case 'n':
       period = strtof(EARGF(usage()), &end);
       if (*end != '\0' || errno != 0)

@@ -368,49 +368,49 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: treat all files as text, which they always are
+    // ?man -a: Treat all files as text, which they always are.
     case 'a':
       break;
-    // ?man -T: indent the lines of the listing with a tab
+    // ?man -T: Indent the lines of the listing with a tab.
     case 'T':
       Tflag = 1;
       break;
 #if FEATURE_DIFF3_EDSCRIPT
-    // ?man -A: an ed script that brings every change into mine, the disagreements between markers
+    // ?man -A: An ed script that brings every change into mine, the disagreements between markers.
     case 'A':
       ap = &apply_all;
       break;
-    // ?man -3: an ed script of the changes only yours made
+    // ?man -3: An ed script of the changes only yours made.
     case '3':
       ap = &apply_easy;
       break;
-    // ?man -e: an ed script of the changes from old to yours
+    // ?man -e: An ed script of the changes from old to yours.
     case 'e':
       ap = &apply_changes;
       break;
-    // ?man -E: like -e, with the overlapping changes between markers
+    // ?man -E: Like -e, with the overlapping changes between markers.
     case 'E':
       ap = &apply_marked;
       break;
-    // ?man -x: an ed script of the overlapping changes only
+    // ?man -x: An ed script of the overlapping changes only.
     case 'x':
       ap = &apply_overlaps;
       break;
-    // ?man -X: like -x, with them between markers
+    // ?man -X: Like -x, with them between markers.
     case 'X':
       ap = &apply_conflicts;
       break;
-    // ?man -i: end the script with the commands that write the file and quit
+    // ?man -i: End the script with the commands that write the file and quit.
     case 'i':
       iflag = 1;
       break;
 #endif
 #if FEATURE_DIFF3_MERGE
-    // ?man -m: write the merged file instead of a script
+    // ?man -m: Write the merged file instead of a script.
     case 'm':
       mflag = 1;
       break;
-    // ?man -L:label: name a file in the markers, mine first, then old, then yours
+    // ?man -L label: Name a file in the markers, mine first, then old, then yours.
     case 'L':
       if (nlabels >= 3)
         usage();

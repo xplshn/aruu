@@ -119,7 +119,7 @@ getlinetype(char *type, regex_t *preg)
 }
 
 // ?man nl: number lines
-// ?man number the lines of files
+// ?man Number the lines of files.
 int
 main(int argc, char *argv[])
 {
@@ -130,7 +130,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d:str: specify directory
+    // ?man -d str: Specify directory.
     case 'd':
       switch (utflen((d = EARGF(usage())))) {
         case 0:
@@ -149,31 +149,31 @@ main(int argc, char *argv[])
           break;
       }
       break;
-    // ?man -f:str: force the operation
+    // ?man -f str: Force the operation.
     case 'f':
       type[0] = getlinetype(EARGF(usage()), preg);
       break;
-    // ?man -b:str: specify block size or base directory
+    // ?man -b str: Specify block size or base directory.
     case 'b':
       type[1] = getlinetype(EARGF(usage()), preg + 1);
       break;
-    // ?man -h:str: suppress headers or print help
+    // ?man -h str: Suppress headers or print help.
     case 'h':
       type[2] = getlinetype(EARGF(usage()), preg + 2);
       break;
-    // ?man -i:num: interactive mode or prompt for confirmation
+    // ?man -i num: Interactive mode or prompt for confirmation.
     case 'i':
       incr = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -l:num: list in long format
+    // ?man -l num: List in long format.
     case 'l':
       blines = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -n:str: print line numbers or counts
+    // ?man -n str: Print line numbers or counts.
     case 'n':
       formattype = EARGF(usage());
       estrlcpy(format, "%", sizeof(format));
@@ -191,22 +191,22 @@ main(int argc, char *argv[])
       estrlcat(format, formatblit, sizeof(format));
       estrlcat(format, "*ld", sizeof(format));
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Preserve file attributes.
     case 'p':
       pflag = 1;
       break;
-    // ?man -s:str: silent mode or print summary
+    // ?man -s str: Silent mode or print summary.
     case 's':
       sep    = EARGF(usage());
       seplen = unescape(sep);
       break;
-    // ?man -v:num: verbose mode; show progress
+    // ?man -v num: Verbose mode; show progress.
     case 'v':
       startnum = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -w:num: wait for completion
+    // ?man -w num: Wait for completion.
     case 'w':
       width = estrtonum(EARGF(usage()), 1, INT_MAX);
       break;

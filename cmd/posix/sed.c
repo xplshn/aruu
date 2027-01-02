@@ -1850,7 +1850,7 @@ old_next(void)
 
 // ?man sed: stream editor
 // ?man arguments: script [file ...]
-// ?man stream editor for filtering and transforming text
+// ?man Stream editor for filtering and transforming text.
 int
 main(int argc, char *argv[])
 {
@@ -1859,30 +1859,30 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       gflags.n = 1;
       break;
-    // ?man -r: operate recursively
+    // ?man -r: Operate recursively.
     case 'r':
-    // ?man -E: specify option flag
+    // ?man -E: Specify option flag.
     case 'E':
       gflags.E = 1;
       break;
-    // ?man -e:str: specify expression or pattern
+    // ?man -e str: Specify expression or pattern.
     case 'e':
       arg = EARGF(usage());
       compile(arg, 0);
       script = 1;
       break;
-    // ?man -f:str: force the operation
+    // ?man -f str: Force the operation.
     case 'f':
       arg = EARGF(usage());
       compile(arg, 1);
       script = 1;
       break;
 #if FEATURE_SED_INPLACE
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       iflag = 1;
       if (argv[0][1] != '\0') {

@@ -177,13 +177,13 @@ check_dir(const char *dir, const char *type, const char *mode)
 
 // ?man fsck: check file systems
 // ?man arguments: [source | directory ...]
-// ?man fsck runs the checker of the type of each file system on it: fsck.TYPE, or fsck.ext4 for ext2 and
-// ?man ext3 and fsck.fat for vfat. the type is the one the fstab gives, or what is on the device. a type with no
-// ?man checker is a failure, said once. a directory stands for the file system its line of the fstab names. one that is
+// ?man Fsck runs the checker of the type of each file system on it: fsck.TYPE, or fsck.ext4 for ext2 and
+// ?man ext3 and fsck.fat for vfat. The type is the one the fstab gives, or what is on the device. A type with no
+// ?man checker is a failure, said once. A directory stands for the file system its line of the fstab names. One that is
 // ?man mounted is checked by the node it is mounted from, and after a check under a read-only mount the kernel reads it
-// ?man again. with -A it checks every file system of the fstab that has a pass number,
-// ?man pass by pass, and a failure of one marked nofail is not counted. the exit status is what the checkers said,
-// ?man or them all: 1 when one repaired something, 2 when the repair was under a mount that only a reboot reads again, 4 when one left a fault, 8 for any other failure of one
+// ?man again. With -A it checks every file system of the fstab that has a pass number,
+// ?man pass by pass, and a failure of one marked nofail is not counted. The exit status is what the checkers said,
+// ?man or them all: 1 when one repaired something, 2 when the repair was under a mount that only a reboot reads again, 4 when one left a fault, 8 for any other failure of one.
 int
 main(int argc, char *argv[])
 {
@@ -194,27 +194,27 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -A:check every file system of /etc/fstab that has a pass number, in the order of the numbers
+    // ?man -A: Check every file system of /etc/fstab that has a pass number, in the order of the numbers.
     case 'A':
       all = 1;
       break;
-    // ?man -R:with -A, leave out the root, which a boot checks on its own before it makes it writable
+    // ?man -R: With -A, leave out the root, which a boot checks on its own before it makes it writable.
     case 'R':
       noroot = 1;
       break;
-    // ?man -n:only look: change nothing
+    // ?man -n: Only look: change nothing.
     case 'n':
       mode = "-n";
       break;
-    // ?man -p:repair what is safe to, say what is not
+    // ?man -p: Repair what is safe to, say what is not.
     case 'p':
       mode = "-p";
       break;
-    // ?man -y:repair all it can
+    // ?man -y: Repair all it can.
     case 'y':
       mode = "-y";
       break;
-    // ?man -t:the type of the file system, when the device does not say
+    // ?man -t: The type of the file system, when the device does not say.
     case 't':
       type = EARGF(usage());
       break;

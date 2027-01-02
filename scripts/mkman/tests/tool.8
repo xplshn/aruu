@@ -1,0 +1,58 @@
+.TH TOOL 8 "January 1, 2027" aruu
+.SH "NAME"
+tool \- show what mkman does
+.SH "SYNOPSIS"
+\fBtool\fR [ \fB\-v\fR ] [ \fB\-n\fR \fInum\fR ] [ \fIfile ...\fR ]
+.SH "DESCRIPTION"
+\fITool\fR shows what mkman makes of \fB\-x\fR, \fB/etc/tool\fR, \fIls\fR(1) and \fIwords\fR.
+.PP
+A second paragraph, from the message file.
+.TP
+label
+What the label means.
+.PP
+.EX
+static const int answer = ANSWER;
+.EE
+.PP
+.EX
+// says hello to whom it is told
+static void
+greet(const char *whom);
+.EE
+.PP
+What the window looks like.
+.br
+\fBscripts/mkman/tests/shot.png\fR
+.PP
+The options are:
+.TP
+\fB\-n\fR \fInum\fR
+Do it num times.
+.TP
+\fB\-v\fR
+Say what is done. It is said on the standard error.
+.SS "A part"
+It is part of the description. A type such as __int128 keeps its name.
+.SH "EXAMPLES"
+.EX
+// tool -n 2 a b
+.EE
+.SH "SOURCE"
+\fBscripts/mkman/tests/tool.c\fR
+.SH "SEE ALSO"
+.IR ar (1),
+.IR cat (1)
+.SH "STANDARDS"
+POSIX.1-2008 mandates:
+.TP 5
+[x]
+Do this.
+.TP 5
+[x]
+Do what the configuration turns on.
+.TP 5
+[-]
+Do what the configuration turns off.
+.SH "HISTORY"
+Tool was written for the tests.

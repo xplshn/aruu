@@ -18,7 +18,7 @@ usage(void)
 
 // ?man time: time command execution
 // ?man arguments: cmd [arg ...]
-// ?man run a command and report its execution duration
+// ?man Run a command and report its execution duration.
 int
 main(int argc, char *argv[])
 {
@@ -30,7 +30,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -p: preserve file attributes
+    // ?man -p: Preserve file attributes.
     case 'p':
       break;
     default:

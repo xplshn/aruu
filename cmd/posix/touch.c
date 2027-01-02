@@ -127,7 +127,7 @@ usage(void)
 }
 
 // ?man touch: change file timestamps
-// ?man update the access and modification times of files
+// ?man Update the access and modification times of files.
 int
 main(int argc, char *argv[])
 {
@@ -136,28 +136,28 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Print or show all entries.
     case 'a':
       aflag = 1;
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
       cflag = 1;
       break;
-    // ?man -d:str: the time as a date
+    // ?man -d str: The time as a date.
     case 'd':
       times[0] = parsedate(EARGF(usage()));
       break;
-    // ?man -t:str: the time as digits
+    // ?man -t str: The time as digits.
     case 't':
       times[0].tv_sec  = parsetime(EARGF(usage()));
       times[0].tv_nsec = 0;
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Specify mode or limit.
     case 'm':
       mflag = 1;
       break;
-    // ?man -r:str: operate recursively
+    // ?man -r str: Operate recursively.
     case 'r':
       ref = EARGF(usage());
       if (stat(ref, &st) < 0)
@@ -165,7 +165,7 @@ main(int argc, char *argv[])
       times[0] = st.st_atim;
       times[1] = st.st_mtim;
       break;
-    // ?man -T:num: specify option flag
+    // ?man -T num: Specify option flag.
     case 'T':
       times[0].tv_sec  = estrtonum(EARGF(usage()), 0, LLONG_MAX);
       times[0].tv_nsec = 0;

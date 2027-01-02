@@ -100,7 +100,7 @@ summary(enum Status status)
 
 // ?man dd: convert and copy a file
 // ?man arguments: operand...
-// ?man copy a file while performing conversions
+// ?man Copy a file while performing conversions.
 int
 main(int argc, char *argv[])
 {

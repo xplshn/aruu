@@ -19,7 +19,7 @@ usage(void)
 }
 
 // ?man freeramdisk: free ramdisk memory
-// ?man free memory associated with a ramdisk device
+// ?man Free memory associated with a ramdisk device.
 int
 main(int argc, char *argv[])
 {

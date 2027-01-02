@@ -2436,7 +2436,7 @@ handle_append(const char *filename, const char *algo, const char *format)
 }
 
 // ?man pax: portable archive interchange
-// ?man read, write, and list member files of archive files
+// ?man Read, write, and list member files of archive files.
 int
 main(int argc, char *argv[])
 {
@@ -2456,77 +2456,77 @@ main(int argc, char *argv[])
     case 'a':
       aflag = 1;
       break;
-    // ?man -b:str: specify block size or base directory
+    // ?man -b str: Specify block size or base directory.
     case 'b':
       EARGF(usage());
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
       cflag = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d: Specify directory.
     case 'd':
       dflag = 1;
       break;
-    // ?man -f:str: force the operation
+    // ?man -f str: Force the operation.
     case 'f':
       name = EARGF(usage());
       break;
-    // ?man -H: specify option flag
+    // ?man -H: Specify option flag.
     case 'H':
       follow = 'H';
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       iflag = 1;
       break;
-    // ?man -j: specify option flag
+    // ?man -j: Specify option flag.
     case 'j':
       algo = "bzip2";
       break;
-    // ?man -J: specify option flag
+    // ?man -J: Specify option flag.
     case 'J':
       algo = "xz";
       break;
-    // ?man -k: specify option flag
+    // ?man -k: Specify option flag.
     case 'k':
       kflag = 1;
       break;
-    // ?man -l: list in long format
+    // ?man -l: List in long format.
     case 'l':
       lflag = 1;
       break;
-    // ?man -L: specify option flag
+    // ?man -L: Specify option flag.
     case 'L':
       follow = 'L';
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       nflag = 1;
       break;
-    // ?man -o:str: specify output file
+    // ?man -o str: Specify output file.
     case 'o':
       parseopts(EARGF(usage()));
       break;
     case 'p':
       for (arg = EARGF(usage()); *arg; ++arg) {
         switch (*arg) {
-          // ?man -a: print or show all entries
+          // ?man -a: Print or show all entries.
           case 'a':
             preserve &= ~ATIME;
             break;
-          // ?man -e: specify expression or pattern
+          // ?man -e: Specify expression or pattern.
           case 'e':
             preserve = ~0;
             break;
-          // ?man -m: specify mode or limit
+          // ?man -m: Specify mode or limit.
           case 'm':
             preserve &= ~MTIME;
             break;
           case 'o':
             preserve |= UID | GID;
             break;
-            // ?man -p:str: preserve file attributes
+            // ?man -p str: Preserve file attributes.
           case 'p':
             preserve |= MODE;
             break;
@@ -2535,39 +2535,39 @@ main(int argc, char *argv[])
         }
       }
       break;
-    // ?man -r: operate recursively
+    // ?man -r: Operate recursively.
     case 'r':
       mode |= READ;
       break;
-    // ?man -s:str: silent mode or print summary
+    // ?man -s str: Silent mode or print summary.
     case 's':
       parsereplstr(EARGF(usage()));
       break;
-    // ?man -t: sort or specify timestamp
+    // ?man -t: Sort or specify timestamp.
     case 't':
       tflag = 1;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Unbuffered output.
     case 'u':
       uflag = 1;
       break;
-    // ?man -v: verbose mode; show progress
+    // ?man -v: Verbose mode; show progress.
     case 'v':
       vflag = 1;
       break;
-    // ?man -w: wait for completion
+    // ?man -w: Wait for completion.
     case 'w':
       mode |= WRITE;
       break;
-    // ?man -x:str: hex format or match whole lines
+    // ?man -x str: Hex format or match whole lines.
     case 'x':
       format = EARGF(usage());
       break;
-    // ?man -X: specify option flag
+    // ?man -X: Specify option flag.
     case 'X':
       Xflag = 1;
       break;
-    // ?man -z: specify option flag
+    // ?man -z: Specify option flag.
     case 'z':
       algo = "gzip";
       break;

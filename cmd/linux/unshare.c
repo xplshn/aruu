@@ -24,7 +24,7 @@ usage(void)
 
 // ?man unshare: run program in new namespaces
 // ?man arguments: cmd [args ...]
-// ?man run a program with some namespaces unshared from the parent
+// ?man Run a program with some namespaces unshared from the parent.
 int
 main(int argc, char *argv[])
 {
@@ -32,27 +32,27 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -m: specify mode or limit
+    // ?man -m: Specify mode or limit.
     case 'm':
       flags |= CLONE_NEWNS;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Unbuffered output.
     case 'u':
       flags |= CLONE_NEWUTS;
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       flags |= CLONE_NEWIPC;
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       flags |= CLONE_NEWNET;
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Preserve file attributes.
     case 'p':
       flags |= CLONE_NEWPID;
       break;
-    // ?man -U: specify option flag
+    // ?man -U: Specify option flag.
     case 'U':
       flags |= CLONE_NEWUSER;
       break;

@@ -18,7 +18,7 @@ usage(void)
 }
 
 // ?man uname: print system info
-// ?man display system hostname, kernel name, release, and architecture
+// ?man Display system hostname, kernel name, release, and architecture.
 int
 main(int argc, char *argv[])
 {
@@ -27,35 +27,35 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print all of -m, -n, -o, -r, -s and -v
+    // ?man -a: Print all of -m, -n, -o, -r, -s and -v.
     case 'a':
       mflag = nflag = oflag = rflag = sflag = vflag = 1;
       break;
-    // ?man -m: print the machine
+    // ?man -m: Print the machine.
     case 'm':
       mflag = 1;
       break;
-    // ?man -n: print the host name
+    // ?man -n: Print the host name.
     case 'n':
       nflag = 1;
       break;
-    // ?man -o: print the operating system name
+    // ?man -o: Print the operating system name.
     case 'o':
       oflag = 1;
       break;
-    // ?man -p: print the processor architecture
+    // ?man -p: Print the processor architecture.
     case 'p':
       pflag = 1;
       break;
-    // ?man -r: print the kernel release
+    // ?man -r: Print the kernel release.
     case 'r':
       rflag = 1;
       break;
-    // ?man -s: print the kernel name
+    // ?man -s: Print the kernel name.
     case 's':
       sflag = 1;
       break;
-    // ?man -v: print the kernel version
+    // ?man -v: Print the kernel version.
     case 'v':
       vflag = 1;
       break;

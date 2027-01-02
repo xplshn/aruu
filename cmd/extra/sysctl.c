@@ -58,7 +58,7 @@ usage(void)
 
 // ?man sysctl: configure kernel parameters
 // ?man arguments: variable[=value]...
-// ?man view and modify kernel parameters at runtime
+// ?man View and modify kernel parameters at runtime.
 int
 main(int argc, char *argv[])
 {
@@ -71,7 +71,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -p:file: preserve file attributes
+    // ?man -p file: Preserve file attributes.
     case 'p':
       file = EARGF(usage());
       break;

@@ -23,7 +23,7 @@ usage(void)
 
 // ?man sha224sum: compute sha224 checksums
 // ?man arguments: file ...
-// ?man compute and check sha224 message digests
+// ?man Compute and check sha224 message digests.
 int
 main(int argc, char *argv[])
 {
@@ -32,13 +32,13 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -b: specify block size or base directory
+    // ?man -b: Specify block size or base directory.
     case 'b':
-    // ?man -t: sort or specify timestamp
+    // ?man -t: Sort or specify timestamp.
     case 't':
       /* ignore */
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
       cryptfunc = cryptcheck;
       break;

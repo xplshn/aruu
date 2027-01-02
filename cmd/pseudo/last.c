@@ -35,7 +35,7 @@ show(const struct SessionEntry *e, void *arg)
 
 // ?man last: show last logged in users
 // ?man arguments: user
-// ?man display a list of recent user logins
+// ?man Display a list of recent user logins.
 int
 main(int argc, char **argv)
 {

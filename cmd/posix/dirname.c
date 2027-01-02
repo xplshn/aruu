@@ -13,7 +13,7 @@ usage(void)
 
 // ?man dirname: strip non-directory suffix from filename
 // ?man arguments: path
-// ?man print the directory portion of a pathname
+// ?man Print the directory portion of a pathname.
 int
 main(int argc, char *argv[])
 {

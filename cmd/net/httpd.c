@@ -274,7 +274,7 @@ serve_file:
 
 // ?man httpd: simple http daemon
 // ?man arguments: dir
-// ?man serve static files over http
+// ?man Serve static files over http.
 int
 main(int argc, char *argv[])
 {
@@ -284,15 +284,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -e:str: specify expression or pattern
+    // ?man -e str: Specify expression or pattern.
     case 'e':
       eflag = EARGF(usage());
       break;
-    // ?man -d:str: specify directory
+    // ?man -d str: Specify directory.
     case 'd':
       dflag = EARGF(usage());
       break;
-    // ?man -v: verbose mode; show progress
+    // ?man -v: Verbose mode; show progress.
     case 'v':
       break;
     default:

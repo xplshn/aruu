@@ -310,7 +310,7 @@ usage(void)
 
 // ?man depmod: generate modules.dep and map files
 // ?man arguments: version
-// ?man depmod generates modules.dep containing dependency information for
+// ?man Depmod generates modules.dep containing dependency information for.
 int
 main(int argc, char *argv[])
 {
@@ -328,11 +328,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -n: specify n option
+    // ?man -n: Specify n option.
     case 'n':
       nflag = 1;
       break;
-    // ?man -b:dir: specify b option
+    // ?man -b dir: Specify b option.
     case 'b':
       basedir = EARGF(usage());
       break;

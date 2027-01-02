@@ -529,7 +529,7 @@ usage(void)
 
 // ?man mount: mount a filesystem
 // ?man arguments: source [target]
-// ?man mount a filesystem to the directory tree
+// ?man Mount a filesystem to the directory tree
 // ?man A remount, and a bind with options, keeps the flags the mount has apart from the ones named. Each flag named is then read back from the mount table, and a flag not in effect fails the mount.
 int
 main(int argc, char *argv[])
@@ -542,32 +542,32 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -B: specify option flag
+    // ?man -B: Specify option flag.
     case 'B':
       argflags |= BLOCKDEV_BIND;
       break;
-    // ?man -M: specify option flag
+    // ?man -M: Specify option flag.
     case 'M':
       argflags |= BLOCKDEV_MOVE;
       break;
-    // ?man -R: operate recursively on directories
+    // ?man -R: Operate recursively on directories.
     case 'R':
       argflags |= BLOCKDEV_REC;
       break;
-    // ?man -a: print or show all entries
+    // ?man -a: Print or show all entries.
     case 'a':
       aflag = 1;
       break;
-    // ?man -o:str: mount options; loop or loop=dev mounts a file through a loop device
+    // ?man -o str: Mount options; loop or loop=dev mounts a file through a loop device.
     case 'o':
       estrlcat(fsopts, EARGF(usage()), sizeof(fsopts));
       parseopts(fsopts);
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t str: Sort or specify timestamp.
     case 't':
       types = EARGF(usage());
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       break;
     default:

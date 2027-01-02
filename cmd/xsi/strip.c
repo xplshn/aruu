@@ -264,8 +264,8 @@ one(const char *path)
 
 // ?man strip: remove symbols from executables
 // ?man arguments: file ...
-// ?man remove the symbol table, debugging data and whatever else of an ELF executable or
-// ?man shared object is not loaded to run it
+// ?man Remove the symbol table, debugging data and whatever else of an ELF executable or
+// ?man shared object is not loaded to run it.
 int
 main(int argc, char *argv[])
 {

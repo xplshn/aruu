@@ -24,7 +24,7 @@ usage(void)
 
 // ?man tunctl: configure tun/tap interfaces
 // ?man arguments: device
-// ?man create or destroy tun/tap network interfaces
+// ?man Create or destroy tun/tap network interfaces.
 int
 main(int argc, char *argv[])
 {
@@ -36,19 +36,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d: take the device away
+    // ?man -d: Take the device away.
     case 'd':
       dflag = 1;
       break;
-    // ?man -t: make the device, which stays until it is taken away
+    // ?man -t: Make the device, which stays until it is taken away.
     case 't':
       dflag = 0;
       break;
-    // ?man -T: a tap, which carries frames, and not a tun
+    // ?man -T: A tap, which carries frames, and not a tun.
     case 'T':
       Tflag = 1;
       break;
-    // ?man -u:str: the user who may open it without privilege
+    // ?man -u str: The user who may open it without privilege.
     case 'u':
       owner = EARGF(usage());
       break;

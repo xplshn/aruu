@@ -350,16 +350,16 @@ main(int argc, char **argv)
   diff_algorithm_set = 0;
 #define FORMAT_MISMATCHED(type) (diff_format != D_UNSET && diff_format != (type))
   while ((ch = getopt(argc, argv, OPTIONS)) != -1) {
-    // ?man -0: context length
-    // ?man -1: context length
-    // ?man -2: context length
-    // ?man -3: context length
-    // ?man -4: context length
-    // ?man -5: context length
-    // ?man -6: context length
-    // ?man -7: context length
-    // ?man -8: context length
-    // ?man -9: context length
+    // ?man -0: Context length.
+    // ?man -1: Context length.
+    // ?man -2: Context length.
+    // ?man -3: Context length.
+    // ?man -4: Context length.
+    // ?man -5: Context length.
+    // ?man -6: Context length.
+    // ?man -7: Context length.
+    // ?man -8: Context length.
+    // ?man -9: Context length.
     switch (ch) {
       case '0':
       case '1':
@@ -379,7 +379,7 @@ main(int argc, char **argv)
           usage();
         diff_context = (diff_context * 10) + (ch - '0');
         break;
-      // ?man -A:algo: algorithm (stone, myers, patience)
+      // ?man -A algo: Algorithm (stone, myers, patience).
       case 'A':
         diff_algorithm = D_DIFFNONE;
         for (struct Algorithm *a = algorithms; a->name; a++) {
@@ -394,17 +394,17 @@ main(int argc, char **argv)
           usage();
         }
         break;
-      // ?man -a: force text mode
+      // ?man -a: Force text mode.
       case 'a':
         dflags |= D_FORCEASCII;
         break;
-      // ?man -b: ignore space changes
+      // ?man -b: Ignore space changes.
       case 'b':
         dflags |= D_FOLDBLANKS;
         break;
-      // ?man -C:lines: context format
+      // ?man -C lines: Context format.
       case 'C':
-      // ?man -c: context format
+      // ?man -c: Context format.
       case 'c':
         if (FORMAT_MISMATCHED(D_CONTEXT))
           conflicting_format();
@@ -417,49 +417,49 @@ main(int argc, char **argv)
           diff_context = (int)l;
         }
         break;
-      // ?man -d: minimal diff search
+      // ?man -d: Minimal diff search.
       case 'd':
         dflags |= D_MINIMAL;
         break;
-      // ?man -D:name: ifdef format
+      // ?man -D name: Ifdef format.
       case 'D':
         if (FORMAT_MISMATCHED(D_IFDEF))
           conflicting_format();
         diff_format = D_IFDEF;
         ifdefname   = optarg;
         break;
-      // ?man -e: ed script format
+      // ?man -e: Ed script format.
       case 'e':
         if (FORMAT_MISMATCHED(D_EDIT))
           conflicting_format();
         diff_format = D_EDIT;
         break;
-      // ?man -f: forward ed script format
+      // ?man -f: Forward ed script format.
       case 'f':
         if (FORMAT_MISMATCHED(D_REVERSE))
           conflicting_format();
         diff_format = D_REVERSE;
         break;
-      // ?man -B: ignore blank lines
+      // ?man -B: Ignore blank lines.
       case 'B':
         dflags |= D_SKIPBLANKLINES;
         break;
-      // ?man -F:pat: show function matching pattern
+      // ?man -F pat: Show function matching pattern.
       case 'F':
         if (dflags & D_PROTOTYPE)
           conflicting_format();
         dflags |= D_MATCHLAST;
         most_recent_pat = estrdup(optarg);
         break;
-      // ?man -I:pat: ignore pattern matching lines
+      // ?man -I pat: Ignore pattern matching lines.
       case 'I':
         push_ignore_pats(optarg);
         break;
-      // ?man -i: ignore case
+      // ?man -i: Ignore case.
       case 'i':
         dflags |= D_IGNORECASE;
         break;
-      // ?man -L:label: custom label
+      // ?man -L label: Custom label.
       case 'L':
         if (label[0] == NULL)
           label[0] = optarg;
@@ -468,59 +468,59 @@ main(int argc, char **argv)
         else
           usage();
         break;
-      // ?man -l: paginate output using pr
+      // ?man -l: Paginate output using pr.
       case 'l':
         lflag = 1;
         break;
-      // ?man -N: treat missing files as empty
+      // ?man -N: Treat missing files as empty.
       case 'N':
         Nflag = 1;
         break;
-      // ?man -n: rcs format
+      // ?man -n: Rcs format.
       case 'n':
         if (FORMAT_MISMATCHED(D_NREVERSE))
           conflicting_format();
         diff_format = D_NREVERSE;
         break;
-      // ?man -p: show C prototype context
+      // ?man -p: Show C prototype context.
       case 'p':
         if (dflags & D_MATCHLAST)
           conflicting_format();
         dflags |= D_PROTOTYPE;
         break;
-      // ?man -P: treat missing destination files as empty
+      // ?man -P: Treat missing destination files as empty.
       case 'P':
         Pflag = 1;
         break;
-      // ?man -r: recursive directory comparison
+      // ?man -r: Recursive directory comparison.
       case 'r':
         rflag = 1;
         break;
-      // ?man -q: brief output (differ / same only)
+      // ?man -q: Brief output (differ / same only).
       case 'q':
         if (FORMAT_MISMATCHED(D_BRIEF))
           conflicting_format();
         diff_format = D_BRIEF;
         break;
-      // ?man -S:name: starting file in directory comparison
+      // ?man -S name: Starting file in directory comparison.
       case 'S':
         start = optarg;
         break;
-      // ?man -s: report identical files
+      // ?man -s: Report identical files.
       case 's':
         sflag = 1;
         break;
-      // ?man -T: initial tab alignment
+      // ?man -T: Initial tab alignment.
       case 'T':
         Tflag = 1;
         break;
-      // ?man -t: expand tabs in output
+      // ?man -t: Expand tabs in output.
       case 't':
         dflags |= D_EXPANDTABS;
         break;
-      // ?man -U:lines: unified context format
+      // ?man -U lines: Unified context format.
       case 'U':
-      // ?man -u: unified context format
+      // ?man -u: Unified context format.
       case 'u':
         if (FORMAT_MISMATCHED(D_UNIFIED))
           conflicting_format();
@@ -532,11 +532,11 @@ main(int argc, char **argv)
           diff_context = (int)l;
         }
         break;
-      // ?man -w: ignore all whitespace
+      // ?man -w: Ignore all whitespace.
       case 'w':
         dflags |= D_IGNOREBLANKS;
         break;
-      // ?man -W:cols: column width for side-by-side
+      // ?man -W cols: Column width for side-by-side.
       case 'W':
         width = (int)strtonum(optarg, 1, INT_MAX, &errstr);
         if (errstr) {
@@ -544,15 +544,15 @@ main(int argc, char **argv)
           usage();
         }
         break;
-      // ?man -X:file: exclude patterns file
+      // ?man -X file: Exclude patterns file.
       case 'X':
         read_excludes_file(optarg);
         break;
-      // ?man -x:pat: exclude pattern
+      // ?man -x pat: Exclude pattern.
       case 'x':
         push_excludes(optarg);
         break;
-      // ?man -y: side by side format
+      // ?man -y: Side by side format.
       case 'y':
         if (FORMAT_MISMATCHED(D_SIDEBYSIDE))
           conflicting_format();

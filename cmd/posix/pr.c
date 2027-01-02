@@ -388,9 +388,9 @@ open_input(struct input *in, const char *name)
 
 // ?man pr: print files in pages
 // ?man arguments: [+page] [-column] [file ...]
-// ?man write files in pages of 66 lines with a header of the date, the name and the page
+// ?man Write files in pages of 66 lines with a header of the date, the name and the page
 // ?man number, in one column or several. +page starts at that page and a number after a
-// ?man dash prints that many columns
+// ?man dash prints that many columns.
 int
 main(int argc, char *argv[])
 {
@@ -427,64 +427,64 @@ main(int argc, char *argv[])
           usage();
       }
       switch (*a) {
-        // ?man -a: fill the columns across the page
+        // ?man -a: Fill the columns across the page.
         case 'a':
           opt.across = 1;
           break;
-        // ?man -d: leave a blank line between lines
+        // ?man -d: Leave a blank line between lines.
         case 'd':
           opt.dbl = 1;
           break;
-        // ?man -F: end pages with a form feed
+        // ?man -F: End pages with a form feed.
         case 'F':
-        // ?man -f: end pages with a form feed
+        // ?man -f: End pages with a form feed.
         case 'f':
           opt.formfeed = 1;
           break;
-        // ?man -m: print one file in each column
+        // ?man -m: Print one file in each column.
         case 'm':
           opt.merge = 1;
           break;
-        // ?man -r: say nothing of files that cannot be opened
+        // ?man -r: Say nothing of files that cannot be opened.
         case 'r':
           opt.quiet = 1;
           break;
-        // ?man -t: leave out header and trailer
+        // ?man -t: Leave out header and trailer.
         case 't':
           opt.bare = 1;
           break;
-        // ?man -h:str: name in the header
+        // ?man -h str: Name in the header.
         case 'h':
           opt.header = v;
           break;
-        // ?man -l:num: lines in a page
+        // ?man -l num: Lines in a page.
         case 'l':
           opt.length = count(v);
           break;
-        // ?man -o:num: indent by this many columns
+        // ?man -o num: Indent by this many columns.
         case 'o':
           opt.offset = (int)estrtonum(v, 0, 1 << 20);
           break;
-        // ?man -w:num: width of several columns
+        // ?man -w num: Width of several columns.
         case 'w':
           width = count(v);
           break;
-        // ?man -e: read tabs as spaces
+        // ?man -e: Read tabs as spaces.
         case 'e':
           opt.etab = 1;
           charnum(a + 1, &opt.echar, &opt.egap);
           break;
-        // ?man -i: write spaces as tabs
+        // ?man -i: Write spaces as tabs.
         case 'i':
           opt.itab = 1;
           charnum(a + 1, &opt.ichar, &opt.igap);
           break;
-        // ?man -n: number the lines
+        // ?man -n: Number the lines.
         case 'n':
           opt.num = 1;
           charnum(a + 1, &opt.nchar, &opt.nwidth);
           break;
-        // ?man -s: separate columns by a character
+        // ?man -s: Separate columns by a character.
         case 's':
           opt.sep = 1;
           if (a[1])

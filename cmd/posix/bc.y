@@ -1040,9 +1040,9 @@ usage(void)
 
 // ?man bc: arbitrary-precision arithmetic language
 // ?man arguments: [-c] [-p dc] [file ...]
-// ?man bc runs the files in order, or stdin when none is given, and dc does the arithmetic
-// ?man -c: print the dc code of the program instead of running dc
-// ?man -p:str: run this program in place of dc
+// ?man Bc runs the files in order, or stdin when none is given, and dc does the arithmetic.
+// ?man -c: Print the dc code of the program instead of running dc.
+// ?man -p str: Run this program in place of dc.
 int
 main(int argc, char *argv[])
 {

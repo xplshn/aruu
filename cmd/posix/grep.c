@@ -476,9 +476,9 @@ options_first(int *argc, char **argv)
 
 // ?man grep: search files for a pattern
 // ?man arguments: pattern [file ...]
-// ?man grep searches the named input files for lines matching the given pattern
+// ?man Grep searches the named input files for lines matching the given pattern
 // ?man if no files are named, or a file is -, standard input is searched
-// ?man by default, matching lines are written to standard output
+// ?man by default, matching lines are written to standard output.
 int
 main(int argc, char *argv[])
 {
@@ -503,30 +503,30 @@ main(int argc, char *argv[])
   ARGBEGIN
   {
 #if FEATURE_GREP_CONTEXT
-    // ?man -A:num: print num lines of trailing context after each match
+    // ?man -A num: Print num lines of trailing context after each match.
     case 'A':
       Aflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
       cflag = 1;
       break;
-    // ?man -B:num: print num lines of leading context before each match
+    // ?man -B num: Print num lines of leading context before each match.
     case 'B':
       Bflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
       cflag = 1;
       break;
-    // ?man -C:num: print num lines of context before and after each match
+    // ?man -C num: Print num lines of context before and after each match.
     case 'C':
       Aflag = Bflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
       cflag         = 1;
       break;
-    // ?man ARGNUM: specify RGNUM option
+    // ?man -num: Same as -C num.
     ARGNUM:
       Aflag = Bflag = ARGNUMF();
       cflag         = 1;
       break;
 #endif
-    // ?man --include:glob: search only the files whose base name matches GLOB, in each tree and named on the
-    // ?man command line; the option may be given more than once, and a file matching any of them is searched
-    // ?man --group-separator:sep: write SEP instead of -- between groups of lines given by context
+    // ?man --include glob: Search only the files whose base name matches GLOB, in each tree and named on the
+    // ?man command line; the option may be given more than once, and a file matching any of them is searched.
+    // ?man --group-separator sep: Write SEP instead of -- between groups of lines given by context.
     case '-':
       if (!strncmp(argv[0] + 1, "include=", 8) && argv[0][9] != '\0') {
         if (ninclude == includecap) {
@@ -546,35 +546,35 @@ main(int argc, char *argv[])
       brk_ = 1;
       break;
 #if FEATURE_GREP_MAX_COUNT
-    // ?man -m:num: stop reading a file after num matching lines
+    // ?man -m num: Stop reading a file after num matching lines.
     case 'm':
       mval = estrtonum(EARGF(usage()), 0, LONG_MAX);
       break;
 #endif
 #if FEATURE_GREP_RECURSIVE
-    // ?man -r: search every file below each directory named, or below the current one when none is
+    // ?man -r: Search every file below each directory named, or below the current one when none is.
     case 'r':
       rflag = 1;
       break;
 #endif
     case 'E':
-      // ?man -E: interpret pattern as an extended regular expression
+      // ?man -E: Interpret pattern as an extended regular expression.
       Eflag = 1;
       Fflag = 0;
       flags |= REG_EXTENDED;
       break;
     case 'F':
-      // ?man -F: interpret pattern as a list of fixed strings separated by newlines
+      // ?man -F: Interpret pattern as a list of fixed strings separated by newlines.
       Fflag = 1;
       Eflag = 0;
       flags &= ~REG_EXTENDED;
       break;
     case 'H':
-      // ?man -H: always print the file name with matching lines
+      // ?man -H: Always print the file name with matching lines.
       Hflag = 1;
       hflag = 0;
       break;
-    // ?man -e:file: specify a pattern to match; may be given multiple times
+    // ?man -e file: Specify a pattern to match; may be given multiple times.
     case 'e':
       arg = EARGF(usage());
       if (!(fp = fmemopen(arg, strlen(arg) + 1, "r")))
@@ -583,7 +583,7 @@ main(int argc, char *argv[])
       efshut(fp, arg);
       eflag = 1;
       break;
-    // ?man -f:file: read patterns from file, one per line
+    // ?man -f file: Read patterns from file, one per line.
     case 'f':
       arg = EARGF(usage());
       fp  = fopen(arg, "r");
@@ -594,47 +594,47 @@ main(int argc, char *argv[])
       fflag = 1;
       break;
     case 'h':
-      // ?man -h: never print file names with matching lines
+      // ?man -h: Never print file names with matching lines.
       hflag = 1;
       Hflag = 0;
       break;
     case 'c':
-      // ?man -c: print only a count of matching lines per file
+      // ?man -c: Print only a count of matching lines per file.
       /* FALLTHROUGH */
     case 'l':
-      // ?man -l: print only the names of files with at least one matching line
+      // ?man -l: Print only the names of files with at least one matching line.
       /* FALLTHROUGH */
     case 'n':
-      // ?man -n: prefix each matching line with its line number within its file
+      // ?man -n: Prefix each matching line with its line number within its file.
       /* FALLTHROUGH */
     case 'q':
-      // ?man -q: quiet mode; exit immediately with status 0 on first match and write nothing
+      // ?man -q: Quiet mode; exit immediately with status 0 on first match and write nothing.
       mode = ARGC();
       break;
     case 'i':
-      // ?man -i: perform case-insensitive matching
+      // ?man -i: Perform case-insensitive matching.
       flags |= REG_ICASE;
       iflag = 1;
       break;
     case 'o':
-      // ?man -o: print only the matching parts of a line, each on a line of its own
+      // ?man -o: Print only the matching parts of a line, each on a line of its own.
       oflag = 1;
       flags &= ~REG_NOSUB;
       break;
     case 's':
-      // ?man -s: suppress error messages about nonexistent or unreadable files
+      // ?man -s: Suppress error messages about nonexistent or unreadable files.
       sflag = 1;
       break;
     case 'v':
-      // ?man -v: invert the sense of matching to select non-matching lines
+      // ?man -v: Invert the sense of matching to select non-matching lines.
       vflag = 1;
       break;
     case 'w':
-      // ?man -w: match only whole words
+      // ?man -w: Match only whole words.
       wflag = 1;
       break;
     case 'x':
-      // ?man -x: match only whole lines
+      // ?man -x: Match only whole lines.
       xflag = 1;
       break;
     default:
@@ -718,18 +718,18 @@ main(int argc, char *argv[])
     match = Error;
 
   // ?man
-  // ?man ## Exit status
+  // ?man ## DIAGNOSTICS
   // ?man
   // ?man 0
-  // ?man : one or more lines matched in at least one file
+  // ?man : One or more lines matched in at least one file.
   // ?man
   // ?man 1
-  // ?man : no lines matched in any file
+  // ?man : No lines matched in any file.
   // ?man
   // ?man 2
-  // ?man : an error occurred
+  // ?man : An error occurred.
   // ?man
-  // ?man ## See also
+  // ?man ## SEE ALSO
   // ?man
   // ?man sed(1), awk(1)
   // ?man

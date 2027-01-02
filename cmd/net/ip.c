@@ -1308,45 +1308,41 @@ do_rule(char **argv)
 }
 
 // ?man ip: show or configure devices, addresses, routes and rules
-// ?man arguments: [-4 | -6 | -0 | -f inet|inet6|link] [-o] address | route | link | rule [args ...]
-// ?man the syntax and the output of busybox's ip, which are iproute2's. an object name and a
-// ?man command may be shortened to what is unambiguous (a, ro, li, ru, add, del)
-// ?man ## OPTIONS
-// ?man ### -4, -6, -0, -f inet|inet6|link
-// ?man show only that family; -0 shows links only
-// ?man ### -o
-// ?man one line for each thing shown
-// ?man ## ADDRESS
+// ?man arguments: address | route | link | rule [args ...]
+// ?man The syntax and the output of busybox's ip, which are iproute2's. An object name and a
+// ?man command may be shortened to what is unambiguous (a, ro, li, ru, add, del).
+// ?man -4: Show only IPv4 addresses and routes.
+// ?man -6: Show only IPv6 addresses and routes.
+// ?man -0: Show links only.
+// ?man -f inet|inet6|link: Show only that family.
+// ?man -o: Write one line for each thing shown.
 // ?man ### address show [dev <device>] [scope <scope>] [to <prefix>] [label <pattern>] [up]
-// ?man list addresses with their links
+// ?man List addresses with their links.
 // ?man ### address add | change | replace | del <prefix> [peer <prefix>] [broadcast <addr> | + | -] [label <name>] [scope <scope>] [noprefixroute] dev <device>
-// ?man add, replace or remove an address. a link may hold many, of both families
+// ?man Add, replace or remove an address. A link may hold many, of both families.
 // ?man ### address flush [dev <device>] [scope <scope>] [to <prefix>] [label <pattern>]
-// ?man remove the addresses that match
-// ?man ## LINK
+// ?man Remove the addresses that match.
 // ?man ### link show [<device>]
-// ?man list links
+// ?man List links.
 // ?man ### link set <device> [up | down | arp on|off | multicast on|off | allmulticast on|off | promisc on|off | mtu <n> | name <name> | qlen <n> | address <mac> | master <device> | nomaster]
-// ?man change a link
+// ?man Change a link.
 // ?man ### link add [link <device>] <name> [address <mac>] type <type> [id <vlan id> | table <vrf table>]
 // ?man ### link add <name> type wlan device <radio>
-// ?man make a link: dummy, bridge, vlan, wireguard, vrf and the like, where the system has them
+// ?man Make a link: dummy, bridge, vlan, wireguard, vrf and the like, where the system has them.
 // ?man ### link del <name>
-// ?man remove a link
-// ?man ## ROUTE
+// ?man Remove a link.
 // ?man ### route [show | list] [root <prefix>] [match <prefix>] [exact <prefix>] [dev <device>] [scope <scope>] [table <table> | all]
-// ?man list routes: the main table, IPv4 unless -6 is given
+// ?man List routes: the main table, IPv4 unless -6 is given.
 // ?man ### route add | append | change | replace | del [<type>] <prefix> [via <addr>] [dev <device>] [src <addr>] [metric <n>] [table <table>] [scope <scope>] [proto <proto>] [mtu <n>] [onlink]
-// ?man change a route. <prefix> is an address, a/n or default
+// ?man Change a route. <prefix> is an address, a/n or default.
 // ?man ### route get <addr>
-// ?man show the route an address takes
+// ?man Show the route an address takes.
 // ?man ### route flush <selector>
-// ?man remove the routes that match
-// ?man ## RULE
+// ?man Remove the routes that match.
 // ?man ### rule [list]
-// ?man list the policy rules
+// ?man List the policy rules.
 // ?man ### rule add | del [not] [from <prefix>] [to <prefix>] [tos <n>] [fwmark <n>[/<mask>]] [iif <device>] [oif <device>] [pref <n>] [table <table>] [prohibit | unreachable | blackhole]
-// ?man add or remove a policy rule
+// ?man Add or remove a policy rule.
 int
 main(int argc, char *argv[])
 {

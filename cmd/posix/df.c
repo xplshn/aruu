@@ -98,7 +98,7 @@ usage(void)
 }
 
 // ?man df: report disk space usage
-// ?man display free and used disk space on filesystems
+// ?man Display free and used disk space on filesystems.
 int
 main(int argc, char *argv[])
 {
@@ -109,24 +109,24 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Print or show all entries.
     case 'a':
       aflag = 1;
       break;
-    // ?man -h: suppress headers or print help
+    // ?man -h: Suppress headers or print help.
     case 'h':
       hflag = 1;
       break;
-    // ?man -k: specify option flag
+    // ?man -k: Specify option flag.
     case 'k':
       hflag   = 0;
       blksize = 1024;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       eprintf("-s is not supported\n");
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       eprintf("-i is not supported\n");
       break;

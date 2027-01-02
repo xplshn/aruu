@@ -455,7 +455,7 @@ join(FILE *fa, FILE *fb, size_t jfa, size_t jfb)
 }
 
 // ?man join: join lines on common field
-// ?man join lines of two sorted files on a common field
+// ?man Join lines of two sorted files on a common field.
 int
 main(int argc, char *argv[])
 {
@@ -469,19 +469,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -1:num: specify option flag
+    // ?man -1 num: Specify option flag.
     case '1':
       jf[0] = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -2:num: specify option flag
+    // ?man -2 num: Specify option flag.
     case '2':
       jf[1] = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -a:str: print or show all entries
+    // ?man -a str: Print or show all entries.
     case 'a':
       fno = EARGF(usage());
       if (strcmp(fno, "1") == 0)
@@ -491,21 +491,21 @@ main(int argc, char *argv[])
       else
         usage();
       break;
-    // ?man -e:str: specify expression or pattern
+    // ?man -e str: Specify expression or pattern.
     case 'e':
       replace = EARGF(usage());
       break;
-    // ?man -o:str: specify output file
+    // ?man -o str: Specify output file.
     case 'o':
       oflag = 1;
       initolist(&output);
       makeolist(&output, EARGF(usage()));
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t str: Sort or specify timestamp.
     case 't':
       sep = EARGF(usage());
       break;
-    // ?man -v:str: verbose mode; show progress
+    // ?man -v str: Verbose mode; show progress.
     case 'v':
       pairs = 0;
       fno   = EARGF(usage());

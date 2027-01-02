@@ -637,34 +637,34 @@ hasprefix(const char *str, const char *pfx)
 
 // ?man cc: compile, assemble and link c files
 // ?man synopsis: [-c] [-S] [-E] [-s] [-o file] [-I dir] [-D macro] [-U macro] [-L dir] [-l lib] [-P] [-x lang] [-M] [-std=standard] [-ansi] [-pedantic] file ...
-// ?man each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
-// ?man with no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
-// ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pie, -rdynamic, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
-// ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. for i386 it holds the division of 64 bit integers, and is linked from the libc of i386 that configure found. -nodefaultlibs and -nostdlib leave it out.
-// ?man -c:stop after the object file of each source, and do not link
-// ?man -S:stop after the assembly source of each file
-// ?man -E:preprocess the files and write the result to standard output
-// ?man -o:write the output to file
-// ?man -I:add dir to the places #include searches
-// ?man -D:define a macro, as name or name=value
-// ?man -U:undefine a macro
-// ?man -l:link with the library lib
-// ?man -L:add dir to the places -l searches
-// ?man -P:leave the line markers out of the preprocessed output
-// ?man -x:read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp
-// ?man -M:write the make dependencies of each source to standard output, and do not compile
-// ?man -s:strip the output
-// ?man -fpic:write code that runs at whatever address it is put, for a shared object. -fPIC is the same, -fpie and -fPIE are for a program that may be loaded anywhere, and -fno-pic and -fno-pie say nothing moves what is linked
-// ?man -std=standard:the c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on
-// ?man -ansi:the same as -std=c89
-// ?man -pedantic:say what the standard in use does not allow. -pedantic-errors makes each an error
-// ?man -fsyntax-only:read and check the files, and write nothing
-// ?man -frounding-math:the program changes the rounding mode, so no float result that rounds is computed while compiling. -fno-rounding-math takes it back
-// ?man -ffile-prefix-map:as -fmacro-prefix-map=old=new, which rewrites the start of the names __FILE__ gives
-// ?man -ffreestanding:no libc is assumed: __STDC_HOSTED__ is 0. -fhosted takes it back
-// ?man -msse4.2:the sse4.2 instructions and those before it may be used, and their macros say so. -msse3, -mssse3, -msse4.1, -mpopcnt, -maes and -mpclmul do the same for theirs, and -mno-sse takes the floating point registers away
-// ?man -ffunction-sections:give each function a section of its own, which the linker may then leave out. -fdata-sections does the same for objects
-// ?man --version:print the version and exit
+// ?man Each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
+// ?man With no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
+// ?man The make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. The link flags -static, -shared, -pie, -rdynamic, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
+// ?man A program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. For i386 it holds the division of 64 bit integers, and is linked from the libc of i386 that configure found. -nodefaultlibs and -nostdlib leave it out.
+// ?man -c: Stop after the object file of each source, and do not link.
+// ?man -S: Stop after the assembly source of each file.
+// ?man -E: Preprocess the files and write the result to standard output.
+// ?man -o: Write the output to file.
+// ?man -I: Add dir to the places #include searches.
+// ?man -D: Define a macro, as name or name=value.
+// ?man -U: Undefine a macro.
+// ?man -l: Link with the library lib.
+// ?man -L: Add dir to the places -l searches.
+// ?man -P: Leave the line markers out of the preprocessed output.
+// ?man -x: Read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp.
+// ?man -M: Write the make dependencies of each source to standard output, and do not compile.
+// ?man -s: Strip the output.
+// ?man -fpic: Write code that runs at whatever address it is put, for a shared object. -fPIC is the same, -fpie and -fPIE are for a program that may be loaded anywhere, and -fno-pic and -fno-pie say nothing moves what is linked.
+// ?man -std=standard: The c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on.
+// ?man -ansi: The same as -std=c89.
+// ?man -pedantic: Say what the standard in use does not allow. -pedantic-errors makes each an error.
+// ?man -fsyntax-only: Read and check the files, and write nothing.
+// ?man -frounding-math: The program changes the rounding mode, so no float result that rounds is computed while compiling. -fno-rounding-math takes it back.
+// ?man -ffile-prefix-map: As -fmacro-prefix-map=old=new, which rewrites the start of the names __FILE__ gives.
+// ?man -ffreestanding: No libc is assumed: __STDC_HOSTED__ is 0. -fhosted takes it back.
+// ?man -msse4.2: The sse4.2 instructions and those before it may be used, and their macros say so. -msse3, -mssse3, -msse4.1, -mpopcnt, -maes and -mpclmul do the same for theirs, and -mno-sse takes the floating point registers away.
+// ?man -ffunction-sections: Give each function a section of its own, which the linker may then leave out. -fdata-sections does the same for objects.
+// ?man --version: Print the version and exit.
 int
 main(int argc, char *argv[])
 {

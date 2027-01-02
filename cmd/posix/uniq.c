@@ -101,7 +101,7 @@ usage(void)
 }
 
 // ?man uniq: report duplicate lines
-// ?man filter out repeated lines from sorted files
+// ?man Filter out repeated lines from sorted files.
 int
 main(int argc, char *argv[])
 {
@@ -111,23 +111,23 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
       countfmt = "%7ld ";
       break;
-    // ?man -d: specify directory
+    // ?man -d: Specify directory.
     case 'd':
       dflag = 1;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Unbuffered output.
     case 'u':
       uflag = 1;
       break;
-    // ?man -f:num: force the operation
+    // ?man -f num: Force the operation.
     case 'f':
       fskip = estrtonum(EARGF(usage()), 0, INT_MAX);
       break;
-    // ?man -s:num: silent mode or print summary
+    // ?man -s num: Silent mode or print summary.
     case 's':
       sskip = estrtonum(EARGF(usage()), 0, INT_MAX);
       break;

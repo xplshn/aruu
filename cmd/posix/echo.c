@@ -5,7 +5,7 @@
 #include <string.h>
 
 // ?man echo: write arguments to stdout
-// ?man print the specified arguments to standard output
+// ?man Print the specified arguments to standard output.
 int
 main(int argc, char *argv[])
 {

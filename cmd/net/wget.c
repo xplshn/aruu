@@ -310,7 +310,7 @@ req_printf(struct TlsSocket *ts, const char *fmt, ...)
 
 // ?man wget: retrieve files from the web
 // ?man arguments: url
-// ?man download files over http or https
+// ?man Download files over http or https.
 int
 main(int argc, char *argv[])
 {
@@ -345,39 +345,39 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -O:str: specify output file path
+    // ?man -O str: Specify output file path.
     case 'O':
       Oflag = EARGF(usage());
       break;
-    // ?man -P:str: specify output directory prefix
+    // ?man -P str: Specify output directory prefix.
     case 'P':
       Pflag = EARGF(usage());
       break;
-    // ?man -T:num: set network read and connect timeout
+    // ?man -T num: Set network read and connect timeout.
     case 'T':
       timeout_sec = estrtonum(EARGF(usage()), 0, 100000);
       break;
-    // ?man -t:num: set number of connection retries, 0 retries forever
+    // ?man -t num: Set number of connection retries, 0 retries forever.
     case 't':
       tries = estrtonum(EARGF(usage()), 0, 1000000);
       break;
-    // ?man -U:str: set User-Agent header
+    // ?man -U str: Set User-Agent header.
     case 'U':
       user_agent = EARGF(usage());
       break;
-    // ?man -c: continue retrieval of aborted transfer
+    // ?man -c: Continue retrieval of aborted transfer.
     case 'c':
       cflag = 1;
       break;
-    // ?man -q: quiet mode to suppress stderr output
+    // ?man -q: Quiet mode to suppress stderr output.
     case 'q':
       qflag = 1;
       break;
-    // ?man -S: print server response headers to stderr
+    // ?man -S: Print server response headers to stderr.
     case 'S':
       Sflag = 1;
       break;
-    // ?man --: specify - option
+    // ?man --: Specify - option.
     case '-':
       if (strcmp(argv[0], "-no-check-certificate") == 0) {
         no_check_certificate = 1;

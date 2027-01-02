@@ -49,13 +49,13 @@ usage(void)
 
 // ?man eject: eject removable media
 // ?man arguments: device ...
-// ?man eject optical discs or other removable storage media
+// ?man Eject optical discs or other removable storage media.
 int
 main(int argc, char *argv[])
 {
   ARGBEGIN
   {
-    // ?man -t: sort or specify timestamp
+    // ?man -t: Sort or specify timestamp.
     case 't':
       tflag = 1;
       break;

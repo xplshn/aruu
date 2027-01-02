@@ -27,7 +27,7 @@ usage(void)
 
 // ?man mknod: create special files
 // ?man arguments: name type [major minor]
-// ?man create a block special, character special, or fifo file
+// ?man Create a block special, character special, or fifo file.
 int
 main(int argc, char *argv[])
 {
@@ -37,7 +37,7 @@ main(int argc, char *argv[])
   ARGBEGIN
   {
     case 'm':
-      // ?man -m:mode: set the file mode bits of the created node
+      // ?man -m mode: Set the file mode bits of the created node.
       mode = parsemode(EARGF(usage()), mode, umask(0));
       break;
     default:

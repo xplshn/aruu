@@ -52,7 +52,7 @@ usage(void)
 
 // ?man ctrlaltdel: set ctrl-alt-del function
 // ?man arguments: -h | -s
-// ?man set the behavior of the ctrl-alt-del key combination
+// ?man Set the behavior of the ctrl-alt-del key combination.
 int
 main(int argc, char *argv[])
 {
@@ -60,11 +60,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -h: suppress headers or print help
+    // ?man -h: Suppress headers or print help.
     case 'h':
       hflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       sflag = 1;
       break;

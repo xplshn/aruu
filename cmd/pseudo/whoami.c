@@ -14,7 +14,7 @@ usage(void)
 }
 
 // ?man whoami: print effective user name
-// ?man display the effective user name of the current process
+// ?man Display the effective user name of the current process.
 int
 main(int argc, char *argv[])
 {

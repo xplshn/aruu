@@ -383,7 +383,7 @@ fourarg(char *argv[])
 }
 
 // ?man test: evaluate condition
-// ?man check file types and compare values, returning 0 or 1
+// ?man Check file types and compare values, returning 0 or 1.
 int
 main(int argc, char *argv[])
 {

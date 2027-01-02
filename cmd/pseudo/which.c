@@ -71,7 +71,7 @@ usage(void)
 
 // ?man which: locate a command
 // ?man arguments: name ...
-// ?man find the path of executable files in PATH
+// ?man Find the path of executable files in PATH.
 int
 main(int argc, char *argv[])
 {
@@ -80,7 +80,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Print or show all entries.
     case 'a':
       aflag = 1;
       break;

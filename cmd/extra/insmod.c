@@ -15,7 +15,7 @@ usage(void)
 
 // ?man insmod: insert a module into the kernel
 // ?man arguments: filename [args ...]
-// ?man insmod inserts a kernel module from filename into the running kernel
+// ?man Insmod inserts a kernel module from filename into the running kernel
 // ?man Where the kernel finds modules by name, the name does for the file, and it loads what the module needs. Args are refused by a kernel whose modules take their settings from its environment.
 int
 main(int argc, char *argv[])

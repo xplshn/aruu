@@ -407,7 +407,7 @@ usage(void)
 
 // ?man sort: sort lines
 // ?man arguments: -Cbcdfimnru
-// ?man sort or merge lines of text files
+// ?man Sort or merge lines of text files.
 int
 main(int argc, char *argv[])
 {
@@ -419,35 +419,35 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -C: specify option flag
+    // ?man -C: Specify option flag.
     case 'C':
       Cflag = 1;
       break;
-    // ?man -b: specify block size or base directory
+    // ?man -b: Specify block size or base directory.
     case 'b':
       global_flags |= MOD_STARTB | MOD_ENDB;
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Print count or perform stdout action.
     case 'c':
       cflag = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d: Specify directory.
     case 'd':
       global_flags |= MOD_D;
       break;
-    // ?man -f: force the operation
+    // ?man -f: Force the operation.
     case 'f':
       global_flags |= MOD_F;
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Interactive mode or prompt for confirmation.
     case 'i':
       global_flags |= MOD_I;
       break;
-    // ?man -k:str: specify option flag
+    // ?man -k str: Specify option flag.
     case 'k':
       addkeydef(EARGF(usage()), global_flags);
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Specify mode or limit.
     case 'm':
       /* more or less for free, but for performance-reasons,
        * we should keep this flag in mind and maybe some later
@@ -455,37 +455,37 @@ main(int argc, char *argv[])
        * while merging large sorted files
        */
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       global_flags |= MOD_N;
       break;
-    // ?man -o:file: specify output file
+    // ?man -o file: Specify output file.
     case 'o':
       outfile = EARGF(usage());
       break;
-    // ?man -r: operate recursively
+    // ?man -r: Operate recursively.
     case 'r':
       global_flags |= MOD_R;
       break;
 #if FEATURE_SORT_STABLE
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       sflag = 1;
       break;
 #endif
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t str: Sort or specify timestamp.
     case 't':
       fieldsep = EARGF(usage());
       if (!*fieldsep)
         eprintf("empty delimiter\n");
       fieldseplen = unescape(fieldsep);
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Unbuffered output.
     case 'u':
       uflag = 1;
       break;
 #if FEATURE_SORT_BIG
-    // ?man -z: specify option flag
+    // ?man -z: Specify option flag.
     case 'z':
       zflag = 1;
       break;

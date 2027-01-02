@@ -12,7 +12,7 @@ usage(void)
 }
 
 // ?man tty: print terminal filename
-// ?man display the filename of the terminal connected to stdin
+// ?man Display the filename of the terminal connected to stdin.
 int
 main(int argc, char *argv[])
 {

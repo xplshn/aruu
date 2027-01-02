@@ -49,7 +49,7 @@ usage(void)
 
 // ?man kill: send signal to process
 // ?man arguments: pid ...
-// ?man send a specified signal to processes by pid
+// ?man Send a specified signal to processes by pid.
 int
 main(int argc, char *argv[])
 {

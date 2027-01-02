@@ -179,70 +179,70 @@ parseflag(int flag, char **args, char ***argv)
 
   switch (flag) {
     case 'C':
-      /* ?man -C:directory: change to directory first, each one from the one before */
+      /* ?man -C directory: Change to directory first, each one from the one before. */
       if (chdir(arg))
         error("%s: %s", arg, strerror(errno));
       break;
     case 'j':
-      /* ?man -j:jobs: number of parallel jobs (accepted, runs
+      /* ?man -j jobs: Number of parallel jobs (accepted, runs
        * serially) */
     case 'f':
-      /* ?man -f:file: read rules from file instead of makefile or
+      /* ?man -f file: Read rules from file instead of makefile or
        * makefile */
       break;
     case 'e':
-      /* ?man -e: environment variables override makefile assignments
+      /* ?man -e: Environment variables override makefile assignments.
        */
       eflag = 1;
       appendmakeflags("-e");
       break;
     case 'i':
-      /* ?man -i: ignore errors from executed commands */
+      /* ?man -i: Ignore errors from executed commands. */
       iflag = 1;
       appendmakeflags("-i");
       break;
     case 'k':
-      /* ?man -k: continue building other targets after an error */
+      /* ?man -k: Continue building other targets after an error. */
       kflag = 1;
       appendmakeflags("-k");
       break;
     case 'n':
-      /* ?man -n: print commands without executing them */
+      /* ?man -n: Print commands without executing them. */
       nflag = 1;
       appendmakeflags("-n");
       break;
     case 'p':
-      /* ?man -p: print the rule and macro database then exit */
+      /* ?man -p: Print the rule and macro database then exit. */
       pflag = 1;
       break;
     case 'q':
-      /* ?man -q: question mode, return zero if up to date, one
+      /* ?man -q: Question mode, return zero if up to date, one
        * otherwise */
       qflag = 1;
       appendmakeflags("-q");
       break;
     case 'r':
-      /* ?man -r: clear the built-in suffix rules and variables */
+      /* ?man -r: Clear the built-in suffix rules and variables. */
       addtarget(".SUFFIXES", 0);
       appendmakeflags("-r");
       break;
     case 'S':
-      /* ?man -S: cancel a previous -k, stop on first error */
+      /* ?man -S: Cancel a previous -k, stop on first error. */
       kflag = 0;
       appendmakeflags("-S");
       break;
     case 's':
-      /* ?man -s: silent, do not echo commands before running them */
+      /* ?man -s: Silent, do not echo commands before running them. */
       sflag = 1;
       appendmakeflags("-s");
       break;
     case 't':
-      /* ?man -t: touch targets instead of rebuilding them */
+      /* ?man -t: Touch targets instead of rebuilding them. */
       tflag = 1;
       appendmakeflags("-t");
       break;
     case 'd':
-      /* ?man -d: enable debug output */
+      /* ?man -d: Enable debug output. */
       dflag = 1;
       appendmakeflags("-d");
       break;
@@ -402,9 +402,9 @@ enadebug(char *argv[])
 
 // ?man make: maintain program dependencies
 // ?man arguments: [name=value ...] [target ...]
-// ?man update files based on dependency rules in a makefile
+// ?man Update files based on dependency rules in a makefile
 // ?man if no -f is given, make tries makefile then Makefile
-// ?man if no target is given the first non-dot target in the makefile is built
+// ?man if no target is given the first non-dot target in the makefile is built.
 int
 main(int argc, char *argv[])
 {

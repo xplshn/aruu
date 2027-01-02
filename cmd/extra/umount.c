@@ -187,7 +187,7 @@ usage(void)
 
 // ?man umount: unmount filesystems
 // ?man arguments: target...
-// ?man unmount a filesystem from the directory tree, named by its folder or by its device
+// ?man Unmount a filesystem from the directory tree, named by its folder or by its device.
 int
 main(int argc, char *argv[])
 {
@@ -201,23 +201,23 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Print or show all entries.
     case 'a':
       aflag = 1;
       break;
-    // ?man -f: force the operation
+    // ?man -f: Force the operation.
     case 'f':
       flags |= BLOCKDEV_FORCE;
       break;
-    // ?man -l: detach the filesystem now, and unmount it when it is no longer busy
+    // ?man -l: Detach the filesystem now, and unmount it when it is no longer busy.
     case 'l':
       flags |= BLOCKDEV_DETACH;
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       break;
 #if FEATURE_UMOUNT_OPTIONS
-    // ?man -O:str: specify option flag
+    // ?man -O str: Specify option flag.
     case 'O':
       oflag = EARGF(usage());
       break;

@@ -40,7 +40,7 @@ usage(void)
 
 // ?man chgrp: change group ownership
 // ?man arguments: group file ...
-// ?man change the group ownership of files and directories
+// ?man Change the group ownership of files and directories.
 int
 main(int argc, char *argv[])
 {
@@ -49,19 +49,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -h: affect symbolic links instead of referenced files
+    // ?man -h: Affect symbolic links instead of referenced files.
     case 'h':
       hflag = 1;
       break;
-    // ?man -R: change group ownership recursively
+    // ?man -R: Change group ownership recursively.
     case 'R':
       r.maxdepth = 0;
       break;
-    // ?man -H: specify option flag
+    // ?man -H: Specify option flag.
     case 'H':
-    // ?man -L: specify option flag
+    // ?man -L: Specify option flag.
     case 'L':
-    // ?man -P: specify option flag
+    // ?man -P: Specify option flag.
     case 'P':
       r.follow = ARGC();
       break;

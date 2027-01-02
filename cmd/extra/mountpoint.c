@@ -20,7 +20,7 @@ usage(void)
 
 // ?man mountpoint: check if a directory is a mountpoint
 // ?man arguments: target
-// ?man determine if a directory is a mountpoint
+// ?man Determine if a directory is a mountpoint.
 int
 main(int argc, char *argv[])
 {
@@ -32,15 +32,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d: specify directory
+    // ?man -d: Specify directory.
     case 'd':
       dflag = 1;
       break;
-    // ?man -q: quiet mode; suppress output
+    // ?man -q: Quiet mode; suppress output.
     case 'q':
       qflag = 1;
       break;
-    // ?man -x: hex format or match whole lines
+    // ?man -x: Hex format or match whole lines.
     case 'x':
       xflag = 1;
       break;

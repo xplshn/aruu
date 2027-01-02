@@ -211,9 +211,9 @@ options_first(int *argcp, char **argv)
   return out;
 }
 
-// ?man install copies each source to dest, or into dest when dest is a
+// ?man Install copies each source to dest, or into dest when dest is a
 // ?man directory or -t is given, then applies mode/owner/group; with
-// ?man with -d, every argument is a directory to create instead
+// ?man with -d, every argument is a directory to create instead.
 int
 main(int argc, char *argv[])
 {
@@ -226,38 +226,38 @@ main(int argc, char *argv[])
   argv = options_first(&argc, argv);
   ARGBEGIN
   {
-    // ?man -c: ignored; accepted for compatibility with older install callers
+    // ?man -c: ignored; accepted for compatibility with older install callers.
     case 'c':
       break;
-    // ?man -d: create directories instead of installing files
+    // ?man -d: Create directories instead of installing files.
     case 'd':
       dflag = 1;
       break;
-    // ?man -D: create dest's leading directories before installing
+    // ?man -D: Create dest's leading directories before installing.
     case 'D':
       Dflag = 1;
       break;
-    // ?man -p: preserve source modification and access times
+    // ?man -p: Preserve source modification and access times.
     case 'p':
       pflag = 1;
       break;
-    // ?man -s: strip the installed file's symbol table
+    // ?man -s: Strip the installed file's symbol table.
     case 's':
       sflag = 1;
       break;
-    // ?man -o:owner set the installed file's owner (name or uid)
+    // ?man -o: Owner set the installed file's owner (name or uid).
     case 'o':
       owner = EARGF(usage());
       break;
-    // ?man -g:group set the installed file's group (name or gid)
+    // ?man -g: Group set the installed file's group (name or gid).
     case 'g':
       group = EARGF(usage());
       break;
-    // ?man -m:mode set the installed file's permissions
+    // ?man -m: Mode set the installed file's permissions.
     case 'm':
       modestr = EARGF(usage());
       break;
-    // ?man -t:dir install every source into dir
+    // ?man -t: Dir install every source into dir.
     case 't':
       targetdir = EARGF(usage());
       break;

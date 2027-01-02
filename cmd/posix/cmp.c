@@ -55,7 +55,7 @@ usage(void)
 
 // ?man cmp: compare two files
 // ?man arguments: file1 file2
-// ?man compare two files byte by byte
+// ?man Compare two files byte by byte.
 int
 main(int argc, char *argv[])
 {
@@ -68,11 +68,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -l: list in long format
+    // ?man -l: List in long format.
     case 'l':
       lflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       sflag = 1;
       break;

@@ -151,25 +151,25 @@ usage(void)
 
 // ?man id: print user and group ids
 // ?man arguments: user | uid
-// ?man display real and effective user and group identities
+// ?man Display real and effective user and group identities.
 int
 main(int argc, char *argv[])
 {
   ARGBEGIN
   {
-    // ?man -g: specify option flag
+    // ?man -g: Specify option flag.
     case 'g':
       gflag = 1;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Unbuffered output.
     case 'u':
       uflag = 1;
       break;
-    // ?man -G: specify option flag
+    // ?man -G: Specify option flag.
     case 'G':
       Gflag = 1;
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Print line numbers or counts.
     case 'n':
       nflag = 1;
       break;

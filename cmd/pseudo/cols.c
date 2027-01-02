@@ -18,7 +18,7 @@ usage(void)
 
 // ?man cols: format columns
 // ?man arguments: file ...
-// ?man format standard input into vertical columns
+// ?man Format standard input into vertical columns.
 int
 main(int argc, char *argv[])
 {
@@ -31,7 +31,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c:num: print count or perform stdout action
+    // ?man -c num: Print count or perform stdout action.
     case 'c':
       cflag = 1;
       chars = estrtonum(

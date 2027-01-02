@@ -275,7 +275,7 @@ parse_response(const unsigned char *resp, int resp_len, const char *query_name)
 
 // ?man host: dns lookup utility
 // ?man arguments: name [server]
-// ?man look up hostnames and IP addresses using dns
+// ?man Look up hostnames and IP addresses using dns.
 int
 main(int argc, char *argv[])
 {
@@ -291,7 +291,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t str: Sort or specify timestamp.
     case 't':
       tflag = EARGF(usage());
       break;

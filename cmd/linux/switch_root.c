@@ -80,7 +80,7 @@ usage(void)
 
 // ?man switch_root: switch to another root filesystem
 // ?man arguments: newroot [init] (PID 1)
-// ?man switch to another filesystem as the root of the mount tree
+// ?man Switch to another filesystem as the root of the mount tree.
 int
 main(int argc, char *argv[])
 {
@@ -91,7 +91,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c:str: print count or perform stdout action
+    // ?man -c str: Print count or perform stdout action.
     case 'c':
       console = EARGF(usage());
       break;

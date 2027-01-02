@@ -90,9 +90,9 @@ relocations(const char *path)
 
 // ?man readelf: print the relocations of elf files
 // ?man synopsis: -r [-W] file ...
-// ?man each file gets its relocations, or a line that says it has none.
-// ?man -r:print the relocations. it is the only action, so it is required.
-// ?man -W:accepted, and changes nothing
+// ?man Each file gets its relocations, or a line that says it has none.
+// ?man -r: Print the relocations. It is the only action, so it is required.
+// ?man -W: Accepted, and changes nothing.
 int
 main(int argc, char *argv[])
 {

@@ -87,7 +87,7 @@ usage(void)
 
 // ?man paste: merge lines of files
 // ?man arguments: file ...
-// ?man merge corresponding lines of files side by side
+// ?man Merge corresponding lines of files side by side.
 int
 main(int argc, char *argv[])
 {
@@ -99,11 +99,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -s: silent mode or print summary
+    // ?man -s: Silent mode or print summary.
     case 's':
       seq = 1;
       break;
-    // ?man -d:str: specify directory
+    // ?man -d str: Specify directory.
     case 'd':
       delim         = EARGF(usage());
       delim_bytelen = unescape(delim);

@@ -36,7 +36,7 @@ off(const char *source)
 
 // ?man swapoff: disable swap devices
 // ?man arguments: -a | device
-// ?man disable paging and swapping on specified devices
+// ?man Disable paging and swapping on specified devices.
 int
 main(int argc, char *argv[])
 {
@@ -49,7 +49,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: every swap line of the fstab
+    // ?man -a: Every swap line of the fstab.
     case 'a':
       all = 1;
       break;
