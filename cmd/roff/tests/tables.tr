@@ -133,6 +133,7 @@ c;3
 d;4
 .TE
 .pl 66
+.ll 60n
 .TS
 allbox tab(;);
 l lw10.
