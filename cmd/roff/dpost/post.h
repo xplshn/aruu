@@ -56,6 +56,7 @@ struct backend {
   void (*outpage)(void);
   void (*outmnt)(int f);
   void (*outgname)(int g);
+  void (*drawt)(int n); /* the thickness of lines, the default one when below 0 */
   void (*drawbeg)(void);
   void (*drawend)(int close, int fill);
   void (*drawmbeg)(char *s);

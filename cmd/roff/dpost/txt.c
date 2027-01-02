@@ -1,4 +1,6 @@
-/* a page as the text of a terminal: a grid of cells, printed when the page ends */
+/* a page as the text of a terminal: a grid of cells, printed when the page ends. what is drawn with
+ * lines goes into the same grid as the characters which draw boxes, and text is kept over it */
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,10 +10,30 @@
 
 enum { BOLD = 1, UNDER = 2 };
 
+/* the ways lines leave a cell, and whether their corner is round */
+enum { LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, ROUND = 16 };
+
 struct cell {
-  char s[GNLEN]; /* the character, "" where there is none */
-  char style;    /* BOLD and UNDER */
-  char covered;  /* the second half of a wide character */
+  char          s[GNLEN]; /* the character, "" where there is none */
+  char          style;    /* BOLD and UNDER */
+  char          covered;  /* the second half of a wide character */
+  unsigned char ink;      /* the lines through it */
+  const char   *mark;     /* what is drawn there and is no line */
+};
+
+/* a position on the page, in the units of the device */
+struct spot {
+  int h, v;
+};
+
+struct spots {
+  struct spot *p;
+  int          n, sz;
+};
+
+/* an arrow head, placed when the page is whole and it is known what it points at */
+struct arrow {
+  int y, x, dx, dy;
 };
 
 static struct row {
@@ -21,6 +43,14 @@ static struct row {
 static int nrows, rowsz;
 static int curh, curv, curfn;
 static int overstrike = 1;
+
+/* the shape being drawn: the ends of its straight parts, points along its curves, its ellipse */
+static struct spots corners, dots;
+static struct spot  pen, round_at, round_size;
+static int          has_round;
+
+static struct arrow *arrows;
+static int           narrows, arrowsz;
 
 static struct cell *
 cell_at(int y, int x)
@@ -88,11 +118,172 @@ txt_outc(char *c)
     cell_at(y, x + 1)->covered = 1;
 }
 
+static int
+column(int h)
+{
+  return h > 0 ? h / dev_cell : 0;
+}
+
+/* the row of a horizontal line: a line half way down a row belongs to the one it begins */
+static int
+row(int v)
+{
+  int y = (v + dev_vert / 2) / dev_vert - 1;
+
+  return y > 0 ? y : 0;
+}
+
+static void
+add_spot(struct spots *s, int h, int v)
+{
+  if (s->n == s->sz) {
+    s->sz = s->sz ? 2 * s->sz : 16;
+    s->p  = ereallocarray(s->p, s->sz, sizeof(s->p[0]));
+  }
+  s->p[s->n].h = h;
+  s->p[s->n].v = v;
+  s->n++;
+}
+
+/* a straight line. one shorter than a cell is a piece of a broken line */
+static void
+line(struct spot a, struct spot b)
+{
+  int x0 = column(a.h), y0 = row(a.v), x1 = column(b.h), y1 = row(b.v);
+  int x, y;
+
+  if (a.v == b.v && abs(b.h - a.h) < dev_cell) {
+    if (a.h != b.h)
+      cell_at(y0, x0)->mark = "\u254c";
+    return;
+  }
+  if (a.h == b.h && abs(b.v - a.v) < dev_vert) {
+    if (a.v != b.v)
+      cell_at(y0, x0)->mark = "\u254e";
+    return;
+  }
+  if (y0 == y1) {
+    for (x = MIN(x0, x1); x <= MAX(x0, x1); x++)
+      cell_at(y0, x)->ink |= (x > MIN(x0, x1) ? LEFT : 0) | (x < MAX(x0, x1) ? RIGHT : 0);
+  } else if (x0 == x1) {
+    for (y = MIN(y0, y1); y <= MAX(y0, y1); y++)
+      cell_at(y, x0)->ink |= (y > MIN(y0, y1) ? UP : 0) | (y < MAX(y0, y1) ? DOWN : 0);
+  } else { /* slanted */
+    int steps = MAX(abs(x1 - x0), abs(y1 - y0)), i;
+
+    for (i = 0; i <= steps; i++) {
+      x                   = x0 + (int)lround((double)(x1 - x0) * i / steps);
+      y                   = y0 + (int)lround((double)(y1 - y0) * i / steps);
+      cell_at(y, x)->mark = (x1 > x0) == (y1 > y0) ? "\\" : "/";
+    }
+  }
+}
+
+/* an ellipse is a box with round corners, or a dot when there is no room for one */
+static void
+oval(struct spot left, int w, int h)
+{
+  struct spot a = {left.h, left.v - h / 2}, b = {left.h + w, left.v - h / 2};
+  struct spot c = {left.h + w, left.v + h / 2}, d = {left.h, left.v + h / 2};
+
+  if (column(b.h) - column(a.h) < 2 || row(d.v) - row(a.v) < 2) {
+    cell_at(row(left.v), column(left.h + w / 2))->mark = "o";
+    return;
+  }
+  line(a, b);
+  line(b, c);
+  line(d, c);
+  line(a, d);
+  cell_at(row(a.v), column(a.h))->ink |= ROUND;
+  cell_at(row(b.v), column(b.h))->ink |= ROUND;
+  cell_at(row(c.v), column(c.h))->ink |= ROUND;
+  cell_at(row(d.v), column(d.h))->ink |= ROUND;
+}
+
+/* the head of an arrow is the filled triangle which begins at its tip */
+static void
+arrow_head(const struct spot *p)
+{
+  double        dx = (p[0].h - (p[1].h + p[2].h) / 2.0) / dev_cell;
+  double        dy = (p[0].v - (p[1].v + p[2].v) / 2.0) / dev_vert;
+  struct arrow *a;
+
+  if (narrows == arrowsz) {
+    arrowsz = arrowsz ? 2 * arrowsz : 16;
+    arrows  = ereallocarray(arrows, arrowsz, sizeof(arrows[0]));
+  }
+  a     = &arrows[narrows++];
+  a->x  = column(p[0].h);
+  a->y  = row(p[0].v);
+  a->dx = fabs(dx) >= fabs(dy) ? (dx > 0 ? 1 : -1) : 0;
+  a->dy = a->dx ? 0 : (dy > 0 ? 1 : -1);
+}
+
+/* a head which would hide a line across its tip stands before it */
+static void
+place_arrows(void)
+{
+  int i;
+
+  for (i = 0; i < narrows; i++) {
+    const struct arrow *a = &arrows[i];
+    struct cell        *c = cell_at(a->y, a->x);
+    int                 x = a->x, y = a->y;
+
+    if (c->ink & (a->dx ? UP | DOWN : LEFT | RIGHT)) {
+      c->ink &= ~(a->dx > 0 ? LEFT : a->dx < 0 ? RIGHT : a->dy > 0 ? UP : DOWN);
+      x = MAX(x - a->dx, 0);
+      y = MAX(y - a->dy, 0);
+    }
+    cell_at(y, x)->mark = a->dx > 0 ? ">" : a->dx < 0 ? "<" : a->dy > 0 ? "v" : "^";
+  }
+  narrows = 0;
+}
+
+static const char *
+joint(int ink)
+{
+  /* by the bits LEFT, RIGHT, UP and DOWN */
+  static const char *const square[16] = {
+      "",
+      "\u2500",
+      "\u2500",
+      "\u2500",
+      "\u2502",
+      "\u2518",
+      "\u2514",
+      "\u2534",
+      "\u2502",
+      "\u2510",
+      "\u250c",
+      "\u252c",
+      "\u2502",
+      "\u2524",
+      "\u251c",
+      "\u253c",
+  };
+
+  if (ink & ROUND) {
+    switch (ink & ~ROUND) {
+      case LEFT | UP:
+        return "\u256f";
+      case RIGHT | UP:
+        return "\u2570";
+      case LEFT | DOWN:
+        return "\u256e";
+      case RIGHT | DOWN:
+        return "\u256d";
+    }
+  }
+  return square[ink & 15];
+}
+
 static void
 txt_flush(void)
 {
   int x, y, last;
 
+  place_arrows();
   for (last = nrows; last > 0 && !rows[last - 1].n; last--)
     ;
   for (y = 0; y < last; y++) {
@@ -102,7 +293,9 @@ txt_flush(void)
       if (c->covered)
         continue;
       if (!c->s[0]) {
-        putchar(' ');
+        const char *s = c->mark ? c->mark : joint(c->ink);
+
+        fputs(*s ? s : " ", stdout);
         continue;
       }
       if (overstrike && c->style & UNDER)
@@ -141,6 +334,116 @@ txt_outrel(int h, int v)
 }
 
 static void
+txt_drawbeg(void)
+{
+  corners.n = dots.n = 0;
+  has_round          = 0;
+  pen.h              = curh;
+  pen.v              = curv;
+  add_spot(&corners, curh, curv);
+}
+
+static void
+txt_drawl(int h, int v)
+{
+  txt_outrel(h, v);
+  add_spot(&corners, curh, curv);
+  pen.h = curh;
+  pen.v = curv;
+}
+
+static void
+txt_drawe(int h, int v)
+{
+  round_at.h   = curh;
+  round_at.v   = curv;
+  round_size.h = h;
+  round_size.v = v;
+  has_round    = 1;
+  txt_outrel(h, 0);
+}
+
+static void
+txt_drawc(int c)
+{
+  txt_drawe(c, c);
+}
+
+/* an arc about the centre (h1, v1) from here, anticlockwise to (h2, v2) from the centre */
+static void
+txt_drawa(int h1, int v1, int h2, int v2)
+{
+  int    ch = curh + h1, cv = curv + v1;
+  double r     = hypot(h1, v1);
+  double a     = atan2(v1, -h1);
+  double sweep = atan2(-v2, h2) - a;
+  int    n, i;
+
+  while (sweep <= 0)
+    sweep += 2 * 3.14159265358979323846;
+  /* a quarter turn which fits in a cell is the round corner of a box, where its two ends would
+   * meet */
+  if (r <= 1.5 * dev_vert && fabs(sweep - 3.14159265358979323846 / 2) < 0.05) {
+    int hx = curh + h1 + h2, vx = curv + v1 + v2; /* where it ends */
+    int x = curh + hx - ch, y = curv + vx - cv;   /* the corner */
+    int sides = ((curh + hx > 2 * x) ? RIGHT : LEFT) | ((curv + vx > 2 * y) ? DOWN : UP);
+
+    cell_at(row(y), column(x))->ink |= sides | ROUND;
+    txt_outrel(h1 + h2, v1 + v2);
+    return;
+  }
+  n = (int)(r * sweep / dev_cell) + 1;
+  for (i = 0; i <= n; i++)
+    add_spot(&dots, ch + (int)(r * cos(a + sweep * i / n)), cv - (int)(r * sin(a + sweep * i / n)));
+  txt_outrel(h1 + h2, v1 + v2);
+}
+
+/* a piece of a spline: from the pen, bent towards the next point, to half way past it */
+static void
+txt_draws(int h1, int v1, int h2, int v2)
+{
+  struct spot bend = {curh + h1, curv + v1};
+  struct spot to   = {bend.h + h2 / 2, bend.v + v2 / 2};
+  int n = (abs(bend.h - pen.h) + abs(to.h - bend.h) + abs(bend.v - pen.v) + abs(to.v - bend.v))
+              / dev_cell
+          + 1;
+  int i;
+
+  for (i = 0; i <= n; i++) {
+    double t = (double)i / n, u = 1 - t;
+
+    add_spot(
+        &dots,
+        (int)(u * u * pen.h + 2 * u * t * bend.h + t * t * to.h),
+        (int)(u * u * pen.v + 2 * u * t * bend.v + t * t * to.v)
+    );
+  }
+  pen = to;
+  txt_outrel(h1, v1);
+}
+
+/* a terminal shows the outline of what is drawn, and of what is filled only the heads of arrows */
+static void
+txt_drawend(int close, int fill)
+{
+  int i;
+
+  if (fill) {
+    if (corners.n == 3)
+      arrow_head(corners.p);
+    return;
+  }
+  for (i = 1; i < corners.n; i++)
+    line(corners.p[i - 1], corners.p[i]);
+  if (close && corners.n > 2)
+    line(corners.p[corners.n - 1], corners.p[0]);
+  if (has_round)
+    oval(round_at, round_size.h, round_size.v);
+  for (i = 0; i < dots.n; i++)
+    cell_at(row(dots.p[i].v), column(dots.p[i].h))->mark = "\u00b7";
+}
+
+static void
 txt_outfont(int f)
 {
   curfn = f;
@@ -171,31 +474,18 @@ txt_doctrailer(int pages)
   for (y = 0; y < rowsz; y++)
     free(rows[y].c);
   free(rows);
+  free(corners.p);
+  free(dots.p);
+  free(arrows);
   rows  = NULL;
   nrows = rowsz = 0;
 }
 
-/* a terminal has no sizes, colours, pictures, lines or links */
+/* a terminal has no sizes, colours, turns, weights of lines, pictures or links */
 static void
 no_int(int a)
 {
   (void)a;
-}
-
-static void
-no_ints2(int a, int b)
-{
-  (void)a;
-  (void)b;
-}
-
-static void
-no_ints4(int a, int b, int c, int d)
-{
-  (void)a;
-  (void)b;
-  (void)c;
-  (void)d;
 }
 
 static void
@@ -279,15 +569,16 @@ const struct backend txt_backend = {
     .outpage    = no_void,
     .outmnt     = no_int,
     .outgname   = no_int,
-    .drawbeg    = no_void,
-    .drawend    = no_ints2,
+    .drawt      = no_int,
+    .drawbeg    = txt_drawbeg,
+    .drawend    = txt_drawend,
     .drawmbeg   = no_str,
     .drawmend   = no_str,
-    .drawl      = no_ints2,
-    .drawc      = no_int,
-    .drawe      = no_ints2,
-    .drawa      = no_ints4,
-    .draws      = no_ints4,
+    .drawl      = txt_drawl,
+    .drawc      = txt_drawc,
+    .drawe      = txt_drawe,
+    .drawa      = txt_drawa,
+    .draws      = txt_draws,
     .docheader  = no_header,
     .doctrailer = txt_doctrailer,
     .docpagebeg = no_int,

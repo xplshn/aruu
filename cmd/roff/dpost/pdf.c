@@ -18,6 +18,7 @@
 #include <ctype.h>
 #include <fcntl.h>
 #include <stdarg.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,6 +43,7 @@ static void pdf_outset(char *var, char *val);
 static void pdf_outpage(void);
 static void pdf_outmnt(int f);
 static void pdf_outgname(int g);
+static void pdf_drawt(int n);
 static void pdf_drawbeg(void);
 static void pdf_drawend(int close, int fill);
 static void pdf_drawmbeg(char *s);
@@ -79,12 +81,15 @@ static int          o_h, o_v;      /* current user position */
 static int          p_h, p_v;      /* current output position */
 static int          o_i = -1, p_i; /* output and pdf fonts (indices into pfonts[]) */
 static int          p_f, p_s, p_m; /* output font */
-static int          o_queued;      /* queued character type */
-static char         o_iset[1024];  /* fonts accessed in this page */
-static int          xobj[128];     /* page xobject object ids */
-static int          xobj_n;        /* number of xobjects in this page */
-static int          ann[128];      /* page annotations */
-static int          ann_n;         /* number of annotations in this page */
+static int          l_page, l_size, l_wid, l_cap, l_join; /* drawing line properties */
+static int          draw_thick = -1, l_thick = -1;
+static int          rotation;     /* the turn in force, in degrees */
+static int          o_queued;     /* queued character type */
+static char         o_iset[1024]; /* fonts accessed in this page */
+static int          xobj[128];    /* page xobject object ids */
+static int          xobj_n;       /* number of xobjects in this page */
+static int          ann[128];     /* page annotations */
+static int          ann_n;        /* number of annotations in this page */
 
 /* loaded PDF fonts */
 struct pfont {
@@ -567,16 +572,39 @@ pdf_outcolor(int c)
   o_m = c;
 }
 
+/* turns what follows about the current point, anticlockwise, until the next turn */
 static void
 pdf_outrotate(int deg)
 {
-  (void)deg;
+  double a = deg * 3.14159265358979323846 / 180, co = cos(a), si = sin(a);
+  double x = o_h * 72.0 / dev_res, y = pdf_height - o_v * 72.0 / dev_res;
+
+  o_flush();
+  sbuf_printf(pg, "ET\n");
+  if (rotation)
+    sbuf_printf(pg, "Q\n");
+  if (deg)
+    sbuf_printf(
+        pg,
+        "q %.5f %.5f %.5f %.5f %.3f %.3f cm\n",
+        co,
+        si,
+        -si,
+        co,
+        x - x * co + y * si,
+        y - x * si - y * co
+    );
+  sbuf_printf(pg, "BT\n");
+  rotation = deg;
+  /* a new text object and a restored state hold none of what was set */
+  p_m = p_i = p_s = p_v = p_h = -1;
+  l_page                      = 0;
 }
 
 static void
 pdf_outeps(char *eps, int hwid, int vwid)
 {
-  (void)eps;
+  post_failed("a PDF cannot hold the PostScript of %s\n", eps);
   (void)hwid;
   (void)vwid;
 }
@@ -988,22 +1016,28 @@ pdf_drawbeg(void)
   sbuf_printf(pg, "%s m\n", pdfpos(o_h, o_v));
 }
 
-static int l_page, l_size, l_wid, l_cap, l_join; /* drawing line properties */
+static void
+pdf_drawt(int n)
+{
+  draw_thick = n;
+}
 
 static void
 pdf_drawend(int close, int fill)
 {
   fill = !fill ? 2 : fill;
   if (l_page != page_n || l_size != o_s || l_wid != pdf_linewid || l_cap != pdf_linecap
-      || l_join != pdf_linejoin) {
-    int lwid = pdf_linewid * o_s;
+      || l_join != pdf_linejoin || l_thick != draw_thick) {
+    /* thousandths of a point */
+    int lwid = draw_thick >= 0 ? (long long)draw_thick * 72000 / dev_res : pdf_linewid * o_s;
     sbuf_printf(pg, "%d.%03d w\n", lwid / 1000, lwid % 1000);
     sbuf_printf(pg, "%d J %d j\n", pdf_linecap, pdf_linejoin);
-    l_page = page_n;
-    l_size = o_s;
-    l_wid  = pdf_linewid;
-    l_cap  = pdf_linecap;
-    l_join = pdf_linejoin;
+    l_page  = page_n;
+    l_size  = o_s;
+    l_wid   = pdf_linewid;
+    l_cap   = pdf_linecap;
+    l_join  = pdf_linejoin;
+    l_thick = draw_thick;
   }
   if (fill & 2) /* stroking color */
     sbuf_printf(pg, "%s RG\n", pdfcolor(o_m));
@@ -1081,11 +1115,47 @@ pdf_drawe(int h, int v)
   pdf_outrel(h, 0);
 }
 
-/* draw an arc */
+/* an arc about the centre (h1, v1) from here, anticlockwise to (h2, v2) from the centre, as curves
+ * of no more than a quarter turn each */
 static void
 pdf_drawa(int h1, int v1, int h2, int v2)
 {
-  pdf_drawl(h1 + h2, v1 + v2);
+  double pi = 3.14159265358979323846;
+  double cx = o_h + h1, cy = o_v + v1, r = hypot(h1, v1);
+  double a     = atan2(v1, -h1);
+  double sweep = atan2(-v2, h2) - a, step, k;
+  int    n, i;
+
+  while (sweep <= 0)
+    sweep += 2 * pi;
+  n    = (int)ceil(sweep / (pi / 2) - 1e-9);
+  step = sweep / n;
+  k    = 4.0 / 3 * tan(step / 4) * r;
+  for (i = 0; i < n; i++, a += step) {
+    double b = a + step;
+
+    /* positions in hundredths of a unit, y downwards */
+    sbuf_printf(
+        pg,
+        "%s ",
+        pdfpos00(
+            lround(100 * (cx + r * cos(a) - k * sin(a))),
+            lround(100 * (cy - r * sin(a) - k * cos(a)))
+        )
+    );
+    sbuf_printf(
+        pg,
+        "%s ",
+        pdfpos00(
+            lround(100 * (cx + r * cos(b) + k * sin(b))),
+            lround(100 * (cy - r * sin(b) + k * cos(b)))
+        )
+    );
+    sbuf_printf(
+        pg, "%s c\n", pdfpos00(lround(100 * (cx + r * cos(b))), lround(100 * (cy - r * sin(b))))
+    );
+  }
+  pdf_outrel(h1 + h2, v1 + v2);
 }
 
 /* draw a spline */
@@ -1200,6 +1270,9 @@ pdf_docpageend(int n)
   int i;
   o_flush();
   sbuf_printf(pg, "ET\n");
+  if (rotation) /* a turn ends with its page */
+    sbuf_printf(pg, "Q\n");
+  rotation = 0;
   /* page contents */
   cont_id = obj_beg(0);
   pdfout("<<\n");
@@ -1273,6 +1346,7 @@ const struct backend pdf_backend = {
     .outpage    = pdf_outpage,
     .outmnt     = pdf_outmnt,
     .outgname   = pdf_outgname,
+    .drawt      = pdf_drawt,
     .drawbeg    = pdf_drawbeg,
     .drawend    = pdf_drawend,
     .drawmbeg   = pdf_drawmbeg,

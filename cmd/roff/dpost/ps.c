@@ -39,6 +39,7 @@ static void ps_outset(char *var, char *val);
 static void ps_outpage(void);
 static void ps_outmnt(int f);
 static void ps_outgname(int g);
+static void ps_drawt(int n);
 static void ps_drawbeg(void);
 static void ps_drawend(int close, int fill);
 static void ps_drawmbeg(char *s);
@@ -239,6 +240,13 @@ ps_outrotate(int deg)
 
 static int draw_path;  /* number of path segments */
 static int draw_point; /* point was set for postscript newpath */
+static int draw_thick = -1;
+
+static void
+ps_drawt(int n)
+{
+  draw_thick = n;
+}
 
 static void
 drawmv(void)
@@ -287,6 +295,8 @@ ps_drawend(int close, int fill)
     outf("closepath ");
   if (fill)
     outf("fill\n");
+  else if (draw_thick >= 0) /* in a group, so that the width of the font comes back */
+    outf("gsave %d setlinewidth stroke grestore newpath\n", draw_thick);
   else
     outf("stroke\n");
 }
@@ -649,6 +659,7 @@ const struct backend ps_backend = {
     .outpage    = ps_outpage,
     .outmnt     = ps_outmnt,
     .outgname   = ps_outgname,
+    .drawt      = ps_drawt,
     .drawbeg    = ps_drawbeg,
     .drawend    = ps_drawend,
     .drawmbeg   = ps_drawmbeg,

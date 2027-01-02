@@ -115,6 +115,7 @@ out_draw(char *s)
       outnn(" ."); /* dpost requires this */
       break;
     case 'c':
+    case 't':
       outnn(" %d", tok_num(&s, 'm'));
       break;
     case 'e':

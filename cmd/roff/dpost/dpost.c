@@ -263,6 +263,11 @@ postdraw(void)
 {
   int h1, v1;
   int c = next();
+  if (c == 't') {
+    backend->drawt(nextnum());
+    nexteol();
+    return;
+  }
   backend->drawbeg();
   switch (tolower(c)) {
     case 'l':
@@ -433,6 +438,11 @@ postx(void)
       if (dev_open(postdir, postdev)) {
         eprintf("cannot open the device %s of %s\n", postdev, postdir);
       }
+      /* its glyphs name no typeface, and are made up as they are met */
+      if (dev_cell && backend == &pdf_backend)
+        eprintf(
+            "the fonts of the terminal %s have no shapes for a PDF, -f txt writes text\n", postdev
+        );
       backend->docheader(ps_title, ps_pagewidth, ps_pageheight, ps_linewidth);
       break;
     case 'T':
@@ -690,6 +700,11 @@ post_readfile(struct sbuf *sb, const char *path)
 // ?man PostScript, or as the text of a terminal, which takes the input of a
 // ?man terminal device such as term. The device whose fonts it loads is the one
 // ?man the input names.
+// ?man
+// ?man Text shows straight lines, boxes and arrow heads as the characters which
+// ?man draw them, round shapes and curves as near as those allow, and no fill,
+// ?man colour, weight or turn. A PDF cannot be made from the fonts of a terminal,
+// ?man which name no typeface.
 // ?man
 // ?man -d name=value: Set a variable of the format. PDF knows linewidth, linecap
 // ?man and linejoin. Text knows style: overstrike, the default, writes bold and
