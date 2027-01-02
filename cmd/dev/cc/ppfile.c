@@ -749,6 +749,18 @@ glued(const char *a, const char *b)
   return false;
 }
 
+/* whether a is a number that takes a sign written against it into itself, as one ending in an e does.
+ * two tokens of a source never stand so, since they were read as one, so a replacement made them touch */
+static bool
+takessign(const char *a, const char *b)
+{
+  if (!a || !*a || (*b != '+' && *b != '-'))
+    return false;
+  if (!isdigit((unsigned char)a[0]) && !(a[0] == '.' && isdigit((unsigned char)a[1])))
+    return false;
+  return strchr("eEpP", a[strlen(a) - 1]) != NULL;
+}
+
 /* what -E writes: the tokens line by line, with markers that keep the place */
 void
 ppwrite(FILE *f)
@@ -785,7 +797,7 @@ ppwrite(FILE *f)
       fputc('\n', f), ++line, bol = true;
     /* tokens which touch in their source may touch in the output */
     if (!bol
-        && (tok.space
+        && (tok.space || takessign(prev, s)
             || (glued(prev, s) && !tok.touch
                 && !(tok.loc.file == end.file && tok.loc.line == end.line && tok.loc.col == end.col)
             )))

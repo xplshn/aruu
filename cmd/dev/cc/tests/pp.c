@@ -71,6 +71,10 @@ same(const char *a, const char *b)
   return *a == *b;
 }
 
+/* numbers that end in an e, which take a sign written against them into themselves */
+#define HEXE 0x2E
+#define HEXP 0x1P
+
 int
 main(void)
 {
@@ -106,6 +110,7 @@ main(void)
     (void)a_;
     (void)_;
   }
+  CHECK(HEXE+1 == 47 && HEXE-1 == 45);
   CHECK(__COUNTER__ == 0 && __COUNTER__ == 1);
   CHECK(same(STR(F(F(1))), "G G 1") && same(STR(F(1)(2)), "G 1(2)"));
   CHECK(same(STR(__LINE__ EMPTY), STR(__LINE__)));
