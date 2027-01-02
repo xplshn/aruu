@@ -74,6 +74,27 @@ sed 's/^\(    es-ar-sgo      \)hola$/\1buenas/' "$tests/t.msg" > "$tmp/t.msg"
 gen -o "$tmp/own/es-ar-sgo.t" catalog es-ar-sgo "$tmp/t.msg"
 env_takes buenas LANG=es_AR LOCALE_DIR="$tmp/own:$tmp/locale"
 
+# says WANTED NAME VALUE...: what a script is given for a message, in the locale of LANG here
+says() {
+	want=$1
+	shift
+	got=$(env -i PATH="$PATH" LANG="$lang" sh "$top/scripts/msg.sh" say "$tests/t.msg" "$@" 2> "$tmp/said") || fail "say $*"
+	[ "$got" = "$want" ] || fail "say $* ($lang): got $got, wanted $want"
+}
+lang=es_AR.UTF-8
+says hola t_hello
+says '¿un "nombre" \ con signos?' t_quoted
+says 'se ha copiado 1 archivo' t_copied 1
+says 'se han movido 3 a a&b{0}' t_moved 3 'a&b{0}'
+lang=fr_FR.UTF-8
+says '2 files copied' t_copied 2
+says 'no socket at /x: gone' t_no_socket /x gone
+lang=C
+says 'moved to there' t_moved 1 there
+for given in t_none 't_hello x' t_copied; do
+	sh "$top/scripts/msg.sh" say "$tests/t.msg" $given > /dev/null 2>&1 && fail "say took $given"
+done
+
 # bad WANTED TEXT: a file msg.awk refuses, saying WANTED
 bad() {
 	want=$1

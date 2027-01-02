@@ -15,6 +15,8 @@
 #   -v mode=header     the macros of one file
 #   -v mode=source     its names and english
 #   -v mode=catalog -v want=LOCALE   "name<tab>text" lines of every file, for that locale
+#   -v mode=say -v want=LOCALE FILE NAME VALUE...   the text of one message of one file with its values in place,
+#                             english where the file has none for the locale. for a script, which builds nothing
 #
 # anything wrong is said with its file and line, and the status is 1
 
@@ -22,6 +24,14 @@ BEGIN {
     nloc = split(locales, other, " ")
     loc[0] = "en-us"
     for (i = 1; i <= nloc; i++) loc[i] = other[i]
+    if (mode == "say") {
+        # what follows the file is the message and its values, not files
+        for (i = 2; i < ARGC; i++) {
+            asked[++nasked] = ARGV[i]
+            delete ARGV[i]
+        }
+        if (want != "en-us") loc[++nloc] = want
+    }
     for (i = 0; i <= nloc; i++) known[loc[i]] = 1
     nkeys = 0
 }
@@ -78,7 +88,10 @@ function entry(name, v,    i, s, form, what) {
     seen[name] = 1
     for (i = 0; i <= nloc; i++) {
         form = loc[i] v
-        if (!((loc[i], v) in text)) die(key ": no " form)
+        if (!((loc[i], v) in text)) {
+            if (mode == "say" && i) continue
+            die(key ": no " form)
+        }
         s = text[loc[i], v]
         if (substr(loc[i], 1, 2) == "es") {
             if (count(s, "?") != count(s, "\302\277")) die(key ": " form " has a question mark without its pair")
@@ -186,11 +199,37 @@ FNR == 1 {
         v = ".one"
         base = substr(tag, 1, RSTART - 1)
     }
-    if (!(base in known)) die("no locale " tag)
+    if (mode != "say" && !(base in known)) die("no locale " tag)
     if (s == "") die(key ": " tag " has no text")
     if (index(s, "\t")) die(key ": " tag " has a tab")
     if ((base, v) in text) die(key ": " tag " twice")
     text[base, v] = s
+}
+
+# the text of message k with the values given, the count first
+function say(k,    n, i, used_, s, out_, tag) {
+    if (!(k in takes)) return refuse(k ": no such message")
+    n = takes[k] % 128 + (takes[k] >= 128)
+    if (nasked - 1 != n) return refuse(k " takes " n " values")
+    used_ = 2
+    if (takes[k] >= 128) {
+        count_ = asked[used_++]
+        if (count_ == 1) k = k ".one"
+    }
+    s = (k, want) in out ? out[k, want] : out[k, "en-us"]
+    out_ = ""
+    while (match(s, /[{]([0-9]|n)[}]/)) {
+        tag = substr(s, RSTART + 1, 1)
+        out_ = out_ substr(s, 1, RSTART - 1) (tag == "n" ? count_ : asked[used_ + tag])
+        s = substr(s, RSTART + RLENGTH)
+    }
+    print out_ s
+    return 0
+}
+
+function refuse(why) {
+    print why | "cat >&2"
+    return 1
 }
 
 function sorted(    i, j, t) {
@@ -209,6 +248,7 @@ function lookup(name,    i) {
 END {
     if (bad) exit 1
     flush()
+    if (mode == "say") exit say(asked[1])
     if (mode == "catalog") {
         if (!(want in known) || want == "en-us") die("no catalog for " want)
         for (i = 1; i <= nkeys; i++) printf "%s\t%s\n", names[i], out[names[i], want]

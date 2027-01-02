@@ -1,9 +1,11 @@
 #!/bin/sh
 # msg.sh -l "LOCALE..." -o OUT header|source FILE.msg
 # msg.sh -l "LOCALE..." -o OUT catalog LOCALE FILE.msg...
+# msg.sh say FILE.msg NAME [VALUE...]
 #
 # what msg.awk makes of .msg files. -l names the locales besides en-us. OUT is replaced by rename, never written
-# over (a catalog may be mapped), and left alone when nothing in it changed
+# over (a catalog may be mapped), and left alone when nothing in it changed. say prints one message in the locale in
+# use, for a script
 set -eu
 here=$(dirname "$0")
 locales=
@@ -16,6 +18,29 @@ while getopts l:o: option; do
 	esac
 done
 shift $((OPTIND - 1))
+# the locale in use, chosen as msg_env chooses it (shared/libmsg/msg.c)
+locale_in_use() {
+	value=
+	if [ -n "${LOCALE_FILE:-}" ]; then
+		{ read -r value < "$LOCALE_FILE"; } 2> /dev/null || [ -n "$value" ] ||
+			echo "msg.sh: $LOCALE_FILE: cannot read the locale of the session" >&2
+	fi
+	[ -n "$value" ] || value=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+	value=$(printf '%s' "${value%%[.@]*}" | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ_' 'abcdefghijklmnopqrstuvwxyz-')
+	case $value in
+	'' | c | posix | en) echo en-us ;;
+	es-ar) echo es-ar-sgo ;;
+	*) printf '%s\n' "$value" ;;
+	esac
+}
+if [ "${1:-}" = say ]; then
+	[ $# -ge 3 ] || { echo "usage: msg.sh say file.msg name [value...]" >&2; exit 2; }
+	shift
+	want=$(locale_in_use)
+	file=$1
+	shift
+	LC_ALL=C exec awk -v mode=say -v want="$want" -f "$here/msg.awk" "$file" "$@"
+fi
 [ -n "$out" ] && [ $# -ge 2 ] || { echo "usage: msg.sh -l locales -o out header|source|catalog ..." >&2; exit 2; }
 mode=$1
 shift

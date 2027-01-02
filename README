@@ -203,7 +203,9 @@ the same reason: one job each.
 libmsg (shared/msg.h) gives a program its messages in the language of a
 locale. The names and texts are in a NAME.msg file beside the code, every
 locale together, and scripts/msg.sh makes from it the header and English
-that are built in and one catalog file a locale, mapped at run time. A
+that are built in and one catalog file a locale, mapped at run time. A script
+builds nothing: msg.sh say prints one message of a file in the locale in
+use. A
 number, a date or a time is written as the country of the locale writes it,
 and a pronoun for a person is male in every locale. What a service writes to
 be read elsewhere, as a reason it refused with or an errno string, stays
