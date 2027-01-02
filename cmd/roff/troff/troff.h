@@ -89,6 +89,7 @@ extern char c_pc[];   /* page number character (%) */
 void  num_set(int id, int val);
 void  num_inc(int id, int pos);
 void  num_del(int id);
+int   num_has(int id);
 char *num_str(int id);
 char *num_getfmt(int id);
 void  num_setfmt(int id, char *fmt);

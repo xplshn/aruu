@@ -288,12 +288,33 @@ if_strcmp(int (*next)(void), void (*back)(int))
   return ret;
 }
 
+/* the word after a condition, which names what it asks about */
+static void
+if_name(char *s, size_t size, int (*next)(void), void (*back)(int))
+{
+  size_t n = 0;
+  int    c = next();
+
+  while (c == ' ' || c == '\t')
+    c = next();
+  while (c > 0 && c != ' ' && c != '\t' && c != '\n' && n + 1 < size) {
+    s[n++] = c;
+    c      = next();
+  }
+  if (c >= 0)
+    back(c);
+  s[n] = '\0';
+}
+
 /* evaluate .if condition letters */
 static int
 if_cond(int (*next)(void), void (*back)(int))
 {
-  (void)back;
-  switch (next()) {
+  char name[GNLEN];
+  char chr[GNLEN];
+  int  c = next();
+
+  switch (c) {
     case 'o':
       return n_pg % 2;
     case 'e':
@@ -302,8 +323,31 @@ if_cond(int (*next)(void), void (*back)(int))
       return !dev_cell;
     case 'n':
       return !!dev_cell;
+    case 'v': /* nothing else formats this */
+      return 0;
+    case 'c': /* the font has the character, or one of those searched for it does */
+      do {
+        c = next();
+      } while (c == ' ' || c == '\t');
+      back(c);
+      if (charnext(chr, next, back) < 0)
+        return 0;
+      return dev_glyph(chr, n_f) != NULL;
   }
-  return 0;
+  if_name(name, sizeof(name), next, back);
+  if (!name[0])
+    return 0;
+  switch (c) {
+    case 'd':
+      return str_get(map(name)) || str_dget(map(name));
+    case 'r':
+      return num_has(map(name));
+    case 'm':
+      return clr_known(name);
+    case 'F':
+      return dev_pos(name) >= 0;
+  }
+  return 0; /* S: there are no styles */
 }
 
 /* evaluate .if condition */
@@ -333,7 +377,7 @@ eval_if(int (*next)(void), void (*back)(int))
     c   = next();
   }
   back(c);
-  if (strchr("oetn", c)) {
+  if (strchr("oetncdrmFvS", c)) {
     ret = if_cond(next, back);
   } else if (c == ' ') {
     ret = 0;

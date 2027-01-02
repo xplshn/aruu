@@ -171,5 +171,6 @@ int utf8one(const char *s);               /* whether s is one character */
 
 char *clr_str(int c); /* in a static buffer */
 int   clr_get(const char *s);
+int   clr_known(const char *s); /* whether it names a colour */
 
 #endif

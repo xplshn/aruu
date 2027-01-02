@@ -1132,9 +1132,14 @@ render_rec(int level)
   if (ren_level >= 100)
     eprintf("trap recursion depth limit reached\n");
   while (ren_level >= level) {
-    while (!ren_un && !tr_nextreq())
+    while (!ren_un && !tr_nextreq()) {
+      /* a request may break the line or change the environment, so where the next input line
+       * begins, which |N is measured from, is taken again */
+      if (!ren_partial)
+        n_lb = f_hpos();
       if (ren_level < level)
         break;
+    }
     if (ren_level < level)
       break;
     if (ren_aborted)

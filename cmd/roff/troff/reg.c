@@ -159,6 +159,13 @@ num_set(int id, int val)
   *nreg(id) = val;
 }
 
+/* whether the register was set, or is one of the formatter */
+int
+num_has(int id)
+{
+  return nregs_fmt[id] || map_name(id)[0] == '.';
+}
+
 void
 num_setinc(int id, int val)
 {

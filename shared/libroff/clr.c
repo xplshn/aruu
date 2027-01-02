@@ -83,3 +83,13 @@ clr_get(const char *s)
       return colors[i].value;
   return 0;
 }
+
+int
+clr_known(const char *s)
+{
+  size_t i;
+
+  for (i = 0; i < LEN(colors) && strcmp(colors[i].name, s); i++)
+    ;
+  return i < LEN(colors) || *s == '#' || (isdigit((unsigned char)*s) && atoi(s) < (int)LEN(colors));
+}

@@ -47,3 +47,15 @@ Indented paragraph with a\-b hy\%phen\%ation and non\~breaking space.
 .sp 3i
 .bp
 Second page.
+.nr here 1
+.ds said yes
+.if d said a string is defined
+.if !d unsaid and an unknown name is not
+.if r here a register is set
+.if !r nowhere and an unknown one is not
+.if c x the font has x
+.if m red red is a colour
+.if !m puce puce is not
+.if F R the font R is there
+.if !v not a preview
+.if !S x no style
