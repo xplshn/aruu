@@ -138,6 +138,9 @@ modarg(struct input *in, const char **s, char *dst, size_t size, size_t max, con
     *s = p + n + 1;
   } else {
     n = strspn(p, ok);
+    // a point which ends what was taken ends the format, and is no part of a number
+    if (n && p[n - 1] == '.')
+      n--;
     if (n > max)
       n = max;
     *s = p + n;

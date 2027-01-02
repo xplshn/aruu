@@ -133,3 +133,8 @@ c;3
 d;4
 .TE
 .pl 66
+.TS
+allbox tab(;);
+l lw10.
+width;ends it
+.TE
