@@ -1,65 +1,104 @@
 .LP
-The language is described
-1
+The language is described\*([.1\*(.]
 .ds [F 1
 .]-
-.ds [A Brian W. Kernighan, Dennis M. Ritchie
+.ds [A Brian W. Kernighan and Dennis M. Ritchie
+.nr [A 0
 .ds [D 1988
 .ds [I Prentice Hall
 .ds [L kr
 .ds [T The C Programming Language
-.][ 2 Book
-and so are
-2
+.nr [T 0
+.][ 2 book
+.lf 6
+and so are the notes (2) too\*([.3, 4\*(.]
 .ds [F 2
 .]-
-.ds [A Rob Pike, J.-K. van Smith
+.ds [A Rob Pike and J.-K. van Smith
+.nr [A 0
 .ds [D 1989
 .ds [J A Journal
 .ds [L pike
 .ds [O unpublished
-.nr [O 1
+.nr [O 0
 .ds [P 1-10
 .nr [P 1
 .ds [T Notes on Programming
+.nr [T 0
 .ds [V 3
-.][ 1 Article
-the notes. Inline \*[cite 2] and \*[cite ] too.
-.cite 3
+.][ 1 journal-article
 .ds [F 3
 .]-
 .ds [A Ken Thompson
+.nr [A 0
 .ds [D 1975
 .ds [L t3
 .ds [R A report
-.][ 4 Report
+.][ 4 tech-report
+.ds [F 4
+.]-
+.ds [A Brian W. Kernighan and Dennis M. Ritchie
+.nr [A 0
+.ds [D 1988
+.ds [I Prentice Hall
+.ds [L kr
+.ds [T The C Programming Language
+.nr [T 0
+.][ 2 book
+.lf 16
+Here is one in place\*([.5\*(.]
+.ds [F 5
+.]-
+.ds [A Some One
+.nr [A 0
+.ds [D 2001
+.ds [T Made here
+.nr [T 0
+.][ 0 other
+.lf 22
+and one which is not there
+.LP
 .]<
 .ds [F 1
 .]-
-.ds [A Brian W. Kernighan, Dennis M. Ritchie
+.ds [A Brian W. Kernighan and Dennis M. Ritchie
+.nr [A 0
 .ds [D 1988
 .ds [I Prentice Hall
 .ds [L kr
 .ds [T The C Programming Language
-.][ 2 Book
+.nr [T 0
+.][ 2 book
 .ds [F 2
 .]-
-.ds [A Rob Pike, J.-K. van Smith
+.ds [A Rob Pike and J.-K. van Smith
+.nr [A 0
 .ds [D 1989
 .ds [J A Journal
 .ds [L pike
 .ds [O unpublished
-.nr [O 1
+.nr [O 0
 .ds [P 1-10
 .nr [P 1
 .ds [T Notes on Programming
+.nr [T 0
 .ds [V 3
-.][ 1 Article
+.][ 1 journal-article
 .ds [F 3
 .]-
 .ds [A Ken Thompson
+.nr [A 0
 .ds [D 1975
 .ds [L t3
 .ds [R A report
-.][ 4 Report
+.][ 4 tech-report
+.ds [F 5
+.]-
+.ds [A Some One
+.nr [A 0
+.ds [D 2001
+.ds [T Made here
+.nr [T 0
+.][ 0 other
 .]>
+.lf 30

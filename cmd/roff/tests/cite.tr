@@ -1,14 +1,29 @@
 .LP
 The language is described
 .[
+kernighan ritchie
+.]
+and so are the notes
+.[ (
+pike
+.]) too
+.[
+thompson report
+.]
+.[
 kr
 .]
-and so are
+Here is one in place
 .[
-pike t3 kr
+%A Some One
+%T Made here
+%D 2001
 .]
-the notes. Inline \*[cite pike] and \*[cite nothing] too.
-.cite t3
+and one which is not there
+.[
+nothing
+.]
+.LP
 .[
 $LIST$
 .]

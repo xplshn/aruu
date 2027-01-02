@@ -36,11 +36,15 @@ says() {
 want doc.z
 "$eqn" -F font -T test <math.eqn >"$tmp/math.tr" || status=1
 want math.tr
-"$refer" -p refs -o cite <cite.tr >"$tmp/cite.out" 2>"$tmp/err"
-says 0 'no reference is labelled nothing'
+"$refer" -p refs <cite.tr >"$tmp/cite.out" 2>"$tmp/err"
+says 1 'no reference matches nothing'
 want cite.out
-"$refer" -p refs -o cite -i -m -s a -e <cite.tr >"$tmp/cite.all" 2>/dev/null || status=1
+"$refer" -p refs -i -sA cite.tr >"$tmp/cite.all" 2>/dev/null
 want cite.all
+REFER=refs "$refer" -l -e <cite.tr >"$tmp/cite.named" 2>/dev/null
+want cite.named
+"$refer" -p refs -m -o cite -y by <macros.tr >"$tmp/cite.macros" 2>/dev/null
+want cite.macros
 "$dpost" -F font -p letter <"$tmp/doc.z" >"$tmp/doc.pdf" || status=1
 want doc.pdf
 "$dpost" -F font -f ps <"$tmp/doc.z" >"$tmp/doc.ps" || status=1

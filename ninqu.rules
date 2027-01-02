@@ -751,7 +751,8 @@
              FEATURE_EQN_INCLUDE FEATURE_EQN_IFDEF FEATURE_EQN_MACRO_ARGUMENTS FEATURE_EQN_ROW_SPACING
              FEATURE_EQN_VCENTER FEATURE_EQN_ATOM_TYPE FEATURE_EQN_CLASS_FONTS FEATURE_EQN_PARAMETERS
              FEATURE_EQN_BRACKET_GLYPHS FEATURE_EQN_BREAK_COST FEATURE_EQN_WORD_CHARS
-             FEATURE_EQN_EXTRA_NAMES))
+             FEATURE_EQN_EXTRA_NAMES
+             FEATURE_REFER_INITIALS FEATURE_REFER_CITE_REQUESTS FEATURE_REFER_PINNED))
   (dep "glob:cmd/roff/tests/**/*" "glob:share/roff/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost"
        "cmd/roff/mkfn/mkfn" "cmd/roff/tbl/tbl" "cmd/roff/mdoc/mdoc"
        "cmd/roff/pic/pic")
