@@ -1,7 +1,8 @@
 #!/bin/sh
 # emulated.sh CC: programs of aarch64 and riscv64 that run under the emulator of each. the atomic
 # accesses (emulated/ops.c, checked by emulated/check.c, which clang compiles for the target),
-# vector.c and the inline assembly of emulated/fpasm.c are compiled by cc and qbe for the target
+# vector.c, the inline assembly of emulated/fpasm.c and memasm.c and the comparisons of
+# emulated/fpflags.c are compiled by cc and qbe for the target
 # and assembled by as, and lld links them
 # into static programs that the emulator runs. long double, which is binary128 on both, is run the
 # same way: float128/float128.c and emulated/quad.c, with the runtime of cc (shared/libccrt) compiled
@@ -86,17 +87,14 @@ for arch in aarch64 riscv64; do
 		fail "$arch: ld.lld fails on the vector program"
 	"$emu" "$d/vector" || fail "$arch: the vector program exits with $?"
 
-	# the floating operands of inline assembly, which exit the same way
-	compile "$src/fpasm.c" "$arch" "$d" fpasm
-	ld.lld $ldflags -static -e _start -o "$d/fpasm" "$d/start.o" "$d/fpasm.o" ||
-		fail "$arch: ld.lld fails on the inline assembly program"
-	"$emu" "$d/fpasm" || fail "$arch: the inline assembly program exits with $?"
-
-	# the memory operands of inline assembly, which exit the same way
-	compile "$src/memasm.c" "$arch" "$d" memasm
-	ld.lld $ldflags -static -e _start -o "$d/memasm" "$d/start.o" "$d/memasm.o" ||
-		fail "$arch: ld.lld fails on the program of memory operands"
-	"$emu" "$d/memasm" || fail "$arch: the memory operands fail at line $? (mod 256)"
+	# the floating and memory operands of inline assembly and the flags of floating comparisons,
+	# each of which exits with the line of its first failure
+	for n in fpasm memasm fpflags; do
+		compile "$src/$n.c" "$arch" "$d" $n
+		ld.lld $ldflags -static -e _start -o "$d/$n" "$d/start.o" "$d/$n.o" ||
+			fail "$arch: ld.lld fails on $n.c"
+		"$emu" "$d/$n" || fail "$arch: $n.c fails at line $? (mod 256)"
+	done
 
 	# code made at run time, which the runtime makes visible to the machine
 	compile "$runtime/$flush.c" "$arch" "$d" flushrt

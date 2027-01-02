@@ -587,6 +587,8 @@ struct target {
   /* a template may be given the symbol of an operand in memory, which elsewhere goes through a
    * register */
   bool symbolmem;
+  /* < and the other relations raise nothing on a quiet nan, as ucomi does */
+  bool quietrelations;
   /* the most words of arguments regparm can ask registers for, 0 where there is no regparm */
   int maxregparm;
   /* what __builtin_ia32_pause is, null where the machine is not an x86 */

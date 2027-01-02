@@ -1469,8 +1469,8 @@ signbitexpr(struct expr *v)
   return mkbinaryexpr(&tok.loc, TSHR, bits, mkconstexpr(&typeint, word->size * 8 - 1));
 }
 
-/* a comparison that is false on a nan, and raises nothing for a quiet one: x86 compares with
- * ucomi, as the operators of c do here */
+/* a comparison that is false on a nan, and raises nothing for a quiet one. where the relational
+ * operators raise on it, none is done before both are known to be ordered */
 static struct expr *
 quietcompare(struct location *loc, enum builtinkind kind, struct expr *a, struct expr *b)
 {
@@ -1492,9 +1492,10 @@ quietcompare(struct location *loc, enum builtinkind kind, struct expr *a, struct
     e = mkbinaryexpr(loc, TLOR, mkbinaryexpr(loc, TLESS, x, y), mkbinaryexpr(loc, TGREATER, x, y));
   else
     e = mkbinaryexpr(loc, op[kind - BUILTINISGREATER], x, y);
-  /* the ordered comparisons of __float128 raise on a quiet nan, so none is made on one */
+  /* the relations of __float128 raise on every target */
   if (kind != BUILTINISUNORDERED
-      && typecommonreal(a->type, -1, b->type, -1)->kind == TYPEFLOAT128) {
+      && (!targ->quietrelations || typecommonreal(a->type, -1, b->type, -1)->kind == TYPEFLOAT128
+      )) {
     struct expr *ordered =
         mkbinaryexpr(loc, TLAND, mkbinaryexpr(loc, TEQL, x, x), mkbinaryexpr(loc, TEQL, y, y));
 
