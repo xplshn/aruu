@@ -58,7 +58,6 @@ each(const struct procinfo *p, void *arg)
 }
 
 // ?man killall5: send signal to all processes
-// ?man arguments: -o pid1
 // ?man Send a signal to all processes except kernel threads.
 int
 main(int argc, char *argv[])

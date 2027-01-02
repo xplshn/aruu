@@ -1039,10 +1039,10 @@ usage(void)
 }
 
 // ?man bc: arbitrary-precision arithmetic language
-// ?man arguments: [-c] [-p dc] [file ...]
+// ?man arguments: [file ...]
 // ?man Bc runs the files in order, or stdin when none is given, and dc does the arithmetic.
 // ?man -c: Print the dc code of the program instead of running dc.
-// ?man -p str: Run this program in place of dc.
+// ?man -p dc: Run this program in place of dc.
 int
 main(int argc, char *argv[])
 {
@@ -1053,18 +1053,21 @@ main(int argc, char *argv[])
 	case 'c':
 		cflag = 1;
 		break;
+	// ?man -d: Write the trace of the parser.
 	case 'd':
 		dflag = 1;
 		yydebug = 3;
 		break;
+	// ?man -l: Read the math library first.
 	case 'l':
 		lflag = 1;
 		break;
 #if FEATURE_BC_QUIET
-	// for compat with sucky impls
+	// ?man -q: Accepted for other implementations, and does nothing.
 	case 'q':
 		break;
 #endif
+	// ?man -s: Do not print the value of an expression statement, and take names of more than one letter.
 	case 's':
 		sflag = 1;
 		break;

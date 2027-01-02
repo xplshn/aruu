@@ -42,7 +42,7 @@ usage(void)
 }
 
 // ?man renice: alter priority of processes
-// ?man arguments: -n num id ...
+// ?man arguments: id ...
 // ?man Change the scheduling priority of running processes.
 int
 main(int argc, char *argv[])
@@ -55,19 +55,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -n increment: Add this to the niceness.
+    // ?man -n increment!: Add this to the niceness.
     case 'n':
       adj = EARGF(usage());
       break;
-    // ?man -g: The operands are process groups.
+    // ?man -g{who}: The operands are process groups.
     case 'g':
       which = PRIO_PGRP;
       break;
-    // ?man -p: The operands are processes.
+    // ?man -p{who}: The operands are processes.
     case 'p':
       which = PRIO_PROCESS;
       break;
-    // ?man -u: The operands are users.
+    // ?man -u{who}: The operands are users.
     case 'u':
       which = PRIO_USER;
       break;

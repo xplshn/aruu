@@ -53,7 +53,7 @@ make_home(const char *home, uid_t uid)
 }
 
 // ?man useradd: add a person
-// ?man arguments: [-m] [-R root] [-d home] [-s shell] [-p hash] [-G group,...] name
+// ?man arguments: name
 // ?man Adds name to the account files with the next free id from 1000 and a group of its own of the same id.
 int
 main(int argc, char *argv[])
@@ -69,23 +69,23 @@ main(int argc, char *argv[])
     case 'm':
       make = 1;
       break;
-    // ?man -R str: Work in another root.
+    // ?man -R root: Work in another root.
     case 'R':
       root = EARGF(usage());
       break;
-    // ?man -d str: The home, name under the homes folder otherwise.
+    // ?man -d home: The home, name under the homes folder otherwise.
     case 'd':
       home = EARGF(usage());
       break;
-    // ?man -s str: The shell, /bin/sh otherwise.
+    // ?man -s shell: The shell, /bin/sh otherwise.
     case 's':
       shell = EARGF(usage());
       break;
-    // ?man -p str: The password as crypt(3) gives it, locked otherwise.
+    // ?man -p hash: The password as crypt(3) gives it, locked otherwise.
     case 'p':
       hash = EARGF(usage());
       break;
-    // ?man -G str: The groups the person is put in, apart by commas.
+    // ?man -G group,...: The groups the person is put in, apart by commas.
     case 'G':
       groups = EARGF(usage());
       break;

@@ -432,7 +432,7 @@ format(const struct Volume *v, const char *label, const unsigned char uuid[16])
 }
 
 // ?man mkfs.ext4: create a journaled filesystem for the Linux ext4 driver
-// ?man arguments: [-L label] [-U uuid] device|image
+// ?man arguments: device|image
 // ?man Formats an existing image or Linux block device, 8 MiB to below 16 TiB with 4 KiB blocks.
 // ?man The ext_attr feature is set: the kernel keeps attributes without it, but e2fsck and debugfs refuse a file system
 // ?man that has them and does not say so.
@@ -445,9 +445,11 @@ main(int argc, char **argv)
 
   ARGBEGIN
   {
+    // ?man -L label: The label of the file system.
     case 'L':
       label = EARGF(usage());
       break;
+    // ?man -U uuid: Its UUID, made up when not given.
     case 'U':
       id = EARGF(usage());
       break;

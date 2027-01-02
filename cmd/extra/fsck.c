@@ -222,7 +222,7 @@ main(int argc, char *argv[])
     case 'y':
       mode = "-y";
       break;
-    // ?man -t: The type of the file system, when the device does not say.
+    // ?man -t type: The type of the file system, when the device does not say.
     case 't':
       type = EARGF(usage());
       break;

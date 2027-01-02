@@ -63,7 +63,6 @@ readline(const char *prompt, int echo)
 }
 
 // ?man login: authenticate a user and start a session
-// ?man arguments: [-p name] [-f name]
 // ?man Prompt for a username (unless given) and password, verify against
 // ?man the system password database, then exec the user's login shell
 // ?man invoked by getty with -p name once a username has already been
@@ -81,11 +80,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -p: Name preset the username; still prompts for a password.
+    // ?man -p name: Preset the username; still prompts for a password.
     case 'p':
       preset = EARGF(usage());
       break;
-    // ?man -f: Name log in as name without a password prompt: the
+    // ?man -f name: Log in as name without a password prompt: the
     // ?man caller has already authenticated this user out-of-band.
     case 'f':
       trusted = EARGF(usage());

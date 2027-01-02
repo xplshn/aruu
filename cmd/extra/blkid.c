@@ -89,11 +89,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -o: Write as full, value or export.
+    // ?man -o format: Write as full, value or export.
     case 'o':
       oflag = EARGF(usage());
       break;
-    // ?man -s: Only show specified tag (e.g. UUID, LABEL, TYPE).
+    // ?man -s tag: Only show the tag given, as UUID, LABEL or TYPE.
     case 's':
       sflag = EARGF(usage());
       break;

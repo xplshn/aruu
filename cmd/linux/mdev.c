@@ -431,7 +431,7 @@ listen_kernel(void)
 }
 
 // ?man mdev: gives the kernel's devices their owner, mode and place, and runs what mdev.conf says for them
-// ?man arguments: [-s | -d [-f]] [-v]
+// ?man synopsis: [-s | -d [-f]] [-v]
 // ?man Mdev reads /etc/mdev.conf, BusyBox mdev's table, a line each:
 // ?man "[-][$VAR=]regex user:group mode [=path|>path|!] [@cmd|$cmd|*cmd]", or
 // ?man "@major,minor[-minor] ..." for a device by its numbers. The regex is

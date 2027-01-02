@@ -326,7 +326,8 @@ stop_pr(struct Pr *pr)
 }
 
 // ?man diff: differential file and directory comparator
-// ?man arguments: file1 file2
+// ?man Diff writes the lines that differ between file1 and file2, or between the files of two directories. The exit
+// ?man status is 0 when they are the same, 1 when they differ and 2 on trouble.
 // ?man synopsis: [-aBbdipTtw] [-c|-e|-f|-n|-q|-u|-y] [-A algo] [-I pattern] [-F pattern] [-L label] file1 file2
 int
 main(int argc, char **argv)
@@ -348,16 +349,7 @@ main(int argc, char **argv)
   diff_algorithm_set = 0;
 #define FORMAT_MISMATCHED(type) (diff_format != D_UNSET && diff_format != (type))
   while ((ch = getopt(argc, argv, OPTIONS)) != -1) {
-    // ?man -0: A digit of -num, as in -10: that many lines of context.
-    // ?man -1: A digit of -num: that many lines of context.
-    // ?man -2: A digit of -num: that many lines of context.
-    // ?man -3: A digit of -num: that many lines of context.
-    // ?man -4: A digit of -num: that many lines of context.
-    // ?man -5: A digit of -num: that many lines of context.
-    // ?man -6: A digit of -num: that many lines of context.
-    // ?man -7: A digit of -num: that many lines of context.
-    // ?man -8: A digit of -num: that many lines of context.
-    // ?man -9: A digit of -num: that many lines of context.
+    // ?man -num: Write num lines of context, as -C num does.
     switch (ch) {
       case '0':
       case '1':

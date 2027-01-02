@@ -37,7 +37,8 @@ on(const char *source, int flags)
 }
 
 // ?man swapon: enable swap devices
-// ?man arguments: -a | device
+// ?man synopsis: [-dp] -a
+// ?man synopsis: [-dp] device
 // ?man Enable paging and swapping on specified devices
 // ?man A device may be given as LABEL= or UUID=. A flag the kernel has no way to honour fails the call.
 int

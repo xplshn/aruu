@@ -279,6 +279,8 @@ static enum BackupType backup_types[] = {
 /* implementation */
 
 // ?man patch: apply a diff file to an original
+// ?man Patch reads a diff, in the context, unified, normal or ed form, from patchfile or the standard input and
+// ?man changes the files it names, or origfile. What does not apply is kept in a file of rejects.
 int
 main(int argc, char *argv[])
 {

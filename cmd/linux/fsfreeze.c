@@ -21,7 +21,7 @@ usage(void)
 }
 
 // ?man fsfreeze: suspend access to a filesystem
-// ?man arguments: (-f | -u) mountpoint
+// ?man arguments: mountpoint
 // ?man Freeze or unfreeze a filesystem to allow safe backups.
 int
 main(int argc, char *argv[])
@@ -33,11 +33,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: Freeze the file system.
+    // ?man -f{op}!: Freeze the file system.
     case 'f':
       fflag = 1;
       break;
-    // ?man -u: Thaw a frozen file system.
+    // ?man -u{op}!: Thaw a frozen file system.
     case 'u':
       uflag = 1;
       break;

@@ -288,7 +288,7 @@ usage(void)
 }
 
 // ?man xargs: build and run command lines
-// ?man arguments: -n
+// ?man arguments: [utility [argument ...]]
 // ?man Execute commands built from standard input arguments.
 int
 main(int argc, char *argv[])
@@ -352,7 +352,7 @@ main(int argc, char *argv[])
       maxargs = 1;
       replstr = EARGF(usage());
       break;
-    // ?man -J str: Put all the arguments read where str stands as an argument of its own.
+    // ?man -J string: Put all the arguments read where string stands as an argument of its own.
     case 'J':
       joinstr = EARGF(usage());
       break;

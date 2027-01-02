@@ -406,7 +406,7 @@ usage(void)
 }
 
 // ?man sort: sort lines
-// ?man arguments: -Cbcdfimnru
+// ?man arguments: [file ...]
 // ?man Sort or merge lines of text files.
 int
 main(int argc, char *argv[])

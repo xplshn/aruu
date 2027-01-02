@@ -60,6 +60,7 @@ usage(void)
 
 // ?man fsck.fat: check and repair FAT12, FAT16, and FAT32 filesystems
 // ?man arguments: filesystem ...
+// ?man Fsck.fat checks the FAT file system of each device or image given, and repairs what it finds, asking first.
 // ?man -f: Check even a clean filesystem in preen mode.
 // ?man -M: Read the FAT without mapping it into memory.
 // ?man -n: Check read-only and answer no to all repair questions.
@@ -74,11 +75,13 @@ main(int argc, char **argv)
   allow_mmap = 1;
   ARGBEGIN
   {
+    // ?man -C: Accepted for fsck_ffs, and does nothing.
     case 'C': /* for fsck_ffs compatibility */
       break;
     case 'f':
       skipclean = 0;
       break;
+    // ?man -F: Exit at once with status 5: fsck asks so for a check in the background, and there is none.
     case 'F':
       /*
        * We can never run in the background.  We must exit

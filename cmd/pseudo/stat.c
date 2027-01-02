@@ -493,10 +493,12 @@ main(int argc, char *argv[])
       fn     = stat;
       fnname = "stat";
       break;
+    // ?man -t: Write one line of values, for a program to read.
     case 't':
       showstat = show_stat_terse;
       break;
 #if FEATURE_STAT_FILESYSTEM
+    // ?man -f: Show the file system the file is on.
     case 'f':
       fflag = 1;
       break;

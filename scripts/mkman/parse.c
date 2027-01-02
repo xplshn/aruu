@@ -140,8 +140,14 @@ sequence(const strs_t *word, size_t *i, const char *closer, int explicit, int li
         die_at(at.src->path, line, "a malformed <name>: %s", t);
       if (grouped(&out, t))
         continue;
-      s.kind = classify(word, *i, explicit, !closer, seen_word);
       s.text = word->v[*i];
+      // a quoted word is typed as it stands, which its place cannot tell of a subcommand
+      if (strlen(t) > 2 && *t == '`' && t[strlen(t) - 1] == '`') {
+        s.kind = SYN_COMMAND;
+        s.text = copyn(t + 1, strlen(t) - 2);
+      } else {
+        s.kind = classify(word, *i, explicit, !closer, seen_word);
+      }
       seen_word |= s.kind != SYN_FLAG;
     }
     PUSH(out, s);
@@ -519,6 +525,20 @@ bare(const struct option *o)
   return !o->required && !o->group && o->spec.n == 1 && f[0] == '-' && f[1] != '-' && f[1] && !f[2];
 }
 
+// an option the arguments line names is printed twice, once from its own comment
+static void
+repeated(const struct page *page, const syns_t *items, int line)
+{
+  for (size_t i = 0; i < items->n; i++) {
+    const struct syn *s = &items->v[i];
+
+    for (size_t k = 0; s->kind == SYN_FLAG && k < page->options.n; k++)
+      if (!strcmp(page->options.v[k].spec.v[0].text, s->text))
+        warn_at(at.src->path, line, "the arguments name %s, which the synopsis has already", s->text);
+    repeated(page, &s->kids, line);
+  }
+}
+
 // the options are in their order already
 static void
 synthesize(struct page *page, const struct token *arguments)
@@ -574,6 +594,7 @@ synthesize(struct page *page, const struct token *arguments)
   }
   if (arguments) {
     args = synopsis(arguments->text, 0, arguments->no);
+    repeated(page, &args, arguments->no);
     copy_items(&form.items, &args);
   }
   PUSH(page->synopsis, form);

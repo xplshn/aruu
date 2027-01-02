@@ -160,7 +160,7 @@ main(int argc, char *argv[])
     case 'c':
       func = check;
       break;
-    // ?man -l str: -l length: output digest length in bytes.
+    // ?man -l length: The length of the digest in bytes.
     case 'l':
       outlen = strtoul(EARGF(usage()), &end, 10);
       if (*end)

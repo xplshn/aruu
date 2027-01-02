@@ -15,7 +15,6 @@ usage(void)
 }
 
 // ?man nproc: print the number of available processors
-// ?man arguments: [-a]
 // ?man With no options, prints the number of processors currently
 // ?man online. -a prints the number installed, including any offline.
 int

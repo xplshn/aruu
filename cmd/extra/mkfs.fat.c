@@ -209,11 +209,8 @@ static noreturn void usage(void);
  * Construct a FAT12, FAT16, or FAT32 file system.
  */
 // ?man mkfs.fat: create a FAT12, FAT16 or FAT32 file system on a device or an image
-// ?man arguments: [-CN] [-a FAT-size] [-B boot] [-b block-size] [-c cluster-size] [-e dirents] [-F FAT-type] [-f format] [-h heads] [-I volid] [-i info] [-k backup] [-L label] [-m media] [-A FATs] [-O OEM] [-o hidden] [-r reserved] [-S sector-size] [-s total] [-u track-size] device|image
-// ?man Writes a file system over the device or image. With -C the image is created first, as the size in kilobytes that follows the name, and it must not exist.
-// ?man With -N the layout is printed and nothing is written. -f takes one of the floppy sizes 160, 180, 320, 360, 720, 1200, 1440 or 2880 (in kilobytes), and the options given with it replace its values.
-// ?man Either -b or -c sets the cluster: -b gives it in bytes, -c in sectors. -e is for FAT12 and FAT16 only; -i and -k are for FAT32 only.
-// ?man Either -n or -L gives the volume label, and -A gives the number of FATs. -q and -t are accepted for compatibility with newfs and do nothing.
+// ?man arguments: device|image
+// ?man Writes a file system over the device or image. Either -b or -c sets the size of a cluster.
 int
 main(int argc, char *argv[])
 {
@@ -245,25 +242,32 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
+    // ?man -N: Print the layout and write nothing.
     case 'N':
       opt_N = 1;
       break;
+    // ?man -C: Make the image first, of the size in KiB that follows its name. It must not exist.
     case 'C': /* mkfs.fat of dosfstools: make the image file too */
       opt_C = 1;
       break;
+    // ?man -B boot: Take the boot sector, with its code, from the file boot.
     case 'B':
       opt_B = EARGF(usage());
       break;
+    // ?man -F type: The type of the FAT: 12, 16 or 32.
     case 'F':
       arg   = EARGF(usage());
       opt_F = strtonum(arg, 1, INT_MAX, NULL);
       if (!(opt_F == 12 || opt_F == 16 || opt_F == 32))
         eprintf("%s: bad FAT type\n", arg);
       break;
+    // ?man -I volid: The volume ID.
     case 'I':
       opt_I = argto4(EARGF(usage()), 0, "volume ID");
       Iflag = 1;
       break;
+    // ?man -n label: The volume label.
+    // ?man -L label: Same as -n label.
     case 'n':
     case 'L':
       arg = EARGF(usage());
@@ -271,63 +275,82 @@ main(int argc, char *argv[])
         eprintf("%s: bad volume label\n", arg);
       opt_L = arg;
       break;
+    // ?man -O oem: The OEM string, of at most 8 bytes.
     case 'O':
       arg = EARGF(usage());
       if (strlen(arg) > 8)
         eprintf("%s: bad OEM string\n", arg);
       opt_O = arg;
       break;
+    // ?man -S size: The bytes of a sector.
     case 'S':
       opt_S = argto2(EARGF(usage()), 1, "bytes/sector");
       break;
+    // ?man -a sectors: The sectors of each FAT.
     case 'a':
       opt_a = argto4(EARGF(usage()), 1, "sectors/FAT");
       break;
+    // ?man -b size: The size of a cluster, in bytes.
     case 'b':
       opt_b = argtox(EARGF(usage()), 1, "block size");
       opt_c = 0;
       break;
+    // ?man -c sectors: The size of a cluster, in sectors.
     case 'c':
       opt_c = argto1(EARGF(usage()), 1, "sectors/cluster");
       opt_b = 0;
       break;
+    // ?man -e entries: The entries of the root directory, on FAT12 and FAT16.
     case 'e':
       opt_e = argto2(EARGF(usage()), 1, "directory entries");
       break;
+    // ?man -f format: The floppy of 160, 180, 320, 360, 720, 1200, 1440 or 2880 KiB. Options given with it replace its
+    // ?man values.
     case 'f':
       opt_f = EARGF(usage());
       break;
+    // ?man -h heads: The heads of the drive.
     case 'h':
       opt_h = argto2(EARGF(usage()), 1, "drive heads");
       break;
+    // ?man -i sector: The sector of the information structure, on FAT32.
     case 'i':
       opt_i = argto2(EARGF(usage()), 1, "info sector");
       break;
+    // ?man -k sector: The sector of the backup boot sector, on FAT32.
     case 'k':
       opt_k = argto2(EARGF(usage()), 1, "backup sector");
       break;
+    // ?man -m media: The media descriptor.
     case 'm':
       opt_m = argto1(EARGF(usage()), 0, "media descriptor");
       mflag = 1;
       break;
+    // ?man -A number: The number of FATs.
     case 'A':
       opt_n = argto1(EARGF(usage()), 1, "number of FATs");
       break;
+    // ?man -o sectors: The hidden sectors before the file system.
     case 'o':
       opt_o = argto4(EARGF(usage()), 0, "hidden sectors");
       oflag = 1;
       break;
+    // ?man -q: Accepted for newfs, and does nothing.
     case 'q': /* Compat with newfs -q */
       break;
+    // ?man -r sectors: The reserved sectors.
     case 'r':
       opt_r = argto2(EARGF(usage()), 1, "reserved sectors");
       break;
+    // ?man -s sectors: The size of the file system, in sectors.
     case 's':
       opt_s = argto4(EARGF(usage()), 1, "file system size");
       break;
+    // ?man -t type: Accepted for newfs, and does nothing.
     case 't': /* Compat with newfs -t */
       (void)EARGF(usage());
       break;
+    // ?man -u sectors: The sectors of a track.
     case 'u':
       opt_u = argto2(EARGF(usage()), 1, "sectors/track");
       break;

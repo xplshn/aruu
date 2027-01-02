@@ -184,8 +184,10 @@ names(const struct source *src, size_t i, const char *flag)
   size_t               n    = strcspn(bare, "=");
   const char          *s, *p;
 
+  // a parser of its own finds the number by its first digit
   if (!strcmp(flag, "-num"))
-    return token_is(src, i, "ARGNUM") || (token_is(src, i, "case") && letter(src, i + 1) == '1');
+    return token_is(src, i, "ARGNUM") || token_is(src, i, "isdigit")
+           || (token_is(src, i, "case") && letter(src, i + 1) == '1');
   if (n == 1 && t->kind == C_CHAR)
     return letter(src, i) == *bare;
   if (t->kind != C_STRING)

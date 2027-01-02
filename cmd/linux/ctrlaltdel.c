@@ -51,7 +51,6 @@ usage(void)
 }
 
 // ?man ctrlaltdel: set ctrl-alt-del function
-// ?man arguments: -h | -s
 // ?man Set the behavior of the ctrl-alt-del key combination.
 int
 main(int argc, char *argv[])
@@ -60,11 +59,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -h: Let control, alt and delete reboot at once.
+    // ?man -h{mode}!: Let control, alt and delete reboot at once.
     case 'h':
       hflag = 1;
       break;
-    // ?man -s: Send the keys to init as a signal instead of rebooting.
+    // ?man -s{mode}!: Send the keys to init as a signal instead of rebooting.
     case 's':
       sflag = 1;
       break;

@@ -73,7 +73,7 @@ each(const struct procinfo *p, void *arg)
 }
 
 // ?man pidof: find process ids
-// ?man arguments: -o pid1
+// ?man arguments: [program ...]
 // ?man Find the process identity numbers of running programs.
 int
 main(int argc, char *argv[])

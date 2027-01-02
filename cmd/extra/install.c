@@ -245,19 +245,19 @@ main(int argc, char *argv[])
     case 's':
       sflag = 1;
       break;
-    // ?man -o: Owner set the installed file's owner (name or uid).
+    // ?man -o owner: Set the installed file's owner (name or uid).
     case 'o':
       owner = EARGF(usage());
       break;
-    // ?man -g: Group set the installed file's group (name or gid).
+    // ?man -g group: Set the installed file's group (name or gid).
     case 'g':
       group = EARGF(usage());
       break;
-    // ?man -m: Mode set the installed file's permissions.
+    // ?man -m mode: Set the installed file's permissions.
     case 'm':
       modestr = EARGF(usage());
       break;
-    // ?man -t: Dir install every source into dir.
+    // ?man -t dir: Install every source into dir.
     case 't':
       targetdir = EARGF(usage());
       break;

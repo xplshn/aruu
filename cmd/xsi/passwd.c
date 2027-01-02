@@ -18,7 +18,7 @@ usage(void)
 
 /* reads one line with echo off into a reusable static buffer */
 // ?man passwd: change a user's password
-// ?man arguments: [-l | -u | -d] [name]
+// ?man arguments: [name]
 // ?man Change name's password (default: the caller's own), or with -l/-u/-d
 // ?man lock, unlock, or clear it instead. Only root may target another
 // ?man user, or use -l/-u/-d at all.
@@ -34,15 +34,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -l: Lock the account by prefixing its hash with '!'.
+    // ?man -l{op}: Lock the account by prefixing its hash with '!'.
     case 'l':
       lflag = 1;
       break;
-    // ?man -u: Unlock an account previously locked with -l.
+    // ?man -u{op}: Unlock an account previously locked with -l.
     case 'u':
       uflag = 1;
       break;
-    // ?man -d: Clear the password, allowing a blank password login.
+    // ?man -d{op}: Clear the password, allowing a blank password login.
     case 'd':
       dflag = 1;
       break;

@@ -24,9 +24,13 @@ Lines the configuration does not build are no part of the page, so an option
 behind a feature gate is documented inside the gate.
 
     // ?man name: what it does            the first one. name(3): sets the section
-    // ?man arguments: [file ...]         what follows the options in SYNOPSIS
+    // ?man arguments: [file ...]         what follows the options in SYNOPSIS:
+    // ?man                               operands only, an option of the page
+    // ?man                               named here is warned about
     // ?man synopsis: [-a] file           a whole SYNOPSIS line, instead of the
-    // ?man                               one made of the options; may repeat
+    // ?man                               one made of the options; may repeat.
+    // ?man                               a `word` in backticks is typed as it
+    // ?man                               stands, as a subcommand is
     // ?man Name does this.               the description, in paragraphs
     // ?man
     // ?man -n num: Print num lines.      an option, as it is typed. lines after it

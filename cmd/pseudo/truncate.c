@@ -16,7 +16,7 @@ usage(void)
 }
 
 // ?man truncate: set file size
-// ?man arguments: -s size file...
+// ?man arguments: file ...
 // ?man Shrink or extend a file to a specified size.
 int
 main(int argc, char *argv[])
@@ -27,7 +27,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -s size: Make the file this size.
+    // ?man -s size!: Make the file this size.
     case 's':
       sflag = 1;
       size  = estrtol(EARGF(usage()), 10);

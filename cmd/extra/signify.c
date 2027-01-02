@@ -1,6 +1,8 @@
 /* see LICENSE file for copyright and license details */
 // ?man signify: make keys, sign and verify files
-// ?man arguments: -G [-n] [-c comment] -p pubkey -s seckey | -S -s seckey -m message [-x sigfile] | -V [-q] -p pubkey -m message [-x sigfile]
+// ?man synopsis: -G [-n] [-c comment] -p pubkey -s seckey
+// ?man synopsis: -S -s seckey -m message [-x sigfile]
+// ?man synopsis: -V [-q] -p pubkey -m message [-x sigfile]
 // ?man Signify signs a file with an ed25519 key and checks such a signature,
 // ?man in the files openbsd's signify reads and writes. A secret key is kept
 // ?man without a passphrase. The signature of message is message.sig
@@ -71,18 +73,18 @@ main(int argc, char *argv[])
         usage();
       mode = ARGC();
       break;
-    // ?man -c str: -c comment: the comment of a new key pair.
+    // ?man -c comment: The comment of a new key pair.
     case 'c':
       comment = EARGF(usage());
       break;
-    // ?man -m str: -m message: the file signed or checked.
+    // ?man -m message: The file signed or checked.
     case 'm':
       msg = EARGF(usage());
       break;
     // ?man -n: A key without a passphrase, which is the only kind made here.
     case 'n':
       break;
-    // ?man -p str: -p pubkey: the public key.
+    // ?man -p pubkey: The public key.
     case 'p':
       pub = EARGF(usage());
       break;
@@ -90,11 +92,11 @@ main(int argc, char *argv[])
     case 'q':
       quiet = 1;
       break;
-    // ?man -s str: -s seckey: the secret key.
+    // ?man -s seckey: The secret key.
     case 's':
       sec = EARGF(usage());
       break;
-    // ?man -x str: -x sigfile: the signature, message.sig when not given.
+    // ?man -x sigfile: The signature, message.sig when not given.
     case 'x':
       sig = EARGF(usage());
       break;

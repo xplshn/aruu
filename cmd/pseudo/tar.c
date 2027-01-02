@@ -888,7 +888,7 @@ usage(void)
 }
 
 // ?man tar: tape archiver
-// ?man arguments: [x | t | -x | -t] [file ...]
+// ?man arguments: [`x` | `t`] [file ...]
 // ?man Tar [c | -c] [-C dir] [-J | -Z | -a | -j | -z] [-h] [-T file] [-X file] path ... [-f file]
 // ?man manipulate tape archive files.
 int
@@ -989,7 +989,7 @@ main(int argc, char *argv[])
       break;
 #endif
 #if FEATURE_TAR_STRIP_COMPONENTS
-    // ?man -s num: -strip-components num: strip num components.
+    // ?man -s num: Strip num components from each name, as --strip-components does.
     case 's':
       if (strcmp(argv[0], "strip-components") == 0) {
         argv[0]                = "s";

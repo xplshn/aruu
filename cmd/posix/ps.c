@@ -485,7 +485,7 @@ main(int argc, char *argv[])
     case 'l':
       flags |= PS_l;
       break;
-    // ?man -n: Accepted and ignored, the name list of the system is not used.
+    // ?man -n namelist: Accepted and ignored, the name list of the system is not used.
     case 'n':
       (void)EARGF(usage());
       break;

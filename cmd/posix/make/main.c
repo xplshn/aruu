@@ -185,10 +185,10 @@ parseflag(int flag, char **args, char ***argv)
       break;
     case 'j':
       /* ?man -j jobs: Number of parallel jobs (accepted, runs
-       * serially) */
+       * serially). */
     case 'f':
       /* ?man -f file: Read rules from file instead of makefile or
-       * makefile */
+       * Makefile. */
       break;
     case 'e':
       /* ?man -e: Environment variables override makefile assignments.
@@ -217,7 +217,7 @@ parseflag(int flag, char **args, char ***argv)
       break;
     case 'q':
       /* ?man -q: Question mode, return zero if up to date, one
-       * otherwise */
+       * otherwise. */
       qflag = 1;
       appendmakeflags("-q");
       break;

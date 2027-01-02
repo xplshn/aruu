@@ -360,6 +360,8 @@ load(struct linebuf *b, const char *path)
 
 // ?man diff3: compare three files line by line, and merge the changes of two of them
 // ?man arguments: mine old yours
+// ?man Diff3 compares mine and yours with old, which both come from, and writes where they differ: as a listing, as an ed
+// ?man script that carries changes into mine, or with -m as the merged text.
 int
 main(int argc, char *argv[])
 {

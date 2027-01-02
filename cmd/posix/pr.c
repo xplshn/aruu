@@ -392,7 +392,7 @@ open_input(struct input *in, const char *name)
 }
 
 // ?man pr: print files in pages
-// ?man arguments: [+page] [-column] [file ...]
+// ?man arguments: [+page] [file ...]
 // ?man Write files in pages of 66 lines with a header of the date, the name and the page
 // ?man number, in one column or several. +page starts at that page and a number after a
 // ?man dash prints that many columns.
@@ -432,6 +432,7 @@ main(int argc, char *argv[])
           usage();
       }
       switch (*a) {
+        // ?man -num: Write num columns, as in -2.
         // ?man -a: Fill the columns across the page.
         case 'a':
           opt.across = 1;
@@ -474,22 +475,22 @@ main(int argc, char *argv[])
         case 'w':
           width = count(v);
           break;
-        // ?man -e: Read tabs as spaces.
+        // ?man -e: Read tabs as spaces. A character and a number in the same word name the tab and its width.
         case 'e':
           opt.etab = 1;
           charnum(a + 1, &opt.echar, &opt.egap);
           break;
-        // ?man -i: Write spaces as tabs.
+        // ?man -i: Write spaces as tabs. A character and a number in the same word name the tab and its width.
         case 'i':
           opt.itab = 1;
           charnum(a + 1, &opt.ichar, &opt.igap);
           break;
-        // ?man -n: Number the lines.
+        // ?man -n: Number the lines. A character and a number in the same word follow the number and set its width.
         case 'n':
           opt.num = 1;
           charnum(a + 1, &opt.nchar, &opt.nwidth);
           break;
-        // ?man -s: Separate columns by a character.
+        // ?man -s: Separate columns by a tab, or by the character in the same word.
         case 's':
           opt.sep = 1;
           if (a[1])

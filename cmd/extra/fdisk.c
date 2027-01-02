@@ -619,7 +619,7 @@ do_fdisk(const char *path)
 }
 
 // ?man fdisk: partition table manipulator
-// ?man arguments: [-l] [-p] [-g] [-m] [-s] [-a] [-d] [-n index] [-b start] [-e end] [-t type] [-c name] [device]
+// ?man arguments: [device]
 // ?man Fdisk performs partition table operations for MBR, GPT and BSD disklabels.
 int
 main(int argc, char *argv[])
@@ -656,7 +656,7 @@ main(int argc, char *argv[])
     case 'd':
       opt_del = 1;
       break;
-    // ?man -n: Partition index or letter.
+    // ?man -n index: The partition, by index or letter.
     case 'n': {
       char *arg = EARGF(usage());
       if (arg[0] >= 'a' && arg[0] <= 'p' && arg[1] == '\0') {
@@ -668,23 +668,23 @@ main(int argc, char *argv[])
       }
       break;
     }
-    // ?man -b: Starting sector LBA, or 0 for right after the last
+    // ?man -b start: Starting sector LBA, or 0 for right after the last
     // ?man partition already on the disk.
     case 'b':
       opt_start_str = EARGF(usage());
       break;
-    // ?man -e: Ending sector LBA, 0 for the disk's last usable
+    // ?man -e end: Ending sector LBA, 0 for the disk's last usable
     // ?man sector, or +SIZE (K/M/G/T, e.g. +512M) for a size
     // ?man relative to the start.
     case 'e':
       opt_end_str = EARGF(usage());
       break;
-    // ?man -t: Partition type: MBR/BSD hex, or for GPT a gdisk-style
+    // ?man -t type: Partition type: MBR/BSD hex, or for GPT a gdisk-style
     // ?man code (ef00, ef02, 8200, 8300) or a full GUID string.
     case 't':
       opt_type = EARGF(usage());
       break;
-    // ?man -c: GPT partition name, ignored for MBR/BSD.
+    // ?man -c name: GPT partition name, ignored for MBR/BSD.
     case 'c':
       opt_name = EARGF(usage());
       break;

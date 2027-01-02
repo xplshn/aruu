@@ -35,7 +35,8 @@ off(const char *source)
 }
 
 // ?man swapoff: disable swap devices
-// ?man arguments: -a | device
+// ?man synopsis: -a
+// ?man synopsis: device
 // ?man Disable paging and swapping on specified devices.
 int
 main(int argc, char *argv[])

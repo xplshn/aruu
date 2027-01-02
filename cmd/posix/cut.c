@@ -166,7 +166,7 @@ usage(void)
 }
 
 // ?man cut: cut out fields from lines
-// ?man arguments: -b list [file ...]
+// ?man arguments: [file ...]
 // ?man Print selected parts of lines from files.
 int
 main(int argc, char *argv[])
@@ -176,11 +176,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -b list: Select bytes.
+    // ?man -b list{what}!: Select bytes.
     case 'b':
-    // ?man -c list: Select characters.
+    // ?man -c list{what}!: Select characters.
     case 'c':
-    // ?man -f list: Select fields.
+    // ?man -f list{what}!: Select fields.
     case 'f':
       mode = ARGC();
       parselist(EARGF(usage()));

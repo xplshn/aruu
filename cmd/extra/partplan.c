@@ -97,9 +97,11 @@ do_guided(int argc, char *argv[])
 
   ARGBEGIN
   {
+    // ?man -s swap_mib: With guided, make a swap partition of this many MiB.
     case 's':
       swap = (uint64_t)estrtol(EARGF(usage()), 10);
       break;
+    // ?man -f root_fs: With guided, the file system of the root.
     case 'f':
       fs = EARGF(usage());
       break;
@@ -165,9 +167,11 @@ do_check(int argc, char *argv[])
 
   ARGBEGIN
   {
+    // ?man -r: With check, the plan must hold a root.
     case 'r':
       need |= PLAN_NEED_ROOT;
       break;
+    // ?man -b: With check, the plan must hold a way to start the machine.
     case 'b':
       need |= PLAN_NEED_BOOT;
       break;
@@ -458,6 +462,7 @@ do_new(int argc, char *argv[])
 
   ARGBEGIN
   {
+    // ?man -m: With new, make an MBR table in place of GPT.
     case 'm':
       kind = LABEL_MBR;
       break;
@@ -517,9 +522,11 @@ do_add(int argc, char *argv[])
 
   ARGBEGIN
   {
+    // ?man -t type: With add, the type of the partition, in place of the one its file system and mount point name.
     case 't':
       type = EARGF(usage());
       break;
+    // ?man -l label: With add or set, the label of the partition. Without it set keeps the old one.
     case 'l':
       label = EARGF(usage());
       break;
@@ -590,6 +597,7 @@ do_set(int argc, char *argv[])
 
   ARGBEGIN
   {
+    // ?man -k: With set, keep what the partition holds in place of making its file system anew.
     case 'k':
       keep = 1;
       break;
@@ -650,7 +658,16 @@ do_rootuuid(struct plan *p)
 }
 
 // ?man partplan: a disk's layout as a plan, made, checked and applied
-// ?man arguments: guided [-s swap_mib] [-f root_fs] disk | disks | filesystems | layout | read disk | new [-m] disk | show plan | gaps plan | changes plan | check [-rb] plan | write plan | mkfs plan | mounts plan | fstab plan | get plan role | add [-t type] [-l label] plan size fs [mount] | delete plan n | set [-k] [-l label] plan n fs [mount]
+// ?man synopsis: `guided` [-s swap_mib] [-f root_fs] disk
+// ?man synopsis: `disks` | `filesystems` | `layout`
+// ?man synopsis: `read` disk
+// ?man synopsis: `new` [-m] disk
+// ?man synopsis: `show` | `gaps` | `changes` | `write` | `mkfs` | `mounts` | `fstab` plan
+// ?man synopsis: `check` [-rb] plan
+// ?man synopsis: `get` plan role
+// ?man synopsis: `add` [-t type] [-l label] plan size fs [mount]
+// ?man synopsis: `delete` plan n
+// ?man synopsis: `set` [-k] [-l label] plan n fs [mount]
 // ?man Partplan works on a plan, the text a partitioner and an installer
 // ?man share: the disk, its partition table, and for each partition the
 // ?man filesystem it holds, where it is mounted and whether it is made

@@ -483,16 +483,20 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    case 'd': /* dont update /etc/resolv.conf */
+    // ?man -d: Leave /etc/resolv.conf as it is.
+    case 'd':
       dflag = 0;
       break;
-    case 'e': /* exec program on each lease */
+    // ?man -e program: Run program on each lease, with SERVER, CLIENT, MASK, ROUTER and DNS in its environment.
+    case 'e':
       program = EARGF(usage());
       break;
-    case 'f': /* stay in foreground */
+    // ?man -f: Stay in the foreground.
+    case 'f':
       fflag = 1;
       break;
-    case 'i': /* dont configure IP address */
+    // ?man -i: Do not put the address on the interface.
+    case 'i':
       iflag = 0;
       break;
     default:

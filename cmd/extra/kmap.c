@@ -102,7 +102,7 @@ nth(char *buf, size_t sz, const char *list, int n)
 }
 
 // ?man kmap: set the keyboard layout of the console, or give it to xkb
-// ?man arguments: [-d dir] [-l [layout]] [-n] [-x [-o options]] [layout[,layout] [variant[,variant]]]
+// ?man synopsis: [-d dir] [-l [layout]] [-n] [-x [-o options]] [layout[,layout] [variant[,variant]]]
 // ?man Kmap loads a kmap layout (see kmap.h: portable text, every layout
 // ?man alpine ships) into the console's keyboard: every console takes it,
 // ?man through the system's own interface (linux's console, wscons, syscons
@@ -127,7 +127,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d str: -d dir: where the layouts are, /share/kmap when not given.
+    // ?man -d dir: Where the layouts are, /share/kmap when not given.
     case 'd':
       dir = EARGF(usage());
       break;
@@ -139,7 +139,7 @@ main(int argc, char *argv[])
     case 'n':
       nflag = 1;
       break;
-    // ?man -o str: -o options: xkb options for -x, comma separated.
+    // ?man -o options: The xkb options for -x, comma separated.
     case 'o':
       options = EARGF(usage());
       break;

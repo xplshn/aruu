@@ -206,7 +206,7 @@ main(int argc, char *argv[])
     case 'c':
       flags |= PGREP_cflag;
       break;
-    // ?man -u: User only match processes owned by user (name or uid).
+    // ?man -u user: Only match processes owned by user (name or uid).
     case 'u':
       user = EARGF(usage());
       break;

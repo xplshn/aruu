@@ -29,7 +29,7 @@ listed(const char *list, const char *group)
 }
 
 // ?man usermod: change a person
-// ?man arguments: [-R root] [-p hash] [-a] [-G group,...] name
+// ?man arguments: name
 // ?man Changes a person's password and the groups they are in.
 int
 main(int argc, char *argv[])
@@ -40,11 +40,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -R str: Work in another root.
+    // ?man -R root: Work in another root.
     case 'R':
       root = EARGF(usage());
       break;
-    // ?man -p str: The password as crypt(3) gives it.
+    // ?man -p hash: The password as crypt(3) gives it.
     case 'p':
       hash = EARGF(usage());
       break;
@@ -52,7 +52,7 @@ main(int argc, char *argv[])
     case 'a':
       append = 1;
       break;
-    // ?man -G str: The groups the person is in, apart by commas, and no other.
+    // ?man -G group,...: The groups the person is in, apart by commas, and no other.
     case 'G':
       groups = EARGF(usage());
       break;

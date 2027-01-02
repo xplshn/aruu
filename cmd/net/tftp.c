@@ -246,7 +246,7 @@ usage(void)
 }
 
 // ?man tftp: tftp client
-// ?man arguments: -h host file
+// ?man arguments: file
 // ?man Transfer files to and from a remote tftp server.
 int
 main(int argc, char *argv[])
@@ -259,7 +259,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -h host: The server.
+    // ?man -h host!: The server.
     case 'h':
       host = EARGF(usage());
       break;
@@ -267,11 +267,11 @@ main(int argc, char *argv[])
     case 'p':
       port = EARGF(usage());
       break;
-    // ?man -x: Get the file from the server.
+    // ?man -x{way}: Get the file from the server.
     case 'x':
       fn = getfile;
       break;
-    // ?man -c: Put the file on the server.
+    // ?man -c{way}: Put the file on the server.
     case 'c':
       fn = putfile;
       break;
