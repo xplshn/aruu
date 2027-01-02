@@ -771,7 +771,11 @@ safe_builtin(int idx, int argc, char **argv)
   /* generated from builtins.def */
   if (safe_builtin_always(idx))
     return (1);
-  if (idx == EXPORTCMD || idx == TRAPCMD || idx == ULIMITCMD || idx == UMASKCMD)
+  if (idx == EXPORTCMD || idx == TRAPCMD || idx == UMASKCMD
+#if FEATURE_SH_ULIMIT
+      || idx == ULIMITCMD
+#endif
+  )
     return (argc <= 1 || (argc == 2 && argv[1][0] == '-'));
   if (idx == SETCMD)
     return (

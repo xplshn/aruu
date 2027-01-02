@@ -1,9 +1,8 @@
 /* see license file for copyright and license details */
 
-#if FEATURE_LS_COLOR
-#include "source.h"
+#include "xsi.h"
 #include "config.h"
-#endif
+
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <dirent.h>
