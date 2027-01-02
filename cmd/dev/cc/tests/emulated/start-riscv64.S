@@ -38,3 +38,13 @@ thread_start:
 	ecall
 1:
 	ret
+
+/* the instructions of a function that returns 42, which flush.c copies and runs */
+	.section .rodata
+	.option push
+	.option norvc
+	.globl answer
+answer:
+	li a0, 42
+	ret
+	.option pop

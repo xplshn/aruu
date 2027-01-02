@@ -44,6 +44,7 @@ for arch in aarch64 riscv64; do
 		ldflags="-m aarch64linux"
 		isa=""
 		machine=arm64
+		flush=clearcache_arm64
 		;;
 	riscv64)
 		emu=qemu-riscv64
@@ -52,6 +53,7 @@ for arch in aarch64 riscv64; do
 		ldflags="-m elf64lriscv"
 		isa="-march=rv64gc -mabi=lp64d"
 		machine=riscv64
+		flush=clearcache_linux_riscv64
 		;;
 	esac
 	if ! command -v "$emu" > /dev/null 2>&1; then
@@ -89,6 +91,13 @@ for arch in aarch64 riscv64; do
 	ld.lld $ldflags -static -e _start -o "$d/fpasm" "$d/start.o" "$d/fpasm.o" ||
 		fail "$arch: ld.lld fails on the inline assembly program"
 	"$emu" "$d/fpasm" || fail "$arch: the inline assembly program exits with $?"
+
+	# code made at run time, which the runtime makes visible to the machine
+	compile "$runtime/$flush.c" "$arch" "$d" flushrt
+	compile "$src/flush.c" "$arch" "$d" flush
+	ld.lld $ldflags -static -N -e _start -o "$d/flush" "$d/start.o" "$d/flush.o" "$d/flushrt.o" ||
+		fail "$arch: ld.lld fails on the program that writes its own code"
+	"$emu" "$d/flush" || fail "$arch: code written at run time did not run"
 
 	rt=
 	for name in quad tf_binary128 tfround_$machine complex wide_int128; do
