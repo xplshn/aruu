@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
-/* the eject and the usb cut of a poweroff go through libcam, built where FEATURE_CAM is 1 in build.cfg (tags.sh picks
- * the file by that feature); the fat libc has no libcam, so box.sh turns the feature off */
+/* the eject and the usb cut of a poweroff go through libcam, built where FEATURE_CAM is 1 in
+ * build.cfg (tags.sh picks the file by that feature); the fat libc has no libcam, so box.sh turns
+ * the feature off */
 #include "../source.h"
 #include "../diskutil.h"
 #include "../util.h"
@@ -24,13 +25,14 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-/* the SIM of a USB disk is named for its bus driver, and the unit of the SIM is the unit of the driver */
-#define CAM_SIM_SUFFIX "-sim"
+/* the SIM of a USB disk is named for its bus driver, and the unit of the SIM is the unit of the
+ * driver */
+#define CAM_SIM_SUFFIX   "-sim"
 #define CAM_STOP_TIMEOUT 120000
 #define CAM_STOP_RETRIES 1
 
-/* the ugen device a disk is on, as the bus driver says it in its location: ugen=ugen0.2. no ugen is an error with
- * errno ENOENT, which says the disk is not on USB */
+/* the ugen device a disk is on, as the bus driver says it in its location: ugen=ugen0.2. no ugen is
+ * an error with errno ENOENT, which says the disk is not on USB */
 static int
 usb_ugen_of(const struct cam_device *dev, char *ugen, size_t size)
 {
@@ -40,18 +42,27 @@ usb_ugen_of(const struct cam_device *dev, char *ugen, size_t size)
   size_t      n   = strlen(dev->sim_name);
   const char *at, *end;
 
-  if (n > sizeof(CAM_SIM_SUFFIX) - 1 && strcmp(dev->sim_name + n - (sizeof(CAM_SIM_SUFFIX) - 1), CAM_SIM_SUFFIX) == 0)
+  if (n > sizeof(CAM_SIM_SUFFIX) - 1
+      && strcmp(dev->sim_name + n - (sizeof(CAM_SIM_SUFFIX) - 1), CAM_SIM_SUFFIX) == 0)
     n -= sizeof(CAM_SIM_SUFFIX) - 1;
   if (n == 0 || n >= sizeof(name) - 16) {
     errno = ENOENT;
     return -1;
   }
-  snprintf(name, sizeof(name), "dev.%.*s.%u.%%location", (int)n, dev->sim_name, (unsigned)dev->sim_unit_number);
-  /* the kernel does not always end the string it gives: the read is one byte short so the end can be set here */
+  snprintf(
+      name,
+      sizeof(name),
+      "dev.%.*s.%u.%%location",
+      (int)n,
+      dev->sim_name,
+      (unsigned)dev->sim_unit_number
+  );
+  /* the kernel does not always end the string it gives: the read is one byte short so the end can
+   * be set here */
   if (sysctlbyname(name, loc, &len, NULL, 0) < 0)
     return -1;
   loc[len] = '\0';
-  at = strstr(loc, "ugen=");
+  at       = strstr(loc, "ugen=");
   if (!at) {
     errno = ENOENT;
     return -1;
@@ -68,8 +79,8 @@ usb_ugen_of(const struct cam_device *dev, char *ugen, size_t size)
   return 0;
 }
 
-/* the disk let go of the way camcontrol stop does it: START STOP UNIT with the stop and the eject bits, ordered after the
- * writes queued before it */
+/* the disk let go of the way camcontrol stop does it: START STOP UNIT with the stop and the eject
+ * bits, ordered after the writes queued before it */
 static int
 cam_stop(struct cam_device *dev)
 {
@@ -79,7 +90,17 @@ cam_stop(struct cam_device *dev)
   ccb = cam_getccb(dev);
   if (!ccb)
     return -1;
-  scsi_start_stop(&ccb->csio, CAM_STOP_RETRIES, NULL, MSG_ORDERED_Q_TAG, 0, 1, 0, SSD_FULL_SIZE, CAM_STOP_TIMEOUT);
+  scsi_start_stop(
+      &ccb->csio,
+      CAM_STOP_RETRIES,
+      NULL,
+      MSG_ORDERED_Q_TAG,
+      0,
+      1,
+      0,
+      SSD_FULL_SIZE,
+      CAM_STOP_TIMEOUT
+  );
   ccb->ccb_h.flags |= CAM_DEV_QFRZDIS;
   if (cam_send_ccb(dev, ccb) < 0)
     goto done;
@@ -93,7 +114,8 @@ done:
   return rc;
 }
 
-/* the port of the device is cut the way usbconfig power_off cuts it: the ugen control device takes the power mode */
+/* the port of the device is cut the way usbconfig power_off cuts it: the ugen control device takes
+ * the power mode */
 static int
 usb_power_off(const char *ugen)
 {
@@ -135,8 +157,8 @@ blockdev_poweroff(const char *disk)
   dev = cam_open_device(path, O_RDWR);
   if (!dev)
     return -1;
-  /* the bus is asked first: once the disk is let go of it may no longer answer. no ugen with ENOENT is a disk that
-   * is not on USB; any other failure is the error of the call */
+  /* the bus is asked first: once the disk is let go of it may no longer answer. no ugen with ENOENT
+   * is a disk that is not on USB; any other failure is the error of the call */
   if (usb_ugen_of(dev, ugen, sizeof(ugen)) < 0) {
     if (errno != ENOENT) {
       cam_close_device(dev);

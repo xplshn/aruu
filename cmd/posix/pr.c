@@ -9,14 +9,14 @@
 
 #include "util.h"
 
-#define PAGE_LINES  66
-#define HEAD_LINES  5
-#define FOOT_LINES  5
-#define WIDTH       72
+#define PAGE_LINES 66
+#define HEAD_LINES 5
+#define FOOT_LINES 5
+#define WIDTH      72
 /* the width when columns are separated by a character and none was asked for */
-#define WIDTH_SEP   512
-#define NUM_WIDTH   5
-#define TAB_GAP     8
+#define WIDTH_SEP 512
+#define NUM_WIDTH 5
+#define TAB_GAP   8
 
 struct text {
   char  *s;
@@ -37,16 +37,18 @@ static struct {
   int         egap, igap, nwidth;
   const char *header;
   long        first;
-} opt = {.columns = 1,
-         .length  = PAGE_LINES,
-         .echar   = '\t',
-         .ichar   = '\t',
-         .nchar   = '\t',
-         .schar   = '\t',
-         .egap    = TAB_GAP,
-         .igap    = TAB_GAP,
-         .nwidth  = NUM_WIDTH,
-         .first   = 1};
+} opt = {
+    .columns = 1,
+    .length  = PAGE_LINES,
+    .echar   = '\t',
+    .ichar   = '\t',
+    .nchar   = '\t',
+    .schar   = '\t',
+    .egap    = TAB_GAP,
+    .igap    = TAB_GAP,
+    .nwidth  = NUM_WIDTH,
+    .first   = 1
+};
 
 static unsigned long lineno;
 static int           status;
@@ -182,12 +184,14 @@ emit(const struct text *line)
 static void
 header(const struct input *in, long page)
 {
-  char      date[64];
+  char       date[64];
   struct tm *tm = localtime(&in->when);
 
   if (!tm || !strftime(date, sizeof(date), "%b %e %H:%M %Y", tm))
     date[0] = '\0';
-  printf("\n\n%*s%s %s Page %ld\n\n\n", opt.offset, "", date, opt.header ? opt.header : in->name, page);
+  printf(
+      "\n\n%*s%s %s Page %ld\n\n\n", opt.offset, "", date, opt.header ? opt.header : in->name, page
+  );
 }
 
 /* one row: cell[c] is NULL where a column has nothing */
@@ -207,7 +211,7 @@ row(char *const *cell, const unsigned long *no, int ncells)
     /* merged columns share one number, which takes its room from all of them */
     long all = (long)opt.width - (opt.merge && opt.num ? (long)numwidth() : 0);
     long w   = (all - (ncells - 1)) / ncells;
-    width  = w > 0 ? (size_t)w : 1;
+    width    = w > 0 ? (size_t)w : 1;
   }
   if (opt.merge && opt.num && last >= 0)
     number(&out, no[0], ncells);
@@ -234,15 +238,15 @@ row(char *const *cell, const unsigned long *no, int ncells)
 static void
 paginate(struct input *in, int n)
 {
-  int            ncells = opt.merge ? n : opt.columns;
-  int            body   = opt.length - (opt.bare ? 0 : HEAD_LINES + FOOT_LINES);
-  int            rows   = opt.dbl ? (body + 1) / 2 : body;
-  size_t         max    = (size_t)rows * (size_t)ncells, got, i;
-  char         **line   = ecalloc(max, sizeof(*line)), **cell = ecalloc((size_t)ncells, sizeof(*cell));
-  unsigned long *no     = ecalloc((size_t)ncells, sizeof(*no));
-  unsigned long *lno    = ecalloc(max, sizeof(*lno));
-  char          *done   = ecalloc((size_t)(n ? n : 1), 1);
-  struct text    t      = {0};
+  int    ncells = opt.merge ? n : opt.columns;
+  int    body   = opt.length - (opt.bare ? 0 : HEAD_LINES + FOOT_LINES);
+  int    rows   = opt.dbl ? (body + 1) / 2 : body;
+  size_t max    = (size_t)rows * (size_t)ncells, got, i;
+  char **line = ecalloc(max, sizeof(*line)), **cell = ecalloc((size_t)ncells, sizeof(*cell));
+  unsigned long *no   = ecalloc((size_t)ncells, sizeof(*no));
+  unsigned long *lno  = ecalloc(max, sizeof(*lno));
+  char          *done = ecalloc((size_t)(n ? n : 1), 1);
+  struct text    t    = {0};
   long           page;
   int            r, c, brk, more = 1, k, used, kind;
 
@@ -302,7 +306,7 @@ paginate(struct input *in, int n)
     if (page >= opt.first) {
       /* down the columns, the last page is balanced across them: the first ones take the
        * lines left over */
-      k = (int)((got + (size_t)ncells - 1) / (size_t)ncells);
+      k    = (int)((got + (size_t)ncells - 1) / (size_t)ncells);
       used = 0;
       if (!opt.bare)
         header(&in[0], page);
@@ -314,8 +318,9 @@ paginate(struct input *in, int n)
             size_t base = got / (size_t)ncells, over = got % (size_t)ncells;
             size_t here = base + ((size_t)c < over);
 
-            i = (size_t)r < here ? (size_t)c * base + ((size_t)c < over ? (size_t)c : over) + (size_t)r
-                                 : got;
+            i = (size_t)r < here
+                    ? (size_t)c * base + ((size_t)c < over ? (size_t)c : over) + (size_t)r
+                    : got;
           }
           cell[c] = i < got ? line[i] : NULL;
           no[c]   = i < got ? lno[opt.merge ? (size_t)r * (size_t)ncells : i] : 0;
@@ -388,9 +393,9 @@ open_input(struct input *in, const char *name)
 
 // ?man pr: print files in pages
 // ?man arguments: [+page] [-column] [file ...]
-// ?man write files in pages of 66 lines with a header of the date, the name and the page
+// ?man Write files in pages of 66 lines with a header of the date, the name and the page
 // ?man number, in one column or several. +page starts at that page and a number after a
-// ?man dash prints that many columns
+// ?man dash prints that many columns.
 int
 main(int argc, char *argv[])
 {
@@ -427,64 +432,64 @@ main(int argc, char *argv[])
           usage();
       }
       switch (*a) {
-        // ?man -a: fill the columns across the page
+        // ?man -a: Fill the columns across the page.
         case 'a':
           opt.across = 1;
           break;
-        // ?man -d: leave a blank line between lines
+        // ?man -d: Leave a blank line between lines.
         case 'd':
           opt.dbl = 1;
           break;
-        // ?man -F: end pages with a form feed
+        // ?man -F: End pages with a form feed.
         case 'F':
-        // ?man -f: end pages with a form feed
+        // ?man -f: End pages with a form feed.
         case 'f':
           opt.formfeed = 1;
           break;
-        // ?man -m: print one file in each column
+        // ?man -m: Print one file in each column.
         case 'm':
           opt.merge = 1;
           break;
-        // ?man -r: say nothing of files that cannot be opened
+        // ?man -r: Say nothing of files that cannot be opened.
         case 'r':
           opt.quiet = 1;
           break;
-        // ?man -t: leave out header and trailer
+        // ?man -t: Leave out header and trailer.
         case 't':
           opt.bare = 1;
           break;
-        // ?man -h:str: name in the header
+        // ?man -h str: Name in the header.
         case 'h':
           opt.header = v;
           break;
-        // ?man -l:num: lines in a page
+        // ?man -l num: Lines in a page.
         case 'l':
           opt.length = count(v);
           break;
-        // ?man -o:num: indent by this many columns
+        // ?man -o num: Indent by this many columns.
         case 'o':
           opt.offset = (int)estrtonum(v, 0, 1 << 20);
           break;
-        // ?man -w:num: width of several columns
+        // ?man -w num: Width of several columns.
         case 'w':
           width = count(v);
           break;
-        // ?man -e: read tabs as spaces
+        // ?man -e: Read tabs as spaces.
         case 'e':
           opt.etab = 1;
           charnum(a + 1, &opt.echar, &opt.egap);
           break;
-        // ?man -i: write spaces as tabs
+        // ?man -i: Write spaces as tabs.
         case 'i':
           opt.itab = 1;
           charnum(a + 1, &opt.ichar, &opt.igap);
           break;
-        // ?man -n: number the lines
+        // ?man -n: Number the lines.
         case 'n':
           opt.num = 1;
           charnum(a + 1, &opt.nchar, &opt.nwidth);
           break;
-        // ?man -s: separate columns by a character
+        // ?man -s: Separate columns by a character.
         case 's':
           opt.sep = 1;
           if (a[1])

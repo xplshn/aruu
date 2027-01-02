@@ -9,7 +9,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* in nanoseconds, as ninja has it: in seconds an input changed right after a step ran would not be seen */
+/* in nanoseconds, as ninja has it: in seconds an input changed right after a step ran would not be
+ * seen */
 int64_t
 mtime_of(const char *path)
 {
@@ -39,8 +40,9 @@ file_contains(const char *path, const char *needle)
   fp = fopen(path, "r");
   if (!fp)
     return 0;
-  /* the end of the last chunk, kept so that a needle across two chunks is found: needlen - 1 bytes at most */
-  joined = emalloc(needlen + sizeof buf);
+  /* the end of the last chunk, kept so that a needle across two chunks is found: needlen - 1 bytes
+   * at most */
+  joined    = emalloc(needlen + sizeof buf);
   joined[0] = '\0';
   while (!found && (n = fread(buf, 1, sizeof buf - 1, fp)) > 0) {
     memcpy(joined + taillen, buf, n);
@@ -49,7 +51,7 @@ file_contains(const char *path, const char *needle)
       found = 1;
     keep = taillen + n < needlen ? taillen + n : needlen - 1;
     memmove(joined, joined + taillen + n - keep, keep);
-    taillen = keep;
+    taillen         = keep;
     joined[taillen] = '\0';
   }
   free(joined);

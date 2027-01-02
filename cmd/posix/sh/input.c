@@ -97,7 +97,7 @@ static struct parsefile basepf = {
 };
 static struct parsefile *parsefile = &basepf; /* current input file */
 static struct pool       parsefiles;
-int                      whichprompt;         /* 1 == PS1, 2 == PS2 */
+int                      whichprompt; /* 1 == PS1, 2 == PS2 */
 
 static void pushfile(void);
 static int  preadfd(void);
@@ -225,7 +225,7 @@ again:
   }
   end = parsenextc + parselleft;
   /* the buffer is read here, and written below to delete its nul characters */
-  q   = (char *)parsenextc + strcspn(parsenextc, "\n");
+  q = (char *)parsenextc + strcspn(parsenextc, "\n");
   if (*q == '\0' && q != end) {
     /* delete nul characters */
     for (r = q++; q != end; q++)

@@ -4,23 +4,23 @@
 #ifndef ARUU_DEV_ELFFMT_H
 #define ARUU_DEV_ELFFMT_H
 
-#define ELFCLASS32      1
-#define ELFCLASS64      2
-#define ELFDATA2LSB     1
-#define EV_CURRENT      1
+#define ELFCLASS32       1
+#define ELFCLASS64       2
+#define ELFDATA2LSB      1
+#define EV_CURRENT       1
 #define ELFOSABI_NONE    0
 #define ELFOSABI_GNU     3
 #define ELFOSABI_FREEBSD 9
 
-#define ET_REL          1
-#define ET_EXEC         2
-#define ET_DYN          3
+#define ET_REL  1
+#define ET_EXEC 2
+#define ET_DYN  3
 
-#define EM_386          3
-#define EM_ARM          40
-#define EM_X86_64       62
-#define EM_AARCH64      183
-#define EM_RISCV        243
+#define EM_386     3
+#define EM_ARM     40
+#define EM_X86_64  62
+#define EM_AARCH64 183
+#define EM_RISCV   243
 
 #define SHT_NULL          0
 #define SHT_PROGBITS      1
@@ -57,7 +57,7 @@
 #define SHF_COMPRESSED 0x800
 
 #define ELFCOMPRESS_ZLIB 1
-#define SHF_GNU_RETAIN 0x200000
+#define SHF_GNU_RETAIN   0x200000
 
 #define GRP_COMDAT 1
 
@@ -95,39 +95,39 @@
 #define PT_GNU_STACK 0x6474e551
 #define PT_GNU_RELRO 0x6474e552
 
-#define DT_NULL       0
-#define DT_NEEDED     1
-#define DT_INIT       12
-#define DT_FINI       13
-#define DT_DEBUG      21
-#define DT_RUNPATH    29
+#define DT_NULL            0
+#define DT_NEEDED          1
+#define DT_INIT            12
+#define DT_FINI            13
+#define DT_DEBUG           21
+#define DT_RUNPATH         29
 #define DT_INIT_ARRAY      25
 #define DT_FINI_ARRAY      26
 #define DT_INIT_ARRAYSZ    27
 #define DT_FINI_ARRAYSZ    28
 #define DT_PREINIT_ARRAY   32
 #define DT_PREINIT_ARRAYSZ 33
-#define DT_HASH       4
-#define DT_STRTAB     5
-#define DT_SYMTAB     6
-#define DT_RELA       7
-#define DT_RELASZ     8
-#define DT_RELAENT    9
-#define DT_STRSZ      10
-#define DT_SYMENT     11
-#define DT_SONAME     14
-#define DT_REL        17
-#define DT_RELSZ      18
-#define DT_RELENT     19
-#define DT_FLAGS      30
-#define DT_GNU_HASH   0x6ffffef5
-#define DT_VERSYM     0x6ffffff0
-#define DT_FLAGS_1    0x6ffffffb
-#define DF_1_PIE      0x08000000
-#define DT_VERDEF     0x6ffffffc
-#define DT_VERDEFNUM  0x6ffffffd
-#define DF_SYMBOLIC   2
-#define DF_STATIC_TLS 0x10
+#define DT_HASH            4
+#define DT_STRTAB          5
+#define DT_SYMTAB          6
+#define DT_RELA            7
+#define DT_RELASZ          8
+#define DT_RELAENT         9
+#define DT_STRSZ           10
+#define DT_SYMENT          11
+#define DT_SONAME          14
+#define DT_REL             17
+#define DT_RELSZ           18
+#define DT_RELENT          19
+#define DT_FLAGS           30
+#define DT_GNU_HASH        0x6ffffef5
+#define DT_VERSYM          0x6ffffff0
+#define DT_FLAGS_1         0x6ffffffb
+#define DF_1_PIE           0x08000000
+#define DT_VERDEF          0x6ffffffc
+#define DT_VERDEFNUM       0x6ffffffd
+#define DF_SYMBOLIC        2
+#define DF_STATIC_TLS      0x10
 
 #define PF_X 1
 #define PF_W 2

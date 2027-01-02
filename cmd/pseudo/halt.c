@@ -16,8 +16,8 @@ usage(void)
 }
 
 // ?man halt: halt or reboot
-// ?man halt, poweroff, or reboot the machine: init stops the services, ends every process and makes the root read-only
-// ?man first, unless -f asks the kernel at once
+// ?man Halt, poweroff, or reboot the machine: init stops the services, ends every process and makes the root read-only
+// ?man first, unless -f asks the kernel at once.
 int
 main(int argc, char *argv[])
 {
@@ -26,15 +26,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: ask the kernel at once, without init: what still runs is not stopped
+    // ?man -f: Ask the kernel at once, without init: what still runs is not stopped.
     case 'f':
       fflag = 1;
       break;
-    // ?man -p: power off
+    // ?man -p: Power off.
     case 'p':
       pflag = 1;
       break;
-    // ?man -r: restart
+    // ?man -r: Restart.
     case 'r':
       rflag = 1;
       break;

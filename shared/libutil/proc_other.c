@@ -98,4 +98,3 @@ proc_selfexe(char *buf, size_t n)
   errno = ENOTSUP;
   return -1;
 }
-

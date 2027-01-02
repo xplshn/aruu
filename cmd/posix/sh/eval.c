@@ -771,7 +771,11 @@ safe_builtin(int idx, int argc, char **argv)
   /* generated from builtins.def */
   if (safe_builtin_always(idx))
     return (1);
-  if (idx == EXPORTCMD || idx == TRAPCMD || idx == ULIMITCMD || idx == UMASKCMD)
+  if (idx == EXPORTCMD || idx == TRAPCMD || idx == UMASKCMD
+#if FEATURE_SH_ULIMIT
+      || idx == ULIMITCMD
+#endif
+  )
     return (argc <= 1 || (argc == 2 && argv[1][0] == '-'));
   if (idx == SETCMD)
     return (
@@ -871,7 +875,8 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   exitstatus       = 0;
   /* add one slot at the beginning for tryexec() */
   appendarglist(&arglist, nullstr);
-  /* with no command word the assignments are made one by one, so that each sees the ones before it */
+  /* with no command word the assignments are made one by one, so that each sees the ones before it
+   */
   for (argp = cmd->ncmd.args; argp && isassignment(argp->narg.text); argp = argp->narg.next)
     ;
   assignonly = argp == NULL;

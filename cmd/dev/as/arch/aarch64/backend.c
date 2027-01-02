@@ -38,11 +38,20 @@ relaxable(const struct Inst *in)
 static int
 reloc(const struct Fixup *f)
 {
-  static const int lo12[]  = {R_LDST8_ABS_LO12_NC, R_LDST16_ABS_LO12_NC, R_LDST32_ABS_LO12_NC,
-                              R_LDST64_ABS_LO12_NC, R_LDST128_ABS_LO12_NC};
-  static const int tprel[] = {R_TLSLE_LDST8_TPREL_LO12_NC, R_TLSLE_LDST16_TPREL_LO12_NC,
-                              R_TLSLE_LDST32_TPREL_LO12_NC, R_TLSLE_LDST64_TPREL_LO12_NC,
-                              R_TLSLE_LDST128_TPREL_LO12_NC};
+  static const int lo12[] = {
+      R_LDST8_ABS_LO12_NC,
+      R_LDST16_ABS_LO12_NC,
+      R_LDST32_ABS_LO12_NC,
+      R_LDST64_ABS_LO12_NC,
+      R_LDST128_ABS_LO12_NC
+  };
+  static const int tprel[] = {
+      R_TLSLE_LDST8_TPREL_LO12_NC,
+      R_TLSLE_LDST16_TPREL_LO12_NC,
+      R_TLSLE_LDST32_TPREL_LO12_NC,
+      R_TLSLE_LDST64_TPREL_LO12_NC,
+      R_TLSLE_LDST128_TPREL_LO12_NC
+  };
   int m = f->suffix;
 
   switch (f->field) {
@@ -112,7 +121,8 @@ width(int type)
 static int
 sectionable(int type)
 {
-  return type != R_ADR_GOT_PAGE && type != R_LD64_GOT_LO12_NC && type != R_GOT_LD_PREL19 && !tls_reloc(type);
+  return type != R_ADR_GOT_PAGE && type != R_LD64_GOT_LO12_NC && type != R_GOT_LD_PREL19
+         && !tls_reloc(type);
 }
 
 static void

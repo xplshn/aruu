@@ -26,7 +26,7 @@ usage(void)
 
 // ?man vtallow: allow non-root vt access
 // ?man arguments: n | y
-// ?man allow non-root users to access virtual terminal devices
+// ?man Allow non-root users to access virtual terminal devices.
 int
 main(int argc, char *argv[])
 {

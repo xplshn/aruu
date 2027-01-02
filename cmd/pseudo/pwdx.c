@@ -17,7 +17,7 @@ usage(void)
 
 // ?man pwdx: print working directory of process
 // ?man arguments: pid...
-// ?man display the current working directory of a process by pid
+// ?man Display the current working directory of a process by pid.
 int
 main(int argc, char *argv[])
 {

@@ -18,9 +18,9 @@ enum attrarg {
 
 /* the ones that change what is made */
 static const struct attrinfo {
-  const char   *name;
-  unsigned      kind;
-  enum attrarg  arg;
+  const char  *name;
+  unsigned     kind;
+  enum attrarg arg;
 } semantic[] = {
     {"aligned", ATTRALIGNED, ARGALIGN},
     {"always_inline", ATTRALWAYSINLINE, ARGNONE},
@@ -48,26 +48,86 @@ static const struct attrinfo {
 /* requests a compiler may decline and notes for other tools: taken, and
  * they change nothing */
 static const char *const advisory[] = {
-    "access", "alloc_align", "alloc_size", "artificial", "assume_aligned",
-    "btf_decl_tag", "btf_type_tag", "cold", "const", "copy", "counted_by", "deprecated",
-    "designated_init", "error", "externally_visible", "fallthrough", "fd_arg", "flatten",
-    "format", "format_arg", "hot", "leaf", "malloc", "may_alias", "no_address_safety_analysis",
-    "no_instrument_function", "no_profile_instrument_function", "no_randomize_layout",
-    "no_reorder", "no_sanitize", "no_sanitize_address", "no_sanitize_coverage",
-    "no_sanitize_thread", "no_sanitize_undefined", "no_split_stack", "no_stack_protector",
-    "noclone", "noipa", "nonnull", "nonstring", "nothrow", "null_terminated_string_arg",
-    "optimize", "patchable_function_entry", "pure", "randomize_layout", "returns_nonnull",
-    "returns_twice", "sentinel", "tls_model", "unused", "uninitialized", "warn_unused_result",
-    "warning", "zero_call_used_regs",
+    "access",
+    "alloc_align",
+    "alloc_size",
+    "artificial",
+    "assume_aligned",
+    "btf_decl_tag",
+    "btf_type_tag",
+    "cold",
+    "const",
+    "copy",
+    "counted_by",
+    "deprecated",
+    "designated_init",
+    "error",
+    "externally_visible",
+    "fallthrough",
+    "fd_arg",
+    "flatten",
+    "format",
+    "format_arg",
+    "hot",
+    "leaf",
+    "malloc",
+    "may_alias",
+    "no_address_safety_analysis",
+    "no_instrument_function",
+    "no_profile_instrument_function",
+    "no_randomize_layout",
+    "no_reorder",
+    "no_sanitize",
+    "no_sanitize_address",
+    "no_sanitize_coverage",
+    "no_sanitize_thread",
+    "no_sanitize_undefined",
+    "no_split_stack",
+    "no_stack_protector",
+    "noclone",
+    "noipa",
+    "nonnull",
+    "nonstring",
+    "nothrow",
+    "null_terminated_string_arg",
+    "optimize",
+    "patchable_function_entry",
+    "pure",
+    "randomize_layout",
+    "returns_nonnull",
+    "returns_twice",
+    "sentinel",
+    "tls_model",
+    "unused",
+    "uninitialized",
+    "warn_unused_result",
+    "warning",
+    "zero_call_used_regs",
 };
 
 /* ones that would change the code and are not done, so taking them would be
  * a wrong program */
 static const char *const unsupported[] = {
-    "dllexport", "dllimport", "fastcall", "force_align_arg_pointer", "function_return",
-    "gcc_struct", "ifunc", "indirect_branch", "interrupt", "ms_struct", "naked",
-    "no_caller_saved_registers", "scalar_storage_order", "shared", "sseregparm",
-    "stdcall", "symver", "target", "target_clones", "thiscall",
+    "dllexport",
+    "dllimport",
+    "fastcall",
+    "force_align_arg_pointer",
+    "function_return",
+    "gcc_struct",
+    "ifunc",
+    "indirect_branch",
+    "interrupt",
+    "ms_struct",
+    "naked",
+    "no_caller_saved_registers",
+    "scalar_storage_order",
+    "shared",
+    "sseregparm",
+    "stdcall",
+    "symver",
+    "target",
+    "target_clones",
+    "thiscall",
     "weakref",
 };
 
@@ -177,10 +237,22 @@ argument(struct scope *s, struct attr *a, const struct attrinfo *info)
     const char *name;
     int         size, kind;
   } modes[] = {
-      {"QI", 1, MODEINT},      {"byte", 1, MODEINT},    {"HI", 2, MODEINT},      {"SI", 4, MODEINT},
-      {"DI", 8, MODEINT},      {"word", 8, MODEINT},    {"pointer", 8, MODEINT}, {"TI", 16, MODEINT},
-      {"SF", 4, MODEFLOAT},    {"DF", 8, MODEFLOAT},    {"XF", 10, MODEFLOAT},   {"TF", 16, MODEFLOAT},
-      {"SC", 4, MODECOMPLEX},  {"DC", 8, MODECOMPLEX},  {"XC", 10, MODECOMPLEX}, {"TC", 16, MODECOMPLEX},
+      {"QI", 1, MODEINT},
+      {"byte", 1, MODEINT},
+      {"HI", 2, MODEINT},
+      {"SI", 4, MODEINT},
+      {"DI", 8, MODEINT},
+      {"word", 8, MODEINT},
+      {"pointer", 8, MODEINT},
+      {"TI", 16, MODEINT},
+      {"SF", 4, MODEFLOAT},
+      {"DF", 8, MODEFLOAT},
+      {"XF", 10, MODEFLOAT},
+      {"TF", 16, MODEFLOAT},
+      {"SC", 4, MODECOMPLEX},
+      {"DC", 8, MODECOMPLEX},
+      {"XC", 10, MODECOMPLEX},
+      {"TC", 16, MODECOMPLEX},
   };
   unsigned long long n;
   const char        *name;

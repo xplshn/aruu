@@ -12,7 +12,7 @@ usage(void)
 }
 
 // ?man logname: print login name
-// ?man display the user login name
+// ?man Display the user login name.
 int
 main(int argc, char *argv[])
 {

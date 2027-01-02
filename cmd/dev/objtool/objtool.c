@@ -26,9 +26,12 @@
 
 /* sections of code that must not be instrumented, and how the names of the
  * functions instrumentation calls begin */
-static const char *const uninstrumented[] = {".noinstr.text", ".entry.text", ".cpuidle.text"};
+static const char *const uninstrumented[]  = {".noinstr.text", ".entry.text", ".cpuidle.text"};
 static const char *const instrumentation[] = {
-    "__sanitizer_cov_", "__tsan_", "__msan_", "ftrace_likely_update",
+    "__sanitizer_cov_",
+    "__tsan_",
+    "__msan_",
+    "ftrace_likely_update",
 };
 
 /* a jump label is where the jump is, where it goes and its key, the last a
@@ -105,8 +108,14 @@ erase(struct Object *o, struct ElfSection *sec, uint64_t at, int length)
 /* a section of entries with relocations, or null when the object has it
  * already */
 static struct ElfSection *
-new_table(struct Object *o, const char *name, size_t count, size_t entry, uint64_t flags,
-          struct ElfSection **relocs)
+new_table(
+    struct Object      *o,
+    const char         *name,
+    size_t              count,
+    size_t              entry,
+    uint64_t            flags,
+    struct ElfSection **relocs
+)
 {
   struct ElfSection *s;
 
@@ -160,8 +169,9 @@ to_return_thunk(const struct Object *o, const struct Site *s)
 
 /* a table of the addresses of the sites that wants is true of */
 static void
-list_sites(struct Object *o, const char *name,
-           int (*wants)(const struct Object *, const struct Site *))
+list_sites(
+    struct Object *o, const char *name, int (*wants)(const struct Object *, const struct Site *)
+)
 {
   struct ElfSection *table, *relocs;
   size_t             count = 0, at = 0;
@@ -244,7 +254,7 @@ static void
 noinstr(struct Object *o)
 {
   for (size_t i = 0; i < o->nsites; ++i) {
-    const struct Site *s = &o->sites[i];
+    const struct Site *s  = &o->sites[i];
     size_t             in = 0, called = 0;
 
     while (in < LEN(uninstrumented) && strcmp(s->sec->name, uninstrumented[in]))
@@ -285,7 +295,7 @@ jump_labels(struct Object *o)
       *to = r;
   }
   for (size_t i = 0; i < entries; ++i) {
-    const struct ElfSymbol *s = NULL;
+    const struct ElfSymbol *s  = NULL;
     uint64_t                at = 0;
     int                     length;
 
@@ -297,8 +307,13 @@ jump_labels(struct Object *o)
     if ((length = o->arch->jump(s->sec->data + at, s->sec->size - at)))
       erase(o, s->sec, at, length);
     else if (!o->arch->idle(s->sec->data + at, s->sec->size - at))
-      eprintf("%s: %s: %s+%#llx: a jump label that is no jump\n", argv0, e->path, s->sec->name,
-              (unsigned long long)at);
+      eprintf(
+          "%s: %s: %s+%#llx: a jump label that is no jump\n",
+          argv0,
+          e->path,
+          s->sec->name,
+          (unsigned long long)at
+      );
   }
   free(code);
   free(key);
@@ -337,9 +352,12 @@ static const struct {
 static void
 usage(void)
 {
-  eprintf("usage: %s [%snoinstr,jump_label] [--static-call] [--retpoline] [--rethunk]\n"
-          "       [--module] [--dry-run] [checks that change nothing] object\n",
-          argv0, HACKS);
+  eprintf(
+      "usage: %s [%snoinstr,jump_label] [--static-call] [--retpoline] [--rethunk]\n"
+      "       [--module] [--dry-run] [checks that change nothing] object\n",
+      argv0,
+      HACKS
+  );
 }
 
 static size_t
@@ -373,35 +391,35 @@ ask_hacks(const char *list, int *asked)
 
 // ?man objtool: change an object for the linux kernel, as the kernel's objtool does before linking
 // ?man synopsis: [--hacks=noinstr,jump_label] [--static-call] [--retpoline] [--rethunk] [--module] [--dry-run] [checks that change nothing] object
-// ?man objtool rewrites the object in place. the object is an elf relocatable file with symbols, of x86-64, aarch64 or riscv64,
+// ?man Objtool rewrites the object in place. The object is an elf relocatable file with symbols, of x86-64, aarch64 or riscv64,
 // ?man and it is written back under the same name with every change the options ask for.
-// ?man the stack of each function is not checked, as the kernel's objtool checks it, and nothing is changed that was not asked for.
-// ?man --hacks:the changes to make, as a comma list of noinstr and jump_label
+// ?man The stack of each function is not checked, as the kernel's objtool checks it, and nothing is changed that was not asked for.
+// ?man --hacks: The changes to make, as a comma list of noinstr and jump_label
 // ?man noinstr erases the calls that instrumentation put in code that must not be instrumented: the sections .noinstr.text,
 // ?man .entry.text and .cpuidle.text, and calls to the functions named __sanitizer_cov_, __tsan_, __msan_ and ftrace_likely_update.
-// ?man jump_label makes a jump that the kernel switches on and off do nothing when its key says it starts off. a label that is no jump is an error.
-// ?man --static-call:write the table .static_call_sites of the calls to static call trampolines, with the key of each
-// ?man --retpoline:write the table .retpoline_sites of the calls to indirect thunks
-// ?man --rethunk:write the table .return_sites of the jumps to the return thunk
-// ?man --module:the object is a module, so a static call whose key is not in it is allowed; the trampoline stands where the key would
-// ?man --dry-run:do what is asked and do not write the object
-// ?man ## Checks that change nothing
-// ?man --uaccess, --stackval, --noabs, --noinstr, --sls, --werror, --Werror, --no-unreachable, --link, --backtrace, --stats
+// ?man jump_label makes a jump that the kernel switches on and off do nothing when its key says it starts off. A label that is no jump is an error.
+// ?man --static-call: Write the table .static_call_sites of the calls to static call trampolines, with the key of each.
+// ?man --retpoline: Write the table .retpoline_sites of the calls to indirect thunks.
+// ?man --rethunk: Write the table .return_sites of the jumps to the return thunk.
+// ?man --module: The object is a module, so a static call whose key is not in it is allowed; the trampoline stands where the key would.
+// ?man --dry-run: Do what is asked and do not write the object.
+// ?man ### Checks that change nothing
+// ?man The options --uaccess, --stackval, --noabs, --noinstr, --sls, --werror, --Werror, --no-unreachable, --link, --backtrace, --stats
 // ?man and --verbose are accepted and change nothing. --noinstr is one of them and is not --hacks=noinstr, which makes the change.
-// ?man ## Exit status
+// ?man ## DIAGNOSTICS
 // ?man
 // ?man 0
-// ?man : the object is written, or nothing was asked for that changes it
+// ?man : The object is written, or nothing was asked for that changes it.
 // ?man
 // ?man 1
-// ?man : an option is not known, the file is not an elf object with symbols of a known machine, or a change cannot be made
+// ?man : An option is not known, the file is not an elf object with symbols of a known machine, or a change cannot be made.
 int
 main(int argc, char *argv[])
 {
-  static const struct Arch *const arches[] = {&arch_x64, &arch_aarch64, &arch_riscv64};
+  static const struct Arch *const arches[]            = {&arch_x64, &arch_aarch64, &arch_riscv64};
   int                             asked[LEN(actions)] = {0};
-  const char                     *path = NULL;
-  struct Object                   o = {0};
+  const char                     *path                = NULL;
+  struct Object                   o                   = {0};
 
   argv0 = argv[0];
   for (int i = 1; i < argc; ++i) {

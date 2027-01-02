@@ -1,9 +1,8 @@
 /* see license file for copyright and license details */
 
-#if FEATURE_LS_COLOR
-#include "source.h"
+#include "xsi.h"
 #include "config.h"
-#endif
+
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <dirent.h>
@@ -64,10 +63,10 @@ static int  showdirs;
 static int gflag = 0;
 static int oflag = 0;
 
-static int Cflag     = 0;
+static int Cflag = 0;
 /* the bytes of a block of -s and of the total, 1024 with -k */
 static unsigned blockunit = 512;
-static int termwidth = 80;
+static int      termwidth = 80;
 
 #if FEATURE_LS_COLOR
 #define COLOR_DIR  "\033[1;34m"
@@ -102,11 +101,11 @@ mkent(struct entry *ent, char *path, int dostat, int follow)
     ret = 1;
     return -1;
   }
-  ent->mode  = st.st_mode;
-  ent->nlink = st.st_nlink;
-  ent->uid   = st.st_uid;
-  ent->gid   = st.st_gid;
-  ent->size  = st.st_size;
+  ent->mode   = st.st_mode;
+  ent->nlink  = st.st_nlink;
+  ent->uid    = st.st_uid;
+  ent->gid    = st.st_gid;
+  ent->size   = st.st_size;
   ent->blocks = st.st_blocks;
   if (cflag)
     ent->t = st.st_ctim;
@@ -340,8 +339,7 @@ output(const struct entry *ent)
   struct passwd *pw;
   struct tm     *tm;
   ssize_t        len;
-  char          *fmt, buf[BUFSIZ], pwname[LOGIN_NAME_ROOM], grname[LOGIN_NAME_ROOM],
-      mode[] = "----------";
+  char *fmt, buf[BUFSIZ], pwname[LOGIN_NAME_ROOM], grname[LOGIN_NAME_ROOM], mode[] = "----------";
 
   printprefix(ent);
   if (!lflag) {
@@ -604,7 +602,7 @@ usage(void)
 
 // ?man ls: list directory contents
 // ?man arguments: [file ...]
-// ?man list information about files and directories
+// ?man List information about files and directories.
 int
 main(int argc, char *argv[])
 {
@@ -617,9 +615,8 @@ main(int argc, char *argv[])
   if (isatty(STDOUT_FILENO))
     Cflag = 1;
   else
-
 #if FEATURE_LS_COLOR
-  if ((val = getenv("CLICOLOR_FORCE"))) {
+      if ((val = getenv("CLICOLOR_FORCE"))) {
     if (*val && strcmp(val, "0") != 0)
       color_mode = COLOR_ALWAYS;
     else
@@ -636,132 +633,132 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -1: list one file per line
+    // ?man -1: List one file per line.
     case '1':
-      Cflag    = 0;
-      lflag    = 0;
+      Cflag = 0;
+      lflag = 0;
       break;
-    // ?man -A: list all entries except dot and dot dot
+    // ?man -A: List all entries except dot and dot dot.
     case 'A':
       Aflag = 1;
       break;
-    // ?man -a: list all entries including those starting with a dot
+    // ?man -a: List all entries including those starting with a dot.
     case 'a':
       aflag = 1;
       break;
-    // ?man -c: sort by ctime or use ctime for long listing
+    // ?man -c: Sort by ctime or use ctime for long listing.
     case 'c':
       cflag = 1;
       uflag = 0;
       break;
-    // ?man -C: list entries in columns sorted vertically
+    // ?man -C: List entries in columns sorted vertically.
     case 'C':
-      Cflag    = 1;
-      lflag    = 0;
+      Cflag = 1;
+      lflag = 0;
       break;
-    // ?man -d: list directory entries instead of their contents
+    // ?man -d: List directory entries instead of their contents.
     case 'd':
       dflag = 1;
       break;
-    // ?man -f: do not sort and enable a and U
+    // ?man -f: Do not sort and enable a and U.
     case 'f':
       aflag = 1;
       Uflag = 1;
       break;
-    // ?man -F: append type indicators
+    // ?man -F: Append type indicators.
     case 'F':
       Fflag = 1;
       break;
 #if FEATURE_LS_COLOR
-    // ?man -G: enable colored output
+    // ?man -G: Colour the names.
     case 'G':
       color_mode = COLOR_AUTO;
       break;
 #endif
-    // ?man -g: list in long format without owner name
+    // ?man -g: List in long format without owner name.
     case 'g':
-      gflag    = 1;
-      lflag    = 1;
-      Cflag    = 0;
+      gflag = 1;
+      lflag = 1;
+      Cflag = 0;
       break;
-    // ?man -H: follow symlinks on the command line
+    // ?man -H: Follow symlinks on the command line.
     case 'H':
       Hflag = 1;
       break;
-    // ?man -h: print human readable sizes
+    // ?man -h: Print human readable sizes.
     case 'h':
       hflag = 1;
       break;
-    // ?man -i: print inode number of each file
+    // ?man -i: Print inode number of each file.
     case 'i':
       iflag = 1;
       break;
-    // ?man -L: follow all symlinks
+    // ?man -L: Follow all symlinks.
     case 'L':
       Lflag = 1;
       break;
-    // ?man -l: use a long listing format
+    // ?man -l: Use a long listing format.
     case 'l':
-      lflag    = 1;
-      Cflag    = 0;
+      lflag = 1;
+      Cflag = 0;
       break;
-    // ?man -n: list numeric uids and gids
+    // ?man -n: List numeric uids and gids.
     case 'n':
-      lflag    = 1;
-      nflag    = 1;
-      Cflag    = 0;
+      lflag = 1;
+      nflag = 1;
+      Cflag = 0;
       break;
-    // ?man -o: list in long format without group name
+    // ?man -o: List in long format without group name.
     case 'o':
-      oflag    = 1;
-      lflag    = 1;
-      Cflag    = 0;
+      oflag = 1;
+      lflag = 1;
+      Cflag = 0;
       break;
-    // ?man -p: append slash indicator to directories
+    // ?man -p: Append slash indicator to directories.
     case 'p':
       pflag = 1;
       break;
-    // ?man -q: print non printable characters as question marks
+    // ?man -q: Print non printable characters as question marks.
     case 'q':
       qflag = 1;
       break;
-    // ?man -R: list subdirectories recursively
+    // ?man -R: List subdirectories recursively.
     case 'R':
       Rflag = 1;
       break;
-    // ?man -r: reverse sort order
+    // ?man -r: Reverse sort order.
     case 'r':
       rflag = 1;
       break;
-    // ?man -k: the blocks of -s and of the total are of 1024 bytes, not 512
+    // ?man -k: The blocks of -s and of the total are of 1024 bytes, not 512.
     case 'k':
       blockunit = 1024;
       break;
-    // ?man -s: the blocks each file takes before its name
+    // ?man -s: The blocks each file takes before its name.
     case 's':
       sflag = 1;
       break;
-    // ?man -S: sort by file size
+    // ?man -S: Sort by file size.
     case 'S':
       sort = 'S';
       break;
-    // ?man -t: sort by modification time
+    // ?man -t: Sort by modification time.
     case 't':
       sort = 't';
       break;
-    // ?man -U: do not sort
+    // ?man -U: Do not sort.
     case 'U':
       Uflag = 1;
       break;
-    // ?man -u: sort by atime or use atime for long listing
+    // ?man -u: Sort by atime or use atime for long listing.
     case 'u':
       uflag = 1;
       cflag = 0;
       break;
-    // ?man --: specify - option
+    // ?man --: Long options are taken where they are built.
     case '-':
 #if FEATURE_LS_COLOR
-      // ?man --color:when: control coloring
+      // ?man --color when: Control coloring.
       if (strncmp(argv[0], "-color", 6) == 0) {
         char *val = NULL;
         if (argv[0][6] == '=') {

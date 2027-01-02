@@ -115,7 +115,7 @@ usage(void)
 
 // ?man ln: make links between files
 // ?man arguments: target [name]
-// ?man create hard or symbolic links between files
+// ?man Create hard or symbolic links between files.
 int
 main(int argc, char *argv[])
 {
@@ -133,38 +133,38 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: force creation of links by removing existing destination files
+    // ?man -f: Force creation of links by removing existing destination files.
     case 'f':
       fflag = 1;
       break;
-    // ?man -L: specify option flag
+    // ?man -L: Make a hard link to what a symbolic link names.
     case 'L':
       flags |= AT_SYMLINK_FOLLOW;
       break;
-    // ?man -P: specify option flag
+    // ?man -P: Make a hard link to the symbolic link itself.
     case 'P':
       flags &= ~AT_SYMLINK_FOLLOW;
       break;
 #if FEATURE_LN_RELATIVE
-    // ?man -r: with -s, store the target as a path relative to name's own directory instead of
-    // ?man copying it as given
+    // ?man -r: With -s, store the target as a path relative to name's own directory instead of
+    // ?man copying it as given.
     case 'r':
       rflag = 1;
       sflag = 1;
       break;
 #endif
-    // ?man -s: make symbolic links instead of hard links
+    // ?man -s: Make symbolic links instead of hard links.
     case 's':
       sflag = 1;
       break;
 #if FEATURE_LN_NO_TARGET_DIR
-    // ?man -T: treat name as a regular file, never as a directory to place the link into, even if a
-    // ?man file of that name is currently a directory
+    // ?man -T: Treat name as a regular file, never as a directory to place the link into, even if a
+    // ?man file of that name is currently a directory.
     case 'T':
       Tflag = 1;
       break;
 #endif
-    // ?man -n: with two arguments, treat name as a file even when it is a symlink to a directory
+    // ?man -n: With two arguments, treat name as a file even when it is a symlink to a directory.
     case 'n':
       nflag = 1;
       break;

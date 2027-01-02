@@ -1,7 +1,8 @@
 /* see license file for copyright and license details */
 
-// redline: a line editor for a terminal, after linenoise. the line, the history, the candidates of completion and
-// what is drawn live in buffers that are kept and grown, so that editing allocates nothing once they are large enough
+// redline: a line editor for a terminal, after linenoise. the line, the history, the candidates of
+// completion and what is drawn live in buffers that are kept and grown, so that editing allocates
+// nothing once they are large enough
 
 #include "../source.h"
 #include "redline.h"
@@ -35,9 +36,9 @@ int wcwidth(wchar_t);
 #define NO_ROW ((size_t)-1)
 
 #define KEY_CTRL(c) ((c) & 0x1f)
-#define ESC     0x1b
-#define DEL     0x7f
-#define ZWJ     0x200d
+#define ESC         0x1b
+#define DEL         0x7f
+#define ZWJ         0x200d
 
 // what readkey returns besides the bytes
 enum {
@@ -78,12 +79,12 @@ struct redlineCompletions {
 
 static struct {
   struct line text;
-  size_t      pos;    // the cursor, in bytes of text
-  size_t      row;    // the row of the cursor in what is drawn
+  size_t      pos;        // the cursor, in bytes of text
+  size_t      row;        // the row of the cursor in what is drawn
   size_t      cols, rows; // of the terminal, rows 0 when it does not say
   int         stale;      // what is drawn is behind the text
-  const char *prompt; // what stands before the text now
-  int         back;   // how many lines back in the history the text is from, 0 for the new one
+  const char *prompt;     // what stands before the text now
+  int         back;       // how many lines back in the history the text is from, 0 for the new one
 } ed;
 
 // a ring, so that a full history reuses the room of its oldest line
@@ -99,10 +100,10 @@ static struct line               query, label;
 static struct redlineCompletions comps;
 static redlineCompleter         *completer;
 static int (*interrupted)(void);
-static struct termios            cooked;
-static struct sigaction          oldwinch;
-static volatile sig_atomic_t     winched;
-static int                       failure; // the errno that ends the line
+static struct termios        cooked;
+static struct sigaction      oldwinch;
+static volatile sig_atomic_t winched;
+static int                   failure; // the errno that ends the line
 
 // replace cut bytes at at with the n of s, which is not in l
 static int
@@ -304,8 +305,8 @@ escape_len(const char *s, size_t len)
   return 2;
 }
 
-// move at over the len bytes of s on a screen cols wide, as the terminal does, up to where row stop begins. returns
-// how many bytes that took
+// move at over the len bytes of s on a screen cols wide, as the terminal does, up to where row stop
+// begins. returns how many bytes that took
 static size_t
 walk(const char *s, size_t len, size_t cols, struct at *at, size_t stop)
 {
@@ -377,13 +378,13 @@ emit_rows(const char *s, size_t len, struct at *at, size_t first, size_t last)
   emit(s + from, n);
 }
 
-// draw the prompt and the text from the top of what was drawn. of a line taller than the terminal, the rows around the
-// cursor: the cursor cannot be moved to what has scrolled away
+// draw the prompt and the text from the top of what was drawn. of a line taller than the terminal,
+// the rows around the cursor: the cursor cannot be moved to what has scrolled away
 static void
 draw(void)
 {
-  struct at cur = {0, 0}, end;
-  struct at at = {0, 0};
+  struct at cur  = {0, 0}, end;
+  struct at at   = {0, 0};
   size_t    next = 1, plen = strlen(ed.prompt), first = 0, last = NO_ROW;
   int       full;
 
@@ -723,12 +724,23 @@ readkey(void)
   if ((c = readbyte()) != ESC)
     return c;
   switch (c = readbyte()) {
-    case 'b': case 'B': return KEY_WORDLEFT;
-    case 'f': case 'F': return KEY_WORDRIGHT;
-    case 'd': case 'D': return KEY_WORDDELETE;
-    case DEL: case KEY_CTRL('H'): return KEY_WORDRUBOUT;
-    case '[': case 'O': break;
-    default: return c < 0 ? c : KEY_UNKNOWN;
+    case 'b':
+    case 'B':
+      return KEY_WORDLEFT;
+    case 'f':
+    case 'F':
+      return KEY_WORDRIGHT;
+    case 'd':
+    case 'D':
+      return KEY_WORDDELETE;
+    case DEL:
+    case KEY_CTRL('H'):
+      return KEY_WORDRUBOUT;
+    case '[':
+    case 'O':
+      break;
+    default:
+      return c < 0 ? c : KEY_UNKNOWN;
   }
   // parameters and intermediates, then the byte that says which key
   for (;;) {
@@ -744,12 +756,18 @@ readkey(void)
   // 5 is control and 3 is alt
   word = second == 5 || second == 3 || (!second && (first == 5 || first == 3));
   switch (c) {
-    case 'A': return KEY_UP;
-    case 'B': return KEY_DOWN;
-    case 'C': return word ? KEY_WORDRIGHT : KEY_RIGHT;
-    case 'D': return word ? KEY_WORDLEFT : KEY_LEFT;
-    case 'H': return KEY_HOME;
-    case 'F': return KEY_END;
+    case 'A':
+      return KEY_UP;
+    case 'B':
+      return KEY_DOWN;
+    case 'C':
+      return word ? KEY_WORDRIGHT : KEY_RIGHT;
+    case 'D':
+      return word ? KEY_WORDLEFT : KEY_LEFT;
+    case 'H':
+      return KEY_HOME;
+    case 'F':
+      return KEY_END;
     case '~':
       if (first == 1 || first == 7)
         return KEY_HOME;
@@ -758,7 +776,8 @@ readkey(void)
       if (first == 3)
         return second == 5 || second == 3 ? KEY_WORDDELETE : KEY_DELETE;
       return KEY_UNKNOWN;
-    default: return KEY_UNKNOWN;
+    default:
+      return KEY_UNKNOWN;
   }
 }
 
@@ -936,7 +955,8 @@ complete(int again)
   }
 }
 
-// the newest line of the history at or before from that has the query in it, shown with the cursor on the match
+// the newest line of the history at or before from that has the query in it, shown with the cursor
+// on the match
 static int
 find(int from)
 {
@@ -953,8 +973,8 @@ find(int from)
   return -1;
 }
 
-// ^R: search back through the history as the query is typed. returns the key that ended it, for the editor to act on,
-// or 0 when the search was given up
+// ^R: search back through the history as the query is typed. returns the key that ended it, for the
+// editor to act on, or 0 when the search was given up
 static int
 search(void)
 {
@@ -980,7 +1000,13 @@ search(void)
       i = query.len ? find(at - 1) : -1;
     } else if (key == DEL || key == KEY_CTRL('H')) {
       if (query.len)
-        splice(&query, rune_start(query.s, query.len), query.len - rune_start(query.s, query.len), NULL, 0);
+        splice(
+            &query,
+            rune_start(query.s, query.len),
+            query.len - rune_start(query.s, query.len),
+            NULL,
+            0
+        );
       i = query.len ? find(hist.len - 1) : -1;
       if (!query.len) {
         found = 1;
@@ -1031,7 +1057,8 @@ edit(int key, int last)
       say("^C");
       return INTERRUPT;
     case KEY_CTRL('\\'):
-      // as the terminal would, with its modes back: an interactive shell ignores it, another one is ended by it
+      // as the terminal would, with its modes back: an interactive shell ignores it, another one is
+      // ended by it
       raw_off();
       kill(getpid(), SIGQUIT);
       if (raw_on() < 0) {

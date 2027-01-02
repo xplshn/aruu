@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
+/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn,
+ * another libc ignores this */
 #define _PMUSL_NO_WARN
 
 #if FEATURE_LINUX_READAHEAD
@@ -24,7 +25,7 @@ usage(void)
 
 // ?man readahead: read files into page cache
 // ?man arguments: file...
-// ?man preload file contents into the page cache
+// ?man Preload file contents into the page cache.
 int
 main(int argc, char *argv[])
 {

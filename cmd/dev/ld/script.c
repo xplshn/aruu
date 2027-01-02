@@ -157,7 +157,22 @@ blanks(struct Lexer *lx)
 
 /* operators, longest first */
 static const char *const operators[] = {
-    "<<=", ">>=", "==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "+=", "-=", "*=", "/=", "&=", "|=",
+    "<<=",
+    ">>=",
+    "==",
+    "!=",
+    "<=",
+    ">=",
+    "&&",
+    "||",
+    "<<",
+    ">>",
+    "+=",
+    "-=",
+    "*=",
+    "/=",
+    "&=",
+    "|=",
 };
 
 static size_t
@@ -205,12 +220,12 @@ next(struct Lexer *lx, int wild)
   if (wild) {
     if (strchr("(){};:,>", *p)) {
       n = 1;
-    } else if (*p == '=' || (strchr("+-*/&|<", *p) && operator_at(p) && p[operator_at(p) - 1] == '=')) {
+    } else if (*p == '='
+               || (strchr("+-*/&|<", *p) && operator_at(p) && p[operator_at(p) - 1] == '=')) {
       n = *p == '=' ? 1 : operator_at(p);
     } else {
       while (p[n] && !isspace((unsigned char)p[n]) && !strchr("(){};:,=>\"", p[n])
-             && !(p[n] == '/' && p[n + 1] == '*')
-             && !(strchr("+-&|<", p[n]) && p[n + 1] == '='))
+             && !(p[n] == '/' && p[n + 1] == '*') && !(strchr("+-&|<", p[n]) && p[n + 1] == '='))
         ++n;
     }
   } else if (isalpha((unsigned char)*p) || *p == '_' || *p == '.' || *p == '$') {
@@ -417,10 +432,24 @@ binary(struct Lexer *lx, int level)
     const char *text;
     int         op, level;
   } ops[] = {
-      {"||", E_LOR, 1}, {"&&", E_LAND, 2}, {"|", E_OR, 3},  {"^", E_XOR, 4},  {"&", E_AND, 5},
-      {"==", E_EQ, 6},  {"!=", E_NE, 6},   {"<", E_LT, 7},  {">", E_GT, 7},   {"<=", E_LE, 7},
-      {">=", E_GE, 7},  {"<<", E_SHL, 8},  {">>", E_SHR, 8}, {"+", E_ADD, 9}, {"-", E_SUB, 9},
-      {"*", E_MUL, 10}, {"/", E_DIV, 10},  {"%", E_MOD, 10},
+      {"||", E_LOR, 1},
+      {"&&", E_LAND, 2},
+      {"|", E_OR, 3},
+      {"^", E_XOR, 4},
+      {"&", E_AND, 5},
+      {"==", E_EQ, 6},
+      {"!=", E_NE, 6},
+      {"<", E_LT, 7},
+      {">", E_GT, 7},
+      {"<=", E_LE, 7},
+      {">=", E_GE, 7},
+      {"<<", E_SHL, 8},
+      {">>", E_SHR, 8},
+      {"+", E_ADD, 9},
+      {"-", E_SUB, 9},
+      {"*", E_MUL, 10},
+      {"/", E_DIV, 10},
+      {"%", E_MOD, 10},
   };
   struct Expr *e = primary(lx);
 
@@ -516,8 +545,14 @@ common(struct Lexer *lx, const char *word)
       const char *text;
       int         op;
     } compound[] = {
-        {"+=", E_ADD}, {"-=", E_SUB}, {"*=", E_MUL},  {"/=", E_DIV},
-        {"&=", E_AND}, {"|=", E_OR},  {"<<=", E_SHL}, {">>=", E_SHR},
+        {"+=", E_ADD},
+        {"-=", E_SUB},
+        {"*=", E_MUL},
+        {"/=", E_DIV},
+        {"&=", E_AND},
+        {"|=", E_OR},
+        {"<<=", E_SHL},
+        {">>=", E_SHR},
     };
     struct Expr *old = node(!strcmp(word, ".") ? E_DOT : E_SYM, NULL, NULL);
 
@@ -536,7 +571,7 @@ common(struct Lexer *lx, const char *word)
 static void
 push(struct Names *n, const char *s)
 {
-  n->v        = ereallocarray(n->v, n->n + 1, sizeof(*n->v));
+  n->v         = ereallocarray(n->v, n->n + 1, sizeof(*n->v));
   n->v[n->n++] = s;
 }
 
@@ -587,9 +622,9 @@ patterns(struct Lexer *lx, struct Stmt *s, int sort, struct Names exclude)
       patterns(lx, s, by ? by : sort, exclude);
       continue;
     }
-    s->wanted = ereallocarray(s->wanted, s->nwanted + 1, sizeof(*s->wanted));
+    s->wanted               = ereallocarray(s->wanted, s->nwanted + 1, sizeof(*s->wanted));
     s->wanted[s->nwanted++] = (struct Wanted){.pattern = w, .exclude = exclude, .sort = sort};
-    exclude = (struct Names){0};
+    exclude                 = (struct Names){0};
   }
 }
 
@@ -619,9 +654,9 @@ input(struct Lexer *lx, const char *w, int keep)
     patterns(lx, s, SORT_NONE, none);
   } else {
     /* a bare file name is all of its sections */
-    s->wanted         = ecalloc(1, sizeof(*s->wanted));
+    s->wanted          = ecalloc(1, sizeof(*s->wanted));
     s->wanted->pattern = "*";
-    s->nwanted        = 1;
+    s->nwanted         = 1;
   }
   return s;
 }
@@ -735,8 +770,8 @@ output(struct Lexer *lx, const char *name)
     } else if (!strcmp(t, "ALIGN_WITH_INPUT") || !strcmp(t, "SPECIAL")) {
       continue;
     } else {
-      struct Expr **to = !strcmp(t, "AT") ? &o->at
-                         : !strcmp(t, "ALIGN") ? &o->align
+      struct Expr **to = !strcmp(t, "AT")         ? &o->at
+                         : !strcmp(t, "ALIGN")    ? &o->align
                          : !strcmp(t, "SUBALIGN") ? &o->subalign
                                                   : NULL;
 
@@ -797,9 +832,15 @@ program_headers(struct Lexer *lx)
     const char *name;
     uint32_t    type;
   } types[] = {
-      {"PT_NULL", 0},         {"PT_LOAD", PT_LOAD},           {"PT_DYNAMIC", PT_DYNAMIC},
-      {"PT_INTERP", PT_INTERP}, {"PT_NOTE", PT_NOTE},         {"PT_PHDR", PT_PHDR},
-      {"PT_TLS", PT_TLS},     {"PT_GNU_STACK", PT_GNU_STACK}, {"PT_GNU_RELRO", PT_GNU_RELRO},
+      {"PT_NULL", 0},
+      {"PT_LOAD", PT_LOAD},
+      {"PT_DYNAMIC", PT_DYNAMIC},
+      {"PT_INTERP", PT_INTERP},
+      {"PT_NOTE", PT_NOTE},
+      {"PT_PHDR", PT_PHDR},
+      {"PT_TLS", PT_TLS},
+      {"PT_GNU_STACK", PT_GNU_STACK},
+      {"PT_GNU_RELRO", PT_GNU_RELRO},
   };
 
   expect(lx, "{");
@@ -830,7 +871,7 @@ program_headers(struct Lexer *lx)
         bad(lx, "unknown word in PHDRS", t);
       }
     }
-    script.phdr = ereallocarray(script.phdr, script.nphdr + 1, sizeof(p));
+    script.phdr                 = ereallocarray(script.phdr, script.nphdr + 1, sizeof(p));
     script.phdr[script.nphdr++] = p;
   }
 }
@@ -859,7 +900,7 @@ memory(struct Lexer *lx)
         bad(lx, "expected ORIGIN or LENGTH", t);
       accept(lx, ",");
     }
-    script.region = ereallocarray(script.region, script.nregion + 1, sizeof(r));
+    script.region                   = ereallocarray(script.region, script.nregion + 1, sizeof(r));
     script.region[script.nregion++] = r;
   }
 }
@@ -888,7 +929,7 @@ member(struct Lexer *lx)
 static void
 version(struct Lexer *lx, const char *name)
 {
-  struct Version v = {.name = name};
+  struct Version v    = {.name = name};
   struct Names  *into = &v.global;
   const char    *w;
 
@@ -907,7 +948,7 @@ version(struct Lexer *lx, const char *name)
     v.parent = next(lx, 1);
     expect(lx, ";");
   }
-  script.version = ereallocarray(script.version, script.nversion + 1, sizeof(v));
+  script.version                    = ereallocarray(script.version, script.nversion + 1, sizeof(v));
   script.version[script.nversion++] = v;
 }
 
@@ -974,7 +1015,7 @@ inputs(struct Lexer *lx)
       return;
     if (!*t)
       bad(lx, "INPUT is not closed", NULL);
-    if (!strcmp(t, ",") )
+    if (!strcmp(t, ","))
       continue;
     if (!strcmp(t, "AS_NEEDED"))
       inputs(lx);
@@ -1020,7 +1061,7 @@ script_parse(const char *name, const char *text)
       expect(&lx, ")");
     } else if (!strcmp(w, "SEARCH_DIR")) {
       expect(&lx, "(");
-      opt.libdir = ereallocarray(opt.libdir, opt.nlibdir + 1, sizeof(*opt.libdir));
+      opt.libdir                = ereallocarray(opt.libdir, opt.nlibdir + 1, sizeof(*opt.libdir));
       opt.libdir[opt.nlibdir++] = next(&lx, 1);
       expect(&lx, ")");
     } else if (!strcmp(w, "EXTERN")) {

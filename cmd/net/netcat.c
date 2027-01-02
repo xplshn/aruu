@@ -56,7 +56,7 @@ resolve(
 
 // ?man netcat: read and write data across network connections
 // ?man arguments: host [port]
-// ?man arbitrary data transmission over tcp or udp
+// ?man Arbitrary data transmission over tcp or udp.
 int
 main(int argc, char *argv[])
 {
@@ -75,15 +75,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -l: list in long format
+    // ?man -l: Wait for a connection instead of making one.
     case 'l':
       lflag = 1;
       break;
-    // ?man -p:str: preserve file attributes
+    // ?man -p port: Use this local port.
     case 'p':
       local_port = EARGF(usage());
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Speak UDP instead of TCP.
     case 'u':
       uflag = 1;
       break;

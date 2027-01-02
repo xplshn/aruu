@@ -111,7 +111,7 @@ deliver(pid_t pid, int sig, int foreground)
 
 // ?man timeout: run a utility with a time limit
 // ?man arguments: duration utility [argument ...]
-// ?man run utility and signal it when duration passes
+// ?man Run utility and signal it when duration passes.
 int
 main(int argc, char *argv[])
 {
@@ -124,19 +124,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: signal only the utility, which stays in the foreground
+    // ?man -f: Signal only the utility, which stays in the foreground.
     case 'f':
       foreground = 1;
       break;
-    // ?man -p: exit as the utility did, even when it ran out of time
+    // ?man -p: Exit as the utility did, even when it ran out of time.
     case 'p':
       preserve = 1;
       break;
-    // ?man -k:time: send KILL when the utility still runs this long after the signal
+    // ?man -k time: Send KILL when the utility still runs this long after the signal.
     case 'k':
       grace = duration(EARGF(usage()));
       break;
-    // ?man -s:signal: the signal to send instead of TERM
+    // ?man -s signal: The signal to send instead of TERM.
     case 's':
       if (str2sig(EARGF(usage()), &sig) < 0)
         enprintf(STATUS_FAILED, "bad signal name\n");

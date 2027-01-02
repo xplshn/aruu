@@ -18,8 +18,8 @@ decode_field(const char *s, size_t len)
   size_t i, n = 0;
 
   for (i = 0; i < len; i++) {
-    if (s[i] == '\\' && i + 3 < len && s[i + 1] >= '0' && s[i + 1] <= '7' && s[i + 2] >= '0' && s[i + 2] <= '7'
-        && s[i + 3] >= '0' && s[i + 3] <= '7') {
+    if (s[i] == '\\' && i + 3 < len && s[i + 1] >= '0' && s[i + 1] <= '7' && s[i + 2] >= '0'
+        && s[i + 2] <= '7' && s[i + 3] >= '0' && s[i + 3] <= '7') {
       out[n++] = (char)((s[i + 1] - '0') * 64 + (s[i + 2] - '0') * 8 + (s[i + 3] - '0'));
       i += 3;
     } else {
@@ -71,7 +71,7 @@ fstab_next(FILE *fp, struct FsTabEntry *e)
 {
   char   *line = NULL, *tok[6];
   size_t  cap = 0, ntok = 0;
-  ssize_t n = 0;
+  ssize_t n    = 0;
   int     freq = 0, passno = 0, rc = 0;
 
   while ((n = agetline(&line, &cap, fp)) >= 0) {

@@ -17,30 +17,42 @@ struct Keyword {
 };
 
 static const struct Keyword prefixes[] = {
-    {"lock", 0xf0},     {"rep", 0xf3},      {"repe", 0xf3},    {"repz", 0xf3},
-    {"repne", 0xf2},    {"repnz", 0xf2},    {"xacquire", 0xf2}, {"xrelease", 0xf3},
-    {"data16", 0x66},   {"addr32", 0x67},   {"cs", 0x2e},      {"ds", 0x3e},
-    {"es", 0x26},       {"ss", 0x36},       {"fs", 0x64},      {"gs", 0x65},
-    {"notrack", 0x3e},  {"rex64", 0x48},
+    {"lock", 0xf0},
+    {"rep", 0xf3},
+    {"repe", 0xf3},
+    {"repz", 0xf3},
+    {"repne", 0xf2},
+    {"repnz", 0xf2},
+    {"xacquire", 0xf2},
+    {"xrelease", 0xf3},
+    {"data16", 0x66},
+    {"addr32", 0x67},
+    {"cs", 0x2e},
+    {"ds", 0x3e},
+    {"es", 0x26},
+    {"ss", 0x36},
+    {"fs", 0x64},
+    {"gs", 0x65},
+    {"notrack", 0x3e},
+    {"rex64", 0x48},
 };
 
 static const char *const waits[] = {"fstcw", "fstsw", "finit", "fstenv", "fsave", "fclex"};
 
 static const struct Keyword conditions[] = {
-    {"o", 0},    {"no", 1},  {"b", 2},   {"c", 2},   {"nae", 2}, {"ae", 3},  {"nb", 3},
-    {"nc", 3},   {"e", 4},   {"z", 4},   {"ne", 5},  {"nz", 5},  {"be", 6},  {"na", 6},
-    {"a", 7},    {"nbe", 7}, {"s", 8},   {"ns", 9},  {"p", 10},  {"pe", 10}, {"np", 11},
-    {"po", 11},  {"l", 12},  {"nge", 12}, {"ge", 13}, {"nl", 13}, {"le", 14}, {"ng", 14},
-    {"g", 15},   {"nle", 15},
+    {"o", 0},   {"no", 1},  {"b", 2},   {"c", 2},   {"nae", 2}, {"ae", 3},   {"nb", 3}, {"nc", 3},
+    {"e", 4},   {"z", 4},   {"ne", 5},  {"nz", 5},  {"be", 6},  {"na", 6},   {"a", 7},  {"nbe", 7},
+    {"s", 8},   {"ns", 9},  {"p", 10},  {"pe", 10}, {"np", 11}, {"po", 11},  {"l", 12}, {"nge", 12},
+    {"ge", 13}, {"nl", 13}, {"le", 14}, {"ng", 14}, {"g", 15},  {"nle", 15},
 };
 
 /* indexed by the number of the register */
-static const char *const reg8[]  = {"al", "cl", "dl", "bl", "spl", "bpl", "sil", "dil"};
-static const char *const regh[]  = {"ah", "ch", "dh", "bh"};
-static const char *const reg16[] = {"ax", "cx", "dx", "bx", "sp", "bp", "si", "di"};
-static const char *const reg32[] = {"eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"};
-static const char *const reg64[] = {"rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"};
-static const char *const segs[]  = {"es", "cs", "ss", "ds", "fs", "gs"};
+static const char *const reg8[]      = {"al", "cl", "dl", "bl", "spl", "bpl", "sil", "dil"};
+static const char *const regh[]      = {"ah", "ch", "dh", "bh"};
+static const char *const reg16[]     = {"ax", "cx", "dx", "bx", "sp", "bp", "si", "di"};
+static const char *const reg32[]     = {"eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"};
+static const char *const reg64[]     = {"rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"};
+static const char *const segs[]      = {"es", "cs", "ss", "ds", "fs", "gs"};
 static const uint8_t     segprefix[] = {0x26, 0x2e, 0x36, 0x3e, 0x64, 0x65};
 
 static int
@@ -142,7 +154,7 @@ reg(const char **pp, struct Operand *o)
     n       = 0;
     o->type = T_ST;
     if (*p == '(' && p[1] >= '0' && p[1] <= '7' && p[2] == ')') {
-      n = p[1] - '0';
+      n   = p[1] - '0';
       *pp = p + 3;
     }
   } else if ((n = find(segs, LENGTH(segs), s)) >= 0) {
@@ -182,11 +194,25 @@ reg(const char **pp, struct Operand *o)
 static int
 expression(const char **pp, struct Operand *o)
 {
-  static const char *const names[] = {"gotpcrel", "tpoff",     "gottpoff",  "plt",    "tlvp",  "got",   "gotoff",
-                                      "ntpoff",   "indntpoff", "gotntpoff", "dtpoff", "tlsgd", "tlsldm",   "tlsld"};
-  static const char        table[] = "_GLOBAL_OFFSET_TABLE_";
-  char                     s[12];
-  int                      n;
+  static const char *const names[] = {
+      "gotpcrel",
+      "tpoff",
+      "gottpoff",
+      "plt",
+      "tlvp",
+      "got",
+      "gotoff",
+      "ntpoff",
+      "indntpoff",
+      "gotntpoff",
+      "dtpoff",
+      "tlsgd",
+      "tlsldm",
+      "tlsld"
+  };
+  static const char table[] = "_GLOBAL_OFFSET_TABLE_";
+  char              s[12];
+  int               n;
 
   /* i386 code adds the distance to the got to the address of the instruction */
   if (elf32 && strncmp(skip_space(*pp), table, sizeof(table) - 1) == 0)
@@ -277,7 +303,7 @@ memory(const char **pp, struct Operand *o)
             || (scale != 1 && scale != 2 && scale != 4 && scale != 8))
           return 0;
         o->scale = scale;
-        *pp  = skip_space(*pp);
+        *pp      = skip_space(*pp);
       }
     }
   }
@@ -294,11 +320,11 @@ operand(const char **pp, struct Operand *o)
 
   *o = (struct Operand){.base = REG_NONE, .index = REG_NONE, .scale = 1};
   if (**pp == '*') {
-    star    = 1;
-    *pp = skip_space(*pp + 1);
+    star = 1;
+    *pp  = skip_space(*pp + 1);
   }
   if (**pp == '$') {
-    *pp = skip_space(*pp + 1);
+    *pp     = skip_space(*pp + 1);
     o->type = T_IMM;
     return expression(pp, o) && !star;
   }
@@ -308,10 +334,10 @@ operand(const char **pp, struct Operand *o)
     if (o->type == T_SEG && *skip_space(*pp) == ':') {
       uint8_t prefix = segprefix[o->reg];
 
-      *pp     = skip_space(skip_space(*pp) + 1);
-      *o          = (struct Operand){.base = REG_NONE, .index = REG_NONE, .scale = 1};
-      o->segment  = prefix;
-      o->star     = star;
+      *pp        = skip_space(skip_space(*pp) + 1);
+      *o         = (struct Operand){.base = REG_NONE, .index = REG_NONE, .scale = 1};
+      o->segment = prefix;
+      o->star    = star;
       return memory(pp, o);
     }
     o->star = star;
@@ -530,10 +556,10 @@ pick(struct Inst *in, const char *name)
     return 0;
   }
   for (int i = 0; i < x64_nforms; ++i) {
-    const struct Form *f = &x64_forms[i];
-    int                nops = 0, size, cc, j, ptr;
+    const struct Form *f     = &x64_forms[i];
+    int                nops  = 0, size, cc, j, ptr;
     unsigned           sizes = f->flags & (F_B | F_W | F_L | F_Q);
-    uint8_t            class[MAX_OPERANDS];
+    uint8_t class[MAX_OPERANDS];
 
     if (in->mode == 64 ? f->flags & F_I64 : sizes == F_Q && !(f->flags & F_D64))
       continue;
@@ -589,32 +615,41 @@ pick(struct Inst *in, const char *name)
     if (j < nops || ((in->mask || in->zero) && !(f->flags & F_EVEX)))
       continue;
     /* 90 with rax twice is nop, which leaves the upper half alone */
-    if (f->opcode == 0x90 && (f->flags & F_PLUS) && size == 4 && !in->opr[0].reg
-        && !in->opr[1].reg && in->mode == 64)
+    if (f->opcode == 0x90 && (f->flags & F_PLUS) && size == 4 && !in->opr[0].reg && !in->opr[1].reg
+        && in->mode == 64)
       continue;
     in->form = f;
     in->cc   = cc;
     in->size = sizes ? size : 0;
     return 1;
   }
-  as_error("%s: %s", name,
-           !known      ? "unknown instruction"
-           : ambiguous ? "operand size unknown, add a suffix"
-                       : "no form takes these operands");
+  as_error(
+      "%s: %s",
+      name,
+      !known      ? "unknown instruction"
+      : ambiguous ? "operand size unknown, add a suffix"
+                  : "no form takes these operands"
+  );
   return 0;
 }
 
-/* the sse compares take their predicate as an immediate, so cmpeqsd is cmpsd with $0 first. a name that is
- * not a predicate is left as it is */
+/* the sse compares take their predicate as an immediate, so cmpeqsd is cmpsd with $0 first. a name
+ * that is not a predicate is left as it is */
 static int
 sse_predicate(struct Inst *in, char *name)
 {
   static const struct Keyword predicates[] = {
-      {"eq", 0},  {"lt", 1},  {"le", 2},  {"unord", 3},
-      {"neq", 4}, {"nlt", 5}, {"nle", 6}, {"ord", 7},
+      {"eq", 0},
+      {"lt", 1},
+      {"le", 2},
+      {"unord", 3},
+      {"neq", 4},
+      {"nlt", 5},
+      {"nle", 6},
+      {"ord", 7},
   };
   static const char *const suffixes[] = {"ps", "pd", "ss", "sd"};
-  size_t                   len = strlen(name);
+  size_t                   len        = strlen(name);
   char                     pred[8];
   const struct Keyword    *k;
 
@@ -631,8 +666,8 @@ sse_predicate(struct Inst *in, char *name)
     return 0;
   }
   memmove(&in->opr[1], &in->opr[0], in->nops * sizeof(in->opr[0]));
-  in->opr[0] = (struct Operand){.type = T_IMM, .base = REG_NONE, .index = REG_NONE, .scale = 1,
-                                .expr = expr_number(k->value)};
+  in->opr[0] = (struct Operand
+  ){.type = T_IMM, .base = REG_NONE, .index = REG_NONE, .scale = 1, .expr = expr_number(k->value)};
   in->nops++;
   memmove(name + 3, name + len - 2, 3);
   return 1;
@@ -667,9 +702,9 @@ decorations(const char **pp, struct Inst *in)
 struct Inst *
 x64_parse(const char *text)
 {
-  struct Inst  in = {.mode = code_bits, .wide = code_gcc}, *out;
-  char         name[24];
-  const char  *p, *q, **pp = &p;
+  struct Inst in = {.mode = code_bits, .wide = code_gcc}, *out;
+  char        name[24];
+  const char *p, *q, **pp = &p;
 
   p = skip_space(text);
   for (;;) {

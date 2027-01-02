@@ -140,7 +140,7 @@ check(const char *name, FILE *file)
 
 // ?man b3sum: compute blake3 checksums
 // ?man arguments: file ...
-// ?man compute and check blake3 message digests
+// ?man Compute and check blake3 message digests.
 int
 main(int argc, char *argv[])
 {
@@ -152,21 +152,21 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -b: read in binary mode
+    // ?man -b: Read in binary mode.
     case 'b':
       mode = "rb";
       break;
-    // ?man -c: check blake3 sums from file
+    // ?man -c: Check blake3 sums from file.
     case 'c':
       func = check;
       break;
-    // ?man -l:str: -l length: output digest length in bytes
+    // ?man -l str: -l length: output digest length in bytes.
     case 'l':
       outlen = strtoul(EARGF(usage()), &end, 10);
       if (*end)
         usage();
       break;
-    // ?man -t: read in text mode
+    // ?man -t: Read in text mode.
     case 't':
       mode = "r";
       break;

@@ -101,7 +101,7 @@ usage(void)
 }
 
 // ?man uniq: report duplicate lines
-// ?man filter out repeated lines from sorted files
+// ?man Filter out repeated lines from sorted files.
 int
 main(int argc, char *argv[])
 {
@@ -111,23 +111,23 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Put the number of occurrences before each line.
     case 'c':
       countfmt = "%7ld ";
       break;
-    // ?man -d: specify directory
+    // ?man -d: Write only the lines which are repeated.
     case 'd':
       dflag = 1;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Write only the lines which are not repeated.
     case 'u':
       uflag = 1;
       break;
-    // ?man -f:num: force the operation
+    // ?man -f fields: Do not compare the first fields.
     case 'f':
       fskip = estrtonum(EARGF(usage()), 0, INT_MAX);
       break;
-    // ?man -s:num: silent mode or print summary
+    // ?man -s chars: Do not compare the first characters.
     case 's':
       sskip = estrtonum(EARGF(usage()), 0, INT_MAX);
       break;

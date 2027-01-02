@@ -12,18 +12,18 @@ static int built;
 __attribute__((constructor)) static void
 build(void)
 {
-	built = 1;
+  built = 1;
 }
 
 /* thread locals: one the program reaches, one of this object and one of the program */
 int
 lib_threads(void)
 {
-	return lib_tls + own_tls++ + program_tls;
+  return lib_tls + own_tls++ + program_tls;
 }
 
 int
 lib_sum(void)
 {
-	return lib_value + program_value + built;
+  return lib_value + program_value + built;
 }

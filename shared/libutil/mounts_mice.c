@@ -23,9 +23,9 @@ opts_of(unsigned long flags)
     const char   *word;
   } words[] = {
       {MS_SYNCHRONOUS, "sync"},
-      {MS_NOEXEC,      "noexec"},
-      {MS_NOSUID,      "nosuid"},
-      {MS_NOATIME,     "noatime"},
+      {MS_NOEXEC, "noexec"},
+      {MS_NOSUID, "nosuid"},
+      {MS_NOATIME, "noatime"},
       {MS_NOSYMFOLLOW, "nosymfollow"},
   };
   char   buf[128];
@@ -46,11 +46,11 @@ add(void *arg, const char *source, const char *dir, const char *type, unsigned l
 {
   struct list *l = arg;
 
-  l->mounts                     = erealloc(l->mounts, (l->count + 1) * sizeof(*l->mounts));
-  l->mounts[l->count].source    = estrdup(source);
-  l->mounts[l->count].type      = estrdup(type);
-  l->mounts[l->count].path      = estrdup(dir);
-  l->mounts[l->count++].opts    = opts_of(flags);
+  l->mounts                  = erealloc(l->mounts, (l->count + 1) * sizeof(*l->mounts));
+  l->mounts[l->count].source = estrdup(source);
+  l->mounts[l->count].type   = estrdup(type);
+  l->mounts[l->count].path   = estrdup(dir);
+  l->mounts[l->count++].opts = opts_of(flags);
   return 0;
 }
 

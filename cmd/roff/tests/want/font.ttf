@@ -1,0 +1,26 @@
+name T
+fontname Test-Regular
+spacewidth 0
+ligatures fi 0
+char ---	50	3	.notdef	
+char A	60,1,0,59,70	2	A	65
+char V	60,1,-1,60,70	2	V	86
+char f	30,2,0,28,75	2	f	102
+char i	20,3,0,17,65	2	i	105
+char fi	48	3	f_i	
+char ́	48,4,70,16,85	3	acutecomb	
+kern A	V	-10
+gsec 10 gsub liga:latn
+3 -f -i +f_i
+gsec 20 gsub calt:latn
+ggrp 0 1 V
+ggrp 1 1 A
+ggrp 2 1 f
+4 =@1 =@0 -f +i
+gsec 10 gpos mark:latn
+ggrp 3 2 A V
+ggrp 4 1 6
+gsec 10 gpos mark:latn
+2 @3 6:-10-70+0+0
+gsec 11 gpos mark:latn
+2 A @4:-30+70+0+0

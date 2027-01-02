@@ -4,8 +4,8 @@
 #include "../net.h"
 #include "../util.h"
 
-/* the BSDs send nothing from an interface without an address, so frames are written and read whole through
- * bpf, and only a server the routes reach is spoken to over udp */
+/* the BSDs send nothing from an interface without an address, so frames are written and read whole
+ * through bpf, and only a server the routes reach is spoken to over udp */
 #include <sys/param.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
@@ -25,7 +25,7 @@
 #include <unistd.h>
 #include "aruu_paths.h"
 
-#define HEADERS (sizeof(struct ether_header) + sizeof(struct ip) + sizeof(struct udphdr))
+#define HEADERS   (sizeof(struct ether_header) + sizeof(struct ip) + sizeof(struct udphdr))
 #define FRAME_MAX (ETHER_MAX_LEN - ETHER_CRC_LEN)
 
 static unsigned char mac[ETHER_ADDR_LEN];
@@ -49,19 +49,19 @@ static int
 filter(int fd)
 {
   struct bpf_insn insn[] = {
-    BPF_STMT(BPF_LD + BPF_H + BPF_ABS, 12),
-    BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K, ETHERTYPE_IP, 0, 8),
-    BPF_STMT(BPF_LD + BPF_B + BPF_ABS, 23),
-    BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K, IPPROTO_UDP, 0, 6),
-    BPF_STMT(BPF_LD + BPF_H + BPF_ABS, 20),
-    BPF_JUMP(BPF_JMP + BPF_JSET + BPF_K, IP_OFFMASK, 4, 0),
-    BPF_STMT(BPF_LDX + BPF_B + BPF_MSH, 14),
-    BPF_STMT(BPF_LD + BPF_H + BPF_IND, 16),
-    BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K, DHCP_CLIENT_PORT, 0, 1),
-    BPF_STMT(BPF_RET + BPF_K, (u_int)-1),
-    BPF_STMT(BPF_RET + BPF_K, 0),
+      BPF_STMT(BPF_LD + BPF_H + BPF_ABS, 12),
+      BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K, ETHERTYPE_IP, 0, 8),
+      BPF_STMT(BPF_LD + BPF_B + BPF_ABS, 23),
+      BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K, IPPROTO_UDP, 0, 6),
+      BPF_STMT(BPF_LD + BPF_H + BPF_ABS, 20),
+      BPF_JUMP(BPF_JMP + BPF_JSET + BPF_K, IP_OFFMASK, 4, 0),
+      BPF_STMT(BPF_LDX + BPF_B + BPF_MSH, 14),
+      BPF_STMT(BPF_LD + BPF_H + BPF_IND, 16),
+      BPF_JUMP(BPF_JMP + BPF_JEQ + BPF_K, DHCP_CLIENT_PORT, 0, 1),
+      BPF_STMT(BPF_RET + BPF_K, (u_int)-1),
+      BPF_STMT(BPF_RET + BPF_K, 0),
   };
-  struct bpf_program program = { sizeof(insn) / sizeof(insn[0]), insn };
+  struct bpf_program program = {sizeof(insn) / sizeof(insn[0]), insn};
 
   return ioctl(fd, BIOCSETF, &program);
 }
@@ -80,8 +80,8 @@ dhcp_open(struct DhcpSock *s, const char *ifname)
     return -1;
   memset(&ifr, 0, sizeof(ifr));
   strlcpy(ifr.ifr_name, ifname, sizeof(ifr.ifr_name));
-  if (ioctl(fd, BIOCSETIF, &ifr) < 0 || ioctl(fd, BIOCIMMEDIATE, &on) < 0 || filter(fd) < 0 ||
-      (udp = socket(AF_INET, SOCK_DGRAM, 0)) < 0) {
+  if (ioctl(fd, BIOCSETIF, &ifr) < 0 || ioctl(fd, BIOCIMMEDIATE, &on) < 0 || filter(fd) < 0
+      || (udp = socket(AF_INET, SOCK_DGRAM, 0)) < 0) {
     close(fd);
     return -1;
   }
@@ -93,7 +93,7 @@ dhcp_open(struct DhcpSock *s, const char *ifname)
 int
 dhcp_send(struct DhcpSock *s, const unsigned char dst[4], const void *data, size_t n)
 {
-  static const unsigned char everyone[4] = { 255, 255, 255, 255 };
+  static const unsigned char everyone[4] = {255, 255, 255, 255};
   unsigned char              frame[FRAME_MAX];
   struct ether_header        eh;
   struct ip                  ip;
@@ -161,8 +161,8 @@ dhcp_recv(struct DhcpSock *s, void *data, size_t n)
     if (h.bh_caplen < HEADERS)
       continue;
     /* the filter saw to the protocols: skip the ip header by its own length */
-    len = sizeof(struct ether_header) + (size_t)(p[sizeof(struct ether_header)] & 0x0f) * 4 +
-          sizeof(struct udphdr);
+    len = sizeof(struct ether_header) + (size_t)(p[sizeof(struct ether_header)] & 0x0f) * 4
+          + sizeof(struct udphdr);
     if (h.bh_caplen < len)
       continue;
     p += len;

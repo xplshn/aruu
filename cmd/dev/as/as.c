@@ -71,7 +71,10 @@ as_errors(void)
 static void
 usage(FILE *f)
 {
-  fputs("usage: as [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] file...\n", f);
+  fputs(
+      "usage: as [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] file...\n",
+      f
+  );
 }
 
 static void
@@ -79,7 +82,7 @@ defsym(const char *arg)
 {
   const char        *p    = arg;
   const struct Name *name = read_name(&p);
-  struct Expr       *e = NULL;
+  struct Expr       *e    = NULL;
 
   if (!name || *p++ != '=' || !(e = expr_read(&p)) || *p)
     error("--defsym takes name=value");
@@ -116,10 +119,19 @@ int elf32;
 static int
 harmless(const char *a)
 {
-  static const char *const prefixes[] = {"--64",       "-march=",         "-mtune=",
-                                         "-W",         "--warn",          "--noexecstack",
-                                         "-K",         "--fatal-warnings", "-Q",
-                                         "--divide",   "-mrelax-relocations="};
+  static const char *const prefixes[] = {
+      "--64",
+      "-march=",
+      "-mtune=",
+      "-W",
+      "--warn",
+      "--noexecstack",
+      "-K",
+      "--fatal-warnings",
+      "-Q",
+      "--divide",
+      "-mrelax-relocations="
+  };
 
   for (size_t i = 0; i < ARRAY_SIZE(prefixes); ++i)
     if (strncmp(a, prefixes[i], strlen(prefixes[i])) == 0)
@@ -129,26 +141,26 @@ harmless(const char *a)
 
 // ?man as: assemble a source file into an object file
 // ?man synopsis: [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] [--32] [--64] [--code16gcc] [-v] [--help] file...
-// ?man the files are read one after another as one source. with no file, or the name -, it reads standard input.
-// ?man the object is elf unless -f macho is given. the object is a.out when -o is not given.
-// ?man the machine is x86_64, aarch64 or riscv64, the one cc was built for unless -t is given.
-// ?man -t:assemble for this machine, named as cc names it
-// ?man -o:write the object to this file
-// ?man -I:search this directory for the sources that are included
-// ?man -f:write the object in this format, elf or macho
-// ?man --defsym:define the symbol name with the value given
-// ?man --32:write a 32-bit elf object
-// ?man --code16gcc:start as after .code16gcc, for what -m16 compiles
-// ?man --64:accepted; the object is 64-bit unless --32 is given
-// ?man --debug-prefix-map:accepted with old=new, as clang gives it; no debug sections are written, so nothing is mapped
-// ?man -v:print the version, the same as --version
-// ?man --help:print the usage line
+// ?man The files are read one after another as one source. With no file, or the name -, it reads standard input.
+// ?man The object is elf unless -f macho is given. The object is a.out when -o is not given.
+// ?man The machine is x86_64, aarch64 or riscv64, the one cc was built for unless -t is given.
+// ?man -t: Assemble for this machine, named as cc names it.
+// ?man -o: Write the object to this file.
+// ?man -I: Search this directory for the sources that are included.
+// ?man -f: Write the object in this format, elf or macho.
+// ?man --defsym: Define the symbol name with the value given.
+// ?man --32: Write a 32-bit elf object.
+// ?man --code16gcc: Start as after .code16gcc, for what -m16 compiles.
+// ?man --64: accepted; the object is 64-bit unless --32 is given.
+// ?man --debug-prefix-map: Accepted with old=new, as clang gives it; no debug sections are written, so nothing is mapped.
+// ?man -v: Print the version, the same as --version.
+// ?man --help: Print the usage line
 // ?man the flags that other assemblers take and this one does not need, such as -march=, -mtune=, -W, --warn, --noexecstack, -K, --fatal-warnings, -Q, --divide and -mrelax-relocations=, are accepted and change nothing.
 int
 main(int argc, char *argv[])
 {
   const char *output = "a.out";
-  int         macho = TC_TARGET_PLATFORM == TC_PLATFORM_APPLE, i;
+  int         macho  = TC_TARGET_PLATFORM == TC_PLATFORM_APPLE, i;
   FILE       *f;
   char       *s;
 
@@ -192,7 +204,8 @@ main(int argc, char *argv[])
       code_gcc  = 1;
     } else if (strcmp(a, "--debug-prefix-map") == 0) {
       /* clang gives this with the -ffile-prefix-map of the build. this assembler writes no debug
-       * sections, so there is no path in the object to map; the map is still checked, not dropped */
+       * sections, so there is no path in the object to map; the map is still checked, not dropped
+       */
       if (!argv[i + 1] || !strchr(argv[i + 1], '='))
         error("--debug-prefix-map takes old=new");
       ++i;

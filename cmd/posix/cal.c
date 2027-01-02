@@ -172,7 +172,7 @@ usage(void)
 }
 
 // ?man cal: display a calendar
-// ?man print a formatted calendar of the specified month or year
+// ?man Print a formatted calendar of the specified month or year.
 int
 main(int argc, char *argv[])
 {
@@ -200,11 +200,11 @@ main(int argc, char *argv[])
   ARGBEGIN
   {
 #if FEATURE_CAL_EXT
-    // ?man -1: specify option flag
+    // ?man -1: Show one month.
     case '1':
       nmons = 1;
       break;
-    // ?man -3: specify option flag
+    // ?man -3: Show the month with the one before and the one after.
     case '3':
       nmons = 3;
       if (--month == 0) {
@@ -212,32 +212,32 @@ main(int argc, char *argv[])
         year--;
       }
       break;
-    // ?man -c:num: print count or perform stdout action
+    // ?man -c months: Put this many months side by side.
     case 'c':
       ncols = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)SIZE_MAX, (unsigned long long)LLONG_MAX)
       );
       break;
-    // ?man -f:num: force the operation
+    // ?man -f day: Start the week on this day, 0 being Sunday.
     case 'f':
       fday = estrtonum(EARGF(usage()), 0, 6);
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Start the week on Monday.
     case 'm': /* monday */
       fday = 1;
       break;
-    // ?man -n:num: print line numbers or counts
+    // ?man -n months: Show this many months.
     case 'n':
       nmons = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)SIZE_MAX, (unsigned long long)LLONG_MAX)
       );
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Start the week on Sunday.
     case 's': /* sunday */
       fday = 0;
       break;
 #endif
-    // ?man -y: specify option flag
+    // ?man -y: Show the whole year.
     case 'y':
       month = 1;
       nmons = 12;

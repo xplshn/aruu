@@ -34,7 +34,7 @@ usage(void)
 
 // ?man mkswap: set up a swap area
 // ?man arguments: [-L label] [-U uuid] device
-// ?man initialize a swap area on a device or file, with the header every kernel finds its label and uuid in
+// ?man Initialize a swap area on a device or file, with the header every kernel finds its label and uuid in.
 int
 main(int argc, char *argv[])
 {

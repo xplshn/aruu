@@ -151,10 +151,10 @@ invoked_as(const char *name)
 
 // ?man pgrep: list processes by name
 // ?man arguments: pattern
-// ?man pgrep matches pattern, a POSIX extended regular expression,
+// ?man Pgrep matches pattern, a POSIX extended regular expression,
 // ?man against each running process's name (or full command line
-// ?man with -f) and prints the pid of every match, one per line. run as
-// ?man pkill it sends them a signal instead, TERM unless -signal names one
+// ?man with -f) and prints the pid of every match, one per line. Run as
+// ?man pkill it sends them a signal instead, TERM unless -signal names one.
 int
 main(int argc, char *argv[])
 {
@@ -182,39 +182,39 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: match the full command line instead of just the name
+    // ?man -f: Match the full command line instead of just the name.
     case 'f':
       flags |= PGREP_fflag;
       break;
-    // ?man -l: list the matched name alongside each pid
+    // ?man -l: List the matched name alongside each pid.
     case 'l':
       flags |= PGREP_lflag;
       break;
-    // ?man -a: list the full command line alongside each pid
+    // ?man -a: List the full command line alongside each pid.
     case 'a':
       flags |= PGREP_aflag;
       break;
-    // ?man -x: require pattern to match the whole name or cmdline
+    // ?man -x: Require pattern to match the whole name or cmdline.
     case 'x':
       flags |= PGREP_xflag;
       break;
-    // ?man -v: invert the match, printing non-matching pids
+    // ?man -v: Invert the match, printing non-matching pids.
     case 'v':
       flags |= PGREP_vflag;
       break;
-    // ?man -c: print a count of matches instead of their pids
+    // ?man -c: Print a count of matches instead of their pids.
     case 'c':
       flags |= PGREP_cflag;
       break;
-    // ?man -u:user only match processes owned by user (name or uid)
+    // ?man -u: User only match processes owned by user (name or uid).
     case 'u':
       user = EARGF(usage());
       break;
-    // ?man -n{sel}: select only the most recently started match
+    // ?man -n{sel}: Select only the most recently started match.
     case 'n':
       select_mode = PGREP_NEWEST;
       break;
-    // ?man -o{sel}: select only the oldest match
+    // ?man -o{sel}: Select only the oldest match.
     case 'o':
       select_mode = PGREP_OLDEST;
       break;

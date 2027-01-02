@@ -17,7 +17,8 @@
 #include <net/if.h>
 #include <net/if_dl.h>
 #include <net/if_types.h>
-/* the kernel route.h is under freebsd/ where the libc has a header of that name (the fat libc does), and is net/ on a system without the prefix */
+/* the kernel route.h is under freebsd/ where the libc has a header of that name (the fat libc
+ * does), and is net/ on a system without the prefix */
 #if defined __has_include
 #if __has_include(<freebsd/net/route.h>)
 #include <freebsd/net/route.h>
@@ -64,8 +65,8 @@
 #define RTF_MULTICAST 0
 #endif
 #define RTF_NOT_A_ROUTE (RTF_LLINFO | RTF_WASCLONED | RTF_LOCAL | RTF_BROADCAST | RTF_MULTICAST)
-#define MAX_PREFIX_V4 32
-#define MAX_PREFIX_V6 128
+#define MAX_PREFIX_V4   32
+#define MAX_PREFIX_V6   128
 
 static int
 sock_dgram(void)
@@ -118,16 +119,16 @@ static const struct {
   unsigned int bsd;
   unsigned int net;
 } flag_map[] = {
-  { IFF_UP, NET_IF_UP },
-  { IFF_BROADCAST, NET_IF_BROADCAST },
-  { IFF_DEBUG, NET_IF_DEBUG },
-  { IFF_LOOPBACK, NET_IF_LOOPBACK },
-  { IFF_POINTOPOINT, NET_IF_POINTOPOINT },
-  { IFF_RUNNING, NET_IF_RUNNING },
-  { IFF_NOARP, NET_IF_NOARP },
-  { IFF_PROMISC, NET_IF_PROMISC },
-  { IFF_ALLMULTI, NET_IF_ALLMULTI },
-  { IFF_MULTICAST, NET_IF_MULTICAST },
+    {IFF_UP, NET_IF_UP},
+    {IFF_BROADCAST, NET_IF_BROADCAST},
+    {IFF_DEBUG, NET_IF_DEBUG},
+    {IFF_LOOPBACK, NET_IF_LOOPBACK},
+    {IFF_POINTOPOINT, NET_IF_POINTOPOINT},
+    {IFF_RUNNING, NET_IF_RUNNING},
+    {IFF_NOARP, NET_IF_NOARP},
+    {IFF_PROMISC, NET_IF_PROMISC},
+    {IFF_ALLMULTI, NET_IF_ALLMULTI},
+    {IFF_MULTICAST, NET_IF_MULTICAST},
 };
 
 static unsigned int
@@ -278,7 +279,7 @@ v4_mask(int prefix, struct in_addr *mask)
 int
 net_add_addr(const char *name, const char *addr, int prefix)
 {
-  struct ifaliasreq req;
+  struct ifaliasreq   req;
   struct sockaddr_in *sin;
 
   if (prefix < 0 || prefix > MAX_PREFIX_V4) {
@@ -347,8 +348,8 @@ net_get_hwaddr(int fd, const char *name, unsigned char *mac, size_t n)
   for (a = all; a; a = a->ifa_next) {
     struct sockaddr_dl *dl = (struct sockaddr_dl *)a->ifa_addr;
 
-    if (a->ifa_addr && a->ifa_addr->sa_family == AF_LINK && !strcmp(a->ifa_name, name) &&
-        dl->sdl_alen == 6) {
+    if (a->ifa_addr && a->ifa_addr->sa_family == AF_LINK && !strcmp(a->ifa_name, name)
+        && dl->sdl_alen == 6) {
       memcpy(mac, LLADDR(dl), 6);
       r = 0;
       break;
@@ -450,7 +451,7 @@ scope_of(const struct NetAddr *a)
   if (a->b[0] == 0xfe && (a->b[1] & 0xc0) == 0x80)
     return NET_SCOPE_LINK;
   {
-    static const unsigned char loop[16] = { [15] = 1 };
+    static const unsigned char loop[16] = {[15] = 1};
 
     return memcmp(a->b, loop, 16) == 0 ? NET_SCOPE_HOST : NET_SCOPE_GLOBAL;
   }
@@ -461,7 +462,7 @@ net_get_interfaces(struct NetInterface **ifaces, int *count)
 {
   struct ifaddrs      *all, *a;
   struct NetInterface *list = NULL, *it;
-  int                  n = 0, i;
+  int                  n    = 0, i;
 
   if (getifaddrs(&all) < 0)
     return -1;
@@ -497,7 +498,7 @@ net_get_interfaces(struct NetInterface **ifaces, int *count)
         break;
       case AF_INET6:
         memcpy(&it->ipv6_addr, a->ifa_addr, sizeof it->ipv6_addr);
-        it->has_ipv6 = 1;
+        it->has_ipv6   = 1;
         it->ipv6_scope = ((struct sockaddr_in6 *)a->ifa_addr)->sin6_scope_id;
         if (a->ifa_netmask)
           it->ipv6_prefix = mask_len(a->ifa_netmask, AF_INET6);
@@ -629,8 +630,8 @@ static const struct {
   const char *linux_kind;
   const char *bsd_kind;
 } kinds[] = {
-  { "dummy", "disc" },
-  { "wireguard", "wg" },
+    {"dummy", "disc"},
+    {"wireguard", "wg"},
 };
 
 int
@@ -722,7 +723,8 @@ net_addr_each(int family, int (*fn)(const struct NetAddrEntry *, void *), void *
     e.index  = if_nametoindex(a->ifa_name);
     e.flags  = NET_ADDR_F_PERMANENT;
     addr_from_sa(a->ifa_addr, &e.local);
-    e.prefix = a->ifa_netmask ? mask_len(a->ifa_netmask, fam) : (fam == AF_INET6 ? MAX_PREFIX_V6 : MAX_PREFIX_V4);
+    e.prefix = a->ifa_netmask ? mask_len(a->ifa_netmask, fam)
+                              : (fam == AF_INET6 ? MAX_PREFIX_V6 : MAX_PREFIX_V4);
     e.scope  = scope_of(&e.local);
     if (a->ifa_broadaddr && (a->ifa_flags & IFF_BROADCAST))
       addr_from_sa(a->ifa_broadaddr, &e.brd);
@@ -797,7 +799,7 @@ struct rt_walk {
 static void
 rtm_addrs(const struct rt_msghdr *rtm, const struct sockaddr *sa[RTAX_MAX])
 {
-  const char *p   = (const char *)(rtm + 1);
+  const char *p = (const char *)(rtm + 1);
   int         i;
 
   memset(sa, 0, RTAX_MAX * sizeof *sa);
@@ -830,8 +832,9 @@ rtm_to_spec(const struct rt_msghdr *rtm, struct NetRouteSpec *r, int answer)
     return 0;
   /* the route to an address of this machine: a host route out of a loopback link. Linux keeps those
    * in its local table */
-  if ((rtm->rtm_flags & RTF_HOST) && !(rtm->rtm_flags & (RTF_BLACKHOLE | RTF_REJECT)) &&
-      sa[RTAX_GATEWAY] && sa[RTAX_GATEWAY]->sa_family == AF_LINK && index_is_loopback(rtm->rtm_index))
+  if ((rtm->rtm_flags & RTF_HOST) && !(rtm->rtm_flags & (RTF_BLACKHOLE | RTF_REJECT))
+      && sa[RTAX_GATEWAY] && sa[RTAX_GATEWAY]->sa_family == AF_LINK
+      && index_is_loopback(rtm->rtm_index))
     return 0;
   fam = sa[RTAX_DST]->sa_family;
   if (fam != AF_INET && fam != AF_INET6)
@@ -839,12 +842,12 @@ rtm_to_spec(const struct rt_msghdr *rtm, struct NetRouteSpec *r, int answer)
   memset(r, 0, sizeof *r);
   r->family = fam;
   r->metric = r->mtu = r->proto = -1;
-  r->table  = TABLE_MAIN;
-  r->type   = 1;
+  r->table                      = TABLE_MAIN;
+  r->type                       = 1;
   addr_from_sa(sa[RTAX_DST], &r->dst);
   r->prefix = (rtm->rtm_flags & RTF_HOST) ? (fam == AF_INET6 ? MAX_PREFIX_V6 : MAX_PREFIX_V4)
-              : sa[RTAX_NETMASK]        ? mask_len(sa[RTAX_NETMASK], fam)
-                                        : 0;
+              : sa[RTAX_NETMASK]          ? mask_len(sa[RTAX_NETMASK], fam)
+                                          : 0;
   if (rtm->rtm_flags & RTF_BLACKHOLE)
     r->type = 6;
   else if (rtm->rtm_flags & RTF_REJECT)
@@ -866,8 +869,8 @@ rtm_to_spec(const struct rt_msghdr *rtm, struct NetRouteSpec *r, int answer)
 int
 net_route_each(int family, int table, int (*fn)(const struct NetRouteSpec *, void *), void *arg)
 {
-  int    mib[7] = { CTL_NET, PF_ROUTE, 0, family == AF_UNSPEC ? 0 : family, NET_RT_DUMP, 0, 0 };
-  size_t len = 0;
+  int    mib[7] = {CTL_NET, PF_ROUTE, 0, family == AF_UNSPEC ? 0 : family, NET_RT_DUMP, 0, 0};
+  size_t len    = 0;
   char  *buf, *p;
   int    r = 0;
 
@@ -960,7 +963,7 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *r)
   struct sockaddr_dl      dl;
   char                   *p;
   int                     family = r->dst.family ? r->dst.family : r->family, prefix = r->prefix;
-  int                     host = family == AF_INET6 ? MAX_PREFIX_V6 : MAX_PREFIX_V4;
+  int                     host  = family == AF_INET6 ? MAX_PREFIX_V6 : MAX_PREFIX_V4;
   int                     index = r->dev[0] ? (int)if_nametoindex(r->dev) : 0;
   int                     type;
 
@@ -1017,7 +1020,7 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *r)
     struct NetAddr lo;
 
     memset(&lo, 0, sizeof lo);
-    lo.family = family;
+    lo.family                         = family;
     lo.b[family == AF_INET6 ? 15 : 0] = family == AF_INET6 ? 1 : 127;
     if (family == AF_INET)
       lo.b[3] = 1;
@@ -1039,7 +1042,7 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *r)
     m.h.rtm_type = RTM_DELETE;
     if (route_talk(fib_of(r->table), &m.h, p - m.raw, sizeof m, 1) < 0 && errno != ESRCH)
       return -1;
-    m.h.rtm_type = RTM_ADD;
+    m.h.rtm_type  = RTM_ADD;
     m.h.rtm_errno = 0;
   }
   return route_talk(fib_of(r->table), &m.h, p - m.raw, sizeof m, 1);
@@ -1060,7 +1063,7 @@ net_route_get(const struct NetAddr *to, struct NetRouteSpec *out)
   m.h.rtm_flags = RTF_UP | RTF_HOST | RTF_GATEWAY;
   m.h.rtm_pid   = getpid();
   m.h.rtm_addrs = RTA_DST | RTA_IFP;
-  p = m.raw + sizeof m.h;
+  p             = m.raw + sizeof m.h;
   net_bsd_sa_from_addr(to, &st);
   p = put_sa(p, &st);
   {
@@ -1069,7 +1072,7 @@ net_route_get(const struct NetAddr *to, struct NetRouteSpec *out)
     memset(&dl, 0, sizeof dl);
     dl.sdl_len    = sizeof dl;
     dl.sdl_family = AF_LINK;
-    p = put_sa(p, &dl);
+    p             = put_sa(p, &dl);
   }
   if (route_talk(0, &m.h, p - m.raw, sizeof m, 1) < 0)
     return -1;
@@ -1103,25 +1106,30 @@ net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
 }
 
 int
-net_set_lease(const char *name, const unsigned char client[4], const unsigned char mask[4], const unsigned char router[4])
+net_set_lease(
+    const char         *name,
+    const unsigned char client[4],
+    const unsigned char mask[4],
+    const unsigned char router[4]
+)
 {
   struct NetAddrEntry e;
   struct NetRouteSpec r;
   memset(&e, 0, sizeof e);
   e.family = e.local.family = AF_INET;
-  e.index  = if_nametoindex(name);
-  e.prefix = net_mask_prefix(mask);
-  e.brd_auto = 1;
-  e.scope  = -1;
+  e.index                   = if_nametoindex(name);
+  e.prefix                  = net_mask_prefix(mask);
+  e.brd_auto                = 1;
+  e.scope                   = -1;
   memcpy(e.local.b, client, 4);
   if (!e.index || net_addr_change(NET_CHANGE_REPLACE, &e) < 0)
     return -1;
   memset(&r, 0, sizeof r);
   r.family = r.gw.family = r.dst.family = AF_INET;
-  r.prefix = 0;
+  r.prefix                              = 0;
   r.metric = r.mtu = r.proto = -1;
-  r.table  = TABLE_MAIN;
-  r.type   = 1;
+  r.table                    = TABLE_MAIN;
+  r.type                     = 1;
   memcpy(r.gw.b, router, 4);
   strlcpy(r.dev, name, sizeof r.dev);
   return net_route_change(NET_CHANGE_REPLACE, &r);

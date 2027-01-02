@@ -85,8 +85,8 @@ is_device(const struct stat *st)
   return S_ISBLK(st->st_mode) || S_ISCHR(st->st_mode);
 }
 
-/* for a target that names a device, the folder it was last mounted on. 1 with it in dir, 0 where target is no device
- * or nothing is mounted from it, -1, said, when the mounts cannot be read */
+/* for a target that names a device, the folder it was last mounted on. 1 with it in dir, 0 where
+ * target is no device or nothing is mounted from it, -1, said, when the mounts cannot be read */
 static int
 mounted_from(const char *target, char *dir, size_t size)
 {
@@ -102,8 +102,8 @@ mounted_from(const char *target, char *dir, size_t size)
     return -1;
   }
   for (i = 0; i < count; i++) {
-    if (mounts[i].source[0] == '/' && stat(mounts[i].source, &got) == 0 && is_device(&got) &&
-        got.st_rdev == want.st_rdev) {
+    if (mounts[i].source[0] == '/' && stat(mounts[i].source, &got) == 0 && is_device(&got)
+        && got.st_rdev == want.st_rdev) {
       estrlcpy(dir, mounts[i].path, size);
       found = 1;
     }
@@ -122,8 +122,8 @@ umount_one(const char *target, int flags)
   int  failed;
 
   if (blockdev_unmount(target, flags) < 0) {
-    /* the kernel takes a folder, so a device is turned into one only once it is refused: an unmount of a folder
-     * reads nothing, which matters at shutdown, where the mount table goes away */
+    /* the kernel takes a folder, so a device is turned into one only once it is refused: an unmount
+     * of a folder reads nothing, which matters at shutdown, where the mount table goes away */
     failed = errno;
     if (failed == EINVAL && mounted_from(target, dir, sizeof(dir)) > 0)
       return ret | umount_one(dir, flags);
@@ -187,7 +187,7 @@ usage(void)
 
 // ?man umount: unmount filesystems
 // ?man arguments: target...
-// ?man unmount a filesystem from the directory tree, named by its folder or by its device
+// ?man Unmount a filesystem from the directory tree, named by its folder or by its device.
 int
 main(int argc, char *argv[])
 {
@@ -201,23 +201,23 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Unmount every file system that is mounted.
     case 'a':
       aflag = 1;
       break;
-    // ?man -f: force the operation
+    // ?man -f: Unmount even when the file system does not answer.
     case 'f':
       flags |= BLOCKDEV_FORCE;
       break;
-    // ?man -l: detach the filesystem now, and unmount it when it is no longer busy
+    // ?man -l: Detach the filesystem now, and unmount it when it is no longer busy.
     case 'l':
       flags |= BLOCKDEV_DETACH;
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Accepted; no table of mounts is written here.
     case 'n':
       break;
 #if FEATURE_UMOUNT_OPTIONS
-    // ?man -O:str: specify option flag
+    // ?man -O options: With -a, unmount only those mounted with these options.
     case 'O':
       oflag = EARGF(usage());
       break;

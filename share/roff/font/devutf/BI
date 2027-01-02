@@ -1,0 +1,2568 @@
+# Copyright (c) 1985, 1987, 1989, 1990, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
+# Modified: made a font description for troff by mkfn, from the AFM file of the font.
+#
+# This file and the 14 PostScript(R) AFM files it accompanies may be used, copied, and
+# distributed for any purpose and without charge, with or without modification, provided
+# that all copyright notices are retained; that the AFM files are not distributed without
+# this file; that all modifications to this file or any of the AFM files are prominently
+# noted in the modified file(s); and that this paragraph is not modified. Adobe Systems
+# has no responsibility or obligation to support the use of the AFM files.
+name BI
+fontname Times-BoldItalic
+spacewidth 25
+ligatures fi fl 0
+char ---	25	0	space	32
+char !	39,7,-1,37,68	2	exclam	33
+char "	56,14,40,54,69	2	quotedbl	34
+char dq	"
+char #	50,-3,0,53,70	2	numbersign	35
+char sh	"
+char $	50,-2,-10,50,73	2	dollar	36
+char Do	"
+char %	83,4,-1,79,69	2	percent	37
+char &	78,1,-2,70,68	2	ampersand	38
+char ’	33,10,37,30,69	3	quoteright	39
+char '	"
+char cq	"
+char (	33,3,-18,34,69	3	parenleft	40
+char )	33,-4,-18,27,69	3	parenright	41
+char *	50,7,25,46,69	2	asterisk	42
+char +	57,3,0,54,51	0	plus	43
+char pl	"
+char ,	25,-6,-18,14,13	1	comma	44
+char -	33,0,17,27,28	0	hyphen	45
+char hy	"
+char .	25,-1,-1,14,14	0	period	46
+char /	28,-6,-2,34,69	2	slash	47
+char sl	"
+char 0	50,2,-1,48,68	2	zero	48
+char 1	50,1,0,42,68	2	one	49
+char 2	50,-3,0,45,68	2	two	50
+char 3	50,-2,-1,45,68	2	three	51
+char 4	50,-2,0,50,68	2	four	52
+char 5	50,-1,-1,49,67	2	five	53
+char 6	50,2,-2,51,68	2	six	54
+char 7	50,5,0,53,67	2	seven	55
+char 8	50,0,-1,48,68	2	eight	56
+char 9	50,-1,-1,48,68	2	nine	57
+char :	33,2,-1,26,46	0	colon	58
+char ;	33,-3,-18,26,46	1	semicolon	59
+char <	57,3,-1,54,51	0	less	60
+char =	57,3,11,54,40	0	equal	61
+char eq	"
+char >	57,3,-1,54,51	0	greater	62
+char ?	50,8,-1,47,68	2	question	63
+char @	83,6,-2,77,69	3	at	64
+char at	"
+char A	67,-7,0,59,68	2	A	65
+char B	67,-2,0,62,67	2	B	66
+char C	67,3,-2,68,69	2	C	67
+char D	72,-5,0,69,67	2	D	68
+char E	67,-3,0,65,67	2	E	69
+char F	67,-1,0,66,67	2	F	70
+char G	72,2,-2,71,69	2	G	71
+char H	78,-2,0,80,67	2	H	72
+char I	39,-3,0,41,67	2	I	73
+char J	50,-5,-10,52,67	3	J	74
+char K	67,-2,0,70,67	2	K	75
+char L	61,-2,0,59,67	2	L	76
+char M	89,-3,-1,92,67	2	M	77
+char N	72,-3,-2,75,67	2	N	78
+char O	72,3,-2,69,69	2	O	79
+char P	61,-3,0,61,67	2	P	80
+char Q	72,3,-21,69,69	3	Q	81
+char R	67,-3,0,62,67	2	R	82
+char S	56,0,-2,53,69	2	S	83
+char T	61,5,0,65,67	2	T	84
+char U	72,7,-2,74,67	2	U	85
+char V	67,7,-2,72,67	2	V	86
+char W	89,7,-2,94,67	2	W	87
+char X	67,-2,0,69,67	2	X	88
+char Y	61,7,0,66,67	2	Y	89
+char Z	61,-1,0,59,67	2	Z	90
+char [	33,-4,-16,36,67	3	bracketleft	91
+char lB	"
+char \	28,0,-2,28,69	2	backslash	92
+char bs	"
+char rs	"
+char ]	33,-6,-16,34,67	3	bracketright	93
+char rB	"
+char ha	57,7,30,50,67	3	asciicircum	94
+char _	50,0,-13,50,-8	1	underscore	95
+char ru	"
+char ul	"
+char ‘	33,13,37,33,69	3	quoteleft	96
+char `	"
+char oq	"
+char a	50,-2,-1,46,46	0	a	97
+char b	50,-1,-1,44,70	2	b	98
+char c	44,-1,-1,39,46	0	c	99
+char d	50,-2,-1,52,70	2	d	100
+char e	44,1,-1,40,46	0	e	101
+char f	33,-17,-21,45,70	2	f	102
+char g	50,-5,-20,48,46	1	g	103
+char h	56,-1,-1,50,70	2	h	104
+char i	28,0,-1,26,68	2	i	105
+char j	28,-19,-21,28,68	3	j	106
+char k	50,-2,-1,48,70	2	k	107
+char l	28,0,-1,29,70	2	l	108
+char m	78,-1,-1,72,46	0	m	109
+char n	56,-1,-1,49,46	0	n	110
+char o	50,0,-1,44,46	0	o	111
+char p	50,-12,-21,45,46	1	p	112
+char q	50,0,-21,47,46	1	q	113
+char r	39,-2,0,39,46	0	r	114
+char s	39,-2,-1,33,46	0	s	115
+char t	28,-1,-1,28,59	2	t	116
+char u	56,2,-1,49,46	0	u	117
+char v	44,2,-1,40,46	0	v	118
+char w	67,2,-1,61,46	0	w	119
+char x	50,-5,-1,47,46	0	x	120
+char y	44,-9,-21,39,46	1	y	121
+char z	39,-4,-8,37,45	0	z	122
+char {	35,1,-19,44,69	2	braceleft	123
+char lC	"
+char |	22,7,-22,15,78	3	bar	124
+char or	"
+char ba	"
+char }	35,-13,-19,30,69	2	braceright	125
+char rC	"
+char ti	57,5,17,52,33	0	asciitilde	126
+char ¡	39,2,-21,32,49	1	exclamdown	161
+char !!	"
+char r!	"
+char ¢	50,4,-14,44,58	0	cent	162
+char c|	"
+char ct	"
+char £	50,-3,-1,51,68	2	sterling	163
+char L-	"
+char ps	"
+char ⁄	17,-17,-1,32,68	2	fraction	164
+char fr	"
+char ¥	50,3,0,63,67	2	yen	165
+char Y-	"
+char yn	"
+char ƒ	50,-9,-16,54,71	2	florin	166
+char fn	"
+char §	50,4,-14,46,69	2	section	167
+char so	"
+char sc	"
+char ¤	50,-3,3,53,59	2	currency	168
+char xo	"
+char cr	"
+char aq	28,13,40,27,69	2	quotesingle	169
+char “	50,5,37,51,69	2	quotedblleft	170
+char ``	"
+char lq	"
+char «	50,1,3,47,42	0	guillemotleft	171
+char <<	"
+char Fo	"
+char ‹	33,3,3,30,42	0	guilsinglleft	172
+char fo	"
+char ›	33,1,3,28,42	0	guilsinglright	173
+char fc	"
+char ﬁ	56,-19,-21,51,70	3	fi	174
+char fi	"
+char ﬂ	56,-19,-21,55,70	3	fl	175
+char fl	"
+char –	50,-4,18,48,27	0	endash	177
+char en	"
+char \-	"
+char †	50,9,-15,49,69	2	dagger	178
+char dg	"
+char ‡	50,1,-14,49,69	2	daggerdbl	179
+char dd	"
+char ·	25,5,26,20,41	0	periodcentered	180
+char .^	"
+char ¶	50,-6,-19,56,67	2	paragraph	182
+char P!	"
+char pg	"
+char •	35,0,18,35,53	0	bullet	183
+char bu	"
+char ‚	33,-1,-18,20,13	0	quotesinglbase	184
+char bq	"
+char „	50,-6,-18,40,13	0	quotedblbase	185
+char ”	50,5,37,51,69	2	quotedblright	186
+char ''	"
+char rq	"
+char »	50,1,3,47,42	0	guillemotright	187
+char >>	"
+char Fc	"
+char …	100,4,-1,85,14	0	ellipsis	188
+char el	"
+char ‰	100,1,-3,100,71	2	perthousand	189
+char %0	"
+char ¿	50,3,-21,42,49	1	questiondown	191
+char ??	"
+char r?	"
+char ga	33,9,52,30,70	2	grave	193
+char \`	"
+char ´	33,14,52,38,70	2	acute	194
+char aa	"
+char \'	"
+char ˆ	33,4,52,37,69	2	circumflex	195
+char ^	"
+char ^a	"
+char ˜	33,5,54,41,66	2	tilde	196
+char ~	"
+char ¯	33,5,55,39,62	2	macron	197
+char -a	"
+char ˘	33,7,52,39,68	2	breve	198
+char Ua	"
+char ˙	33,16,55,30,68	2	dotaccent	199
+char .a	"
+char ¨	33,6,55,40,68	2	dieresis	200
+char ""	"
+char :a	"
+char ˚	33,13,52,34,73	2	ring	202
+char oa	"
+char ¸	33,-8,-22,16,1	1	cedilla	203
+char ,,	"
+char ,a	"
+char ˝	33,7,52,50,70	2	hungarumlaut	205
+char "a	"
+char ˛	33,2,-18,24,3	0	ogonek	206
+char Ca	"
+char ˇ	33,8,52,41,69	2	caron	207
+char va	"
+char —	100,-4,18,98,27	0	emdash	208
+char em	"
+char --	"
+char Æ	94,-6,0,92,67	2	AE	225
+char AE	"
+char ª	27,2,40,33,69	2	ordfeminine	227
+char a_	"
+char Ł	61,-2,0,59,67	2	Lslash	232
+char Ø	72,3,-13,69,76	2	Oslash	233
+char O/	"
+char Œ	94,2,-1,95,68	2	OE	234
+char OE	"
+char º	30,6,40,35,69	2	ordmasculine	235
+char o_	"
+char æ	72,-1,-1,67,46	0	ae	241
+char ae	"
+char ı	28,0,-1,24,46	0	dotlessi	245
+char ł	28,-1,-1,31,70	2	lslash	248
+char ø	50,0,-12,44,56	0	oslash	249
+char o/	"
+char œ	72,1,-1,67,46	0	oe	250
+char oe	"
+char ß	50,-20,-20,47,71	3	germandbls	251
+char ss	"
+char Ï	39,-3,0,45,86	2	Idieresis	
+char I:	"
+char é	44,1,-1,44,70	2	eacute	
+char e'	"
+char ă	50,-2,-1,47,68	2	abreve	
+char ű	56,2,-1,61,70	2	uhungarumlaut	
+char u"	"
+char ě	44,1,-1,47,69	2	ecaron	
+char e<	"
+char Ÿ	61,7,0,66,86	2	Ydieresis	
+char Y:	"
+char ÷	57,3,-3,54,54	0	divide	
+char di	"
+char -:	"
+char Ý	61,7,0,66,90	2	Yacute	
+char Y'	"
+char Â	67,-7,0,59,90	2	Acircumflex	
+char A^	"
+char á	50,-2,-1,46,70	2	aacute	
+char a'	"
+char Û	72,7,-2,74,90	2	Ucircumflex	
+char U^	"
+char ý	44,-9,-21,44,70	3	yacute	
+char y'	"
+char ș	39,-2,-22,33,46	1	scommaaccent	
+char ê	44,1,-1,42,69	2	ecircumflex	
+char e^	"
+char Ů	72,7,-2,74,92	2	Uring	
+char U*	"
+char Ü	72,7,-2,74,86	2	Udieresis	
+char U:	"
+char ą	50,-2,-18,46,46	0	aogonek	
+char Ú	72,7,-2,74,90	2	Uacute	
+char U'	"
+char ų	56,2,-18,49,46	0	uogonek	
+char Ë	67,-3,0,65,86	2	Edieresis	
+char E:	"
+char Đ	72,-3,0,70,67	2	Dcroat	
+char 	25,-4,-22,13,-5	1	commaaccent	
+char ©	75,3,-2,72,69	2	copyright	
+char co	"
+char Ē	67,-3,0,65,83	2	Emacron	
+char č	44,-1,-1,47,69	2	ccaron	
+char c<	"
+char å	50,-2,-1,46,73	2	aring	
+char a*	"
+char Ņ	72,-3,-22,75,67	3	Ncommaaccent	
+char ĺ	28,0,-1,39,90	2	lacute	
+char à	50,-2,-1,46,70	2	agrave	
+char a`	"
+char Ţ	61,5,-22,65,67	3	Tcommaaccent	
+char Ć	67,3,-2,68,90	2	Cacute	
+char ã	50,-2,-1,49,66	2	atilde	
+char a~	"
+char Ė	67,-3,0,65,86	2	Edotaccent	
+char š	39,-2,-1,42,69	2	scaron	
+char s<	"
+char ş	39,-2,-22,33,46	1	scedilla	
+char í	28,0,-1,35,70	2	iacute	
+char i'	"
+char ◊	49,1,0,48,75	2	lozenge	
+char lz	"
+char Ř	67,-3,0,62,90	2	Rcaron	
+char R<	"
+char Ģ	72,2,-22,71,69	3	Gcommaaccent	
+char û	56,2,-1,49,69	2	ucircumflex	
+char u^	"
+char â	50,-2,-1,46,69	2	acircumflex	
+char a^	"
+char Ā	67,-7,0,59,83	2	Amacron	
+char ř	39,-2,0,42,69	2	rcaron	
+char r<	"
+char ç	44,-1,-22,39,46	1	ccedilla	
+char c,	"
+char Ż	61,-1,0,59,86	2	Zdotaccent	
+char Þ	61,-3,0,57,67	2	Thorn	
+char TH	"
+char Ō	72,3,-2,69,83	2	Omacron	
+char Ŕ	67,-3,0,62,90	2	Racute	
+char Ś	56,0,-2,53,90	2	Sacute	
+char ď	61,-2,-1,68,71	2	dcaron	
+char d<	"
+char Ū	72,7,-2,74,83	2	Umacron	
+char ů	56,2,-1,49,73	2	uring	
+char u*	"
+char ³	30,2,27,32,68	2	threesuperior	
+char 3^	"
+char Ò	72,3,-2,69,90	2	Ograve	
+char O`	"
+char À	67,-7,0,59,90	2	Agrave	
+char A`	"
+char Ă	67,-7,0,59,89	2	Abreve	
+char ×	57,5,2,52,49	0	multiply	
+char xx	"
+char mu	"
+char ú	56,2,-1,49,70	2	uacute	
+char u'	"
+char Ť	61,5,0,65,90	2	Tcaron	
+char T<	"
+char ∂	49,1,-2,49,75	2	partialdiff	
+char pd	"
+char ÿ	44,-9,-21,44,66	3	ydieresis	
+char y:	"
+char Ń	72,-3,-2,75,90	2	Nacute	
+char î	28,0,-1,32,69	2	icircumflex	
+char i^	"
+char Ê	67,-3,0,65,90	2	Ecircumflex	
+char E^	"
+char ä	50,-2,-1,48,66	2	adieresis	
+char a:	"
+char ë	44,1,-1,45,66	2	edieresis	
+char e:	"
+char ć	44,-1,-1,44,70	2	cacute	
+char ń	56,-1,-1,49,70	2	nacute	
+char ū	56,2,-1,49,62	2	umacron	
+char Ň	72,-3,-2,75,90	2	Ncaron	
+char Í	39,-3,0,43,90	2	Iacute	
+char I'	"
+char ±	57,3,0,54,51	0	plusminus	
+char +-	"
+char ¦	22,7,-14,15,71	2	brokenbar	
+char ||	"
+char ®	75,3,-2,72,69	2	registered	
+char ro	"
+char rg	"
+char Ğ	72,2,-2,71,89	2	Gbreve	
+char İ	39,-3,0,41,86	2	Idotaccent	
+char ∑	60,1,-1,59,71	2	summation	
+char su	"
+char È	67,-3,0,65,90	2	Egrave	
+char E`	"
+char ŕ	39,-2,0,41,70	2	racute	
+char ō	50,0,-1,46,62	2	omacron	
+char Ź	61,-1,0,59,90	2	Zacute	
+char Ž	61,-1,0,59,90	2	Zcaron	
+char Z<	"
+char ≥	55,3,0,52,70	2	greaterequal	
+char >=	"
+char Ð	72,-3,0,70,67	2	Eth	
+char D-	"
+char Ç	67,3,-22,68,69	3	Ccedilla	
+char C,	"
+char ļ	28,-4,-22,29,70	3	lcommaaccent	
+char ť	37,-1,-1,43,75	2	tcaron	
+char t<	"
+char ę	44,1,-18,40,46	0	eogonek	
+char Ų	72,7,-18,74,67	2	Uogonek	
+char Á	67,-7,0,59,90	2	Aacute	
+char A'	"
+char Ä	67,-7,0,59,86	2	Adieresis	
+char A:	"
+char A"	"
+char è	44,1,-1,40,70	2	egrave	
+char e`	"
+char ź	39,-4,-8,41,70	2	zacute	
+char į	28,-2,-18,26,68	2	iogonek	
+char Ó	72,3,-2,69,90	2	Oacute	
+char O'	"
+char ó	50,0,-1,46,70	2	oacute	
+char o'	"
+char ā	50,-2,-1,47,62	2	amacron	
+char ś	39,-2,-1,41,70	2	sacute	
+char ï	28,0,-1,36,66	2	idieresis	
+char i:	"
+char Ô	72,3,-2,69,90	2	Ocircumflex	
+char O^	"
+char Ù	72,7,-2,74,90	2	Ugrave	
+char U`	"
+char ∆	61,1,0,61,69	2	Delta	
+char *D	"
+char Δ	"
+char þ	50,-12,-21,45,70	3	thorn	
+char th	"
+char ²	30,0,27,31,68	2	twosuperior	
+char 2^	"
+char Ö	72,3,-2,69,86	2	Odieresis	
+char O:	"
+char µ	58,-6,-21,52,45	1	mu	
+char /u	"
+char *m	"
+char μ	"
+char ì	28,0,-1,26,70	2	igrave	
+char i`	"
+char ő	50,0,-1,58,70	2	ohungarumlaut	
+char o"	"
+char Ę	67,-3,-18,65,67	2	Eogonek	
+char đ	50,-2,-1,55,70	2	dcroat	
+char ¾	75,1,-1,73,68	2	threequarters	
+char 34	"
+char Ş	56,0,-22,53,69	3	Scedilla	
+char ľ	38,0,-1,45,71	2	lcaron	
+char Ķ	67,-2,-22,70,67	3	Kcommaaccent	
+char Ĺ	61,-2,0,59,90	2	Lacute	
+char ™	100,3,26,97,67	2	trademark	
+char tm	"
+char ė	44,1,-1,40,66	2	edotaccent	
+char Ì	39,-3,0,41,90	2	Igrave	
+char I`	"
+char Ī	39,-3,0,46,83	2	Imacron	
+char Ľ	61,-2,0,67,72	2	Lcaron	
+char ½	75,-1,-1,72,68	2	onehalf	
+char 12	"
+char ≤	55,3,0,53,70	2	lessequal	
+char <=	"
+char ô	50,0,-1,45,69	2	ocircumflex	
+char o^	"
+char ñ	56,-1,-1,50,66	2	ntilde	
+char n~	"
+char Ű	72,7,-2,74,90	2	Uhungarumlaut	
+char U"	"
+char É	67,-3,0,65,90	2	Eacute	
+char E'	"
+char ē	44,1,-1,44,62	2	emacron	
+char ğ	50,-5,-20,48,68	3	gbreve	
+char ¼	75,1,-1,72,68	2	onequarter	
+char 14	"
+char Š	56,0,-2,55,90	2	Scaron	
+char S<	"
+char Ș	56,0,-22,53,69	3	Scommaaccent	
+char Ő	72,3,-2,72,90	2	Ohungarumlaut	
+char O"	"
+char °	40,8,40,37,68	2	degree	
+char 0^	"
+char de	"
+char ò	50,0,-1,44,70	2	ograve	
+char o`	"
+char Č	67,3,-2,68,90	2	Ccaron	
+char C<	"
+char ù	56,2,-1,49,70	2	ugrave	
+char u`	"
+char √	55,1,-5,51,85	2	radical	
+char sr	"
+char Ď	72,-5,0,69,90	2	Dcaron	
+char D<	"
+char ŗ	39,-7,-22,39,46	1	rcommaaccent	
+char Ñ	72,-3,-2,75,86	2	Ntilde	
+char N~	"
+char õ	50,0,-1,49,66	2	otilde	
+char o~	"
+char Ŗ	67,-3,-22,62,67	3	Rcommaaccent	
+char Ļ	61,-2,-22,59,67	3	Lcommaaccent	
+char Ã	67,-7,0,59,86	2	Atilde	
+char A~	"
+char Ą	67,-7,-18,60,68	2	Aogonek	
+char Å	67,-7,0,59,92	2	Aring	
+char A*	"
+char Õ	72,3,-2,69,86	2	Otilde	
+char O~	"
+char ż	39,-4,-8,37,66	2	zdotaccent	
+char Ě	67,-3,0,65,90	2	Ecaron	
+char Į	39,-3,-18,41,67	2	Iogonek	
+char ķ	50,-2,-22,48,70	3	kcommaaccent	
+char −	61,5,21,56,30	0	minus	
+char mi	"
+char Î	39,-3,0,45,90	2	Icircumflex	
+char I^	"
+char ň	56,-1,-1,52,69	2	ncaron	
+char n<	"
+char ţ	28,-6,-22,28,59	3	tcommaaccent	
+char ¬	61,5,11,56,40	0	logicalnot	
+char -,	"
+char no	"
+char ö	50,0,-1,47,66	2	odieresis	
+char o:	"
+char ü	56,2,-1,50,66	2	udieresis	
+char u:	"
+char ≠	55,2,-5,54,57	0	notequal	
+char !=	"
+char ģ	50,-5,-20,48,77	3	gcommaaccent	
+char ð	50,0,-1,45,70	2	eth	
+char d-	"
+char ž	39,-4,-8,42,69	2	zcaron	
+char z<	"
+char ņ	56,-1,-22,49,46	1	ncommaaccent	
+char ¹	30,3,27,30,68	2	onesuperior	
+char 1^	"
+char ī	28,0,-1,29,62	2	imacron	
+char €	50	0	Euro	
+char Eu	"
+kern A	C	-7
+kern A	Cacute	-7
+kern A	Ccaron	-7
+kern A	Ccedilla	-7
+kern A	G	-6
+kern A	Gbreve	-6
+kern A	Gcommaaccent	-6
+kern A	O	-5
+kern A	Oacute	-5
+kern A	Ocircumflex	-5
+kern A	Odieresis	-5
+kern A	Ograve	-5
+kern A	Ohungarumlaut	-5
+kern A	Omacron	-5
+kern A	Oslash	-5
+kern A	Otilde	-5
+kern A	Q	-6
+kern A	T	-6
+kern A	Tcaron	-6
+kern A	Tcommaaccent	-6
+kern A	U	-5
+kern A	Uacute	-5
+kern A	Ucircumflex	-5
+kern A	Udieresis	-5
+kern A	Ugrave	-5
+kern A	Uhungarumlaut	-5
+kern A	Umacron	-5
+kern A	Uogonek	-5
+kern A	Uring	-5
+kern A	V	-10
+kern A	W	-10
+kern A	Y	-7
+kern A	Yacute	-7
+kern A	Ydieresis	-7
+kern A	quoteright	-7
+kern A	u	-3
+kern A	uacute	-3
+kern A	ucircumflex	-3
+kern A	udieresis	-3
+kern A	ugrave	-3
+kern A	uhungarumlaut	-3
+kern A	umacron	-3
+kern A	uogonek	-3
+kern A	uring	-3
+kern A	v	-7
+kern A	w	-7
+kern A	y	-7
+kern A	yacute	-7
+kern A	ydieresis	-7
+kern Aacute	C	-7
+kern Aacute	Cacute	-7
+kern Aacute	Ccaron	-7
+kern Aacute	Ccedilla	-7
+kern Aacute	G	-6
+kern Aacute	Gbreve	-6
+kern Aacute	Gcommaaccent	-6
+kern Aacute	O	-5
+kern Aacute	Oacute	-5
+kern Aacute	Ocircumflex	-5
+kern Aacute	Odieresis	-5
+kern Aacute	Ograve	-5
+kern Aacute	Ohungarumlaut	-5
+kern Aacute	Omacron	-5
+kern Aacute	Oslash	-5
+kern Aacute	Otilde	-5
+kern Aacute	Q	-6
+kern Aacute	T	-6
+kern Aacute	Tcaron	-6
+kern Aacute	Tcommaaccent	-6
+kern Aacute	U	-5
+kern Aacute	Uacute	-5
+kern Aacute	Ucircumflex	-5
+kern Aacute	Udieresis	-5
+kern Aacute	Ugrave	-5
+kern Aacute	Uhungarumlaut	-5
+kern Aacute	Umacron	-5
+kern Aacute	Uogonek	-5
+kern Aacute	Uring	-5
+kern Aacute	V	-10
+kern Aacute	W	-10
+kern Aacute	Y	-7
+kern Aacute	Yacute	-7
+kern Aacute	Ydieresis	-7
+kern Aacute	quoteright	-7
+kern Aacute	u	-3
+kern Aacute	uacute	-3
+kern Aacute	ucircumflex	-3
+kern Aacute	udieresis	-3
+kern Aacute	ugrave	-3
+kern Aacute	uhungarumlaut	-3
+kern Aacute	umacron	-3
+kern Aacute	uogonek	-3
+kern Aacute	uring	-3
+kern Aacute	v	-7
+kern Aacute	w	-7
+kern Aacute	y	-7
+kern Aacute	yacute	-7
+kern Aacute	ydieresis	-7
+kern Abreve	C	-7
+kern Abreve	Cacute	-7
+kern Abreve	Ccaron	-7
+kern Abreve	Ccedilla	-7
+kern Abreve	G	-6
+kern Abreve	Gbreve	-6
+kern Abreve	Gcommaaccent	-6
+kern Abreve	O	-5
+kern Abreve	Oacute	-5
+kern Abreve	Ocircumflex	-5
+kern Abreve	Odieresis	-5
+kern Abreve	Ograve	-5
+kern Abreve	Ohungarumlaut	-5
+kern Abreve	Omacron	-5
+kern Abreve	Oslash	-5
+kern Abreve	Otilde	-5
+kern Abreve	Q	-6
+kern Abreve	T	-6
+kern Abreve	Tcaron	-6
+kern Abreve	Tcommaaccent	-6
+kern Abreve	U	-5
+kern Abreve	Uacute	-5
+kern Abreve	Ucircumflex	-5
+kern Abreve	Udieresis	-5
+kern Abreve	Ugrave	-5
+kern Abreve	Uhungarumlaut	-5
+kern Abreve	Umacron	-5
+kern Abreve	Uogonek	-5
+kern Abreve	Uring	-5
+kern Abreve	V	-10
+kern Abreve	W	-10
+kern Abreve	Y	-7
+kern Abreve	Yacute	-7
+kern Abreve	Ydieresis	-7
+kern Abreve	quoteright	-7
+kern Abreve	u	-3
+kern Abreve	uacute	-3
+kern Abreve	ucircumflex	-3
+kern Abreve	udieresis	-3
+kern Abreve	ugrave	-3
+kern Abreve	uhungarumlaut	-3
+kern Abreve	umacron	-3
+kern Abreve	uogonek	-3
+kern Abreve	uring	-3
+kern Abreve	v	-7
+kern Abreve	w	-7
+kern Abreve	y	-7
+kern Abreve	yacute	-7
+kern Abreve	ydieresis	-7
+kern Acircumflex	C	-7
+kern Acircumflex	Cacute	-7
+kern Acircumflex	Ccaron	-7
+kern Acircumflex	Ccedilla	-7
+kern Acircumflex	G	-6
+kern Acircumflex	Gbreve	-6
+kern Acircumflex	Gcommaaccent	-6
+kern Acircumflex	O	-5
+kern Acircumflex	Oacute	-5
+kern Acircumflex	Ocircumflex	-5
+kern Acircumflex	Odieresis	-5
+kern Acircumflex	Ograve	-5
+kern Acircumflex	Ohungarumlaut	-5
+kern Acircumflex	Omacron	-5
+kern Acircumflex	Oslash	-5
+kern Acircumflex	Otilde	-5
+kern Acircumflex	Q	-6
+kern Acircumflex	T	-6
+kern Acircumflex	Tcaron	-6
+kern Acircumflex	Tcommaaccent	-6
+kern Acircumflex	U	-5
+kern Acircumflex	Uacute	-5
+kern Acircumflex	Ucircumflex	-5
+kern Acircumflex	Udieresis	-5
+kern Acircumflex	Ugrave	-5
+kern Acircumflex	Uhungarumlaut	-5
+kern Acircumflex	Umacron	-5
+kern Acircumflex	Uogonek	-5
+kern Acircumflex	Uring	-5
+kern Acircumflex	V	-10
+kern Acircumflex	W	-10
+kern Acircumflex	Y	-7
+kern Acircumflex	Yacute	-7
+kern Acircumflex	Ydieresis	-7
+kern Acircumflex	quoteright	-7
+kern Acircumflex	u	-3
+kern Acircumflex	uacute	-3
+kern Acircumflex	ucircumflex	-3
+kern Acircumflex	udieresis	-3
+kern Acircumflex	ugrave	-3
+kern Acircumflex	uhungarumlaut	-3
+kern Acircumflex	umacron	-3
+kern Acircumflex	uogonek	-3
+kern Acircumflex	uring	-3
+kern Acircumflex	v	-7
+kern Acircumflex	w	-7
+kern Acircumflex	y	-7
+kern Acircumflex	yacute	-7
+kern Acircumflex	ydieresis	-7
+kern Adieresis	C	-7
+kern Adieresis	Cacute	-7
+kern Adieresis	Ccaron	-7
+kern Adieresis	Ccedilla	-7
+kern Adieresis	G	-6
+kern Adieresis	Gbreve	-6
+kern Adieresis	Gcommaaccent	-6
+kern Adieresis	O	-5
+kern Adieresis	Oacute	-5
+kern Adieresis	Ocircumflex	-5
+kern Adieresis	Odieresis	-5
+kern Adieresis	Ograve	-5
+kern Adieresis	Ohungarumlaut	-5
+kern Adieresis	Omacron	-5
+kern Adieresis	Oslash	-5
+kern Adieresis	Otilde	-5
+kern Adieresis	Q	-6
+kern Adieresis	T	-6
+kern Adieresis	Tcaron	-6
+kern Adieresis	Tcommaaccent	-6
+kern Adieresis	U	-5
+kern Adieresis	Uacute	-5
+kern Adieresis	Ucircumflex	-5
+kern Adieresis	Udieresis	-5
+kern Adieresis	Ugrave	-5
+kern Adieresis	Uhungarumlaut	-5
+kern Adieresis	Umacron	-5
+kern Adieresis	Uogonek	-5
+kern Adieresis	Uring	-5
+kern Adieresis	V	-10
+kern Adieresis	W	-10
+kern Adieresis	Y	-7
+kern Adieresis	Yacute	-7
+kern Adieresis	Ydieresis	-7
+kern Adieresis	quoteright	-7
+kern Adieresis	u	-3
+kern Adieresis	uacute	-3
+kern Adieresis	ucircumflex	-3
+kern Adieresis	udieresis	-3
+kern Adieresis	ugrave	-3
+kern Adieresis	uhungarumlaut	-3
+kern Adieresis	umacron	-3
+kern Adieresis	uogonek	-3
+kern Adieresis	uring	-3
+kern Adieresis	v	-7
+kern Adieresis	w	-7
+kern Adieresis	y	-7
+kern Adieresis	yacute	-7
+kern Adieresis	ydieresis	-7
+kern Agrave	C	-7
+kern Agrave	Cacute	-7
+kern Agrave	Ccaron	-7
+kern Agrave	Ccedilla	-7
+kern Agrave	G	-6
+kern Agrave	Gbreve	-6
+kern Agrave	Gcommaaccent	-6
+kern Agrave	O	-5
+kern Agrave	Oacute	-5
+kern Agrave	Ocircumflex	-5
+kern Agrave	Odieresis	-5
+kern Agrave	Ograve	-5
+kern Agrave	Ohungarumlaut	-5
+kern Agrave	Omacron	-5
+kern Agrave	Oslash	-5
+kern Agrave	Otilde	-5
+kern Agrave	Q	-6
+kern Agrave	T	-6
+kern Agrave	Tcaron	-6
+kern Agrave	Tcommaaccent	-6
+kern Agrave	U	-5
+kern Agrave	Uacute	-5
+kern Agrave	Ucircumflex	-5
+kern Agrave	Udieresis	-5
+kern Agrave	Ugrave	-5
+kern Agrave	Uhungarumlaut	-5
+kern Agrave	Umacron	-5
+kern Agrave	Uogonek	-5
+kern Agrave	Uring	-5
+kern Agrave	V	-10
+kern Agrave	W	-10
+kern Agrave	Y	-7
+kern Agrave	Yacute	-7
+kern Agrave	Ydieresis	-7
+kern Agrave	quoteright	-7
+kern Agrave	u	-3
+kern Agrave	uacute	-3
+kern Agrave	ucircumflex	-3
+kern Agrave	udieresis	-3
+kern Agrave	ugrave	-3
+kern Agrave	uhungarumlaut	-3
+kern Agrave	umacron	-3
+kern Agrave	uogonek	-3
+kern Agrave	uring	-3
+kern Agrave	v	-7
+kern Agrave	w	-7
+kern Agrave	y	-7
+kern Agrave	yacute	-7
+kern Agrave	ydieresis	-7
+kern Amacron	C	-7
+kern Amacron	Cacute	-7
+kern Amacron	Ccaron	-7
+kern Amacron	Ccedilla	-7
+kern Amacron	G	-6
+kern Amacron	Gbreve	-6
+kern Amacron	Gcommaaccent	-6
+kern Amacron	O	-5
+kern Amacron	Oacute	-5
+kern Amacron	Ocircumflex	-5
+kern Amacron	Odieresis	-5
+kern Amacron	Ograve	-5
+kern Amacron	Ohungarumlaut	-5
+kern Amacron	Omacron	-5
+kern Amacron	Oslash	-5
+kern Amacron	Otilde	-5
+kern Amacron	Q	-6
+kern Amacron	T	-6
+kern Amacron	Tcaron	-6
+kern Amacron	Tcommaaccent	-6
+kern Amacron	U	-5
+kern Amacron	Uacute	-5
+kern Amacron	Ucircumflex	-5
+kern Amacron	Udieresis	-5
+kern Amacron	Ugrave	-5
+kern Amacron	Uhungarumlaut	-5
+kern Amacron	Umacron	-5
+kern Amacron	Uogonek	-5
+kern Amacron	Uring	-5
+kern Amacron	V	-10
+kern Amacron	W	-10
+kern Amacron	Y	-7
+kern Amacron	Yacute	-7
+kern Amacron	Ydieresis	-7
+kern Amacron	quoteright	-7
+kern Amacron	u	-3
+kern Amacron	uacute	-3
+kern Amacron	ucircumflex	-3
+kern Amacron	udieresis	-3
+kern Amacron	ugrave	-3
+kern Amacron	uhungarumlaut	-3
+kern Amacron	umacron	-3
+kern Amacron	uogonek	-3
+kern Amacron	uring	-3
+kern Amacron	v	-7
+kern Amacron	w	-7
+kern Amacron	y	-7
+kern Amacron	yacute	-7
+kern Amacron	ydieresis	-7
+kern Aogonek	C	-7
+kern Aogonek	Cacute	-7
+kern Aogonek	Ccaron	-7
+kern Aogonek	Ccedilla	-7
+kern Aogonek	G	-6
+kern Aogonek	Gbreve	-6
+kern Aogonek	Gcommaaccent	-6
+kern Aogonek	O	-5
+kern Aogonek	Oacute	-5
+kern Aogonek	Ocircumflex	-5
+kern Aogonek	Odieresis	-5
+kern Aogonek	Ograve	-5
+kern Aogonek	Ohungarumlaut	-5
+kern Aogonek	Omacron	-5
+kern Aogonek	Oslash	-5
+kern Aogonek	Otilde	-5
+kern Aogonek	Q	-6
+kern Aogonek	T	-6
+kern Aogonek	Tcaron	-6
+kern Aogonek	Tcommaaccent	-6
+kern Aogonek	U	-5
+kern Aogonek	Uacute	-5
+kern Aogonek	Ucircumflex	-5
+kern Aogonek	Udieresis	-5
+kern Aogonek	Ugrave	-5
+kern Aogonek	Uhungarumlaut	-5
+kern Aogonek	Umacron	-5
+kern Aogonek	Uogonek	-5
+kern Aogonek	Uring	-5
+kern Aogonek	V	-10
+kern Aogonek	W	-10
+kern Aogonek	Y	-7
+kern Aogonek	Yacute	-7
+kern Aogonek	Ydieresis	-7
+kern Aogonek	quoteright	-7
+kern Aogonek	u	-3
+kern Aogonek	uacute	-3
+kern Aogonek	ucircumflex	-3
+kern Aogonek	udieresis	-3
+kern Aogonek	ugrave	-3
+kern Aogonek	uhungarumlaut	-3
+kern Aogonek	umacron	-3
+kern Aogonek	uogonek	-3
+kern Aogonek	uring	-3
+kern Aogonek	v	-7
+kern Aogonek	w	-7
+kern Aogonek	y	-3
+kern Aogonek	yacute	-3
+kern Aogonek	ydieresis	-3
+kern Aring	C	-7
+kern Aring	Cacute	-7
+kern Aring	Ccaron	-7
+kern Aring	Ccedilla	-7
+kern Aring	G	-6
+kern Aring	Gbreve	-6
+kern Aring	Gcommaaccent	-6
+kern Aring	O	-5
+kern Aring	Oacute	-5
+kern Aring	Ocircumflex	-5
+kern Aring	Odieresis	-5
+kern Aring	Ograve	-5
+kern Aring	Ohungarumlaut	-5
+kern Aring	Omacron	-5
+kern Aring	Oslash	-5
+kern Aring	Otilde	-5
+kern Aring	Q	-6
+kern Aring	T	-6
+kern Aring	Tcaron	-6
+kern Aring	Tcommaaccent	-6
+kern Aring	U	-5
+kern Aring	Uacute	-5
+kern Aring	Ucircumflex	-5
+kern Aring	Udieresis	-5
+kern Aring	Ugrave	-5
+kern Aring	Uhungarumlaut	-5
+kern Aring	Umacron	-5
+kern Aring	Uogonek	-5
+kern Aring	Uring	-5
+kern Aring	V	-10
+kern Aring	W	-10
+kern Aring	Y	-7
+kern Aring	Yacute	-7
+kern Aring	Ydieresis	-7
+kern Aring	quoteright	-7
+kern Aring	u	-3
+kern Aring	uacute	-3
+kern Aring	ucircumflex	-3
+kern Aring	udieresis	-3
+kern Aring	ugrave	-3
+kern Aring	uhungarumlaut	-3
+kern Aring	umacron	-3
+kern Aring	uogonek	-3
+kern Aring	uring	-3
+kern Aring	v	-7
+kern Aring	w	-7
+kern Aring	y	-7
+kern Aring	yacute	-7
+kern Aring	ydieresis	-7
+kern Atilde	C	-7
+kern Atilde	Cacute	-7
+kern Atilde	Ccaron	-7
+kern Atilde	Ccedilla	-7
+kern Atilde	G	-6
+kern Atilde	Gbreve	-6
+kern Atilde	Gcommaaccent	-6
+kern Atilde	O	-5
+kern Atilde	Oacute	-5
+kern Atilde	Ocircumflex	-5
+kern Atilde	Odieresis	-5
+kern Atilde	Ograve	-5
+kern Atilde	Ohungarumlaut	-5
+kern Atilde	Omacron	-5
+kern Atilde	Oslash	-5
+kern Atilde	Otilde	-5
+kern Atilde	Q	-6
+kern Atilde	T	-6
+kern Atilde	Tcaron	-6
+kern Atilde	Tcommaaccent	-6
+kern Atilde	U	-5
+kern Atilde	Uacute	-5
+kern Atilde	Ucircumflex	-5
+kern Atilde	Udieresis	-5
+kern Atilde	Ugrave	-5
+kern Atilde	Uhungarumlaut	-5
+kern Atilde	Umacron	-5
+kern Atilde	Uogonek	-5
+kern Atilde	Uring	-5
+kern Atilde	V	-10
+kern Atilde	W	-10
+kern Atilde	Y	-7
+kern Atilde	Yacute	-7
+kern Atilde	Ydieresis	-7
+kern Atilde	quoteright	-7
+kern Atilde	u	-3
+kern Atilde	uacute	-3
+kern Atilde	ucircumflex	-3
+kern Atilde	udieresis	-3
+kern Atilde	ugrave	-3
+kern Atilde	uhungarumlaut	-3
+kern Atilde	umacron	-3
+kern Atilde	uogonek	-3
+kern Atilde	uring	-3
+kern Atilde	v	-7
+kern Atilde	w	-7
+kern Atilde	y	-7
+kern Atilde	yacute	-7
+kern Atilde	ydieresis	-7
+kern B	A	-3
+kern B	Aacute	-3
+kern B	Abreve	-3
+kern B	Acircumflex	-3
+kern B	Adieresis	-3
+kern B	Agrave	-3
+kern B	Amacron	-3
+kern B	Aogonek	-3
+kern B	Aring	-3
+kern B	Atilde	-3
+kern B	U	-1
+kern B	Uacute	-1
+kern B	Ucircumflex	-1
+kern B	Udieresis	-1
+kern B	Ugrave	-1
+kern B	Uhungarumlaut	-1
+kern B	Umacron	-1
+kern B	Uogonek	-1
+kern B	Uring	-1
+kern D	A	-3
+kern D	Aacute	-3
+kern D	Abreve	-3
+kern D	Acircumflex	-3
+kern D	Adieresis	-3
+kern D	Agrave	-3
+kern D	Amacron	-3
+kern D	Aogonek	-3
+kern D	Aring	-3
+kern D	Atilde	-3
+kern D	V	-5
+kern D	W	-4
+kern D	Y	-5
+kern D	Yacute	-5
+kern D	Ydieresis	-5
+kern Dcaron	A	-3
+kern Dcaron	Aacute	-3
+kern Dcaron	Abreve	-3
+kern Dcaron	Acircumflex	-3
+kern Dcaron	Adieresis	-3
+kern Dcaron	Agrave	-3
+kern Dcaron	Amacron	-3
+kern Dcaron	Aogonek	-3
+kern Dcaron	Aring	-3
+kern Dcaron	Atilde	-3
+kern Dcaron	V	-5
+kern Dcaron	W	-4
+kern Dcaron	Y	-5
+kern Dcaron	Yacute	-5
+kern Dcaron	Ydieresis	-5
+kern Dcroat	A	-3
+kern Dcroat	Aacute	-3
+kern Dcroat	Abreve	-3
+kern Dcroat	Acircumflex	-3
+kern Dcroat	Adieresis	-3
+kern Dcroat	Agrave	-3
+kern Dcroat	Amacron	-3
+kern Dcroat	Aogonek	-3
+kern Dcroat	Aring	-3
+kern Dcroat	Atilde	-3
+kern Dcroat	V	-5
+kern Dcroat	W	-4
+kern Dcroat	Y	-5
+kern Dcroat	Yacute	-5
+kern Dcroat	Ydieresis	-5
+kern F	A	-10
+kern F	Aacute	-10
+kern F	Abreve	-10
+kern F	Acircumflex	-10
+kern F	Adieresis	-10
+kern F	Agrave	-10
+kern F	Amacron	-10
+kern F	Aogonek	-10
+kern F	Aring	-10
+kern F	Atilde	-10
+kern F	a	-10
+kern F	aacute	-10
+kern F	abreve	-10
+kern F	acircumflex	-10
+kern F	adieresis	-10
+kern F	agrave	-10
+kern F	amacron	-10
+kern F	aogonek	-10
+kern F	aring	-10
+kern F	atilde	-10
+kern F	comma	-13
+kern F	e	-10
+kern F	eacute	-10
+kern F	ecaron	-10
+kern F	ecircumflex	-10
+kern F	edieresis	-10
+kern F	edotaccent	-10
+kern F	egrave	-10
+kern F	emacron	-10
+kern F	eogonek	-10
+kern F	i	-4
+kern F	iacute	-4
+kern F	icircumflex	-4
+kern F	idieresis	-4
+kern F	igrave	-4
+kern F	imacron	-4
+kern F	iogonek	-4
+kern F	o	-7
+kern F	oacute	-7
+kern F	ocircumflex	-7
+kern F	odieresis	-7
+kern F	ograve	-7
+kern F	ohungarumlaut	-7
+kern F	omacron	-7
+kern F	oslash	-7
+kern F	otilde	-7
+kern F	period	-13
+kern F	r	-5
+kern F	racute	-5
+kern F	rcaron	-5
+kern F	rcommaaccent	-5
+kern J	A	-3
+kern J	Aacute	-3
+kern J	Abreve	-3
+kern J	Acircumflex	-3
+kern J	Adieresis	-3
+kern J	Agrave	-3
+kern J	Amacron	-3
+kern J	Aogonek	-3
+kern J	Aring	-3
+kern J	Atilde	-3
+kern J	a	-4
+kern J	aacute	-4
+kern J	abreve	-4
+kern J	acircumflex	-4
+kern J	adieresis	-4
+kern J	agrave	-4
+kern J	amacron	-4
+kern J	aogonek	-4
+kern J	aring	-4
+kern J	atilde	-4
+kern J	comma	-1
+kern J	e	-4
+kern J	eacute	-4
+kern J	ecaron	-4
+kern J	ecircumflex	-4
+kern J	edieresis	-4
+kern J	edotaccent	-4
+kern J	egrave	-4
+kern J	emacron	-4
+kern J	eogonek	-4
+kern J	o	-4
+kern J	oacute	-4
+kern J	ocircumflex	-4
+kern J	odieresis	-4
+kern J	ograve	-4
+kern J	ohungarumlaut	-4
+kern J	omacron	-4
+kern J	oslash	-4
+kern J	otilde	-4
+kern J	period	-1
+kern J	u	-4
+kern J	uacute	-4
+kern J	ucircumflex	-4
+kern J	udieresis	-4
+kern J	ugrave	-4
+kern J	uhungarumlaut	-4
+kern J	umacron	-4
+kern J	uogonek	-4
+kern J	uring	-4
+kern K	O	-3
+kern K	Oacute	-3
+kern K	Ocircumflex	-3
+kern K	Odieresis	-3
+kern K	Ograve	-3
+kern K	Ohungarumlaut	-3
+kern K	Omacron	-3
+kern K	Oslash	-3
+kern K	Otilde	-3
+kern K	e	-3
+kern K	eacute	-3
+kern K	ecaron	-3
+kern K	ecircumflex	-3
+kern K	edieresis	-3
+kern K	edotaccent	-3
+kern K	egrave	-3
+kern K	emacron	-3
+kern K	eogonek	-3
+kern K	o	-3
+kern K	oacute	-3
+kern K	ocircumflex	-3
+kern K	odieresis	-3
+kern K	ograve	-3
+kern K	ohungarumlaut	-3
+kern K	omacron	-3
+kern K	oslash	-3
+kern K	otilde	-3
+kern K	u	-2
+kern K	uacute	-2
+kern K	ucircumflex	-2
+kern K	udieresis	-2
+kern K	ugrave	-2
+kern K	uhungarumlaut	-2
+kern K	umacron	-2
+kern K	uogonek	-2
+kern K	uring	-2
+kern K	y	-2
+kern K	yacute	-2
+kern K	ydieresis	-2
+kern Kcommaaccent	O	-3
+kern Kcommaaccent	Oacute	-3
+kern Kcommaaccent	Ocircumflex	-3
+kern Kcommaaccent	Odieresis	-3
+kern Kcommaaccent	Ograve	-3
+kern Kcommaaccent	Ohungarumlaut	-3
+kern Kcommaaccent	Omacron	-3
+kern Kcommaaccent	Oslash	-3
+kern Kcommaaccent	Otilde	-3
+kern Kcommaaccent	e	-3
+kern Kcommaaccent	eacute	-3
+kern Kcommaaccent	ecaron	-3
+kern Kcommaaccent	ecircumflex	-3
+kern Kcommaaccent	edieresis	-3
+kern Kcommaaccent	edotaccent	-3
+kern Kcommaaccent	egrave	-3
+kern Kcommaaccent	emacron	-3
+kern Kcommaaccent	eogonek	-3
+kern Kcommaaccent	o	-3
+kern Kcommaaccent	oacute	-3
+kern Kcommaaccent	ocircumflex	-3
+kern Kcommaaccent	odieresis	-3
+kern Kcommaaccent	ograve	-3
+kern Kcommaaccent	ohungarumlaut	-3
+kern Kcommaaccent	omacron	-3
+kern Kcommaaccent	oslash	-3
+kern Kcommaaccent	otilde	-3
+kern Kcommaaccent	u	-2
+kern Kcommaaccent	uacute	-2
+kern Kcommaaccent	ucircumflex	-2
+kern Kcommaaccent	udieresis	-2
+kern Kcommaaccent	ugrave	-2
+kern Kcommaaccent	uhungarumlaut	-2
+kern Kcommaaccent	umacron	-2
+kern Kcommaaccent	uogonek	-2
+kern Kcommaaccent	uring	-2
+kern Kcommaaccent	y	-2
+kern Kcommaaccent	yacute	-2
+kern Kcommaaccent	ydieresis	-2
+kern L	T	-2
+kern L	Tcaron	-2
+kern L	Tcommaaccent	-2
+kern L	V	-4
+kern L	W	-4
+kern L	Y	-4
+kern L	Yacute	-4
+kern L	Ydieresis	-4
+kern L	quoteright	-6
+kern L	y	-4
+kern L	yacute	-4
+kern L	ydieresis	-4
+kern Lacute	T	-2
+kern Lacute	Tcaron	-2
+kern Lacute	Tcommaaccent	-2
+kern Lacute	V	-4
+kern Lacute	W	-4
+kern Lacute	Y	-4
+kern Lacute	Yacute	-4
+kern Lacute	Ydieresis	-4
+kern Lacute	quoteright	-6
+kern Lacute	y	-4
+kern Lacute	yacute	-4
+kern Lacute	ydieresis	-4
+kern Lcommaaccent	T	-2
+kern Lcommaaccent	Tcaron	-2
+kern Lcommaaccent	Tcommaaccent	-2
+kern Lcommaaccent	V	-4
+kern Lcommaaccent	W	-4
+kern Lcommaaccent	Y	-4
+kern Lcommaaccent	Yacute	-4
+kern Lcommaaccent	Ydieresis	-4
+kern Lcommaaccent	quoteright	-6
+kern Lcommaaccent	y	-4
+kern Lcommaaccent	yacute	-4
+kern Lcommaaccent	ydieresis	-4
+kern Lslash	T	-2
+kern Lslash	Tcaron	-2
+kern Lslash	Tcommaaccent	-2
+kern Lslash	V	-4
+kern Lslash	W	-4
+kern Lslash	Y	-4
+kern Lslash	Yacute	-4
+kern Lslash	Ydieresis	-4
+kern Lslash	quoteright	-6
+kern Lslash	y	-4
+kern Lslash	yacute	-4
+kern Lslash	ydieresis	-4
+kern N	A	-3
+kern N	Aacute	-3
+kern N	Abreve	-3
+kern N	Acircumflex	-3
+kern N	Adieresis	-3
+kern N	Agrave	-3
+kern N	Amacron	-3
+kern N	Aogonek	-3
+kern N	Aring	-3
+kern N	Atilde	-3
+kern Nacute	A	-3
+kern Nacute	Aacute	-3
+kern Nacute	Abreve	-3
+kern Nacute	Acircumflex	-3
+kern Nacute	Adieresis	-3
+kern Nacute	Agrave	-3
+kern Nacute	Amacron	-3
+kern Nacute	Aogonek	-3
+kern Nacute	Aring	-3
+kern Nacute	Atilde	-3
+kern Ncaron	A	-3
+kern Ncaron	Aacute	-3
+kern Ncaron	Abreve	-3
+kern Ncaron	Acircumflex	-3
+kern Ncaron	Adieresis	-3
+kern Ncaron	Agrave	-3
+kern Ncaron	Amacron	-3
+kern Ncaron	Aogonek	-3
+kern Ncaron	Aring	-3
+kern Ncaron	Atilde	-3
+kern Ncommaaccent	A	-3
+kern Ncommaaccent	Aacute	-3
+kern Ncommaaccent	Abreve	-3
+kern Ncommaaccent	Acircumflex	-3
+kern Ncommaaccent	Adieresis	-3
+kern Ncommaaccent	Agrave	-3
+kern Ncommaaccent	Amacron	-3
+kern Ncommaaccent	Aogonek	-3
+kern Ncommaaccent	Aring	-3
+kern Ncommaaccent	Atilde	-3
+kern Ntilde	A	-3
+kern Ntilde	Aacute	-3
+kern Ntilde	Abreve	-3
+kern Ntilde	Acircumflex	-3
+kern Ntilde	Adieresis	-3
+kern Ntilde	Agrave	-3
+kern Ntilde	Amacron	-3
+kern Ntilde	Aogonek	-3
+kern Ntilde	Aring	-3
+kern Ntilde	Atilde	-3
+kern O	A	-4
+kern O	Aacute	-4
+kern O	Abreve	-4
+kern O	Acircumflex	-4
+kern O	Adieresis	-4
+kern O	Agrave	-4
+kern O	Amacron	-4
+kern O	Aogonek	-4
+kern O	Aring	-4
+kern O	Atilde	-4
+kern O	T	-4
+kern O	Tcaron	-4
+kern O	Tcommaaccent	-4
+kern O	V	-5
+kern O	W	-5
+kern O	X	-4
+kern O	Y	-5
+kern O	Yacute	-5
+kern O	Ydieresis	-5
+kern Oacute	A	-4
+kern Oacute	Aacute	-4
+kern Oacute	Abreve	-4
+kern Oacute	Acircumflex	-4
+kern Oacute	Adieresis	-4
+kern Oacute	Agrave	-4
+kern Oacute	Amacron	-4
+kern Oacute	Aogonek	-4
+kern Oacute	Aring	-4
+kern Oacute	Atilde	-4
+kern Oacute	T	-4
+kern Oacute	Tcaron	-4
+kern Oacute	Tcommaaccent	-4
+kern Oacute	V	-5
+kern Oacute	W	-5
+kern Oacute	X	-4
+kern Oacute	Y	-5
+kern Oacute	Yacute	-5
+kern Oacute	Ydieresis	-5
+kern Ocircumflex	A	-4
+kern Ocircumflex	Aacute	-4
+kern Ocircumflex	Abreve	-4
+kern Ocircumflex	Acircumflex	-4
+kern Ocircumflex	Adieresis	-4
+kern Ocircumflex	Agrave	-4
+kern Ocircumflex	Amacron	-4
+kern Ocircumflex	Aogonek	-4
+kern Ocircumflex	Aring	-4
+kern Ocircumflex	Atilde	-4
+kern Ocircumflex	T	-4
+kern Ocircumflex	Tcaron	-4
+kern Ocircumflex	Tcommaaccent	-4
+kern Ocircumflex	V	-5
+kern Ocircumflex	W	-5
+kern Ocircumflex	X	-4
+kern Ocircumflex	Y	-5
+kern Ocircumflex	Yacute	-5
+kern Ocircumflex	Ydieresis	-5
+kern Odieresis	A	-4
+kern Odieresis	Aacute	-4
+kern Odieresis	Abreve	-4
+kern Odieresis	Acircumflex	-4
+kern Odieresis	Adieresis	-4
+kern Odieresis	Agrave	-4
+kern Odieresis	Amacron	-4
+kern Odieresis	Aogonek	-4
+kern Odieresis	Aring	-4
+kern Odieresis	Atilde	-4
+kern Odieresis	T	-4
+kern Odieresis	Tcaron	-4
+kern Odieresis	Tcommaaccent	-4
+kern Odieresis	V	-5
+kern Odieresis	W	-5
+kern Odieresis	X	-4
+kern Odieresis	Y	-5
+kern Odieresis	Yacute	-5
+kern Odieresis	Ydieresis	-5
+kern Ograve	A	-4
+kern Ograve	Aacute	-4
+kern Ograve	Abreve	-4
+kern Ograve	Acircumflex	-4
+kern Ograve	Adieresis	-4
+kern Ograve	Agrave	-4
+kern Ograve	Amacron	-4
+kern Ograve	Aogonek	-4
+kern Ograve	Aring	-4
+kern Ograve	Atilde	-4
+kern Ograve	T	-4
+kern Ograve	Tcaron	-4
+kern Ograve	Tcommaaccent	-4
+kern Ograve	V	-5
+kern Ograve	W	-5
+kern Ograve	X	-4
+kern Ograve	Y	-5
+kern Ograve	Yacute	-5
+kern Ograve	Ydieresis	-5
+kern Ohungarumlaut	A	-4
+kern Ohungarumlaut	Aacute	-4
+kern Ohungarumlaut	Abreve	-4
+kern Ohungarumlaut	Acircumflex	-4
+kern Ohungarumlaut	Adieresis	-4
+kern Ohungarumlaut	Agrave	-4
+kern Ohungarumlaut	Amacron	-4
+kern Ohungarumlaut	Aogonek	-4
+kern Ohungarumlaut	Aring	-4
+kern Ohungarumlaut	Atilde	-4
+kern Ohungarumlaut	T	-4
+kern Ohungarumlaut	Tcaron	-4
+kern Ohungarumlaut	Tcommaaccent	-4
+kern Ohungarumlaut	V	-5
+kern Ohungarumlaut	W	-5
+kern Ohungarumlaut	X	-4
+kern Ohungarumlaut	Y	-5
+kern Ohungarumlaut	Yacute	-5
+kern Ohungarumlaut	Ydieresis	-5
+kern Omacron	A	-4
+kern Omacron	Aacute	-4
+kern Omacron	Abreve	-4
+kern Omacron	Acircumflex	-4
+kern Omacron	Adieresis	-4
+kern Omacron	Agrave	-4
+kern Omacron	Amacron	-4
+kern Omacron	Aogonek	-4
+kern Omacron	Aring	-4
+kern Omacron	Atilde	-4
+kern Omacron	T	-4
+kern Omacron	Tcaron	-4
+kern Omacron	Tcommaaccent	-4
+kern Omacron	V	-5
+kern Omacron	W	-5
+kern Omacron	X	-4
+kern Omacron	Y	-5
+kern Omacron	Yacute	-5
+kern Omacron	Ydieresis	-5
+kern Oslash	A	-4
+kern Oslash	Aacute	-4
+kern Oslash	Abreve	-4
+kern Oslash	Acircumflex	-4
+kern Oslash	Adieresis	-4
+kern Oslash	Agrave	-4
+kern Oslash	Amacron	-4
+kern Oslash	Aogonek	-4
+kern Oslash	Aring	-4
+kern Oslash	Atilde	-4
+kern Oslash	T	-4
+kern Oslash	Tcaron	-4
+kern Oslash	Tcommaaccent	-4
+kern Oslash	V	-5
+kern Oslash	W	-5
+kern Oslash	X	-4
+kern Oslash	Y	-5
+kern Oslash	Yacute	-5
+kern Oslash	Ydieresis	-5
+kern Otilde	A	-4
+kern Otilde	Aacute	-4
+kern Otilde	Abreve	-4
+kern Otilde	Acircumflex	-4
+kern Otilde	Adieresis	-4
+kern Otilde	Agrave	-4
+kern Otilde	Amacron	-4
+kern Otilde	Aogonek	-4
+kern Otilde	Aring	-4
+kern Otilde	Atilde	-4
+kern Otilde	T	-4
+kern Otilde	Tcaron	-4
+kern Otilde	Tcommaaccent	-4
+kern Otilde	V	-5
+kern Otilde	W	-5
+kern Otilde	X	-4
+kern Otilde	Y	-5
+kern Otilde	Yacute	-5
+kern Otilde	Ydieresis	-5
+kern P	A	-9
+kern P	Aacute	-9
+kern P	Abreve	-9
+kern P	Acircumflex	-9
+kern P	Adieresis	-9
+kern P	Agrave	-9
+kern P	Amacron	-9
+kern P	Aogonek	-9
+kern P	Aring	-9
+kern P	Atilde	-9
+kern P	a	-4
+kern P	aacute	-4
+kern P	abreve	-4
+kern P	acircumflex	-4
+kern P	adieresis	-4
+kern P	agrave	-4
+kern P	amacron	-4
+kern P	aogonek	-4
+kern P	aring	-4
+kern P	atilde	-4
+kern P	comma	-13
+kern P	e	-5
+kern P	eacute	-5
+kern P	ecaron	-5
+kern P	ecircumflex	-5
+kern P	edieresis	-5
+kern P	edotaccent	-5
+kern P	egrave	-5
+kern P	emacron	-5
+kern P	eogonek	-5
+kern P	o	-6
+kern P	oacute	-6
+kern P	ocircumflex	-6
+kern P	odieresis	-6
+kern P	ograve	-6
+kern P	ohungarumlaut	-6
+kern P	omacron	-6
+kern P	oslash	-6
+kern P	otilde	-6
+kern P	period	-13
+kern Q	U	-1
+kern Q	Uacute	-1
+kern Q	Ucircumflex	-1
+kern Q	Udieresis	-1
+kern Q	Ugrave	-1
+kern Q	Uhungarumlaut	-1
+kern Q	Umacron	-1
+kern Q	Uogonek	-1
+kern Q	Uring	-1
+kern R	O	-4
+kern R	Oacute	-4
+kern R	Ocircumflex	-4
+kern R	Odieresis	-4
+kern R	Ograve	-4
+kern R	Ohungarumlaut	-4
+kern R	Omacron	-4
+kern R	Oslash	-4
+kern R	Otilde	-4
+kern R	T	-3
+kern R	Tcaron	-3
+kern R	Tcommaaccent	-3
+kern R	U	-4
+kern R	Uacute	-4
+kern R	Ucircumflex	-4
+kern R	Udieresis	-4
+kern R	Ugrave	-4
+kern R	Uhungarumlaut	-4
+kern R	Umacron	-4
+kern R	Uogonek	-4
+kern R	Uring	-4
+kern R	V	-2
+kern R	W	-2
+kern R	Y	-2
+kern R	Yacute	-2
+kern R	Ydieresis	-2
+kern Racute	O	-4
+kern Racute	Oacute	-4
+kern Racute	Ocircumflex	-4
+kern Racute	Odieresis	-4
+kern Racute	Ograve	-4
+kern Racute	Ohungarumlaut	-4
+kern Racute	Omacron	-4
+kern Racute	Oslash	-4
+kern Racute	Otilde	-4
+kern Racute	T	-3
+kern Racute	Tcaron	-3
+kern Racute	Tcommaaccent	-3
+kern Racute	U	-4
+kern Racute	Uacute	-4
+kern Racute	Ucircumflex	-4
+kern Racute	Udieresis	-4
+kern Racute	Ugrave	-4
+kern Racute	Uhungarumlaut	-4
+kern Racute	Umacron	-4
+kern Racute	Uogonek	-4
+kern Racute	Uring	-4
+kern Racute	V	-2
+kern Racute	W	-2
+kern Racute	Y	-2
+kern Racute	Yacute	-2
+kern Racute	Ydieresis	-2
+kern Rcaron	O	-4
+kern Rcaron	Oacute	-4
+kern Rcaron	Ocircumflex	-4
+kern Rcaron	Odieresis	-4
+kern Rcaron	Ograve	-4
+kern Rcaron	Ohungarumlaut	-4
+kern Rcaron	Omacron	-4
+kern Rcaron	Oslash	-4
+kern Rcaron	Otilde	-4
+kern Rcaron	T	-3
+kern Rcaron	Tcaron	-3
+kern Rcaron	Tcommaaccent	-3
+kern Rcaron	U	-4
+kern Rcaron	Uacute	-4
+kern Rcaron	Ucircumflex	-4
+kern Rcaron	Udieresis	-4
+kern Rcaron	Ugrave	-4
+kern Rcaron	Uhungarumlaut	-4
+kern Rcaron	Umacron	-4
+kern Rcaron	Uogonek	-4
+kern Rcaron	Uring	-4
+kern Rcaron	V	-2
+kern Rcaron	W	-2
+kern Rcaron	Y	-2
+kern Rcaron	Yacute	-2
+kern Rcaron	Ydieresis	-2
+kern Rcommaaccent	O	-4
+kern Rcommaaccent	Oacute	-4
+kern Rcommaaccent	Ocircumflex	-4
+kern Rcommaaccent	Odieresis	-4
+kern Rcommaaccent	Ograve	-4
+kern Rcommaaccent	Ohungarumlaut	-4
+kern Rcommaaccent	Omacron	-4
+kern Rcommaaccent	Oslash	-4
+kern Rcommaaccent	Otilde	-4
+kern Rcommaaccent	T	-3
+kern Rcommaaccent	Tcaron	-3
+kern Rcommaaccent	Tcommaaccent	-3
+kern Rcommaaccent	U	-4
+kern Rcommaaccent	Uacute	-4
+kern Rcommaaccent	Ucircumflex	-4
+kern Rcommaaccent	Udieresis	-4
+kern Rcommaaccent	Ugrave	-4
+kern Rcommaaccent	Uhungarumlaut	-4
+kern Rcommaaccent	Umacron	-4
+kern Rcommaaccent	Uogonek	-4
+kern Rcommaaccent	Uring	-4
+kern Rcommaaccent	V	-2
+kern Rcommaaccent	W	-2
+kern Rcommaaccent	Y	-2
+kern Rcommaaccent	Yacute	-2
+kern Rcommaaccent	Ydieresis	-2
+kern T	A	-6
+kern T	Aacute	-6
+kern T	Abreve	-6
+kern T	Acircumflex	-6
+kern T	Adieresis	-6
+kern T	Agrave	-6
+kern T	Amacron	-6
+kern T	Aogonek	-6
+kern T	Aring	-6
+kern T	Atilde	-6
+kern T	O	-2
+kern T	Oacute	-2
+kern T	Ocircumflex	-2
+kern T	Odieresis	-2
+kern T	Ograve	-2
+kern T	Ohungarumlaut	-2
+kern T	Omacron	-2
+kern T	Oslash	-2
+kern T	Otilde	-2
+kern T	a	-9
+kern T	aacute	-9
+kern T	abreve	-9
+kern T	acircumflex	-9
+kern T	adieresis	-9
+kern T	agrave	-9
+kern T	amacron	-9
+kern T	aogonek	-9
+kern T	aring	-9
+kern T	atilde	-9
+kern T	colon	-7
+kern T	comma	-9
+kern T	e	-9
+kern T	eacute	-9
+kern T	ecaron	-9
+kern T	ecircumflex	-9
+kern T	edieresis	-5
+kern T	edotaccent	-9
+kern T	egrave	-5
+kern T	emacron	-5
+kern T	eogonek	-9
+kern T	hyphen	-9
+kern T	i	-4
+kern T	iacute	-4
+kern T	iogonek	-4
+kern T	o	-10
+kern T	oacute	-10
+kern T	ocircumflex	-10
+kern T	odieresis	-10
+kern T	ograve	-10
+kern T	ohungarumlaut	-10
+kern T	omacron	-10
+kern T	oslash	-10
+kern T	otilde	-10
+kern T	period	-9
+kern T	r	-4
+kern T	racute	-4
+kern T	rcaron	-4
+kern T	rcommaaccent	-4
+kern T	semicolon	-7
+kern T	u	-4
+kern T	uacute	-4
+kern T	ucircumflex	-4
+kern T	udieresis	-4
+kern T	ugrave	-4
+kern T	uhungarumlaut	-4
+kern T	umacron	-4
+kern T	uogonek	-4
+kern T	uring	-4
+kern T	w	-4
+kern T	y	-4
+kern T	yacute	-4
+kern T	ydieresis	-4
+kern Tcaron	A	-6
+kern Tcaron	Aacute	-6
+kern Tcaron	Abreve	-6
+kern Tcaron	Acircumflex	-6
+kern Tcaron	Adieresis	-6
+kern Tcaron	Agrave	-6
+kern Tcaron	Amacron	-6
+kern Tcaron	Aogonek	-6
+kern Tcaron	Aring	-6
+kern Tcaron	Atilde	-6
+kern Tcaron	O	-2
+kern Tcaron	Oacute	-2
+kern Tcaron	Ocircumflex	-2
+kern Tcaron	Odieresis	-2
+kern Tcaron	Ograve	-2
+kern Tcaron	Ohungarumlaut	-2
+kern Tcaron	Omacron	-2
+kern Tcaron	Oslash	-2
+kern Tcaron	Otilde	-2
+kern Tcaron	a	-9
+kern Tcaron	aacute	-9
+kern Tcaron	abreve	-9
+kern Tcaron	acircumflex	-9
+kern Tcaron	adieresis	-9
+kern Tcaron	agrave	-9
+kern Tcaron	amacron	-9
+kern Tcaron	aogonek	-9
+kern Tcaron	aring	-9
+kern Tcaron	atilde	-9
+kern Tcaron	colon	-7
+kern Tcaron	comma	-9
+kern Tcaron	e	-9
+kern Tcaron	eacute	-9
+kern Tcaron	ecaron	-9
+kern Tcaron	ecircumflex	-9
+kern Tcaron	edieresis	-5
+kern Tcaron	edotaccent	-9
+kern Tcaron	egrave	-5
+kern Tcaron	emacron	-5
+kern Tcaron	eogonek	-9
+kern Tcaron	hyphen	-9
+kern Tcaron	i	-4
+kern Tcaron	iacute	-4
+kern Tcaron	iogonek	-4
+kern Tcaron	o	-10
+kern Tcaron	oacute	-10
+kern Tcaron	ocircumflex	-10
+kern Tcaron	odieresis	-10
+kern Tcaron	ograve	-10
+kern Tcaron	ohungarumlaut	-10
+kern Tcaron	omacron	-10
+kern Tcaron	oslash	-10
+kern Tcaron	otilde	-10
+kern Tcaron	period	-9
+kern Tcaron	r	-4
+kern Tcaron	racute	-4
+kern Tcaron	rcaron	-4
+kern Tcaron	rcommaaccent	-4
+kern Tcaron	semicolon	-7
+kern Tcaron	u	-4
+kern Tcaron	uacute	-4
+kern Tcaron	ucircumflex	-4
+kern Tcaron	udieresis	-4
+kern Tcaron	ugrave	-4
+kern Tcaron	uhungarumlaut	-4
+kern Tcaron	umacron	-4
+kern Tcaron	uogonek	-4
+kern Tcaron	uring	-4
+kern Tcaron	w	-4
+kern Tcaron	y	-4
+kern Tcaron	yacute	-4
+kern Tcaron	ydieresis	-4
+kern Tcommaaccent	A	-6
+kern Tcommaaccent	Aacute	-6
+kern Tcommaaccent	Abreve	-6
+kern Tcommaaccent	Acircumflex	-6
+kern Tcommaaccent	Adieresis	-6
+kern Tcommaaccent	Agrave	-6
+kern Tcommaaccent	Amacron	-6
+kern Tcommaaccent	Aogonek	-6
+kern Tcommaaccent	Aring	-6
+kern Tcommaaccent	Atilde	-6
+kern Tcommaaccent	O	-2
+kern Tcommaaccent	Oacute	-2
+kern Tcommaaccent	Ocircumflex	-2
+kern Tcommaaccent	Odieresis	-2
+kern Tcommaaccent	Ograve	-2
+kern Tcommaaccent	Ohungarumlaut	-2
+kern Tcommaaccent	Omacron	-2
+kern Tcommaaccent	Oslash	-2
+kern Tcommaaccent	Otilde	-2
+kern Tcommaaccent	a	-9
+kern Tcommaaccent	aacute	-9
+kern Tcommaaccent	abreve	-9
+kern Tcommaaccent	acircumflex	-9
+kern Tcommaaccent	adieresis	-9
+kern Tcommaaccent	agrave	-9
+kern Tcommaaccent	amacron	-9
+kern Tcommaaccent	aogonek	-9
+kern Tcommaaccent	aring	-9
+kern Tcommaaccent	atilde	-9
+kern Tcommaaccent	colon	-7
+kern Tcommaaccent	comma	-9
+kern Tcommaaccent	e	-9
+kern Tcommaaccent	eacute	-9
+kern Tcommaaccent	ecaron	-9
+kern Tcommaaccent	ecircumflex	-9
+kern Tcommaaccent	edieresis	-5
+kern Tcommaaccent	edotaccent	-9
+kern Tcommaaccent	egrave	-5
+kern Tcommaaccent	emacron	-5
+kern Tcommaaccent	eogonek	-9
+kern Tcommaaccent	hyphen	-9
+kern Tcommaaccent	i	-4
+kern Tcommaaccent	iacute	-4
+kern Tcommaaccent	iogonek	-4
+kern Tcommaaccent	o	-10
+kern Tcommaaccent	oacute	-10
+kern Tcommaaccent	ocircumflex	-10
+kern Tcommaaccent	odieresis	-10
+kern Tcommaaccent	ograve	-10
+kern Tcommaaccent	ohungarumlaut	-10
+kern Tcommaaccent	omacron	-10
+kern Tcommaaccent	oslash	-10
+kern Tcommaaccent	otilde	-10
+kern Tcommaaccent	period	-9
+kern Tcommaaccent	r	-4
+kern Tcommaaccent	racute	-4
+kern Tcommaaccent	rcaron	-4
+kern Tcommaaccent	rcommaaccent	-4
+kern Tcommaaccent	semicolon	-7
+kern Tcommaaccent	u	-4
+kern Tcommaaccent	uacute	-4
+kern Tcommaaccent	ucircumflex	-4
+kern Tcommaaccent	udieresis	-4
+kern Tcommaaccent	ugrave	-4
+kern Tcommaaccent	uhungarumlaut	-4
+kern Tcommaaccent	umacron	-4
+kern Tcommaaccent	uogonek	-4
+kern Tcommaaccent	uring	-4
+kern Tcommaaccent	w	-4
+kern Tcommaaccent	y	-4
+kern Tcommaaccent	yacute	-4
+kern Tcommaaccent	ydieresis	-4
+kern U	A	-5
+kern U	Aacute	-5
+kern U	Abreve	-5
+kern U	Acircumflex	-5
+kern U	Adieresis	-5
+kern U	Agrave	-5
+kern U	Amacron	-5
+kern U	Aogonek	-5
+kern U	Aring	-5
+kern U	Atilde	-5
+kern Uacute	A	-5
+kern Uacute	Aacute	-5
+kern Uacute	Abreve	-5
+kern Uacute	Acircumflex	-5
+kern Uacute	Adieresis	-5
+kern Uacute	Agrave	-5
+kern Uacute	Amacron	-5
+kern Uacute	Aogonek	-5
+kern Uacute	Aring	-5
+kern Uacute	Atilde	-5
+kern Ucircumflex	A	-5
+kern Ucircumflex	Aacute	-5
+kern Ucircumflex	Abreve	-5
+kern Ucircumflex	Acircumflex	-5
+kern Ucircumflex	Adieresis	-5
+kern Ucircumflex	Agrave	-5
+kern Ucircumflex	Amacron	-5
+kern Ucircumflex	Aogonek	-5
+kern Ucircumflex	Aring	-5
+kern Ucircumflex	Atilde	-5
+kern Udieresis	A	-5
+kern Udieresis	Aacute	-5
+kern Udieresis	Abreve	-5
+kern Udieresis	Acircumflex	-5
+kern Udieresis	Adieresis	-5
+kern Udieresis	Agrave	-5
+kern Udieresis	Amacron	-5
+kern Udieresis	Aogonek	-5
+kern Udieresis	Aring	-5
+kern Udieresis	Atilde	-5
+kern Ugrave	A	-5
+kern Ugrave	Aacute	-5
+kern Ugrave	Abreve	-5
+kern Ugrave	Acircumflex	-5
+kern Ugrave	Adieresis	-5
+kern Ugrave	Agrave	-5
+kern Ugrave	Amacron	-5
+kern Ugrave	Aogonek	-5
+kern Ugrave	Aring	-5
+kern Ugrave	Atilde	-5
+kern Uhungarumlaut	A	-5
+kern Uhungarumlaut	Aacute	-5
+kern Uhungarumlaut	Abreve	-5
+kern Uhungarumlaut	Acircumflex	-5
+kern Uhungarumlaut	Adieresis	-5
+kern Uhungarumlaut	Agrave	-5
+kern Uhungarumlaut	Amacron	-5
+kern Uhungarumlaut	Aogonek	-5
+kern Uhungarumlaut	Aring	-5
+kern Uhungarumlaut	Atilde	-5
+kern Umacron	A	-5
+kern Umacron	Aacute	-5
+kern Umacron	Abreve	-5
+kern Umacron	Acircumflex	-5
+kern Umacron	Adieresis	-5
+kern Umacron	Agrave	-5
+kern Umacron	Amacron	-5
+kern Umacron	Aogonek	-5
+kern Umacron	Aring	-5
+kern Umacron	Atilde	-5
+kern Uogonek	A	-5
+kern Uogonek	Aacute	-5
+kern Uogonek	Abreve	-5
+kern Uogonek	Acircumflex	-5
+kern Uogonek	Adieresis	-5
+kern Uogonek	Agrave	-5
+kern Uogonek	Amacron	-5
+kern Uogonek	Aogonek	-5
+kern Uogonek	Aring	-5
+kern Uogonek	Atilde	-5
+kern Uring	A	-5
+kern Uring	Aacute	-5
+kern Uring	Abreve	-5
+kern Uring	Acircumflex	-5
+kern Uring	Adieresis	-5
+kern Uring	Agrave	-5
+kern Uring	Amacron	-5
+kern Uring	Aogonek	-5
+kern Uring	Aring	-5
+kern Uring	Atilde	-5
+kern V	A	-9
+kern V	Aacute	-9
+kern V	Abreve	-9
+kern V	Acircumflex	-9
+kern V	Adieresis	-9
+kern V	Agrave	-9
+kern V	Amacron	-9
+kern V	Aogonek	-9
+kern V	Aring	-9
+kern V	Atilde	-9
+kern V	G	-1
+kern V	Gbreve	-1
+kern V	Gcommaaccent	-1
+kern V	O	-3
+kern V	Oacute	-3
+kern V	Ocircumflex	-3
+kern V	Odieresis	-3
+kern V	Ograve	-3
+kern V	Ohungarumlaut	-3
+kern V	Omacron	-3
+kern V	Oslash	-3
+kern V	Otilde	-3
+kern V	a	-11
+kern V	aacute	-11
+kern V	abreve	-11
+kern V	acircumflex	-11
+kern V	adieresis	-11
+kern V	agrave	-11
+kern V	amacron	-11
+kern V	aogonek	-11
+kern V	aring	-11
+kern V	atilde	-11
+kern V	colon	-7
+kern V	comma	-13
+kern V	e	-11
+kern V	eacute	-11
+kern V	ecaron	-11
+kern V	ecircumflex	-11
+kern V	edieresis	-7
+kern V	edotaccent	-11
+kern V	egrave	-7
+kern V	emacron	-7
+kern V	eogonek	-11
+kern V	hyphen	-7
+kern V	i	-6
+kern V	iacute	-6
+kern V	iogonek	-6
+kern V	o	-11
+kern V	oacute	-11
+kern V	ocircumflex	-11
+kern V	odieresis	-11
+kern V	ograve	-11
+kern V	ohungarumlaut	-11
+kern V	omacron	-11
+kern V	oslash	-11
+kern V	otilde	-11
+kern V	period	-13
+kern V	semicolon	-7
+kern V	u	-6
+kern V	uacute	-6
+kern V	ucircumflex	-6
+kern V	udieresis	-6
+kern V	ugrave	-6
+kern V	uhungarumlaut	-6
+kern V	umacron	-6
+kern V	uogonek	-6
+kern V	uring	-6
+kern W	A	-7
+kern W	Aacute	-7
+kern W	Abreve	-7
+kern W	Acircumflex	-7
+kern W	Adieresis	-7
+kern W	Agrave	-7
+kern W	Amacron	-7
+kern W	Aogonek	-7
+kern W	Aring	-7
+kern W	Atilde	-7
+kern W	O	-2
+kern W	Oacute	-2
+kern W	Ocircumflex	-2
+kern W	Odieresis	-2
+kern W	Ograve	-2
+kern W	Ohungarumlaut	-2
+kern W	Omacron	-2
+kern W	Oslash	-2
+kern W	Otilde	-2
+kern W	a	-9
+kern W	aacute	-9
+kern W	abreve	-9
+kern W	acircumflex	-9
+kern W	adieresis	-9
+kern W	agrave	-9
+kern W	amacron	-9
+kern W	aogonek	-9
+kern W	aring	-9
+kern W	atilde	-9
+kern W	colon	-6
+kern W	comma	-7
+kern W	e	-9
+kern W	eacute	-9
+kern W	ecaron	-9
+kern W	ecircumflex	-9
+kern W	edieresis	-5
+kern W	edotaccent	-9
+kern W	egrave	-5
+kern W	emacron	-5
+kern W	eogonek	-9
+kern W	hyphen	-5
+kern W	i	-4
+kern W	iacute	-4
+kern W	iogonek	-4
+kern W	o	-8
+kern W	oacute	-8
+kern W	ocircumflex	-8
+kern W	odieresis	-8
+kern W	ograve	-8
+kern W	ohungarumlaut	-8
+kern W	omacron	-8
+kern W	oslash	-8
+kern W	otilde	-8
+kern W	period	-7
+kern W	semicolon	-6
+kern W	u	-6
+kern W	uacute	-6
+kern W	ucircumflex	-6
+kern W	udieresis	-6
+kern W	ugrave	-6
+kern W	uhungarumlaut	-6
+kern W	umacron	-6
+kern W	uogonek	-6
+kern W	uring	-6
+kern W	y	-6
+kern W	yacute	-6
+kern W	ydieresis	-6
+kern Y	A	-7
+kern Y	Aacute	-7
+kern Y	Abreve	-7
+kern Y	Acircumflex	-7
+kern Y	Adieresis	-7
+kern Y	Agrave	-7
+kern Y	Amacron	-7
+kern Y	Aogonek	-7
+kern Y	Aring	-7
+kern Y	Atilde	-7
+kern Y	O	-3
+kern Y	Oacute	-3
+kern Y	Ocircumflex	-3
+kern Y	Odieresis	-3
+kern Y	Ograve	-3
+kern Y	Ohungarumlaut	-3
+kern Y	Omacron	-3
+kern Y	Oslash	-3
+kern Y	Otilde	-3
+kern Y	a	-9
+kern Y	aacute	-9
+kern Y	abreve	-9
+kern Y	acircumflex	-9
+kern Y	adieresis	-9
+kern Y	agrave	-9
+kern Y	amacron	-9
+kern Y	aogonek	-9
+kern Y	aring	-9
+kern Y	atilde	-9
+kern Y	colon	-9
+kern Y	comma	-9
+kern Y	e	-11
+kern Y	eacute	-11
+kern Y	ecaron	-11
+kern Y	ecircumflex	-7
+kern Y	edieresis	-7
+kern Y	edotaccent	-11
+kern Y	egrave	-7
+kern Y	emacron	-7
+kern Y	eogonek	-11
+kern Y	hyphen	-9
+kern Y	i	-6
+kern Y	iacute	-6
+kern Y	iogonek	-6
+kern Y	o	-11
+kern Y	oacute	-11
+kern Y	ocircumflex	-11
+kern Y	odieresis	-11
+kern Y	ograve	-11
+kern Y	ohungarumlaut	-11
+kern Y	omacron	-11
+kern Y	oslash	-11
+kern Y	otilde	-11
+kern Y	period	-7
+kern Y	semicolon	-9
+kern Y	u	-9
+kern Y	uacute	-9
+kern Y	ucircumflex	-9
+kern Y	udieresis	-9
+kern Y	ugrave	-9
+kern Y	uhungarumlaut	-9
+kern Y	umacron	-9
+kern Y	uogonek	-9
+kern Y	uring	-9
+kern Yacute	A	-7
+kern Yacute	Aacute	-7
+kern Yacute	Abreve	-7
+kern Yacute	Acircumflex	-7
+kern Yacute	Adieresis	-7
+kern Yacute	Agrave	-7
+kern Yacute	Amacron	-7
+kern Yacute	Aogonek	-7
+kern Yacute	Aring	-7
+kern Yacute	Atilde	-7
+kern Yacute	O	-3
+kern Yacute	Oacute	-3
+kern Yacute	Ocircumflex	-3
+kern Yacute	Odieresis	-3
+kern Yacute	Ograve	-3
+kern Yacute	Ohungarumlaut	-3
+kern Yacute	Omacron	-3
+kern Yacute	Oslash	-3
+kern Yacute	Otilde	-3
+kern Yacute	a	-9
+kern Yacute	aacute	-9
+kern Yacute	abreve	-9
+kern Yacute	acircumflex	-9
+kern Yacute	adieresis	-9
+kern Yacute	agrave	-9
+kern Yacute	amacron	-9
+kern Yacute	aogonek	-9
+kern Yacute	aring	-9
+kern Yacute	atilde	-9
+kern Yacute	colon	-9
+kern Yacute	comma	-9
+kern Yacute	e	-11
+kern Yacute	eacute	-11
+kern Yacute	ecaron	-11
+kern Yacute	ecircumflex	-7
+kern Yacute	edieresis	-7
+kern Yacute	edotaccent	-11
+kern Yacute	egrave	-7
+kern Yacute	emacron	-7
+kern Yacute	eogonek	-11
+kern Yacute	hyphen	-9
+kern Yacute	i	-6
+kern Yacute	iacute	-6
+kern Yacute	iogonek	-6
+kern Yacute	o	-11
+kern Yacute	oacute	-11
+kern Yacute	ocircumflex	-11
+kern Yacute	odieresis	-11
+kern Yacute	ograve	-11
+kern Yacute	ohungarumlaut	-11
+kern Yacute	omacron	-11
+kern Yacute	oslash	-11
+kern Yacute	otilde	-11
+kern Yacute	period	-7
+kern Yacute	semicolon	-9
+kern Yacute	u	-9
+kern Yacute	uacute	-9
+kern Yacute	ucircumflex	-9
+kern Yacute	udieresis	-9
+kern Yacute	ugrave	-9
+kern Yacute	uhungarumlaut	-9
+kern Yacute	umacron	-9
+kern Yacute	uogonek	-9
+kern Yacute	uring	-9
+kern Ydieresis	A	-7
+kern Ydieresis	Aacute	-7
+kern Ydieresis	Abreve	-7
+kern Ydieresis	Acircumflex	-7
+kern Ydieresis	Adieresis	-7
+kern Ydieresis	Agrave	-7
+kern Ydieresis	Amacron	-7
+kern Ydieresis	Aogonek	-7
+kern Ydieresis	Aring	-7
+kern Ydieresis	Atilde	-7
+kern Ydieresis	O	-3
+kern Ydieresis	Oacute	-3
+kern Ydieresis	Ocircumflex	-3
+kern Ydieresis	Odieresis	-3
+kern Ydieresis	Ograve	-3
+kern Ydieresis	Ohungarumlaut	-3
+kern Ydieresis	Omacron	-3
+kern Ydieresis	Oslash	-3
+kern Ydieresis	Otilde	-3
+kern Ydieresis	a	-9
+kern Ydieresis	aacute	-9
+kern Ydieresis	abreve	-9
+kern Ydieresis	acircumflex	-9
+kern Ydieresis	adieresis	-9
+kern Ydieresis	agrave	-9
+kern Ydieresis	amacron	-9
+kern Ydieresis	aogonek	-9
+kern Ydieresis	aring	-9
+kern Ydieresis	atilde	-9
+kern Ydieresis	colon	-9
+kern Ydieresis	comma	-9
+kern Ydieresis	e	-11
+kern Ydieresis	eacute	-11
+kern Ydieresis	ecaron	-11
+kern Ydieresis	ecircumflex	-7
+kern Ydieresis	edieresis	-7
+kern Ydieresis	edotaccent	-11
+kern Ydieresis	egrave	-7
+kern Ydieresis	emacron	-7
+kern Ydieresis	eogonek	-11
+kern Ydieresis	hyphen	-9
+kern Ydieresis	i	-6
+kern Ydieresis	iacute	-6
+kern Ydieresis	iogonek	-6
+kern Ydieresis	o	-11
+kern Ydieresis	oacute	-11
+kern Ydieresis	ocircumflex	-11
+kern Ydieresis	odieresis	-11
+kern Ydieresis	ograve	-11
+kern Ydieresis	ohungarumlaut	-11
+kern Ydieresis	omacron	-11
+kern Ydieresis	oslash	-11
+kern Ydieresis	otilde	-11
+kern Ydieresis	period	-7
+kern Ydieresis	semicolon	-9
+kern Ydieresis	u	-9
+kern Ydieresis	uacute	-9
+kern Ydieresis	ucircumflex	-9
+kern Ydieresis	udieresis	-9
+kern Ydieresis	ugrave	-9
+kern Ydieresis	uhungarumlaut	-9
+kern Ydieresis	umacron	-9
+kern Ydieresis	uogonek	-9
+kern Ydieresis	uring	-9
+kern b	b	-1
+kern b	period	-4
+kern b	u	-2
+kern b	uacute	-2
+kern b	ucircumflex	-2
+kern b	udieresis	-2
+kern b	ugrave	-2
+kern b	uhungarumlaut	-2
+kern b	umacron	-2
+kern b	uogonek	-2
+kern b	uring	-2
+kern c	h	-1
+kern c	k	-1
+kern c	kcommaaccent	-1
+kern cacute	h	-1
+kern cacute	k	-1
+kern cacute	kcommaaccent	-1
+kern ccaron	h	-1
+kern ccaron	k	-1
+kern ccaron	kcommaaccent	-1
+kern ccedilla	h	-1
+kern ccedilla	k	-1
+kern ccedilla	kcommaaccent	-1
+kern comma	quotedblright	-10
+kern comma	quoteright	-10
+kern e	b	-1
+kern eacute	b	-1
+kern ecaron	b	-1
+kern ecircumflex	b	-1
+kern edieresis	b	-1
+kern edotaccent	b	-1
+kern egrave	b	-1
+kern emacron	b	-1
+kern eogonek	b	-1
+kern f	comma	-1
+kern f	dotlessi	-3
+kern f	e	-1
+kern f	eacute	-1
+kern f	edotaccent	-1
+kern f	eogonek	-1
+kern f	f	-2
+kern f	o	-1
+kern f	oacute	-1
+kern f	ocircumflex	-1
+kern f	ograve	-1
+kern f	ohungarumlaut	-1
+kern f	oslash	-1
+kern f	otilde	-1
+kern f	period	-1
+kern f	quoteright	6
+kern k	e	-3
+kern k	eacute	-3
+kern k	ecaron	-3
+kern k	ecircumflex	-3
+kern k	edieresis	-3
+kern k	edotaccent	-3
+kern k	egrave	-3
+kern k	emacron	-3
+kern k	eogonek	-3
+kern k	o	-1
+kern k	oacute	-1
+kern k	ocircumflex	-1
+kern k	odieresis	-1
+kern k	ograve	-1
+kern k	ohungarumlaut	-1
+kern k	omacron	-1
+kern k	oslash	-1
+kern k	otilde	-1
+kern kcommaaccent	e	-3
+kern kcommaaccent	eacute	-3
+kern kcommaaccent	ecaron	-3
+kern kcommaaccent	ecircumflex	-3
+kern kcommaaccent	edieresis	-3
+kern kcommaaccent	edotaccent	-3
+kern kcommaaccent	egrave	-3
+kern kcommaaccent	emacron	-3
+kern kcommaaccent	eogonek	-3
+kern kcommaaccent	o	-1
+kern kcommaaccent	oacute	-1
+kern kcommaaccent	ocircumflex	-1
+kern kcommaaccent	odieresis	-1
+kern kcommaaccent	ograve	-1
+kern kcommaaccent	ohungarumlaut	-1
+kern kcommaaccent	omacron	-1
+kern kcommaaccent	oslash	-1
+kern kcommaaccent	otilde	-1
+kern n	v	-4
+kern nacute	v	-4
+kern ncaron	v	-4
+kern ncommaaccent	v	-4
+kern ntilde	v	-4
+kern o	v	-2
+kern o	w	-3
+kern o	x	-1
+kern o	y	-1
+kern o	yacute	-1
+kern o	ydieresis	-1
+kern oacute	v	-2
+kern oacute	w	-3
+kern oacute	x	-1
+kern oacute	y	-1
+kern oacute	yacute	-1
+kern oacute	ydieresis	-1
+kern ocircumflex	v	-2
+kern ocircumflex	w	-3
+kern ocircumflex	x	-1
+kern ocircumflex	y	-1
+kern ocircumflex	yacute	-1
+kern ocircumflex	ydieresis	-1
+kern odieresis	v	-2
+kern odieresis	w	-3
+kern odieresis	x	-1
+kern odieresis	y	-1
+kern odieresis	yacute	-1
+kern odieresis	ydieresis	-1
+kern ograve	v	-2
+kern ograve	w	-3
+kern ograve	x	-1
+kern ograve	y	-1
+kern ograve	yacute	-1
+kern ograve	ydieresis	-1
+kern ohungarumlaut	v	-2
+kern ohungarumlaut	w	-3
+kern ohungarumlaut	x	-1
+kern ohungarumlaut	y	-1
+kern ohungarumlaut	yacute	-1
+kern ohungarumlaut	ydieresis	-1
+kern omacron	v	-2
+kern omacron	w	-3
+kern omacron	x	-1
+kern omacron	y	-1
+kern omacron	yacute	-1
+kern omacron	ydieresis	-1
+kern oslash	v	-2
+kern oslash	w	-3
+kern oslash	x	-1
+kern oslash	y	-1
+kern oslash	yacute	-1
+kern oslash	ydieresis	-1
+kern otilde	v	-2
+kern otilde	w	-3
+kern otilde	x	-1
+kern otilde	y	-1
+kern otilde	yacute	-1
+kern otilde	ydieresis	-1
+kern period	quotedblright	-10
+kern period	quoteright	-10
+kern quoteleft	quoteleft	-7
+kern quoteright	d	-2
+kern quoteright	dcroat	-2
+kern quoteright	quoteright	-7
+kern quoteright	r	-2
+kern quoteright	racute	-2
+kern quoteright	rcaron	-2
+kern quoteright	rcommaaccent	-2
+kern quoteright	s	-7
+kern quoteright	sacute	-7
+kern quoteright	scaron	-7
+kern quoteright	scedilla	-7
+kern quoteright	scommaaccent	-7
+kern quoteright	space	-7
+kern quoteright	t	-4
+kern quoteright	tcommaaccent	-4
+kern quoteright	v	-2
+kern r	comma	-7
+kern r	period	-7
+kern racute	comma	-7
+kern racute	period	-7
+kern rcaron	comma	-7
+kern rcaron	period	-7
+kern rcommaaccent	comma	-7
+kern rcommaaccent	period	-7
+kern space	A	-4
+kern space	Aacute	-4
+kern space	Abreve	-4
+kern space	Acircumflex	-4
+kern space	Adieresis	-4
+kern space	Agrave	-4
+kern space	Amacron	-4
+kern space	Aogonek	-4
+kern space	Aring	-4
+kern space	Atilde	-4
+kern space	V	-7
+kern space	W	-7
+kern space	Y	-7
+kern space	Yacute	-7
+kern space	Ydieresis	-7
+kern v	comma	-4
+kern v	e	-2
+kern v	eacute	-2
+kern v	ecaron	-2
+kern v	ecircumflex	-2
+kern v	edieresis	-2
+kern v	edotaccent	-2
+kern v	egrave	-2
+kern v	emacron	-2
+kern v	eogonek	-2
+kern v	o	-2
+kern v	oacute	-2
+kern v	ocircumflex	-2
+kern v	odieresis	-2
+kern v	ograve	-2
+kern v	ohungarumlaut	-2
+kern v	omacron	-2
+kern v	oslash	-2
+kern v	otilde	-2
+kern v	period	-4
+kern w	a	-1
+kern w	aacute	-1
+kern w	abreve	-1
+kern w	acircumflex	-1
+kern w	adieresis	-1
+kern w	agrave	-1
+kern w	amacron	-1
+kern w	aogonek	-1
+kern w	aring	-1
+kern w	atilde	-1
+kern w	comma	-4
+kern w	e	-1
+kern w	eacute	-1
+kern w	ecaron	-1
+kern w	ecircumflex	-1
+kern w	edieresis	-1
+kern w	edotaccent	-1
+kern w	egrave	-1
+kern w	emacron	-1
+kern w	eogonek	-1
+kern w	o	-2
+kern w	oacute	-2
+kern w	ocircumflex	-2
+kern w	odieresis	-2
+kern w	ograve	-2
+kern w	ohungarumlaut	-2
+kern w	omacron	-2
+kern w	oslash	-2
+kern w	otilde	-2
+kern w	period	-4
+kern x	e	-1
+kern x	eacute	-1
+kern x	ecaron	-1
+kern x	ecircumflex	-1
+kern x	edieresis	-1
+kern x	edotaccent	-1
+kern x	egrave	-1
+kern x	emacron	-1
+kern x	eogonek	-1
+kern y	comma	-4
+kern y	period	-4
+kern yacute	comma	-4
+kern yacute	period	-4
+kern ydieresis	comma	-4
+kern ydieresis	period	-4

@@ -33,14 +33,12 @@
  * as a builtin for /bin/sh (#define SHELL)
  */
 
-
 #include "sig.h"
 
 #ifdef SHELL
 #define main killcmd
 #include "bltin.h"
 #endif
-
 
 #include <ctype.h>
 #ifndef SHELL
@@ -53,8 +51,8 @@
 #include <string.h>
 #include "noreturn.h"
 
-static void nosig(const char *);
-static void printsignals(FILE *);
+static void          nosig(const char *);
+static void          printsignals(FILE *);
 static noreturn void usage(void);
 
 int

@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
-/* the table of mounts and the kind of a filesystem are the kernel's own: it names the kind, where Linux has a number */
+/* the table of mounts and the kind of a filesystem are the kernel's own: it names the kind, where
+ * Linux has a number */
 #include "../source.h"
 #include "../filesystem.h"
 #include "../util.h"
@@ -18,8 +19,8 @@ fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
 
   if ((path ? statfs(path, &st) : fstatfs(fd, &st)) < 0)
     return -1;
-  /* fsid_t is two words, which each libc names its own way, and they are signed: copied out as unsigned, so a negative one
-   * does not fill the high bits */
+  /* fsid_t is two words, which each libc names its own way, and they are signed: copied out as
+   * unsigned, so a negative one does not fill the high bits */
 
   memcpy(fsid, &st.f_fsid, sizeof(fsid));
   info->id      = (unsigned long long)fsid[0] | ((unsigned long long)fsid[1] << 32);

@@ -124,12 +124,13 @@ struct stack_block {
 #define SPACE(sp) ((char *)(sp) + ALIGN(sizeof(struct stack_block)))
 
 static struct stack_block *stackp;
-// one block that was popped is kept, so that a loop that needs one more than it had does not allocate it every time
+// one block that was popped is kept, so that a loop that needs one more than it had does not
+// allocate it every time
 static struct stack_block *spare;
 #define SPARE_MAX (64 * 1024)
-char                      *stacknxt;
-int                        stacknleft;
-char                      *sstrend;
+char *stacknxt;
+int   stacknleft;
+char *sstrend;
 
 static void
 stnewblock(int nbytes)
@@ -346,7 +347,8 @@ stputs(const char *data, char *p)
   return (stputbin(data, strlen(data), p));
 }
 
-// structs that come and go with every file, redirection and function call: one given back is kept for the next
+// structs that come and go with every file, redirection and function call: one given back is kept
+// for the next
 struct pooled {
   struct pooled *next;
 };

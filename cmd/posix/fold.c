@@ -86,7 +86,7 @@ usage(void)
 
 // ?man fold: wrap lines to fit width
 // ?man arguments: FILE ...
-// ?man wrap input lines to fit a specified width
+// ?man Wrap input lines to fit a specified width.
 int
 main(int argc, char *argv[])
 {
@@ -95,21 +95,21 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -b: specify block size or base directory
+    // ?man -b: Count bytes instead of columns.
     case 'b':
       bflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Break after a blank where there is one.
     case 's':
       sflag = 1;
       break;
-    // ?man -w:num: wait for completion
+    // ?man -w width: Fold at this width instead of 80.
     case 'w':
       width = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man ARGNUM: specify RGNUM option
+    // ?man -num: Same as -w num.
     ARGNUM:
       if (!(width = ARGNUMF()))
         eprintf("illegal width value, too small\n");

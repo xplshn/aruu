@@ -22,7 +22,7 @@ usage(void)
 }
 
 // ?man free: display memory usage
-// ?man display the amount of free and used memory in the system
+// ?man Display the amount of free and used memory in the system.
 int
 main(int argc, char *argv[])
 {
@@ -30,19 +30,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -b: specify block size or base directory
+    // ?man -b: Write sizes in bytes.
     case 'b':
       unit_shift = 0;
       break;
-    // ?man -k: specify option flag
+    // ?man -k: Write sizes in KiB.
     case 'k':
       unit_shift = 10;
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Write sizes in MiB.
     case 'm':
       unit_shift = 20;
       break;
-    // ?man -g: specify option flag
+    // ?man -g: Write sizes in GiB.
     case 'g':
       unit_shift = 30;
       break;

@@ -118,42 +118,42 @@ daddr_t              n_blks;
 daddr_t              n_files;
 struct ext2fs_dinode zino;
 
-static int  checkfilesys(const char *, char *, long, int);
+static int           checkfilesys(const char *, char *, long, int);
 static noreturn void usage(void);
-int         unresolved; /* a repair was refused */
-int         fatalpending; /* a fault was said and no repair has said yes since */
+int                  unresolved;   /* a repair was refused */
+int                  fatalpending; /* a fault was said and no repair has said yes since */
 
 // ?man fsck.ext4: check and repair an ext file system, on a block device or an image file
 // ?man synopsis: [-fnpy] filesystem
 // ?man The check runs in five phases: blocks and sizes, path names, connectivity, reference counts and cylinder group
-// ?man summaries. without -p each phase is said as it starts. the last lines count the files, the used blocks and the free blocks.
+// ?man summaries. Without -p each phase is said as it starts. The last lines count the files, the used blocks and the free blocks.
 // ?man Without -p or -y nothing is written: the header says (NO WRITE), every question about a repair is answered no, and the
 // ?man file system is left as it is.
-// ?man -f:accepted and change nothing: the check is always made
-// ?man -n:accepted and change nothing: a check that writes needs -p or -y, and -n with -y still writes
-// ?man -p:preen: make the repairs that are safe without a question, and say each one. a problem that needs a question stops
-// ?man the check with UNEXPECTED INCONSISTENCY, which says to run the check by hand
-// ?man -y:answer yes to every question, so every repair is made
-// ?man ## Exit status
+// ?man -f: Accepted and change nothing: the check is always made.
+// ?man -n: Accepted and change nothing: a check that writes needs -p or -y, and -n with -y still writes.
+// ?man -p preen: Make the repairs that are safe without a question, and say each one. A problem that needs a question stops
+// ?man the check with UNEXPECTED INCONSISTENCY, which says to run the check by hand.
+// ?man -y: Answer yes to every question, so every repair is made.
+// ?man ## DIAGNOSTICS
 // ?man
 // ?man 0
-// ?man : the file system is clean, or it was checked and nothing was repaired
+// ?man : The file system is clean, or it was checked and nothing was repaired.
 // ?man
 // ?man 1
-// ?man : repairs were made and no problem is left
+// ?man : Repairs were made and no problem is left.
 // ?man
 // ?man 4
-// ?man : a repair was refused, or a problem is left
+// ?man : A repair was refused, or a problem is left.
 // ?man
 // ?man 8
-// ?man : the check could not be made: the file cannot be opened or is not an ext file system, its layout is not supported,
-// ?man it needs recovery and neither -p nor -y is given, or -p stopped at a problem that needs a question
+// ?man : The check could not be made: the file cannot be opened or is not an ext file system, its layout is not supported,
+// ?man it needs recovery and neither -p nor -y is given, or -p stopped at a problem that needs a question.
 // ?man
 // ?man 16
-// ?man : the usage was wrong
+// ?man : The usage was wrong.
 // ?man
 // ?man 32
-// ?man : the check was stopped by a signal
+// ?man : The check was stopped by a signal.
 // ?man
 // ?man 1 and 4 are or-ed, so a repair with a problem left is 5.
 int
@@ -178,8 +178,9 @@ main(int argc, char *argv[])
   ARGEND
   if (argc != 1)
     usage();
-  /* a check that may not write is the default: what repairs asks to (-p for what is safe, -y for all) */
-  nflag = !(preen || yflag);
+  /* a check that may not write is the default: what repairs asks to (-p for what is safe, -y for
+   * all) */
+  nflag  = !(preen || yflag);
   result = checkfilesys(argv[0], NULL, 0, 0);
   return fshut(stdout, "<stdout>") ? FSCK_EXIT_CHECK_FAILED : result;
 }
@@ -305,7 +306,7 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     sblock.e2fs.e2fs_lastfsck = t;
     sbdirty();
   }
-  left     = unresolved || fatalpending;
+  left = unresolved || fatalpending;
   ckfini(!left);
   modified = fsmodified;
   free(blockmap);
@@ -316,7 +317,8 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
   if (modified && rerun)
     printf("\n***** PLEASE RERUN FSCK *****\n");
   /* as fsck(8) says: what was repaired, and what is left, both when both */
-  return (modified ? FSCK_EXIT_CORRECTED : FSCK_EXIT_OK) | (left ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK);
+  return (modified ? FSCK_EXIT_CORRECTED : FSCK_EXIT_OK)
+         | (left ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK);
 }
 
 static void

@@ -1,0 +1,531 @@
+.\" the macros of a manual page, for a terminal and for paper. troff(1) lists the settings which
+.\" -r and -d give them
+.\"
+.\" registers: }b the left edge of the text, }p the indent of a tagged paragraph, }P the space before a
+.\" paragraph, }d how deep .RS is. a terminal has no pages, no hyphens and ragged lines, and -r LL=100n
+.\" sets its width
+.\" what troff is built to take beyond the Unix macros, it says in registers: }G the settings of -r
+.\" and -d, }L the macros of links, }Y those of synopses, }Q the quotes, }R lists of
+.\" arguments: .shift and \$*
+.if n \{\
+.  if !\n(LL .nr LL 78n
+.  nr }O 0
+.  nr }c 1
+.  nr }y 0
+.  ds }J l
+.  pl 32000v
+.  \}
+.if t \{\
+.  if !\n(LL .nr LL 6.5i
+.  nr }O 1i
+.  nr }c 0
+.  nr }y 1
+.  ds }J b
+.  \}
+.\" the insets of a paragraph, a tag and a subsection, the room after a tag, and the footing
+.nr }e 5n
+.nr }I 5n
+.nr }s 3n
+.nr }t 1n
+.nr }f 0-.6i
+.ds }K B
+.\" the size of the body, which only paper has
+.nr }S 10
+.\" headings and titles in capitals, two sided paper, numbers on from page to page, and the page
+.\" after which they take letters
+.nr }C 0
+.nr }T 0
+.nr }D 0
+.nr }1 0
+.nr }X 1000000
+.ds }q \fI
+.lt \n(LLu
+.if \n(}G \{\
+.  if r LT .lt \n(LTu
+.  if r PO .nr }O \n(POu
+.  if r cR .nr }c \n(cR
+.  if r HY .nr }y \n(HY
+.  if d AD .ds }J \*(AD
+.  if r BP .nr }e \n(BPu
+.  if r IN .nr }I \n(INu
+.  if r SN .nr }s \n(SNu
+.  if r TS .nr }t \n(TSu
+.  if r FT .nr }f \n(FTu
+.  if d HF .ds }K \*(HF
+.  if d MF .ie \n(}N .ds }q \f[\*(MF]
+.  if d MF .el .ds }q \f(\*(MF
+.  if r S .if t .nr }S \nS
+.  if r P .pn \nP
+.  if r CS .nr }C \n(CS
+.  if r CT .nr }T \n(CT
+.  if r D1 .nr }D \n(D1
+.  if r C1 .nr }1 \n(C1
+.  if r X .nr }X \nX
+.  \}
+.if t .if \n(}c \{\
+.  tm man: only a terminal has one long page, -r cR is left out
+.  nr }c 0 \}
+.ll \n(LLu
+.po \n(}Ou
+.ad \*(}J
+.ie \n(}y .hy \n(}y
+.el .nh
+.\" continuous rendering is one page as long as the text
+.if \n(}c .pl 32000v
+.if !\n(}c .if n .pl 11i
+.nr }n 0
+.nr }h 0
+.nr }P 1v
+.if t .nr }P .4v
+.de }t
+.if \\n(}C .tr aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ
+..
+.de }v
+.if \\n(}T .tr aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ
+..
+.de }z
+.tr aabbccddeeffgghhiijjkkllmmnnooppqqrrssttuuvvwwxxyyzz
+..
+.ds R \(rg
+.ds S \s0
+.\" the names pages made by pandoc give the verbatim fonts
+.fp - V CR
+.fp - VB CB
+.fp - VI CI
+.fp - VBI CBI
+.\" pages test for the formatter they were written against before they define their quotes
+.if \n(}Q \{\
+.  nr .g 1
+.  ds lq \(lq
+.  ds rq \(rq
+.  ds Tm \(tm \}
+.\" pages made from other formats read the edge the text has
+.if \n(}N .nr an-margin \n(}eu
+.\"
+.\" the edge and the indent as a section starts with them
+.de }0
+.\" }z is a depth as a letter, which makes the names of an indent two characters long
+.af }z a
+.nr }d 0
+.nr }b \\n(}eu
+.if \\n(}N .nr an-margin \\n(}eu
+.nr }p \\n(}Iu
+..
+.\" roman, filled, at the left edge of the text
+.de }r
+.ft R
+.ps \\n(}S
+.vs \\n(}S+2p
+.fi
+.in \\n(}bu
+..
+.\"
+.\" the manual a section is part of, when the page does not say
+.de }M
+.if "\\$1"1" .ds }4 General Commands Manual
+.if "\\$1"2" .ds }4 System Calls Manual
+.if "\\$1"3" .ds }4 Library Functions Manual
+.if "\\$1"4" .ds }4 Kernel Interfaces Manual
+.if "\\$1"5" .ds }4 File Formats Manual
+.if "\\$1"6" .ds }4 Games Manual
+.if "\\$1"7" .ds }4 Miscellaneous Information Manual
+.if "\\$1"8" .ds }4 System Manager's Manual
+.if "\\$1"9" .ds }4 Kernel Developer's Manual
+..
+.\" the heading, and the footing of one long page. the title is a line of its own, overlaid, so that
+.\" capitals asked for it leave the rest as it is
+.de }i
+.}v
+.tl |\\*(}1||\\*(}1|
+.}z
+.sp -1
+.tl ||\\*(}4||
+..
+.de }j
+.}v
+.tl |||\\*(}1|
+.}z
+.sp -1
+.tl |\\*(}3|\\*(}2||
+..
+.\" -r Q leaves the headings and footings out
+.if \nQ \{\
+.  rm }i }j \}
+.\" .TH name section date source manual. a later one ends the page before it
+.de TH
+.nr }a \\n(}n
+.if \\n(}a .}N
+.nr }n 1
+.ds }1 \\$1(\\$2)
+.if \\n(}G .if d MF .ds }1 \\*(}q\\$1\\fP(\\$2)
+.ds }2 "\\$3
+.ds }3 "\\$4
+.ds }4 "\\$5
+.if \\n(.$<5 .}M \\$2
+.}0
+.if \\n(}c \{\
+.  }i
+.  \}
+.\\" the page after another one waits for its heading until the heading is known
+.if !\\n(}c .if \\n(}a \{\
+.  nr }h 0
+.  }H \}
+..
+.\" between two pages of one file
+.de }N
+.br
+.if \\n(}c \{\
+.  sp
+.  }j
+.  sp \}
+.if !\\n(}c \{\
+.  if !\\n(}1 .pn 1
+.  nr }h 1
+.  bp \}
+..
+.de }E
+.br
+.if \\n(}c \{\
+.  sp
+.  }j
+.  pl \\n(nlu \}
+..
+.em }E
+.if !\n(}c \{\
+.  wh 0 }H
+.  wh \n(}fu-.4i }F \}
+.de }H
+.if !\\n(}h \{\
+.sp .5i
+.}i
+.sp |1i
+.\" the heading rows of a table which goes on, as tbl defines them
+.  T^ \}
+..
+.\" the number of the page, with a letter after it past the one -r X names
+.de }P
+.ds }o \\n%
+.if \\n%>\\n(}X \{\
+.  nr }x \\n%-\\n(}X
+.  af }x a
+.  ds }o \\n(}X\\n(}x \}
+..
+.\" two sided paper has the date on the outer edge
+.de }F
+.sp |\\n(.pu+\\n(}fu
+.}P
+.nr }m 0
+.if \\n(}D .if e .nr }m 1
+.if !\\nQ .if !\\n(}m .tl |\\*(}3|\\*(}2|\\*(}o|
+.if !\\nQ .if \\n(}m .tl |\\*(}o|\\*(}2|\\*(}3|
+.bp
+..
+.\"
+.\" headings, their words the arguments or the next line
+.de SH
+.sp \\n(}Pu
+.ne 3v
+.}0
+.}r
+.in 0
+.ft \\*(}K
+.}t
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\*(}a
+.  }B \}
+.el .it 1 }B
+..
+.de SS
+.sp \\n(}Pu
+.ne 3v
+.}0
+.}r
+.in \\n(}su
+.ft \\*(}K
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\*(}a
+.  }B \}
+.el .it 1 }B
+..
+.de }B
+.br
+.}z
+.ft R
+.in \\n(}bu
+.\" the text follows its heading at once, whatever the first paragraph asks
+.ns
+..
+.\"
+.\" paragraphs
+.de PP
+.sp \\n(}Pu
+.}r
+.nr }p \\n(}Iu
+..
+.de P
+.PP
+..
+.de LP
+.PP
+..
+.\" the next line of text is the tag: at the edge, the paragraph beside it or below
+.de TP
+.sp \\n(}Pu
+.}T \\$1
+..
+.de TQ
+.br
+.}T \\$1
+..
+.de }T
+.}r
+.\\" .k counts the space after the tag, which is a cell of the room already
+.nr }k \\n(}tu-1n
+.if \\n(.$ .nr }p \\$1n
+.in \\n(}bu+\\n(}pu
+.ti \\n(}bu
+.it 1 }U
+..
+.de }U
+.ie \\n(.k+\\n(}k<=\\n(}p \h'\\n(}pu-\\n(.ku'\c
+.el .br
+..
+.\" .IP tag indent
+.de IP
+.sp \\n(}Pu
+.}r
+.nr }k 0
+.if \\n(.$>1 .nr }p \\$2n
+.in \\n(}bu+\\n(}pu
+.if \\n(.$ .ti \\n(}bu
+.if \\n(.$ \&\\$1
+.if \\n(.$ .}U
+..
+.de HP
+.sp \\n(}Pu
+.}r
+.if \\n(.$ .nr }p \\$1n
+.in \\n(}bu+\\n(}pu
+.ti \\n(}bu
+..
+.\"
+.\" .RS indent moves the edge in, .RE level moves it back
+.de RS
+.br
+.nr }d +1
+.nr }z \\n(}d
+.nr {\\n(}z \\n(}b
+.nr ]\\n(}z \\n(}p
+.ie \\n(.$ .nr }b +\\$1n
+.el .nr }b +\\n(}pu
+.nr }p \\n(}Iu
+.in \\n(}bu
+..
+.de RE
+.br
+.ie \\n(.$ .}L \\$1
+.el .}L \\n(}d
+..
+.de }L
+.nr }l \\$1
+.if \\n(}l<1 .nr }l 1
+.if \\n(}l<=\\n(}d \{\
+.  nr }z \\n(}l
+.  nr }b \\n({\\n(}z
+.  nr }p \\n(]\\n(}z
+.  nr }d \\n(}l-1 \}
+.in \\n(}bu
+..
+.\"
+.\" }J joins nine arguments into the string }a, where \$* does not. a macro hands its own
+.\" arguments on one by one
+.if !\n(}R \{\
+.de }J
+.ds }a "\\$1
+.if !\(br\\$2\(br\(br .as }a " \\$2
+.if !\(br\\$3\(br\(br .as }a " \\$3
+.if !\(br\\$4\(br\(br .as }a " \\$4
+.if !\(br\\$5\(br\(br .as }a " \\$5
+.if !\(br\\$6\(br\(br .as }a " \\$6
+.if !\(br\\$7\(br\(br .as }a " \\$7
+.if !\(br\\$8\(br\(br .as }a " \\$8
+.if !\(br\\$9\(br\(br .as }a " \\$9
+..
+.\}
+.\"
+.\" one font for the arguments, or for the next line
+.de B
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\fB\\*(}a\\fP
+.\}
+.el \{\
+.  ft B
+.  it 1 }R \}
+..
+.de I
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\fI\\*(}a\\fP
+.\}
+.el \{\
+.  ft I
+.  it 1 }R \}
+..
+.de SM
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\s-1\\*(}a\\s0
+.\}
+.el \{\
+.  ps -1
+.  it 1 }R \}
+..
+.de SB
+.ie \\n(.$ \{\
+.ie \n(}R .ds }a "\\$*
+.el .}J "\\$1" "\\$2" "\\$3" "\\$4" "\\$5" "\\$6" "\\$7" "\\$8" "\\$9"
+\&\\s-1\\fB\\*(}a\\fP\\s0
+.\}
+.el \{\
+.  ft B
+.  it 1 }R \}
+..
+.de }R
+.ft R
+.ps \\n(}S
+..
+.\" two fonts which take turns over the arguments: any number of them with .shift, else nine
+.ie \n(}R \{\
+.de }A
+.ds }f \\$1
+.ds }g \\$2
+.shift 2
+.ds }a
+.if \\n(.$ .}C \\$@
+\&\\*(}a\\fR
+..
+.de }C
+.as }a \\f\\*(}f\\$1
+.shift
+.if \\n(.$ .}D \\$@
+..
+.de }D
+.as }a \\f\\*(}g\\$1
+.shift
+.if \\n(.$ .}C \\$@
+..
+.de BI
+.}A B I \\$@
+..
+.de BR
+.}A B R \\$@
+..
+.de IB
+.}A I B \\$@
+..
+.de IR
+.}A I R \\$@
+..
+.de RB
+.}A R B \\$@
+..
+.de RI
+.}A R I \\$@
+..
+.\}
+.el \{\
+.de BI
+\&\\fB\\$1\\fI\\$2\\fB\\$3\\fI\\$4\\fB\\$5\\fI\\$6\\fB\\$7\\fI\\$8\\fB\\$9\\fR
+..
+.de BR
+\&\\fB\\$1\\fR\\$2\\fB\\$3\\fR\\$4\\fB\\$5\\fR\\$6\\fB\\$7\\fR\\$8\\fB\\$9\\fR
+..
+.de IB
+\&\\fI\\$1\\fB\\$2\\fI\\$3\\fB\\$4\\fI\\$5\\fB\\$6\\fI\\$7\\fB\\$8\\fI\\$9\\fR
+..
+.de IR
+\&\\fI\\$1\\fR\\$2\\fI\\$3\\fR\\$4\\fI\\$5\\fR\\$6\\fI\\$7\\fR\\$8\\fI\\$9\\fR
+..
+.de RB
+\&\\fR\\$1\\fB\\$2\\fR\\$3\\fB\\$4\\fR\\$5\\fB\\$6\\fR\\$7\\fB\\$8\\fR\\$9\\fR
+..
+.de RI
+\&\\fR\\$1\\fI\\$2\\fR\\$3\\fI\\$4\\fR\\$5\\fI\\$6\\fR\\$7\\fI\\$8\\fR\\$9\\fR
+..
+.\}
+.\"
+.\" examples, set as they are typed
+.de EX
+.nf
+.ft CW
+..
+.de EE
+.ft R
+.fi
+..
+.\" links: the address follows the text it names
+.de UR
+.ds }u \\$1
+..
+.de MT
+.ds }u \\$1
+..
+.de UE
+<\\*(}u>\\$1
+..
+.de ME
+<\\*(}u>\\$1
+..
+.\" .MR page section punctuation: a reference to another page
+.de MR
+\\*(}q\\$1\\fP(\\$2)\\$3
+..
+.\" .URL address text punctuation, and .MTO for mail. names of two characters would make
+.\" them .UR and .MT
+.if \n(}N \{\
+.de URL
+\\$2 <\\$1>\\$3
+..
+.de MTO
+\\$2 <\\$1>\\$3
+.. \}
+.\" .OP flag argument: an option of a synopsis
+.de OP
+.ie \\n(.$>1 [\\fB\\$1\\fP \\fI\\$2\\fP]
+.el [\\fB\\$1\\fP]
+..
+.\" .SY name and .YS: a synopsis, the later lines under its arguments
+.de SY
+.sp \\n(}Pu
+.}r
+.nr }w \\w'\\fB\\$1\\fP '
+.in \\n(}bu+\\n(}wu
+.ti \\n(}bu
+\\fB\\$1\\fP
+..
+.de YS
+.br
+.in \\n(}bu
+..
+.de PD
+.ie \\n(.$ .nr }P \\$1v
+.el .nr }P 1v
+..
+.\" requests of old pages which have nothing to do here
+.de DT
+..
+.de AT
+..
+.de UC
+..
+.\" what is not built to be taken is not there
+.if !\n(}L .rm UR UE MT ME MR URL MTO
+.if !\n(}Y .rm SY YS OP TQ

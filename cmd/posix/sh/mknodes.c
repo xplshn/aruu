@@ -83,17 +83,17 @@ static char        line[1024];
 static int         linno;
 static char       *linep;
 
-static void  parsenode(void);
-static void  parsefield(void);
-static void  output(char *);
-static void  outsizes(FILE *);
-static void  outfunc(FILE *, int);
-static void  indent(int, FILE *);
-static int   nextfield(char *);
-static void  skipbl(void);
-static int   readline(FILE *);
-static noreturn void  error(const char *, ...) __printf0like(1, 2);
-static char *savestr(const char *);
+static void          parsenode(void);
+static void          parsefield(void);
+static void          output(char *);
+static void          outsizes(FILE *);
+static void          outfunc(FILE *, int);
+static void          indent(int, FILE *);
+static int           nextfield(char *);
+static void          skipbl(void);
+static int           readline(FILE *);
+static noreturn void error(const char *, ...) __printf0like(1, 2);
+static char         *savestr(const char *);
 
 int
 main(int argc, char *argv[])

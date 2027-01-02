@@ -1,0 +1,4 @@
+.\" colours, bold and a box, as a terminal takes them
+\m[red]red\m[] plain \fBbold \m[blue]blue\fP\m[] \fIunder\fP
+.br
+\m[green]\D'p 4n 0 0 1v -4n 0 0 -1v'\m[]

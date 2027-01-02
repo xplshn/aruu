@@ -1,0 +1,21 @@
+.EQ
+delim $$
+define half '1 over 2'
+.EN
+.LP
+Inline $x sub 1 + y sup 2 = half$ and $sqrt { a sup 2 + b sup 2 }$.
+.EQ (1)
+sum from i=0 to n x sub i over { 1 + x sub i } ~=~ int from 0 to inf e sup { - t sup 2 } dt
+.EN
+.EQ
+left [ pile { a above b above c } right ] ~ matrix { ccol { 1 above 2 } ccol { 3 above 4 } } left { x right )
+.EN
+.EQ L
+lim from { x -> 0 } { sin x } over x mark = 1
+.EN
+.EQ L
+lineup = dot x bar + vec y dyad ~ hat z tilde roman abc bold def fat g size +2 big font R up 5 h
+.EN
+.EQ
+fat {a + b}
+.EN

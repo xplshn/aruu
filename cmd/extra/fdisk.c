@@ -260,7 +260,8 @@ bsd_find_label(struct BlockDev *dev, uint64_t *base_sec, struct BsdDisklabel *lp
     return 0;
   }
 
-  if (blockdev_read_bytes(dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+  if (blockdev_read_bytes(dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55
+      && mbr.sig[1] == 0xAA) {
     for (i = 0; i < 4; i++) {
       if (mbr.parts[i].size > 0 && bsd_is_partition_type(mbr.parts[i].type)) {
         if (bsd_read(dev, mbr.parts[i].start_lba, lp) == 0) {
@@ -292,7 +293,8 @@ do_print(const char *path)
 
   if (gpt_read(&dev, &gpt_hdr, gpt_parts) == 0) {
     gpt_print(&gpt_hdr, gpt_parts, path);
-  } else if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+  } else if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55
+             && mbr.sig[1] == 0xAA) {
     for (i = 0; i < 4; i++) {
       if (mbr.parts[i].size > 0 && bsd_is_partition_type(mbr.parts[i].type)) {
         if (bsd_read(&dev, mbr.parts[i].start_lba, &bsd_lp) == 0) {
@@ -396,7 +398,8 @@ do_fdisk(const char *path)
     base_sec = 0;
     limit    = dev.size / dev.sec_size;
 
-    if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+    if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55
+        && mbr.sig[1] == 0xAA) {
       if (!opt_part_is_letter && opt_part_idx >= 1 && opt_part_idx <= 4) {
         mp = &mbr.parts[opt_part_idx - 1];
         if (mp->size > 0) {
@@ -479,10 +482,8 @@ do_fdisk(const char *path)
         }
         idx = opt_part_idx - 1;
         if (idx >= 16) {
-          weprintf(
-              "BSD partition index must be "
-              "a-p\n"
-          );
+          weprintf("BSD partition index must be "
+                   "a-p\n");
           blockdev_close(&dev);
           return -1;
         }
@@ -515,10 +516,8 @@ do_fdisk(const char *path)
           return -1;
         }
         if (opt_part_idx > 4) {
-          weprintf(
-              "MBR partition index must be "
-              "1-4\n"
-          );
+          weprintf("MBR partition index must be "
+                   "1-4\n");
           blockdev_close(&dev);
           return -1;
         }
@@ -575,10 +574,8 @@ do_fdisk(const char *path)
         }
         idx = opt_part_idx - 1;
         if (idx >= 16) {
-          weprintf(
-              "BSD partition index must be "
-              "a-p\n"
-          );
+          weprintf("BSD partition index must be "
+                   "a-p\n");
           blockdev_close(&dev);
           return -1;
         }
@@ -600,10 +597,8 @@ do_fdisk(const char *path)
           return -1;
         }
         if (opt_part_idx > 4) {
-          weprintf(
-              "MBR partition index must be "
-              "1-4\n"
-          );
+          weprintf("MBR partition index must be "
+                   "1-4\n");
           blockdev_close(&dev);
           return -1;
         }
@@ -625,7 +620,7 @@ do_fdisk(const char *path)
 
 // ?man fdisk: partition table manipulator
 // ?man arguments: [-l] [-p] [-g] [-m] [-s] [-a] [-d] [-n index] [-b start] [-e end] [-t type] [-c name] [device]
-// ?man fdisk performs partition table operations for MBR, GPT and BSD disklabels
+// ?man Fdisk performs partition table operations for MBR, GPT and BSD disklabels.
 int
 main(int argc, char *argv[])
 {
@@ -633,35 +628,35 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -l:list partitions of all devices
+    // ?man -l: List partitions of all devices.
     case 'l':
       opt_list = 1;
       break;
-    // ?man -p:print partition table of specified device
+    // ?man -p: Print partition table of specified device.
     case 'p':
       opt_print = 1;
       break;
-    // ?man -g:initialize disk with GPT
+    // ?man -g: Initialize disk with GPT.
     case 'g':
       opt_init_gpt = 1;
       break;
-    // ?man -m:initialize disk with MBR
+    // ?man -m: Initialize disk with MBR.
     case 'm':
       opt_init_mbr = 1;
       break;
-    // ?man -s:initialize disk with BSD disklabel
+    // ?man -s: Initialize disk with BSD disklabel.
     case 's':
       opt_init_bsd = 1;
       break;
-    // ?man -a:add partition
+    // ?man -a: Add partition.
     case 'a':
       opt_add = 1;
       break;
-    // ?man -d:delete partition
+    // ?man -d: Delete partition.
     case 'd':
       opt_del = 1;
       break;
-    // ?man -n:partition index or letter
+    // ?man -n: Partition index or letter.
     case 'n': {
       char *arg = EARGF(usage());
       if (arg[0] >= 'a' && arg[0] <= 'p' && arg[1] == '\0') {
@@ -673,23 +668,23 @@ main(int argc, char *argv[])
       }
       break;
     }
-    // ?man -b:starting sector LBA, or 0 for right after the last
-    // ?man partition already on the disk
+    // ?man -b: Starting sector LBA, or 0 for right after the last
+    // ?man partition already on the disk.
     case 'b':
       opt_start_str = EARGF(usage());
       break;
-    // ?man -e:ending sector LBA, 0 for the disk's last usable
+    // ?man -e: Ending sector LBA, 0 for the disk's last usable
     // ?man sector, or +SIZE (K/M/G/T, e.g. +512M) for a size
-    // ?man relative to the start
+    // ?man relative to the start.
     case 'e':
       opt_end_str = EARGF(usage());
       break;
-    // ?man -t:partition type: MBR/BSD hex, or for GPT a gdisk-style
-    // ?man code (ef00, ef02, 8200, 8300) or a full GUID string
+    // ?man -t: Partition type: MBR/BSD hex, or for GPT a gdisk-style
+    // ?man code (ef00, ef02, 8200, 8300) or a full GUID string.
     case 't':
       opt_type = EARGF(usage());
       break;
-    // ?man -c:GPT partition name, ignored for MBR/BSD
+    // ?man -c: GPT partition name, ignored for MBR/BSD.
     case 'c':
       opt_name = EARGF(usage());
       break;

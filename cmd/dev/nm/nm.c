@@ -114,10 +114,10 @@ byaddress(const void *a, const void *b)
 static void
 list(const char *path)
 {
-  struct Elf        *e = elf_read(path);
-  struct ElfSymbol **v = ereallocarray(NULL, e->nsym ? e->nsym : 1, sizeof(*v));
+  struct Elf        *e     = elf_read(path);
+  struct ElfSymbol **v     = ereallocarray(NULL, e->nsym ? e->nsym : 1, sizeof(*v));
   int                width = e->wide ? 16 : 8;
-  size_t             n = 0;
+  size_t             n     = 0;
 
   for (size_t i = 1; i < e->nsym; ++i) {
     e->sym[i]->index = i;
@@ -147,20 +147,20 @@ list(const char *path)
 
 // ?man nm: list the symbols of elf files
 // ?man synopsis: [-aguSnpU] [--defined-only] [--numeric-sort] [--print-size] [--no-sort] file ...
-// ?man each symbol is one line: its value in hex, its size when -S is given, a letter
+// ?man Each symbol is one line: its value in hex, its size when -S is given, a letter
 // ?man for what it is (upper case when global, lower case when local, u when undefined)
-// ?man and its name. with more than one file each is headed by its name, and a file
+// ?man and its name. With more than one file each is headed by its name, and a file
 // ?man with no symbols says so on stderr.
-// ?man the symbols are sorted by name, a name given twice by where it is, unless -p or -n
-// ?man changes that. section and file symbols, and the mapping symbols of arm, are left out unless -a is given.
-// ?man -a:list every symbol, section and file symbols included
-// ?man -g:list only the global symbols
-// ?man -u:list only the undefined symbols
-// ?man -U:list only the defined symbols, the same as --defined-only
-// ?man -S:print the size of each symbol after its value
-// ?man -n:sort by address, the same as --numeric-sort
-// ?man -v:sort by address, as -n
-// ?man -p:list the symbols in the order they are in the file, the same as --no-sort
+// ?man The symbols are sorted by name, a name given twice by where it is, unless -p or -n
+// ?man changes that. Section and file symbols, and the mapping symbols of arm, are left out unless -a is given.
+// ?man -a: List every symbol, section and file symbols included.
+// ?man -g: List only the global symbols.
+// ?man -u: List only the undefined symbols.
+// ?man -U: List only the defined symbols, the same as --defined-only.
+// ?man -S: Print the size of each symbol after its value.
+// ?man -n: Sort by address, the same as --numeric-sort.
+// ?man -v: Sort by address, as -n.
+// ?man -p: List the symbols in the order they are in the file, the same as --no-sort.
 int
 main(int argc, char *argv[])
 {
@@ -169,31 +169,32 @@ main(int argc, char *argv[])
       if (strcmp(argv[i], longs[k].name) == 0)
         argv[i] = longs[k].letter;
 
-  ARGBEGIN {
-  case 'a':
-    all = 1;
-    break;
-  case 'g':
-    externals = 1;
-    break;
-  case 'u':
-    undefined_only = 1;
-    break;
-  case 'U':
-    defined_only = 1;
-    break;
-  case 'S':
-    sizes = 1;
-    break;
-  case 'n':
-  case 'v':
-    order = BY_ADDRESS;
-    break;
-  case 'p':
-    order = AS_FOUND;
-    break;
-  default:
-    usage();
+  ARGBEGIN
+  {
+    case 'a':
+      all = 1;
+      break;
+    case 'g':
+      externals = 1;
+      break;
+    case 'u':
+      undefined_only = 1;
+      break;
+    case 'U':
+      defined_only = 1;
+      break;
+    case 'S':
+      sizes = 1;
+      break;
+    case 'n':
+    case 'v':
+      order = BY_ADDRESS;
+      break;
+    case 'p':
+      order = AS_FOUND;
+      break;
+    default:
+      usage();
   }
   ARGEND
 

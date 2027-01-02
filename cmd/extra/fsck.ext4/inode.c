@@ -553,7 +553,8 @@ inodirty(void)
   dirty(pbp);
 }
 
-/* the buffer of the last inode asked for is written now, where a stop between two changes has to see the first */
+/* the buffer of the last inode asked for is written now, where a stop between two changes has to
+ * see the first */
 void
 inoflush(void)
 {

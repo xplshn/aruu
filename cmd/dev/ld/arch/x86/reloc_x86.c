@@ -52,8 +52,8 @@ kind(uint32_t type)
   }
 }
 
-/* a load from the got that names no register to hold its address takes the address of the slot itself. the byte
- * before the displacement says so: mode 0 with rm 5 */
+/* a load from the got that names no register to hold its address takes the address of the slot
+ * itself. the byte before the displacement says so: mode 0 with rm 5 */
 static int
 coded(int kind, const uint8_t *place)
 {
@@ -124,7 +124,7 @@ relax_tls(uint8_t *at, uint32_t type, uint32_t next, int64_t tp)
   /* nop; lea 0(%esi,%eiz,1), %esi and lea 0(%esi), %esi */
   static const uint8_t pad5[] = {0x90, 0x8d, 0x74, 0x26, 0x00};
   static const uint8_t pad6[] = {0x8d, 0xb6, 0, 0, 0, 0};
-  int                  got = next == I_GOT32X || next == I_GOT32;
+  int                  got    = next == I_GOT32X || next == I_GOT32;
   int                  sib;
 
   if (next != I_PLT32 && next != I_PC32 && !got)
@@ -152,8 +152,8 @@ const struct Arch arch_x86 = {
     .machine         = EM_386,
     .wordsize        = 4,
     .irelative       = I_IRELATIVE,
-    .relative = I_RELATIVE,
-    .absolute = {I_32},
+    .relative        = I_RELATIVE,
+    .absolute        = {I_32},
     .dtpmod          = I_TLS_DTPMOD32,
     .dtpoff          = I_TLS_DTPOFF32,
     .tpoff           = I_TLS_TPOFF,

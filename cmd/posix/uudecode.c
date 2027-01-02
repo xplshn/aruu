@@ -29,10 +29,8 @@ parsefile(const char *fname)
     return NULL;
   }
   if (!S_ISREG(st.st_mode)) {
-    weprintf(
-        "for safety uudecode operates only on regular files "
-        "and /dev/stdout\n"
-    );
+    weprintf("for safety uudecode operates only on regular files "
+             "and /dev/stdout\n");
     return NULL;
   }
 tropen:
@@ -52,10 +50,8 @@ parseheader(FILE *fp, const char *s, char **header, mode_t *mode, char **fname)
   if (bufs[0] == '\0' || feof(fp))
     eprintf("empty or nil header string\n");
   if (!(p = strchr(bufs, '\n')))
-    eprintf(
-        "header string too long or non-newline terminated "
-        "file\n"
-    );
+    eprintf("header string too long or non-newline terminated "
+            "file\n");
   p = bufs;
   if (!(q = strchr(p, ' ')))
     eprintf("malformed mode string in header, expected ' '\n");
@@ -243,7 +239,7 @@ usage(void)
 
 // ?man uudecode: decode uuencoded file
 // ?man arguments: file
-// ?man decode a file created by uuencode
+// ?man Decode a file created by uuencode.
 int
 main(int argc, char *argv[])
 {
@@ -255,11 +251,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -m: specify mode or limit
+    // ?man -m: Accepted; the header says how the file is encoded.
     case 'm':
       /* the header says which encoding it is */
       break;
-    // ?man -o:str: specify output file
+    // ?man -o file: Write to this file instead of the one the header names.
     case 'o':
       oflag  = 1;
       ofname = EARGF(usage());

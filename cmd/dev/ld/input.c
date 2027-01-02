@@ -11,7 +11,7 @@
 #define SHT_SYMTAB_SHNDX 18
 #define AR_HEADER        60
 
-struct Object        *objects, *internal;
+struct Object         *objects, *internal;
 static struct Object **last = &objects;
 
 const char **needed;
@@ -53,7 +53,7 @@ read_file(const char *path, size_t *size)
 {
   struct stat st;
   uint8_t    *mem;
-  size_t      n = 0;
+  size_t      n  = 0;
   int         fd = open(path, O_RDONLY);
 
   if (fd < 0 || fstat(fd, &st) < 0)
@@ -188,8 +188,14 @@ read_relocs(struct Object *o, const struct Header *h, int wide, struct InSec *s)
 }
 
 static void
-read_symbols(struct Object *o, const struct Header *tab, const char *str, size_t nstr,
-             const uint8_t *shndx, int wide)
+read_symbols(
+    struct Object       *o,
+    const struct Header *tab,
+    const char          *str,
+    size_t               nstr,
+    const uint8_t       *shndx,
+    int                  wide
+)
 {
   const uint8_t *p    = contents(o, tab);
   size_t         size = wide ? 24 : 16;
@@ -269,14 +275,15 @@ decompress(struct InSec *s, int wide)
   if (!s->data || s->size < head + 2)
     fatal("%s: %s is too short to be compressed", s->obj->name, s->name);
   if (field(s->data, 4) != ELFCOMPRESS_ZLIB)
-    fatal("%s: %s is compressed by a method that is not known, only zlib is", s->obj->name,
-          s->name);
+    fatal(
+        "%s: %s is compressed by a method that is not known, only zlib is", s->obj->name, s->name
+    );
   size  = field(s->data + (wide ? 8 : 4), wide ? 8 : 4);
   align = field(s->data + (wide ? 16 : 8), wide ? 8 : 4);
   data  = emalloc(size ? size : 1);
   out   = size;
   /* past the two bytes of the zlib header */
-  in    = s->size - head - 2;
+  in = s->size - head - 2;
   if (inflate_raw(data, &out, s->data + head + 2, &in) || out != size)
     fatal("%s: %s does not decompress", s->obj->name, s->name);
   s->data  = data;
@@ -398,8 +405,8 @@ read_object(struct Object *o)
   struct Header *h;
   int            wide;
   uint32_t       shstrndx, symtab = 0;
-  const char    *shstr, *str = "";
-  size_t         nshstr, nstr = 0;
+  const char    *shstr, *str      = "";
+  size_t         nshstr, nstr     = 0;
   const uint8_t *shndx = NULL;
 
   if (o->size >= 18 && field(m + 16, 2) != ET_REL)
@@ -430,11 +437,11 @@ read_object(struct Object *o)
     s->data = (uint8_t *)contents(o, &h[i]);
     switch (h[i].type) {
       case SHT_SYMTAB:
-        symtab = i;
+        symtab       = i;
         s->discarded = 1;
         break;
       case SHT_SYMTAB_SHNDX:
-        shndx = contents(o, &h[i]);
+        shndx        = contents(o, &h[i]);
         s->discarded = 1;
         break;
       case SHT_NULL:
@@ -488,9 +495,9 @@ read_object(struct Object *o)
     flags = field(g, 4);
     if (h[i].info >= o->nsym)
       fatal("%s: a group has no name", o->name);
-    entry = contents(o, &h[symtab]) + (uint64_t)h[i].info * (wide ? 24 : 16);
-    name  = field(entry, 4);
-    sec   = field(entry + (wide ? 6 : 14), 2);
+    entry     = contents(o, &h[symtab]) + (uint64_t)h[i].info * (wide ? 24 : 16);
+    name      = field(entry, 4);
+    sec       = field(entry + (wide ? 6 : 14), 2);
     signature = name && name < nstr ? str + name : sec < o->nsec ? o->sec[sec].name : "";
     if ((flags & GRP_COMDAT) && group_taken(signature)) {
       for (size_t k = 4; k + 4 <= h[i].size; k += 4)
@@ -500,7 +507,7 @@ read_object(struct Object *o)
     }
     if (!opt.relocatable || opt.force_groups)
       continue;
-    link = &o->sec[i].group;
+    link                = &o->sec[i].group;
     o->sec[i].group_sig = h[i].info;
     o->sec[i].discarded = 0;
     for (size_t k = 4; k + 4 <= h[i].size; k += 4)
@@ -610,7 +617,7 @@ input_member(struct Archive *a, size_t offset)
 static void
 index_member(struct Archive *a, size_t at)
 {
-  const uint8_t *m = a->mem + at + AR_HEADER;
+  const uint8_t *m    = a->mem + at + AR_HEADER;
   size_t         size = ar_size(a, at);
   struct Object  o    = {.name = a->name, .mem = m, .size = size};
   struct Header  h, str;
@@ -647,8 +654,8 @@ index_member(struct Archive *a, size_t at)
 static void
 read_archive(const char *path, const uint8_t *mem, size_t size)
 {
-  struct Archive *a     = ecalloc(1, sizeof(*a));
-  size_t          at    = 8, index = 0, nindex = 0;
+  struct Archive *a  = ecalloc(1, sizeof(*a));
+  size_t          at = 8, index = 0, nindex = 0;
   int             width = 4;
 
   a->name = path;
@@ -684,7 +691,7 @@ read_archive(const char *path, const uint8_t *mem, size_t size)
       at += AR_HEADER + (a->thin ? 0 : n + (n & 1));
     }
   } else if (nindex >= (size_t)width) {
-    const uint8_t *p = mem + index;
+    const uint8_t *p     = mem + index;
     uint64_t       count = 0;
     const char    *name, *end = (const char *)p + nindex;
 

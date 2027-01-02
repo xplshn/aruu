@@ -46,7 +46,7 @@ usage(void)
 }
 
 // ?man lsusb: list usb devices
-// ?man display information about usb buses and connected devices
+// ?man Display information about usb buses and connected devices.
 int
 main(int argc, char *argv[])
 {

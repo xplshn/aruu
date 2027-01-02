@@ -804,10 +804,8 @@ readexthdr(struct bufio *f, struct header *h, off_t len)
   while (len > 0) {
     end = memchr(rec, '\n', len);
     if (!end)
-      fatal(
-          "invalid extended header: record is missing "
-          "newline"
-      );
+      fatal("invalid extended header: record is missing "
+            "newline");
     *end   = '\0';
     reclen = decnum(rec, (size_t)(end - rec), &key);
     if (*key != ' ' || reclen != (unsigned long long)(end - rec + 1))
@@ -1055,10 +1053,8 @@ again:
     for (c = cmds; c < cmds + LEN(cmds); ++c) {
       if (l >= c->magiclen && memcmp(b, c->magic, c->magiclen) == 0) {
         if (lseek(f->fd, 0, SEEK_SET) != 0)
-          fatal(
-              "compression detection requires "
-              "seekable input"
-          );
+          fatal("compression detection requires "
+                "seekable input");
         algo = c->algo;
         goto again;
       }
@@ -1792,10 +1788,8 @@ parseopts(char *s)
       *s++ = '\0';
     if (strcmp(key, "linkdata") == 0) {
       if (val)
-        fatal(
-            "option 'linkdata' must not have a "
-            "value"
-        );
+        fatal("option 'linkdata' must not have a "
+              "value");
       opt.linkdata = 1;
     } else if (strcmp(key, "times") == 0) {
       if (val)
@@ -2435,12 +2429,39 @@ handle_append(const char *filename, const char *algo, const char *format)
   }
 }
 
+/* the letters of -p, each dropping or adding something kept of a file */
+static void
+keep_letters(const char *s)
+{
+  for (; *s; s++) {
+    switch (*s) {
+      case 'a':
+        preserve &= ~ATIME;
+        break;
+      case 'e':
+        preserve = ~0;
+        break;
+      case 'm':
+        preserve &= ~MTIME;
+        break;
+      case 'o':
+        preserve |= UID | GID;
+        break;
+      case 'p':
+        preserve |= MODE;
+        break;
+      default:
+        fatal("unknown -p option");
+    }
+  }
+}
+
 // ?man pax: portable archive interchange
-// ?man read, write, and list member files of archive files
+// ?man Read, write, and list member files of archive files.
 int
 main(int argc, char *argv[])
 {
-  const char   *name = NULL, *arg, *format = "pax";
+  const char   *name = NULL, *format = "pax";
   const char   *algo = NULL;
   enum mode     mode = LIST;
   struct header hdr;
@@ -2453,121 +2474,100 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
+    // ?man -a: When writing, add to the end of the archive.
     case 'a':
       aflag = 1;
       break;
-    // ?man -b:str: specify block size or base directory
+    // ?man -b size: The block size; accepted and ignored.
     case 'b':
       EARGF(usage());
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Take every member but those matching the patterns.
     case 'c':
       cflag = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d: Match a directory alone, not what is under it.
     case 'd':
       dflag = 1;
       break;
-    // ?man -f:str: force the operation
+    // ?man -f archive: Read or write this archive instead of the standard one.
     case 'f':
       name = EARGF(usage());
       break;
-    // ?man -H: specify option flag
+    // ?man -H: Follow a link given as an operand.
     case 'H':
       follow = 'H';
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Ask for a new name for each file.
     case 'i':
       iflag = 1;
       break;
-    // ?man -j: specify option flag
+    // ?man -j: The archive is compressed with bzip2.
     case 'j':
       algo = "bzip2";
       break;
-    // ?man -J: specify option flag
+    // ?man -J: The archive is compressed with xz.
     case 'J':
       algo = "xz";
       break;
-    // ?man -k: specify option flag
+    // ?man -k: Do not write over a file which exists.
     case 'k':
       kflag = 1;
       break;
-    // ?man -l: list in long format
+    // ?man -l: When copying, make hard links instead of copies where possible.
     case 'l':
       lflag = 1;
       break;
-    // ?man -L: specify option flag
+    // ?man -L: Follow every link.
     case 'L':
       follow = 'L';
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Take only the first member each pattern matches.
     case 'n':
       nflag = 1;
       break;
-    // ?man -o:str: specify output file
+    // ?man -o options: Options of the archive format.
     case 'o':
       parseopts(EARGF(usage()));
       break;
+    // ?man -p letters: What to keep of a file: a drops access times, m modification
+    // ?man times, o keeps the owner, p the mode, e everything.
     case 'p':
-      for (arg = EARGF(usage()); *arg; ++arg) {
-        switch (*arg) {
-          // ?man -a: print or show all entries
-          case 'a':
-            preserve &= ~ATIME;
-            break;
-          // ?man -e: specify expression or pattern
-          case 'e':
-            preserve = ~0;
-            break;
-          // ?man -m: specify mode or limit
-          case 'm':
-            preserve &= ~MTIME;
-            break;
-          case 'o':
-            preserve |= UID | GID;
-            break;
-            // ?man -p:str: preserve file attributes
-          case 'p':
-            preserve |= MODE;
-            break;
-          default:
-            fatal("unknown -p option");
-        }
-      }
+      keep_letters(EARGF(usage()));
       break;
-    // ?man -r: operate recursively
+    // ?man -r: Read an archive.
     case 'r':
       mode |= READ;
       break;
-    // ?man -s:str: silent mode or print summary
+    // ?man -s substitution: Rename files by a substitution, as /old/new/.
     case 's':
       parsereplstr(EARGF(usage()));
       break;
-    // ?man -t: sort or specify timestamp
+    // ?man -t: Give the files read their access times back.
     case 't':
       tflag = 1;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Write over a file only when the member is newer.
     case 'u':
       uflag = 1;
       break;
-    // ?man -v: verbose mode; show progress
+    // ?man -v: List in long form, or name each file on the standard error.
     case 'v':
       vflag = 1;
       break;
-    // ?man -w: wait for completion
+    // ?man -w: Write an archive.
     case 'w':
       mode |= WRITE;
       break;
-    // ?man -x:str: hex format or match whole lines
+    // ?man -x format: Write this format.
     case 'x':
       format = EARGF(usage());
       break;
-    // ?man -X: specify option flag
+    // ?man -X: Stay on the file system.
     case 'X':
       Xflag = 1;
       break;
-    // ?man -z: specify option flag
+    // ?man -z: The archive is compressed with gzip.
     case 'z':
       algo = "gzip";
       break;

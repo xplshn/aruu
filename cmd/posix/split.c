@@ -50,7 +50,7 @@ usage(void)
 
 // ?man split: split file into pieces
 // ?man arguments: | -l num
-// ?man split a file into fixed-size pieces
+// ?man Split a file into fixed-size pieces.
 int
 main(int argc, char *argv[])
 {
@@ -61,11 +61,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a:num: print or show all entries
+    // ?man -a length: Make suffixes this long.
     case 'a':
       slen = estrtonum(EARGF(usage()), 0, INT_MAX);
       break;
-    // ?man -b:str: specify block size or base directory
+    // ?man -b size: Put this many bytes in each file.
     case 'b':
       always = 1;
       if ((size = parseoffset(EARGF(usage()))) < 0)
@@ -73,12 +73,12 @@ main(int argc, char *argv[])
       if (!size)
         eprintf("size needs to be positive\n");
       break;
-    // ?man -d: specify directory
+    // ?man -d: Number the files instead of lettering them.
     case 'd':
       base  = 10;
       start = '0';
       break;
-    // ?man -l:num: list in long format
+    // ?man -l lines: Put this many lines in each file.
     case 'l':
       always = 0;
       size   = estrtonum(EARGF(usage()), 1, MIN(LLONG_MAX, SSIZE_MAX));

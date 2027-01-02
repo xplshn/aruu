@@ -64,15 +64,15 @@ struct cmdentry {
 #define DO_ERR    0x01 /* prints errors */
 #define DO_NOFUNC 0x02 /* dont return shell functions, for command */
 
-noreturn void        shellexec(char **, char **, const char *, int);
-char       *padvance(const char **, const char **, const char *);
-void        find_command(const char *, struct cmdentry *, int, const char *);
-int         find_builtin(const char *, int *);
-void        hashcd(void);
-void        changepath(const char *);
-void        defun(const char *, union node *);
-int         unsetfunc(const char *);
-int         isfunc(const char *);
-int         typecmd_impl(int, char **, int, const char *);
-void        clearcmdentry(void);
-const void *itercmd(const void *, struct cmdentry *);
+noreturn void shellexec(char **, char **, const char *, int);
+char         *padvance(const char **, const char **, const char *);
+void          find_command(const char *, struct cmdentry *, int, const char *);
+int           find_builtin(const char *, int *);
+void          hashcd(void);
+void          changepath(const char *);
+void          defun(const char *, union node *);
+int           unsetfunc(const char *);
+int           isfunc(const char *);
+int           typecmd_impl(int, char **, int, const char *);
+void          clearcmdentry(void);
+const void   *itercmd(const void *, struct cmdentry *);

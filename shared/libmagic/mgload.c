@@ -178,7 +178,7 @@ mime_intern(struct MimeTab *mt, const char *s, size_t n)
   if (!(dup = malloc(n + 1)))
     return NULL;
   memcpy(dup, s, n);
-  dup[n]           = '\0';
+  dup[n]         = '\0';
   mt->s[mt->n++] = dup;
   return dup;
 }
@@ -227,7 +227,6 @@ mg_free(struct MagicDb *db)
   }
 }
 
-
 /* compiled databases: fields are in the byte order of the machine that wrote them */
 static uint32_t
 get32(const unsigned char *p, int be)
@@ -262,7 +261,8 @@ mgc_type(const unsigned char *p, uint32_t version)
   return t < MT_NTYPES ? t : MT_INVALID;
 }
 
-/* offsets of a record's fields in the compiled file, past the numbers that the decoder reads in place */
+/* offsets of a record's fields in the compiled file, past the numbers that the decoder reads in
+ * place */
 #define MGC_VALUE 32
 #define MGC_DESC  160
 #define MGC_MIME  224
@@ -600,12 +600,12 @@ mapfile(const char *path, unsigned char **bufp, size_t *lenp)
 static struct MagicDb *
 mgc_load(const char *path)
 {
-  struct MagicDb *db;
-  unsigned char  *buf;
-  size_t          len, esize, nent, i;
+  struct MagicDb  *db;
+  unsigned char   *buf;
+  size_t           len, esize, nent, i;
   struct MagicLine rec;
-  uint32_t        version, cnt[MG_SETS];
-  int             be;
+  uint32_t         version, cnt[MG_SETS];
+  int              be;
 
   if (mapfile(path, &buf, &len) < 0)
     return NULL;

@@ -103,7 +103,7 @@ static void
 splice(struct initparser *p, const struct init *i)
 {
   unsigned long long start = p->sub->offset, end = start + p->sub->type->size;
-  struct init      **link  = &p->init;
+  struct init      **link = &p->init;
 
   while (*link) {
     if ((*link)->start >= start && (*link)->end <= end)
@@ -366,7 +366,8 @@ parseinit(struct scope *s, struct type *t)
     }
     if (consume(TLBRACE)) {
       /* braces straight inside those of an array or vector are of its first element, also empty */
-      if (p.cur && p.cur == p.sub && (p.cur->type->kind == TYPEARRAY || p.cur->type->kind == TYPEVECTOR))
+      if (p.cur && p.cur == p.sub
+          && (p.cur->type->kind == TYPEARRAY || p.cur->type->kind == TYPEVECTOR))
         focus(&p);
       if (consume(TRBRACE)) {
         if (p.sub->type->incomplete) {

@@ -28,7 +28,7 @@ usage(void)
 }
 
 // ?man dmesg: print kernel ring buffer
-// ?man display or control the kernel ring buffer messages
+// ?man Display or control the kernel ring buffer messages.
 int
 main(int argc, char *argv[])
 {
@@ -39,19 +39,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -C: specify option flag
+    // ?man -C: Clear the buffer of the kernel.
     case 'C':
       if (clear_dmesg() < 0)
         eprintf("clear_dmesg:");
       return 0;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Clear the buffer after writing it.
     case 'c':
       cflag = 1;
       break;
-    // ?man -r: operate recursively
+    // ?man -r: Accepted; messages are written as the kernel has them.
     case 'r':
       break;
-    // ?man -n:num: print line numbers or counts
+    // ?man -n level: Set which messages reach the console.
     case 'n':
       level = estrtol(EARGF(usage()), 10);
       if (set_console_level(level) < 0)

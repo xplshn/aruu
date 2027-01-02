@@ -13,11 +13,10 @@ struct Machine {
   const char *const *relocs; /* their names by number, with holes */
   size_t             nrelocs;
   /* symbols starting with $ mark where code and data begin */
-  int                mapping;
+  int mapping;
 };
 
-extern const struct Machine machine_x64, machine_x86, machine_arm, machine_aarch64,
-    machine_riscv64;
+extern const struct Machine machine_x64, machine_x86, machine_arm, machine_aarch64, machine_riscv64;
 
 /* null for one that is not known */
 const struct Machine *machine_find(int elf);

@@ -12,7 +12,7 @@ int  wexec_register(const char *name, wexec_fn fn);
 int  wexec_is_builtin(const char *name);
 void wexec_register_env_lookup(char *(*fn)(const char *name));
 #if FEATURE_NOEXEC || FEATURE_NOFORK
-int  wexec_call_builtin(const char *name, char *const *argv);
+int           wexec_call_builtin(const char *name, char *const *argv);
 noreturn void wexec_exit(int code);
 #endif
 

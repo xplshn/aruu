@@ -581,10 +581,11 @@ parse_set_file(struct SNode *form)
   fclose(fp);
 }
 
-/* (template NAME (PARAM...) FORM...): the body is cloned so it stays valid regardless of when or how many
- * times (use ...) instantiates it. a parameter is NAME, (NAME DEFAULT) when it may be left out (those come
- * last), or NAME... for the one that takes every argument left over, as a group (the very last). an
- * argument is a word or a group: see snode_instantiate for where each may stand */
+/* (template NAME (PARAM...) FORM...): the body is cloned so it stays valid regardless of when or
+ * how many times (use ...) instantiates it. a parameter is NAME, (NAME DEFAULT) when it may be left
+ * out (those come last), or NAME... for the one that takes every argument left over, as a group
+ * (the very last). an argument is a word or a group: see snode_instantiate for where each may stand
+ */
 static void
 parse_template(struct SNode *form)
 {

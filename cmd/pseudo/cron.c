@@ -505,7 +505,7 @@ usage(void)
 }
 
 // ?man cron: cron daemon
-// ?man daemon to run scheduled background commands
+// ?man Daemon to run scheduled background commands.
 int
 main(int argc, char *argv[])
 {
@@ -517,11 +517,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -n: print line numbers or counts
+    // ?man -n: Stay in the foreground.
     case 'n':
       nflag = 1;
       break;
-    // ?man -f:str: force the operation
+    // ?man -f file: Read this table instead of /etc/crontab.
     case 'f':
       config = EARGF(usage());
       break;

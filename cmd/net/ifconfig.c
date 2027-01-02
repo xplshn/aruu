@@ -113,7 +113,7 @@ list_interfaces(int all)
 
 // ?man ifconfig: configure network interfaces
 // ?man arguments: interface [action ...]
-// ?man configure network interface parameters and view stats
+// ?man Configure network interface parameters and view stats.
 int
 main(int argc, char *argv[])
 {
@@ -129,7 +129,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Show the interfaces which are down too.
     case 'a':
       aflag = 1;
       break;

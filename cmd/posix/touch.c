@@ -44,8 +44,8 @@ touch(const char *file)
 static time_t
 parsetime(const char *str)
 {
-  time_t     now;
-  struct tm *cur, t = {0};
+  time_t      now;
+  struct tm  *cur, t = {0};
   const char *format = NULL, *end;
 
   if ((now = time(NULL)) == -1)
@@ -85,7 +85,8 @@ parsetime(const char *str)
   return mktime(&t);
 }
 
-// the operand of -d: yyyy-mm-ddThh:mm:ss[.frac][Z], where a space may stand for the T and a comma for the period
+// the operand of -d: yyyy-mm-ddThh:mm:ss[.frac][Z], where a space may stand for the T and a comma
+// for the period
 static struct timespec
 parsedate(const char *str)
 {
@@ -94,7 +95,8 @@ parsedate(const char *str)
   long            unit = 1000000000L;
   const char     *p;
 
-  if (!(p = strptime(str, "%Y-%m-%d", &t)) || (*p != 'T' && *p != ' ') || !(p = strptime(p + 1, "%H:%M:%S", &t)))
+  if (!(p = strptime(str, "%Y-%m-%d", &t)) || (*p != 'T' && *p != ' ')
+      || !(p = strptime(p + 1, "%H:%M:%S", &t)))
     eprintf("invalid date %s\n", str);
   if (*p == '.' || *p == ',') {
     if (!isdigit((unsigned char)*++p))
@@ -127,7 +129,7 @@ usage(void)
 }
 
 // ?man touch: change file timestamps
-// ?man update the access and modification times of files
+// ?man Update the access and modification times of files.
 int
 main(int argc, char *argv[])
 {
@@ -136,28 +138,28 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Change the access time.
     case 'a':
       aflag = 1;
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Do not create a file which is not there.
     case 'c':
       cflag = 1;
       break;
-    // ?man -d:str: the time as a date
+    // ?man -d str: The time as a date.
     case 'd':
       times[0] = parsedate(EARGF(usage()));
       break;
-    // ?man -t:str: the time as digits
+    // ?man -t str: The time as digits.
     case 't':
       times[0].tv_sec  = parsetime(EARGF(usage()));
       times[0].tv_nsec = 0;
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Change the modification time.
     case 'm':
       mflag = 1;
       break;
-    // ?man -r:str: operate recursively
+    // ?man -r file: Take the times of this file.
     case 'r':
       ref = EARGF(usage());
       if (stat(ref, &st) < 0)
@@ -165,7 +167,7 @@ main(int argc, char *argv[])
       times[0] = st.st_atim;
       times[1] = st.st_mtim;
       break;
-    // ?man -T:num: specify option flag
+    // ?man -T seconds: Set this time, in seconds since 1970.
     case 'T':
       times[0].tv_sec  = estrtonum(EARGF(usage()), 0, LLONG_MAX);
       times[0].tv_nsec = 0;

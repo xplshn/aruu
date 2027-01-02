@@ -151,13 +151,13 @@ has_super(uint32_t group)
 static void
 open_volume(struct Volume *v)
 {
-  struct stat  st;
-  struct flock lock  = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
-  int          flags = O_RDWR | O_NONBLOCK | O_NOCTTY;
-  struct BlockDev  dev = {0};
+  struct stat      st;
+  struct flock     lock  = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
+  int              flags = O_RDWR | O_NONBLOCK | O_NOCTTY;
+  struct BlockDev  dev   = {0};
   struct BlockGeom geom;
-  uint64_t     bytes = 0;
-  time_t       now;
+  uint64_t         bytes = 0;
+  time_t           now;
 
   flags |= blockdev_claim_flags();
   if ((v->fd = open(v->path, flags)) < 0 || fstat(v->fd, &st) < 0)

@@ -67,18 +67,18 @@ struct target {
 void dumprules(void);
 void dumpmacros(void);
 
-char *expandstring(char *, Target *, struct loc *);
-void  addtarget(char *, int);
-void  inject(char *);
-int   build(char *);
-int   hash(char *);
-int   parse(char *);
-void  debug(char *, ...);
-noreturn void  error(char *, ...);
-void  warning(char *, ...);
-void  adddep(char *, char *);
-void  addrule(char *, struct action *, int);
-void  freeloc(struct loc *);
+char         *expandstring(char *, Target *, struct loc *);
+void          addtarget(char *, int);
+void          inject(char *);
+int           build(char *);
+int           hash(char *);
+int           parse(char *);
+void          debug(char *, ...);
+noreturn void error(char *, ...);
+void          warning(char *, ...);
+void          adddep(char *, char *);
+void          addrule(char *, struct action *, int);
+void          freeloc(struct loc *);
 #if FEATURE_MAKE_GMAKE
 Target *gettarget(char *);
 void    pushvars(Target *);

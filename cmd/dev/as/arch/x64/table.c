@@ -10,64 +10,81 @@
 #define LQ   (F_L | F_Q)
 
 /* add, or, adc, sbb, and, sub, xor and cmp differ by a number */
-#define ARITH(name, n)                                                \
-  {name, {O_R, O_RM}, BWLQ, 0x01 + 8 * (n), EXT_R},                   \
-  {name, {O_RM, O_R}, BWLQ, 0x03 + 8 * (n), EXT_R},                   \
-  {name, {O_I8, O_RM}, WLQ, 0x83, (n)},                               \
-  {name, {O_I, O_AX}, BWLQ, 0x05 + 8 * (n), 0},                       \
-  {name, {O_I, O_RM}, BWLQ, 0x81, (n)}
+#define ARITH(name, n)                                                                             \
+  {name, {O_R, O_RM}, BWLQ, 0x01 + 8 * (n), EXT_R},                                                \
+      {name, {O_RM, O_R}, BWLQ, 0x03 + 8 * (n), EXT_R}, {name, {O_I8, O_RM}, WLQ, 0x83, (n)},      \
+      {name, {O_I, O_AX}, BWLQ, 0x05 + 8 * (n), 0},                                                \
+  {                                                                                                \
+    name, {O_I, O_RM}, BWLQ, 0x81, (n)                                                             \
+  }
 
-#define SHIFT(name, n)                                                \
-  {name, {O_ONE, O_RM}, BWLQ, 0xd1, (n)},                             \
-  {name, {O_CL, O_RM}, BWLQ, 0xd3, (n)},                              \
-  {name, {O_U8, O_RM}, BWLQ, 0xc1, (n)},                              \
-  {name, {O_RM}, BWLQ, 0xd1, (n)}
+#define SHIFT(name, n)                                                                             \
+  {name, {O_ONE, O_RM}, BWLQ, 0xd1, (n)}, {name, {O_CL, O_RM}, BWLQ, 0xd3, (n)},                   \
+      {name, {O_U8, O_RM}, BWLQ, 0xc1, (n)},                                                       \
+  {                                                                                                \
+    name, {O_RM}, BWLQ, 0xd1, (n)                                                                  \
+  }
 
 #define UNARY(name, code, n) {name, {O_RM}, BWLQ, code, (n)}
 
-#define BITOP(name, code, n)                                          \
-  {name, {O_R, O_RM}, WLQ | F_0F, code, EXT_R},                       \
-  {name, {O_U8, O_RM}, WLQ | F_0F, 0xba, (n)}
+#define BITOP(name, code, n)                                                                       \
+  {name, {O_R, O_RM}, WLQ | F_0F, code, EXT_R},                                                    \
+  {                                                                                                \
+    name, {O_U8, O_RM}, WLQ | F_0F, 0xba, (n)                                                      \
+  }
 
-#define BARE(name, flags, code) {name, {0}, flags, code, 0}
+#define BARE(name, flags, code)       {name, {0}, flags, code, 0}
 #define LIT(name, flags, code, modrm) {name, {0}, (flags) | F_LIT, code, modrm}
-#define MEMORY(name, flags, code, n) {name, {O_M}, flags, code, (n)}
+#define MEMORY(name, flags, code, n)  {name, {O_M}, flags, code, (n)}
 #define STACK(name, code, modrm, ...) {name, {__VA_ARGS__}, F_PLUS | F_LIT, code, modrm}
 
 /* sse: the prefix picks the kind of the operand */
 #define SSE(name, prefix, code) {name, {O_XM, O_X}, (prefix) | F_0F, code, EXT_R}
-#define SSE38(name, code) {name, {O_XM, O_X}, F_P66 | F_0F | F_38, code, EXT_R}
-#define SHA(name, code) {name, {O_XM, O_X}, F_0F | F_38, code, EXT_R}
-/* the compare takes its predicate first, as an immediate; parse_x64.c writes the named predicates that way */
+#define SSE38(name, code)       {name, {O_XM, O_X}, F_P66 | F_0F | F_38, code, EXT_R}
+#define SHA(name, code)         {name, {O_XM, O_X}, F_0F | F_38, code, EXT_R}
+/* the compare takes its predicate first, as an immediate; parse_x64.c writes the named predicates
+ * that way */
 #define SSECMP(name, prefix) {name, {O_I8, O_XM, O_X}, (prefix) | F_0F, 0xc2, EXT_R}
-#define FLOATS(name, code)                                            \
-  SSE(name "ps", 0, code), SSE(name "pd", F_P66, code),               \
-  SSE(name "ss", F_PF3, code), SSE(name "sd", F_PF2, code)
-#define MOVES(name, prefix, load, store)                              \
-  {name, {O_XM, O_X}, (prefix) | F_0F, load, EXT_R},                  \
-  {name, {O_X, O_M}, (prefix) | F_0F, store, EXT_R}
+#define FLOATS(name, code)                                                                         \
+  SSE(name "ps", 0, code), SSE(name "pd", F_P66, code), SSE(name "ss", F_PF3, code),               \
+      SSE(name "sd", F_PF2, code)
+#define MOVES(name, prefix, load, store)                                                           \
+  {name, {O_XM, O_X}, (prefix) | F_0F, load, EXT_R},                                               \
+  {                                                                                                \
+    name, {O_X, O_M}, (prefix) | F_0F, store, EXT_R                                                \
+  }
 /* the three operand forms of avx: the second source is in vvvv */
 #define AVX(name, flags, code) {name, {O_XM, O_V, O_X}, (flags) | F_VEX | F_0F, code, EXT_R}
 /* fused multiply and add, in its three operand orders */
-#define FMA3(name, code)                                              \
-  {name "ps", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_38, code, EXT_R}, \
-  {name "pd", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_38, code, EXT_R}, \
-  {name "ss", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_38, (code) + 1, EXT_R}, \
-  {name "sd", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_38, (code) + 1, EXT_R}
-#define FMA(name, code)                                               \
+#define FMA3(name, code)                                                                           \
+  {name "ps", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_38, code, EXT_R},                         \
+      {name "pd", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_38, code, EXT_R},             \
+      {name "ss", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_0F | F_38, (code) + 1, EXT_R},               \
+  {                                                                                                \
+    name "sd", {O_XM, O_V, O_X}, F_P66 | F_VEX | F_W64 | F_0F | F_38, (code) + 1, EXT_R            \
+  }
+#define FMA(name, code)                                                                            \
   FMA3(name "132", code), FMA3(name "213", (code) + 0x10), FMA3(name "231", (code) + 0x20)
-#define AVXMOVES(name, prefix, load, store)                           \
-  {name, {O_XM, O_X}, (prefix) | F_VEX | F_0F, load, EXT_R},          \
-  {name, {O_X, O_XM}, (prefix) | F_VEX | F_0F, store, EXT_R}
-#define EVEXMOVES(name, prefix, load, store)                          \
-  {name, {O_XM, O_X}, (prefix) | F_EVEX | F_0F, load, EXT_R},         \
-  {name, {O_X, O_XM}, (prefix) | F_EVEX | F_0F, store, EXT_R}
-#define AVXSHIFT(name, code, group, n)                                \
-  AVX(name, F_P66, code),                                             \
-  {name, {O_U8, O_XR, O_V}, F_P66 | F_VEX | F_0F, group, (n)}
-#define PSHIFT(name, code, group, n)                                  \
-  SSE(name, F_P66, code),                                             \
-  {name, {O_U8, O_XR}, F_P66 | F_0F, group, (n)}
+#define AVXMOVES(name, prefix, load, store)                                                        \
+  {name, {O_XM, O_X}, (prefix) | F_VEX | F_0F, load, EXT_R},                                       \
+  {                                                                                                \
+    name, {O_X, O_XM}, (prefix) | F_VEX | F_0F, store, EXT_R                                       \
+  }
+#define EVEXMOVES(name, prefix, load, store)                                                       \
+  {name, {O_XM, O_X}, (prefix) | F_EVEX | F_0F, load, EXT_R},                                      \
+  {                                                                                                \
+    name, {O_X, O_XM}, (prefix) | F_EVEX | F_0F, store, EXT_R                                      \
+  }
+#define AVXSHIFT(name, code, group, n)                                                             \
+  AVX(name, F_P66, code),                                                                          \
+  {                                                                                                \
+    name, {O_U8, O_XR, O_V}, F_P66 | F_VEX | F_0F, group, (n)                                      \
+  }
+#define PSHIFT(name, code, group, n)                                                               \
+  SSE(name, F_P66, code),                                                                          \
+  {                                                                                                \
+    name, {O_U8, O_XR}, F_P66 | F_0F, group, (n)                                                   \
+  }
 
 const struct Form x64_forms[] = {
     ARITH("add", 0),
@@ -338,7 +355,8 @@ const struct Form x64_forms[] = {
     /* gas's name of the same instruction, which clang writes */
     STACK("fucompi", 0xdf, 0xe8, O_STI),
     STACK("fucompi", 0xdf, 0xe8, O_STI, O_ST0),
-    /* the x87 conditional moves: each copies st(i) into st(0) when the flags of the integer unit say so */
+    /* the x87 conditional moves: each copies st(i) into st(0) when the flags of the integer unit
+       say so */
     STACK("fcmovb", 0xda, 0xc0, O_STI),
     STACK("fcmovb", 0xda, 0xc0, O_STI, O_ST0),
     STACK("fcmove", 0xda, 0xc8, O_STI),

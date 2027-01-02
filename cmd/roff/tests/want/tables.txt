@@ -1,0 +1,102 @@
+rules in a box
+┌───┬───┬───┐
+│ a │ b │ c │
+├───┤ d ╞═══╡
+╞═══┼───┤ e │
+│ ─ │ ═ │ x │
+│ f │ g │ h │
+└───┴───┴───┘
+spans and blocks
+┌─────────────────────────────────┐
+│        Spans and blocks         │
+├────────┬─────────────────┬──────┤
+│ Option │      Value      │      │
+├────────┼─────────────────┤      │
+│ -a     │               1 │ Note │
+├────────┼─────────────────┤      │
+│ -bee   │              22 │      │
+├────────┼─────────────────┤      │
+│ -c     │  A filled block │      │
+│        │   of text which │      │
+│        │     has to wrap │      │
+│        │    over several │      │
+│        │   lines to fit. │      │
+└────────┴─────────────────┴──────┘
+a block which flows into the rows below, and entries  placed
+in their span
+a block which   │ x   │   1.5
+flows down over │ y   │ 200
+the three rows  │ z   │    .25
+which are be-   │     │
+side it in the  │     │
+table           │     │
+────────────────┼─────┼───────
+top             │ mid │  bot
+┌───┬───┬───┬───┐
+│   │ b │ c │   │
+│   ├───┤   │   │
+│ a │ e │   │   │
+│   ├───┤   │   │
+│   │ f │   │ d │
+└───┴───┴───┴───┘
+widths, equal columns, letters and a new format
+       ╔══════════════════════════╦════════════════╗
+       ╟──────────    x       y   ║   alpha     be ║
+       ║ one         two    three ║   gamma     d  ║
+       ║                               tail across ║
+       ╠═══════════════════════════════════════════╣
+       ╚═══════════════════════════════════════════╝
+x                                                       1
+y                                                       2.25
+z                                                       none
+end what the options and modifiers ask
+┌──────────────────────────────────────┐
+│ ab   cd                           ef │
+└──────────────────────────────────────┘
+┌────────────┐
+│ a     notbcounted in the width
+│ ccc   d  e │
+└────────────┘
+┌──────────────────────────────────────────┐
+│ aaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbb │
+└──────────────────────────────────────────┘
+┌────────────┬───────────┐
+│ sp         │      1.5  │
+├────────────┼───────────┤
+│ $a.b$      │ $x$ 12.25 │
+├────────────┼───────────┤
+│ a block in │     12    │
+│ one cell   │           │
+└────────────┴───────────┘
+┌──────────────────────────────────────┐
+│ the filled text of a col-            │
+│ umn which takes what the             │
+│ line has left goes around            │
+│ and so does this               end   │
+└──────────────────────────────────────┘
+bold by a    up
+macro
+set TW 360
+┌──────┬───────┐
+│ name │ value │
+├──────┼───────┤
+│ a    │ 1     │
+├──────┼───────┤
+┌──────┬───────┐
+│ name │ value │
+├──────┼───────┤
+│ b    │ 2     │
+├──────┼───────┤
+┌──────┬───────┐
+│ name │ value │
+├──────┼───────┤
+│ c    │ 3     │
+├──────┼───────┤
+┌──────┬───────┐
+│ name │ value │
+├──────┼───────┤
+│ d    │ 4     │
+└──────┴───────┘
+┌───────┬────────────┐
+│ width │ ends it    │
+└───────┴────────────┘

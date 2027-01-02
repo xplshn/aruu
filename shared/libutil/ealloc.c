@@ -65,6 +65,15 @@ enrealloc(int status, void *p, size_t size)
   return p;
 }
 
+void *
+erecallocarray(void *p, size_t oldn, size_t n, size_t size)
+{
+  p = ereallocarray(p, n, size);
+  if (n > oldn)
+    memset((char *)p + oldn * size, 0, (n - oldn) * size);
+  return p;
+}
+
 char *
 enstrdup(int status, const char *s)
 {

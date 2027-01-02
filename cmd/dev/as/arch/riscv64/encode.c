@@ -1,4 +1,5 @@
-/* riscv64 instructions and the pseudo instructions that stand for them: rv64imafd, zicsr and zifencei */
+/* riscv64 instructions and the pseudo instructions that stand for them: rv64imafd, zicsr and
+ * zifencei */
 
 #include "inst.h"
 
@@ -46,7 +47,8 @@ i_type(uint32_t base, uint32_t rd, uint32_t rs1, int64_t imm)
 static uint32_t
 s_type(uint32_t base, uint32_t rs2, uint32_t rs1, int64_t imm)
 {
-  return base | (uint32_t)((imm >> 5) & 0x7f) << 25 | rs2 << 20 | rs1 << 15 | (uint32_t)(imm & 31) << 7;
+  return base | (uint32_t)((imm >> 5) & 0x7f) << 25 | rs2 << 20 | rs1 << 15
+         | (uint32_t)(imm & 31) << 7;
 }
 
 /* registers, by number or by the name the calling convention gives them */
@@ -71,8 +73,9 @@ static int
 x_register(const char *s)
 {
   static const char *const names[32] = {
-      "zero", "ra", "sp", "gp", "tp",  "t0",  "t1", "t2", "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
-      "a6",   "a7", "s2", "s3", "s4",  "s5",  "s6", "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6",
+      "zero", "ra", "sp", "gp", "tp",  "t0",  "t1", "t2", "s0", "s1", "a0",
+      "a1",   "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3", "s4", "s5",
+      "s6",   "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6",
   };
 
   return !strcmp(s, "fp") ? 8 : named(s, names, 'x');
@@ -82,9 +85,9 @@ static int
 f_register(const char *s)
 {
   static const char *const names[32] = {
-      "ft0", "ft1", "ft2",  "ft3",  "ft4", "ft5", "ft6",  "ft7",  "fs0", "fs1", "fa0",
-      "fa1", "fa2", "fa3",  "fa4",  "fa5", "fa6", "fa7",  "fs2",  "fs3", "fs4", "fs5",
-      "fs6", "fs7", "fs8",  "fs9",  "fs10", "fs11", "ft8", "ft9", "ft10", "ft11",
+      "ft0", "ft1", "ft2", "ft3", "ft4",  "ft5",  "ft6", "ft7", "fs0",  "fs1",  "fa0",
+      "fa1", "fa2", "fa3", "fa4", "fa5",  "fa6",  "fa7", "fs2", "fs3",  "fs4",  "fs5",
+      "fs6", "fs7", "fs8", "fs9", "fs10", "fs11", "ft8", "ft9", "ft10", "ft11",
   };
 
   return named(s, names, 'f');
@@ -117,13 +120,13 @@ static int
 value(const struct Ops *o, const char *s, int64_t *num, struct Expr **expr, int *mod)
 {
   static const char *const mods[] = {
-      [MOD_HI] = "hi",
-      [MOD_LO] = "lo",
-      [MOD_PCREL_HI] = "pcrel_hi",
-      [MOD_PCREL_LO] = "pcrel_lo",
-      [MOD_GOT_HI] = "got_pcrel_hi",
-      [MOD_TPREL_HI] = "tprel_hi",
-      [MOD_TPREL_LO] = "tprel_lo",
+      [MOD_HI]        = "hi",
+      [MOD_LO]        = "lo",
+      [MOD_PCREL_HI]  = "pcrel_hi",
+      [MOD_PCREL_LO]  = "pcrel_lo",
+      [MOD_GOT_HI]    = "got_pcrel_hi",
+      [MOD_TPREL_HI]  = "tprel_hi",
+      [MOD_TPREL_LO]  = "tprel_lo",
       [MOD_TPREL_ADD] = "tprel_add",
       [MOD_TLS_IE_HI] = "tls_ie_pcrel_hi",
       [MOD_TLS_GD_HI] = "tls_gd_pcrel_hi",
@@ -185,7 +188,8 @@ fixup(struct Inst *in, struct Expr *expr, int field, int mod, int at)
       .suffix = mod,
       .expr   = expr,
       .pcrel  = field == FIELD_BRANCH || field == FIELD_JUMP || field == FIELD_CALL
-               || mod == MOD_PCREL_HI || mod == MOD_GOT_HI || mod == MOD_TLS_IE_HI || mod == MOD_TLS_GD_HI,
+               || mod == MOD_PCREL_HI || mod == MOD_GOT_HI || mod == MOD_TLS_IE_HI
+               || mod == MOD_TLS_GD_HI,
       .branch = field == FIELD_BRANCH || field == FIELD_JUMP || field == FIELD_CALL,
   };
 }
@@ -265,8 +269,9 @@ pc_relative(struct Inst *in, struct Expr *expr, int mod, uint32_t reg)
 
 /* a load or a store of a symbol written as it is, through a register that holds its high half */
 static int
-symbol_access(struct Ops *o, struct Inst *in, uint32_t base, uint32_t data, uint32_t via, int store,
-              int mod)
+symbol_access(
+    struct Ops *o, struct Inst *in, uint32_t base, uint32_t data, uint32_t via, int store, int mod
+)
 {
   struct Expr *expr, *label;
   int64_t      num;
@@ -336,7 +341,8 @@ register_form(struct Ops *o, struct Inst *in, uint32_t base, uint32_t immediate)
   if (immediate && x_register(o->v[2]) < 0) {
     uint32_t function = immediate >> 12 & 7;
 
-    return function == 1 || function == 5 ? shift_immediate(o, in, immediate) : immediate_form(o, in, immediate);
+    return function == 1 || function == 5 ? shift_immediate(o, in, immediate)
+                                          : immediate_form(o, in, immediate);
   }
   if (!gpr(o, 0, &rd) || !gpr(o, 1, &rs1) || !gpr(o, 2, &rs2))
     return 0;
@@ -748,12 +754,12 @@ csr(const struct Ops *o, int i, uint32_t *n)
     const char *name;
     int         n;
   } names[] = {
-      {"fflags", 1},        {"frm", 2},           {"fcsr", 3},          {"cycle", 0xc00},
-      {"time", 0xc01},      {"instret", 0xc02},   {"sstatus", 0x100},   {"sie", 0x104},
-      {"stvec", 0x105},     {"sscratch", 0x140},  {"sepc", 0x141},      {"scause", 0x142},
-      {"stval", 0x143},     {"sip", 0x144},       {"satp", 0x180},      {"mstatus", 0x300},
-      {"misa", 0x301},      {"mie", 0x304},       {"mtvec", 0x305},     {"mscratch", 0x340},
-      {"mepc", 0x341},      {"mcause", 0x342},    {"mtval", 0x343},     {"mip", 0x344},
+      {"fflags", 1},      {"frm", 2},          {"fcsr", 3},        {"cycle", 0xc00},
+      {"time", 0xc01},    {"instret", 0xc02},  {"sstatus", 0x100}, {"sie", 0x104},
+      {"stvec", 0x105},   {"sscratch", 0x140}, {"sepc", 0x141},    {"scause", 0x142},
+      {"stval", 0x143},   {"sip", 0x144},      {"satp", 0x180},    {"mstatus", 0x300},
+      {"misa", 0x301},    {"mie", 0x304},      {"mtvec", 0x305},   {"mscratch", 0x340},
+      {"mepc", 0x341},    {"mcause", 0x342},   {"mtval", 0x343},   {"mip", 0x344},
       {"mhartid", 0xf14},
   };
   int64_t v;
@@ -919,7 +925,9 @@ float_fused(struct Ops *o, struct Inst *in, uint32_t base)
 
 /* fsqrt and the conversions. which registers are which comes from the function field */
 static int
-float_one(struct Ops *o, struct Inst *in, uint32_t base, int integer_rd, int integer_rs, uint32_t rm)
+float_one(
+    struct Ops *o, struct Inst *in, uint32_t base, int integer_rd, int integer_rs, uint32_t rm
+)
 {
   uint32_t rd, rs;
 
@@ -1268,9 +1276,19 @@ atomic_base(const char *name, uint32_t *base)
   static const struct {
     const char *name;
     uint32_t    function;
-  } ops[] = {{"lr", 2},        {"sc", 3},         {"amoswap", 1},   {"amoadd", 0},
-             {"amoxor", 4},    {"amoand", 12},    {"amoor", 8},     {"amomin", 16},
-             {"amomax", 20},   {"amominu", 24},   {"amomaxu", 28}};
+  } ops[] = {
+      {"lr", 2},
+      {"sc", 3},
+      {"amoswap", 1},
+      {"amoadd", 0},
+      {"amoxor", 4},
+      {"amoand", 12},
+      {"amoor", 8},
+      {"amomin", 16},
+      {"amomax", 20},
+      {"amominu", 24},
+      {"amomaxu", 28}
+  };
   static const char *const order[] = {"", ".rl", ".aq", ".aqrl"};
   const char              *dot     = strchr(name, '.');
 
@@ -1281,7 +1299,8 @@ atomic_base(const char *name, uint32_t *base)
       continue;
     for (int o = 0; o < 4; ++o)
       if (!strcmp(dot + 2, order[o])) {
-        *base = 0x2f | ops[i].function << 27 | (uint32_t)o << 25 | (uint32_t)(dot[1] == 'd' ? 3 : 2) << 12;
+        *base = 0x2f | ops[i].function << 27 | (uint32_t)o << 25
+                | (uint32_t)(dot[1] == 'd' ? 3 : 2) << 12;
         return 1;
       }
   }

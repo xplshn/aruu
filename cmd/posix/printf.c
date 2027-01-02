@@ -12,8 +12,10 @@
 
 #define is_odigit(c) ('0' <= (c) && (c) <= '7')
 
+/* the escapes of the format, marking in is_pct which % begin a conversion, or with no is_pct
+ * those of the argument of %b, whose octal bytes are written \0ddd. stop is set at \c */
 static size_t
-unescape_pct(char *s, char *is_pct)
+unescape_pct(char *s, char *is_pct, int *stop)
 {
   static const char escapes[256] = {
       ['"']  = '"',
@@ -32,23 +34,30 @@ unescape_pct(char *s, char *is_pct)
   size_t m, q;
   char  *r, *w;
 
+  *stop = 0;
   for (r = w = s; *r;) {
     if (*r != '\\') {
-      is_pct[w - s] = (*r == '%');
-      *w++          = *r++;
+      if (is_pct)
+        is_pct[w - s] = (*r == '%');
+      *w++ = *r++;
       continue;
     }
     r++;
+    if (is_pct)
+      is_pct[w - s] = 0;
     if (!*r) {
       eprintf("null escape sequence\n");
+    } else if (*r == 'c') {
+      *stop = 1;
+      break;
     } else if (escapes[(unsigned char)*r]) {
-      is_pct[w - s] = 0;
-      *w++          = escapes[(unsigned char)*r++];
+      *w++ = escapes[(unsigned char)*r++];
     } else if (is_odigit(*r)) {
+      if (!is_pct && *r == '0')
+        r++;
       for (q = 0, m = 3; m && is_odigit(*r); m--, r++)
         q = q * 8 + (*r - '0');
-      is_pct[w - s] = 0;
-      *w++          = MIN(q, (size_t)255);
+      *w++ = MIN(q, (size_t)255);
     } else if (*r == 'x' && isxdigit(r[1])) {
       r++;
       for (q = 0, m = 2; m && isxdigit(*r); m--, r++)
@@ -56,8 +65,7 @@ unescape_pct(char *s, char *is_pct)
           q = q * 16 + (*r - '0');
         else
           q = q * 16 + (tolower(*r) - 'a' + 10);
-      is_pct[w - s] = 0;
-      *w++          = q;
+      *w++ = q;
     } else {
       eprintf("invalid escape sequence '\\%c'\n", *r);
     }
@@ -65,6 +73,19 @@ unescape_pct(char *s, char *is_pct)
   *w = '\0';
 
   return w - s;
+}
+
+/* len bytes, which may hold a NUL, in a field of that width: on its left, or on its right */
+static void
+putfield(const char *s, size_t len, size_t width, int left)
+{
+  size_t pad = width > len ? width - len : 0;
+
+  for (; !left && pad; pad--)
+    putchar(' ');
+  fwrite(s, 1, len, stdout);
+  for (; pad; pad--)
+    putchar(' ');
 }
 
 static void
@@ -75,7 +96,10 @@ usage(void)
 
 // ?man printf: format and print data
 // ?man arguments: format [arg ...]
-// ?man format and print arguments to standard output
+// ?man Printf writes its arguments as the format says, and reads the format again
+// ?man while arguments are left. A backslash starts an escape, and % a conversion
+// ?man of printf(3). The conversion %b writes an argument with its escapes read,
+// ?man where a byte in octal is written \\0ddd and \\c ends the output.
 int
 main(int argc, char *argv[])
 {
@@ -84,20 +108,18 @@ main(int argc, char *argv[])
   long long num;
   double    dou;
   int       cooldown = 0, width, precision, ret = 0, argi, lastargi;
-  int       has_width, has_precision;
+  int       has_width, has_precision, stop;
   char     *format, *tmp, *arg, *fmt, *fmt_ptr, *is_pct;
 
   argv0 = argv[0];
+  if (argc > 1 && !strcmp(argv[1], "--"))
+    argc--, argv++;
   if (argc < 2)
     usage();
 
-  format = argv[1];
-  if ((tmp = strstr(format, "\\c"))) {
-    *tmp     = 0;
-    cooldown = 1;
-  }
+  format    = argv[1];
   is_pct    = ecalloc(strlen(format) + 1, sizeof(*is_pct));
-  formatlen = unescape_pct(format, is_pct);
+  formatlen = unescape_pct(format, is_pct, &cooldown);
   if (formatlen == 0) {
     free(is_pct);
     return 0;
@@ -180,18 +202,21 @@ main(int argc, char *argv[])
 
     switch (format[i]) {
       case 'b':
-        if ((tmp = strstr(arg, "\\c"))) {
-          *tmp = 0;
-          blen = unescape(arg);
-          fwrite(arg, sizeof(*arg), blen, stdout);
+        blen = unescape_pct(arg, NULL, &stop);
+        if (has_precision && precision >= 0 && (size_t)precision < blen)
+          blen = precision;
+        putfield(
+            arg,
+            blen,
+            width < 0 ? -(size_t)width : (size_t)width,
+            width < 0 || memchr(&format[f], '-', nflags) != NULL
+        );
+        if (stop) {
           free(is_pct);
-          return 0;
+          return fshut(stdout, "<stdout>") | ret;
         }
-        blen = unescape(arg);
-        fwrite(arg, sizeof(*arg), blen, stdout);
         break;
       case 'c':
-        unescape(arg);
         rarg = ereallocarray(NULL, utflen(arg) + 1, sizeof(*rarg));
         utftorunestr(arg, rarg);
         efputrune(rarg, stdout, "<stdout>");
@@ -232,10 +257,10 @@ main(int argc, char *argv[])
           ;
         if (arg[j] == '\'' || arg[j] == '\"') {
           arg += j + 1;
-          unescape(arg);
           rarg = ereallocarray(NULL, utflen(arg) + 1, sizeof(*rarg));
           utftorunestr(arg, rarg);
           num = rarg[0];
+          free(rarg);
         } else if (arg[0]) {
           errno = 0;
           if (format[i] == 'd' || format[i] == 'i')

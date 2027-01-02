@@ -2,16 +2,16 @@
 
 #include "sys.h"
 
-extern int        lib_add(int, int);
-extern int        lib_table[4];
-extern int        lib_common;
-extern int        missing __attribute__((weak));
+extern int         lib_add(int, int);
+extern int         lib_table[4];
+extern int         lib_common;
+extern int         missing __attribute__((weak));
 extern const char *lib_name(void);
 extern void (*__init_array_start[])(void);
 extern void (*__init_array_end[])(void);
 extern const int __start_myset[], __stop_myset[];
 
-int common_value;
+int        common_value;
 static int order;
 
 static int
@@ -26,7 +26,7 @@ thrice(int v)
   return 3 * v;
 }
 
-int (*const ops[])(int) = {twice, thrice};
+int (*const ops[])(int)          = {twice, thrice};
 static const char *const words[] = {"alpha", "beta", "alpha"};
 static int              *pointer = &lib_table[2];
 

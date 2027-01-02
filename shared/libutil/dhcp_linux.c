@@ -22,7 +22,7 @@ address(struct sockaddr_in *a, const unsigned char ip[4], int port)
 int
 dhcp_open(struct DhcpSock *s, const char *ifname)
 {
-  static const unsigned char everyone[4] = { 255, 255, 255, 255 };
+  static const unsigned char everyone[4] = {255, 255, 255, 255};
   struct sockaddr_in         a;
   struct ifreq               ifr;
   int                        on = 1;
@@ -34,8 +34,9 @@ dhcp_open(struct DhcpSock *s, const char *ifname)
   /* only packets that came in on ifname reach the socket */
   memset(&ifr, 0, sizeof(ifr));
   strlcpy(ifr.ifr_name, ifname, sizeof(ifr.ifr_name));
-  if (setsockopt(s->fd, SOL_SOCKET, SO_BROADCAST, &on, sizeof(on)) < 0 ||
-      setsockopt(s->fd, SOL_SOCKET, SO_BINDTODEVICE, &ifr, sizeof(ifr)) < 0 || bind(s->fd, (struct sockaddr *)&a, sizeof(a)) < 0) {
+  if (setsockopt(s->fd, SOL_SOCKET, SO_BROADCAST, &on, sizeof(on)) < 0
+      || setsockopt(s->fd, SOL_SOCKET, SO_BINDTODEVICE, &ifr, sizeof(ifr)) < 0
+      || bind(s->fd, (struct sockaddr *)&a, sizeof(a)) < 0) {
     close(s->fd);
     return -1;
   }

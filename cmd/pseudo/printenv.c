@@ -15,7 +15,7 @@ usage(void)
 
 // ?man printenv: print environment variables
 // ?man arguments: var ...
-// ?man display all or part of the current environment
+// ?man Display all or part of the current environment.
 int
 main(int argc, char *argv[])
 {

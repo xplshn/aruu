@@ -17,7 +17,8 @@ usage(void)
   eprintf("usage: %s [-dp] -a | device\n", argv0);
 }
 
-/* the source of a line, a path or LABEL= or UUID=, and paging started on it. 0, or 1 with what failed said */
+/* the source of a line, a path or LABEL= or UUID=, and paging started on it. 0, or 1 with what
+ * failed said */
 static int
 on(const char *source, int flags)
 {
@@ -37,30 +38,30 @@ on(const char *source, int flags)
 
 // ?man swapon: enable swap devices
 // ?man arguments: -a | device
-// ?man enable paging and swapping on specified devices
+// ?man Enable paging and swapping on specified devices
 // ?man A device may be given as LABEL= or UUID=. A flag the kernel has no way to honour fails the call.
 int
 main(int argc, char *argv[])
 {
-  int           i;
-  int           ret   = 0;
-  int           flags = 0;
-  int           all   = 0;
+  int               i;
+  int               ret   = 0;
+  int               flags = 0;
+  int               all   = 0;
   struct FsTabEntry me;
-  FILE         *fp;
-  int           r;
+  FILE             *fp;
+  int               r;
 
   ARGBEGIN
   {
-    // ?man -a: every swap line of the fstab
+    // ?man -a: Every swap line of the fstab.
     case 'a':
       all = 1;
       break;
-    // ?man -d: discard the blocks of the area that paging has freed
+    // ?man -d: Discard the blocks of the area that paging has freed.
     case 'd':
       flags |= SWAP_DISCARD;
       break;
-    // ?man -p: give the area a priority over the others
+    // ?man -p: Give the area a priority over the others.
     case 'p':
       flags |= SWAP_PREFER;
       break;

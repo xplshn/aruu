@@ -24,7 +24,7 @@ usage(void)
 
 // ?man swaplabel: print or change swap label
 // ?man arguments: device
-// ?man display or modify the label and uuid of a swap device
+// ?man Display or modify the label and uuid of a swap device.
 int
 main(int argc, char *argv[])
 {
@@ -37,7 +37,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -L:str: specify option flag
+    // ?man -L label: Give the swap area this label.
     case 'L':
       setlabel = 1;
       label    = EARGF(usage());

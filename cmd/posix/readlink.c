@@ -23,7 +23,7 @@ usage(void)
 
 // ?man readlink: print value of symlink
 // ?man arguments: path
-// ?man display the target of a symbolic link
+// ?man Display the target of a symbolic link.
 int
 main(int argc, char *argv[])
 {
@@ -37,12 +37,12 @@ main(int argc, char *argv[])
   ARGBEGIN
   {
 #if FEATURE_READLINK_REALPATH
-    // ?man -f: force the operation
+    // ?man -f: Follow every link and print the canonical name.
     case 'f':
       fflag = 1;
       break;
 #endif
-    // ?man -n: print line numbers or counts
+    // ?man -n: Do not end the output with a newline.
     case 'n':
       nflag = 1;
       break;

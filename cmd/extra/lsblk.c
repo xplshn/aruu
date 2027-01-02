@@ -50,7 +50,7 @@ print_line(
 }
 
 // ?man lsblk: list block devices
-// ?man lsblk lists information about all available block devices in a tree-like
+// ?man Lsblk lists information about all available block devices in a tree-like.
 // layout
 int
 main(int argc, char *argv[])

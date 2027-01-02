@@ -2,17 +2,32 @@
 #include <stddef.h>
 #include "t.h"
 
-struct flex { int n; int items[]; };
-struct wrap { struct flex f; long after; };
+struct flex {
+  int n;
+  int items[];
+};
+struct wrap {
+  struct flex f;
+  long        after;
+};
 
-struct in { int x, y; };
-struct out { int a; struct in in; int b; };
+struct in {
+  int x, y;
+};
+struct out {
+  int       a;
+  struct in in;
+  int       b;
+};
 
-static struct out whole = {1, (struct in){2, 3}, 4};
-static struct out over  = {1, .in = {5, 6}, .in = (struct in){.y = 7}};
-struct out filescope    = {.in = ((struct in){8}), .b = 9};
+static struct out whole     = {1, (struct in){2, 3}, 4};
+static struct out over      = {1, .in = {5, 6}, .in = (struct in){.y = 7}};
+struct out        filescope = {.in = ((struct in){8}), .b = 9};
 
-struct vec { long pad; char node[3][8]; };
+struct vec {
+  long pad;
+  char node[3][8];
+};
 
 static void
 nothing(int *p)
@@ -26,17 +41,21 @@ tail(int *p)
   return nothing(p);
 }
 
-struct self { struct self *first, *second; };
+struct self {
+  struct self *first, *second;
+};
 
 /* the other convention is taken where a type is only declared, and marks no
  * type that a typedef shares */
 typedef long efi_fn(int);
-struct services { efi_fn __attribute__((ms_abi)) *get; };
-int takes(int (__attribute__((unused)) *f)(void));
+struct services {
+  efi_fn __attribute__((ms_abi)) * get;
+};
+int takes(int(__attribute__((unused)) * f)(void));
 
-static char           stack[64];
-static unsigned long  top = (unsigned long)&stack + sizeof(stack) - 16;
-static unsigned long  low = (unsigned long)&stack - 8;
+static char          stack[64];
+static unsigned long top = (unsigned long)&stack + sizeof(stack) - 16;
+static unsigned long low = (unsigned long)&stack - 8;
 
 static long
 twice(int x)
@@ -46,9 +65,11 @@ twice(int x)
 
 _Static_assert('\e' == 27, "the escape of a terminal");
 _Static_assert(__alignof__(((struct flex *)0)->items) == __alignof__(int), "of no length");
-_Static_assert(__alignof__ *((struct flex *)0)->items == __alignof__(int)
-                   && __alignof__((struct flex *)0)->items[0] == __alignof__(int),
-               "of an expression as sizeof takes one");
+_Static_assert(
+    __alignof__ *((struct flex *)0)->items == __alignof__(int)
+        && __alignof__((struct flex *)0)->items[0] == __alignof__(int),
+    "of an expression as sizeof takes one"
+);
 
 /* what a used object of a function names is wanted only where the function is */
 extern int defined_nowhere, somewhere;
@@ -73,20 +94,23 @@ named(void)
   return who;
 }
 
-_Static_assert(__builtin_strlen("ab"
-                                "c") == 3,
-               "length of a literal");
+_Static_assert(
+    __builtin_strlen("ab"
+                     "c"
+    ) == 3,
+    "length of a literal"
+);
 
 int
 main(void)
 {
-  int                 n = 0;
-  volatile int        i = 2;
-  unsigned long long  u = 5;
-  long long          *signedp;
-  struct in           a = {1, 2}, b;
-  struct out          autos = {0, (struct in){a.y, a.x}, 0};
-  int                 empty[] = {};
+  int                n = 0;
+  volatile int       i = 2;
+  unsigned long long u = 5;
+  long long         *signedp;
+  struct in          a       = {1, 2}, b;
+  struct out         autos   = {0, (struct in){a.y, a.x}, 0};
+  int                empty[] = {};
 
   CHECK(sizeof(struct wrap) >= sizeof(struct flex) + sizeof(long));
   CHECK(whole.a == 1 && whole.in.x == 2 && whole.in.y == 3 && whole.b == 4);
@@ -114,8 +138,7 @@ main(void)
   {
     struct wide {
       int v[20];
-    } __attribute__((aligned(64)))
-    w = {{[3] = 1}};
+    } __attribute__((aligned(64))) w = {{[3] = 1}};
 
     CHECK(w.v[0] == 0 && w.v[3] == 1 && w.v[19] == 0);
   }

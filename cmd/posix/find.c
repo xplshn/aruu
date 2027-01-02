@@ -1054,7 +1054,7 @@ parse(int argc, char **argv)
   char           **arg;
   int              lasttype = -1;
   size_t           ntok     = 0;
-  struct tok and            = {.u.oinfo = find_op("-a"), .type = AND};
+  struct tok       and      = {.u.oinfo = find_op("-a"), .type = AND};
 
   gflags.print = 1;
 
@@ -1581,15 +1581,15 @@ find(char *path, struct findhist *hist)
 
 // ?man find: search for files
 // ?man arguments: [path ...] [expression ...]
-// ?man search for files in a directory hierarchy
+// ?man Search for files in a directory hierarchy.
 int
 main(int argc, char **argv)
 {
-  static char *here[] = { "." };
+  static char *here[] = {"."};
   char       **paths;
   int          npaths;
-  struct tok *t;
-  const char *p;
+  struct tok  *t;
+  const char  *p;
 
   gflags.maxdepth = -1;
   gflags.mindepth = -1;
@@ -1598,9 +1598,10 @@ main(int argc, char **argv)
   argc--;
   // only -H and -L are options: what else starts with - is the expression, which may come first
   //
-  // ?man -H: specify option flag
-  // ?man -L: specify option flag
-  for (; argc && (*argv)[0] == '-' && (*argv)[1] && !(*argv)[1 + strspn(*argv + 1, "HL")]; argv++, argc--) {
+  // ?man -H: Follow a link given as an operand.
+  // ?man -L: Follow every link.
+  for (; argc && (*argv)[0] == '-' && (*argv)[1] && !(*argv)[1 + strspn(*argv + 1, "HL")];
+       argv++, argc--) {
     for (p = *argv + 1; *p; p++) {
       gflags.h = *p == 'H';
       gflags.l = *p == 'L';

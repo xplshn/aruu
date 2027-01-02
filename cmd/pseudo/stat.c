@@ -469,7 +469,7 @@ usage(void)
 }
 
 // ?man stat: display file status
-// ?man display file or filesystem status information
+// ?man Display file or filesystem status information.
 int
 main(int argc, char *argv[])
 {
@@ -488,7 +488,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -L: specify option flag
+    // ?man -L: Follow a symbolic link.
     case 'L':
       fn     = stat;
       fnname = "stat";
@@ -502,7 +502,7 @@ main(int argc, char *argv[])
       break;
 #endif
 #if FEATURE_STAT_FORMAT
-    // ?man -c:str: print count or perform stdout action
+    // ?man -c format: Write by this format.
     case 'c':
       format = EARGF(usage());
       break;

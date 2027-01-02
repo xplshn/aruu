@@ -198,7 +198,11 @@ push_group_refs(struct StrList *out, struct Group *g, struct StrList *open)
     else if (rule_find(g->refs.v[i]))
       push_rule_ref(out, g->refs.v[i]);
     else
-      eprintf("manifest: group '%s' names '%s', which is neither a rule nor a group\n", g->name, g->refs.v[i]);
+      eprintf(
+          "manifest: group '%s' names '%s', which is neither a rule nor a group\n",
+          g->name,
+          g->refs.v[i]
+      );
   }
   open->n--;
   free(open->v[open->n]);

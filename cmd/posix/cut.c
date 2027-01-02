@@ -167,7 +167,7 @@ usage(void)
 
 // ?man cut: cut out fields from lines
 // ?man arguments: -b list [file ...]
-// ?man print selected parts of lines from files
+// ?man Print selected parts of lines from files.
 int
 main(int argc, char *argv[])
 {
@@ -176,27 +176,27 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -b: specify block size or base directory
+    // ?man -b list: Select bytes.
     case 'b':
-    // ?man -c: print count or perform stdout action
+    // ?man -c list: Select characters.
     case 'c':
-    // ?man -f:mode: force the operation
+    // ?man -f list: Select fields.
     case 'f':
       mode = ARGC();
       parselist(EARGF(usage()));
       break;
-    // ?man -d:str: specify directory
+    // ?man -d char: Separate fields by this character instead of a tab.
     case 'd':
       delim = EARGF(usage());
       if (!*delim)
         eprintf("empty delimiter\n");
       delimlen = unescape(delim);
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: With -b, do not split a character of several bytes.
     case 'n':
       nflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Leave out the lines with no separator.
     case 's':
       sflag = 1;
       break;

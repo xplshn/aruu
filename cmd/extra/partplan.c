@@ -237,7 +237,8 @@ do_mkfs(struct plan *p)
     fflush(stdout);
     if (plan_mkfs_argv(p, i, argv, 16, store, sizeof store) < 0)
       eprintf("no way to make a %s filesystem\n", p->attr[i].fs);
-    /* not every maker clears what another left before its own superblock. one that cannot open it says why itself */
+    /* not every maker clears what another left before its own superblock. one that cannot open it
+     * says why itself */
     {
       struct BlockDev part;
 
@@ -650,27 +651,27 @@ do_rootuuid(struct plan *p)
 
 // ?man partplan: a disk's layout as a plan, made, checked and applied
 // ?man arguments: guided [-s swap_mib] [-f root_fs] disk | disks | filesystems | layout | read disk | new [-m] disk | show plan | gaps plan | changes plan | check [-rb] plan | write plan | mkfs plan | mounts plan | fstab plan | get plan role | add [-t type] [-l label] plan size fs [mount] | delete plan n | set [-k] [-l label] plan n fs [mount]
-// ?man partplan works on a plan, the text a partitioner and an installer
+// ?man Partplan works on a plan, the text a partitioner and an installer
 // ?man share: the disk, its partition table, and for each partition the
 // ?man filesystem it holds, where it is mounted and whether it is made
-// ?man anew. disks lists the disks a system can go on, a line each: name, bytes,
-// ?man model and 1 for one in use. filesystems names those the kernel starts
-// ?man from, the one to take first. guided prints the layout for a whole disk, layout
+// ?man anew. Disks lists the disks a system can go on, a line each: name, bytes,
+// ?man model and 1 for one in use. Filesystems names those the kernel starts
+// ?man from, the one to take first. Guided prints the layout for a whole disk, layout
 // ?man the partitions it puts ahead of the root, show reads one,
 // ?man check says whether it can be installed to (-r a root, -b a way to start),
 // ?man write clears the start of the disk and writes the table, mkfs makes
 // ?man the filesystems, mounts and fstab say where each goes, and get tells
 // ?man the device of the esp, root or swap, the number of the bios boot partition,
 // ?man the root filesystem, or rootuuid, the root's PARTUUID read from the disk.
-// ?man read makes a plan of a disk as it is, new one of an empty GPT table
+// ?man Read makes a plan of a disk as it is, new one of an empty GPT table
 // ?man (-m an MBR one), and add, delete and set edit a plan file in place:
 // ?man add puts a partition of size (512M, 20G, rest) holding fs (one the kernel
 // ?man makes: ext4 and f2fs on linux, ufs (UFS2, the default) and ext4 on freebsd; vfat, swap, bios
 // ?man or none) in the first room that fits it, set
 // ?man gives partition n its filesystem and mount point, made anew unless -k
-// ?man keeps what is on it. gaps lists the free room, changes what writing the
-// ?man plan would do to the disk. a plan is read from the file named, or from
-// ?man the standard input when it is -
+// ?man keeps what is on it. Gaps lists the free room, changes what writing the
+// ?man plan would do to the disk. A plan is read from the file named, or from
+// ?man the standard input when it is -.
 int
 main(int argc, char *argv[])
 {

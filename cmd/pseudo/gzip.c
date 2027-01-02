@@ -261,12 +261,12 @@ short_names(int argc, char *argv[])
 
 // ?man gzip: compress or decompress files
 // ?man arguments: [file ...]
-// ?man with no files, reads standard input and writes standard output
+// ?man With no files, reads standard input and writes standard output
 // ?man compressing replaces each file with file.gz; decompressing
-// ?man reverses that. only single-member gzip streams are read back. the
+// ?man reverses that. Only single-member gzip streams are read back. The
 // ?man long names of other gzips are taken for their letters: --stdout and
 // ?man its alias --to-stdout, --decompress and its alias --uncompress,
-// ?man then --force, --keep, --no-name, --fast and --best
+// ?man then --force, --keep, --no-name, --fast and --best.
 int
 main(int argc, char *argv[])
 {
@@ -277,27 +277,27 @@ main(int argc, char *argv[])
   short_names(argc, argv);
   ARGBEGIN
   {
-    // ?man -c: write to standard output, keep the input file
+    // ?man -c: Write to standard output, keep the input file.
     case 'c':
       cflag = 1;
       break;
-    // ?man -d: decompress instead of compress
+    // ?man -d: Decompress instead of compress.
     case 'd':
       dflag = 1;
       break;
-    // ?man -f: accepted for compatibility, no effect
+    // ?man -f: Accepted for compatibility, no effect.
     case 'f':
       fflag = 1;
       break;
-    // ?man -k: keep the input file instead of removing it
+    // ?man -k: Keep the input file instead of removing it.
     case 'k':
       kflag = 1;
       break;
-    // ?man -n: omit the original file name from the header
+    // ?man -n: Omit the original file name from the header.
     case 'n':
       nflag = 1;
       break;
-    // ?man -1: accepted for compatibility, no effect (stored blocks only)
+    // ?man -num: -1 to -9 are accepted for compatibility, no effect (stored blocks only).
     case '1':
     case '2':
     case '3':

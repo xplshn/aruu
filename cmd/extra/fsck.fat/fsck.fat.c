@@ -60,11 +60,11 @@ usage(void)
 
 // ?man fsck.fat: check and repair FAT12, FAT16, and FAT32 filesystems
 // ?man arguments: filesystem ...
-// ?man -f:check even a clean filesystem in preen mode
-// ?man -M:read the FAT without mapping it into memory
-// ?man -n:check read-only and answer no to all repair questions
-// ?man -p:automatically fix problems that can be repaired safely
-// ?man -y:answer yes to all repair questions
+// ?man -f: Check even a clean filesystem in preen mode.
+// ?man -M: Read the FAT without mapping it into memory.
+// ?man -n: Check read-only and answer no to all repair questions.
+// ?man -p: Automatically fix problems that can be repaired safely.
+// ?man -y: Answer yes to all repair questions.
 int
 main(int argc, char **argv)
 {

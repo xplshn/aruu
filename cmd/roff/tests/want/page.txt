@@ -1,0 +1,47 @@
+FROB(1)                         User Commands                          FROB(1)
+
+NAME
+     frob - turn things over
+
+SYNOPSIS
+     frob [-nv] [file name ...]
+
+DESCRIPTION
+     Frob reads each file and writes it turned over to the standard output,
+     which is a long enough sentence to be filled over more than one line of
+     the terminal, as any description would be.
+
+     Boldroman again after both fonts.
+
+     A second paragraph. The registered ® sign and “quotes”, and 'typed'
+     `ascii` ~ ^ - -.
+
+   Options
+     -n   Do nothing.
+
+     -v, --verbose
+          Say more, with a tag too long to sit beside its paragraph.
+
+     ENVIRONMENT A wider indent set by TP.
+
+     • a bullet
+
+     • another one whose text is long enough that it has to wrap onto a second
+       line and stay indented there
+
+       Inside RS.
+           Deeper.
+     After RE.
+     for x in *; do
+         frob "$x"
+     done
+
+SEE ALSO
+     cat(1), the site <https://example.org>.
+
+REFERENCES
+     cat(1), Somebody <who@example.org>.  Names for characters: @ # [ ] • — ©,
+     typed ones: ' ` - ~ ^, and wide ones: 漢字.  a macro defined as pages of
+     other formats define them: here
+
+ARUU 1                            2027-01-01                           FROB(1)

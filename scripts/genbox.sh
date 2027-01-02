@@ -24,6 +24,11 @@ path_tool() {
         printf "%s\n" "${rest%.o}"
 }
 
+# whether build.cfg turns the switch on
+feature() {
+        grep -q "^#define $1 1\$" scripts/mk/features.h
+}
+
 path_symbol() {
         tool=$(path_tool "$1")
         printf "%s\n" "$(echo "$tool" | tr '.-' '__')_main"
@@ -75,6 +80,12 @@ for category in $categories; do
                 printf '\t{ "%s", %s, "%s" },\n' "$tool" "$sym" "$category"
                 if [ "$tool" = "test" ]; then
                         printf '\t{ "[", %s, "%s" },\n' "$sym" "$category"
+                fi
+                if [ "$tool" = "man" ] && feature FEATURE_MAN_APROPOS; then
+                        printf '\t{ "apropos", %s, "%s" },\n' "$sym" "$category"
+                fi
+                if [ "$tool" = "man" ] && feature FEATURE_MAN_WHATIS; then
+                        printf '\t{ "whatis", %s, "%s" },\n' "$sym" "$category"
                 fi
                 if [ "$tool" = "pgrep" ]; then
                         printf '\t{ "pkill", %s, "%s" },\n' "$sym" "$category"

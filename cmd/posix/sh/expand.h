@@ -42,12 +42,12 @@ struct arglist {
 /*
  * expandarg() flags
  */
-#define EXP_SPLIT      0x1  /* perform word splitting */
-#define EXP_TILDE      0x2  /* do normal tilde expansion */
-#define EXP_VARTILDE   0x4  /* expand tildes in an assignment */
-#define EXP_CASE       0x10 /* keeps quotes around for CASE pattern */
-#define EXP_SPLIT_LIT  0x20 /* IFS split literal text ${v+-a b c} */
-#define EXP_GLOB       0x80 /* perform file globbing */
+#define EXP_SPLIT     0x1  /* perform word splitting */
+#define EXP_TILDE     0x2  /* do normal tilde expansion */
+#define EXP_VARTILDE  0x4  /* expand tildes in an assignment */
+#define EXP_CASE      0x10 /* keeps quotes around for CASE pattern */
+#define EXP_SPLIT_LIT 0x20 /* IFS split literal text ${v+-a b c} */
+#define EXP_GLOB      0x80 /* perform file globbing */
 
 #define EXP_FULL (EXP_SPLIT | EXP_GLOB)
 

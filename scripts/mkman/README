@@ -1,0 +1,127 @@
+mkman makes the manual page of a program from the ?man comments of its source,
+so that the page sits beside the code it is about. build.sh compiles it.
+
+    mkman [-nuW] [-f man|djot] [-c config.kv] [-m file.msg] [-l locale]
+          [-s section] [-i imagedir] [-d date] [-o page] [-M depfile] file
+
+    -f  man, the macros 9front writes its manual in, or djot, for dejot to make
+        web pages of
+    -c  the configuration: conditionals and [if ...] checks are decided by it
+    -m  a message file every page shares: headings and dates in other languages
+    -n  check only, write nothing
+    -u  set the hashes of "tracks:" lines and the stamps of translations
+    -W  fail if anything was warned about
+    -i  the folder images are installed in, which the page names
+
+The date of a page is SOURCE_DATE_EPOCH, else when the source was written.
+
+
+The comments
+------------
+
+Man comments are "// ?man text" or "/* ?man text ... */" in .c, .h and .y files.
+Lines the configuration does not build are no part of the page, so an option
+behind a feature gate is documented inside the gate.
+
+    // ?man name: what it does            the first one. name(3): sets the section
+    // ?man arguments: [file ...]         what follows the options in SYNOPSIS
+    // ?man synopsis: [-a] file           a whole SYNOPSIS line, instead of the
+    // ?man                               one made of the options; may repeat
+    // ?man Name does this.               the description, in paragraphs
+    // ?man
+    // ?man -n num: Print num lines.      an option, as it is typed. lines after it
+    // ?man                               belong to it
+    // ?man -q{verbosity}: Say nothing.   options of one group exclude each other,
+    // ?man -x!: ...                      and ! marks a required one
+    // ?man -num: Same as -n num.         a number given as a flag
+    // ?man ### a part                    a part of the description
+    // ?man label                         a tagged list: a line and then ": text"
+    // ?man : what the label means
+    // ?man code: file#name               quotes a definition, or a snippet
+    // ?man decl: file#name               the same without the body of a function
+    // ?man image: shot.png What it shows.
+    // ?man ## SECTION
+
+`inline` marks a literal: `name(1)` is a reference, `/path` a path, `-f` a flag.
+_emphasis_ takes underscores.
+
+The sections are fixed and mkman orders them: DESCRIPTION (with the options),
+EXAMPLES, FILES, ENVIRONMENT, SOURCE (written by mkman), SEE ALSO, DIAGNOSTICS,
+STANDARDS, BUGS and HISTORY.
+
+
+Quoting code
+------------
+
+"code: file#name" shows what the file defines by that name at its top level, a
+function, a macro, a struct, a type or a variable, with the comment above it. The
+file is named from the root of the tree, and "#name" is this source. To quote
+part of something, put it between "// ?snip name" and "// ?snip". The page then
+cannot fall behind the code.
+
+Text written ABOUT code can. "tracks: file#name HASH" beside it records what the
+code was when the text was written: mkman warns when the code changes (comments
+and layout aside). Review the text, then mkman -u.
+
+
+Standards
+---------
+
+Under ## STANDARDS, each ### names a specification and lists what it asks:
+
+    // ?man ## STANDARDS
+    // ?man ### POSIX.1-2008
+    // ?man [x] Files are written in the order they are named.
+    // ?man [if FEATURE_CAT_V] -v shows what does not print.
+    // ?man [-] A requirement this program does not meet.
+
+[x] is met, [-] is not, and [if COND] is decided by the configuration, so the
+page says how this build behaves. Write a requirement from the text of the
+specification, never from memory, and tick it only after trying it.
+
+
+Translations
+------------
+
+The code can hold the text, or point at it. "messages: cat_man.msg" names a file
+beside the source, and "@key" in place of any text takes the text from it:
+
+    // ?man messages: cat_man.msg
+    // ?man cat: @cat_man_summary
+    // ?man @cat_man_does
+
+The file is an ordinary message file, with the rules of scripts/msg.sh, which
+the tests run over it: names start with the name of the file, every message has
+en-us, and spanish marks come in pairs. The english moves there with the other
+locales, so that a translator sees one file. A locale without a text gets the
+english one, with a warning. "# of HASH" above a message records the english its
+translations were made from; mkman warns when the english has changed since, and
+mkman -u writes the stamps. What every page shares (headings, "The options
+are:", the date) is said once, in scripts/mkman/man.msg.
+
+
+House style
+-----------
+
+The pages read like those of 9front and SunOS.
+
+- A summary is a short phrase in the imperative, small, with no full stop:
+  "cat: concatenate files".
+- The description opens with the name of the program and what it does, in the
+  third person: "Cat reads each file in sequence and writes it ...".
+- An option is described by a sentence in the imperative: "Number the lines."
+- Every sentence starts with a capital and ends with a full stop.
+- HISTORY says where the program comes from: the first system that had it, who
+  wrote it, what it was for, how it has changed. Every statement comes from a
+  source which can be shown: the manuals of the Research, BSD and illumos
+  systems, or the sources of the project which wrote it. What cannot be shown
+  is left out.
+
+
+Lint
+----
+
+mkman warns where a page and its program differ: an option the code reads which
+the page does not describe, one described which the code does not read, an
+argument the page does not name, a description which is missing, a changed
+tracked piece of code, a stale translation, and breaks of the style above.

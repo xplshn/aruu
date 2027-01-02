@@ -65,8 +65,16 @@
      (depfile "$(OUT).d")
      (exec $(CC) $(DEPFLAGS) $(CPPFLAGS_LIBUTIL) -Ishared -Ishared/libutil $(CFLAGS) -c -o $(OUT) $(MATCH)))
 
+(use LIB LIBROFF libroff "fonts, devices, strings and tables of troff and what feeds and follows it"
+     (dep $(MATCH) "shared/roff.h")
+     (use OBJ))
+
 (use LIB LIBREDLINE libredline "line editing used by sh and any other interactive tool"
      (use OBJ -Ishared/libredline))
+
+(use LIB LIBPAGER libpager "what more and yap are built of: files, the screen over them and the terminal"
+     (dep $(MATCH) "shared/pager.h" "shared/libpager/parts.h" "shared/redline.h" "shared/util.h" FEATURES_H)
+     (use OBJ))
 
 (use LIB LIBBLAKE3 libblake3 "the BLAKE3 hash algorithm, linked into b3sum, not embedded in it"
      (use OBJ -Ishared/libblake3))
@@ -151,7 +159,7 @@
   (rule $(NAME)
     (glob "cmd/$(CATEGORY)/*.c")
     (gate build_$(CATEGORY)_$(IDENT))
-    (dep $(MATCH) LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
+    (dep $(MATCH) LIBROFF LIBDISK LIBUTIL LIBUTF LIBBLAKE3 LIBMAGIC)
     (after "scripts/mk/features.h" $(AFTER))
     (out $(STEM))
     (description $(DESC))
@@ -164,18 +172,21 @@
 (join xsi lib)
 (join pseudo lib)
 (join extra lib)
+(join roff lib)
 (use PERFILE POSIX_BIN posix "one POSIX2024 utility per source file under cmd/posix" GETCONF_H)
 (use PERFILE LINUX_BIN linux "linux-only utility, one source file per binary under cmd/linux")
 (use PERFILE NET_BIN net "networking utility, one source file per binary under cmd/net")
 (use PERFILE XSI_BIN xsi "xsi-specified utility, one source file per binary under cmd/xsi")
 (use PERFILE PSEUDO_BIN pseudo "common but undefined utility, one source file per binary under cmd/pseudo")
 (use PERFILE EXTRA_BIN extra "extra utility outside POSIX/XSI scope, one source file per binary under cmd/extra")
+(use PERFILE ROFF_BIN roff "a tool of the typesetter, one source file per binary under cmd/roff")
 (join posix POSIX_BIN)
 (join linux LINUX_BIN)
 (join net NET_BIN)
 (join xsi XSI_BIN)
 (join pseudo PSEUDO_BIN)
 (join extra EXTRA_BIN)
+(join roff ROFF_BIN)
 
 ; codegen: sources the build rules below consume. ungated ones always run, conditional ones use (req) so they run
 ; only when their inputs exist in this checkout
@@ -289,15 +300,28 @@
 (use MULTI POSIX_SH build_posix_sh cmd/posix/sh cmd/posix/sh/sh sh (posix sh) (LIBREDLINE LIBUTIL LIBUTF) ()
      ((glob "cmd/posix/sh/*.c") (skip "mknodes.c" "mksyntax.c") (gate (not skip_$(IDENT))) (after POSIX_SH_C)
       (use OBJ -includeshared/source.h -DSHELL -Icmd/posix/sh)))
+(use MULTI POSIX_MORE build_posix_more cmd/posix/more cmd/posix/more/more more (posix more) (LIBPAGER LIBREDLINE LIBUTIL LIBUTF) ()
+     ((glob "cmd/posix/more/*.c") (use OBJ)))
 (use MULTI POSIX_MAKE build_posix_make cmd/posix/make cmd/posix/make/make make (posix make) (LIBUTIL LIBUTF) ()
      ((glob "cmd/posix/make/*.c") (use OBJ)))
-; yap requires terminfo, which is an optional system dependency: linking it unconditionally breaks builds on systems
-; without ncurses-dev when yap is disabled
-(use MULTI EXTRA_YAP build_extra_yap cmd/extra/yap cmd/extra/yap/yap yap (extra yap) (LIBUTIL LIBUTF) (-ltinfo)
+(use MULTI EXTRA_YAP build_extra_yap cmd/extra/yap cmd/extra/yap/yap yap (extra yap) (LIBPAGER LIBREDLINE LIBUTIL LIBUTF) ()
      ((glob "cmd/extra/yap/*.c") (use OBJ)))
 
-(join posix POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE)
+(join posix POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE POSIX_MORE)
 (join extra EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4)
+
+; the typesetter: troff formats, the programs of its directory before it make its input and dpost makes pages of its output
+(template ROFF (RULE NAME)
+  (use MULTI $(RULE) build_roff_$(NAME) cmd/roff/$(NAME) cmd/roff/$(NAME)/$(NAME) $(NAME) (roff $(NAME)) (LIBROFF LIBUTIL LIBUTF) (-lm)
+       ((glob "cmd/roff/$(NAME)/*.c") (use OBJ))))
+(use ROFF ROFF_TROFF troff)
+(use ROFF ROFF_EQN eqn)
+(use ROFF ROFF_DPOST dpost)
+(use ROFF ROFF_MKFN mkfn)
+(use ROFF ROFF_TBL tbl)
+(use ROFF ROFF_PIC pic)
+(use ROFF ROFF_MDOC mdoc)
+(join roff ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN ROFF_TBL ROFF_PIC ROFF_MDOC)
 
 ; dev: the aruu toolchain. ar, as and ld are standalone and cc shares one object pool linked into three frontends,
 ; every one static: these tools run inside whatever rootfs they target, not just the host that built
@@ -454,25 +478,32 @@
 
 (join dev lib DEVCONF AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV CCRT CCRT32)
 
-; man pages: mdoc and text pages from ?man-marked sources
+; man pages from ?man-marked sources, in the man macros (scripts/mkman/README)
 (rule MKMAN
-  (dir "scripts/mkman")
-  (dep "glob:scripts/mkman/*.go")
+  (dep "glob:scripts/mkman/*.c" "scripts/mkman/mkman.h" "scripts/mkman/build.sh" "shared/arg.h")
   (out "scripts/mkman/mkman")
-  (exec go build -o mkman .))
+  (exec sh scripts/mkman/build.sh $(OUT)))
 
 (map SEC_OF
   (cmd/posix 1)
   (cmd/posix/make 1)
+  (cmd/posix/more 1)
   (cmd/dev/cc 1)
   (cmd/linux 8)
   (cmd/net 8)
   (cmd/xsi 1)
   (cmd/pseudo 1)
   (cmd/extra 1)
+  (cmd/extra/yap 1)
   (cmd/extra/fsck.fat 1)
   (cmd/extra/fsck.ext4 1)
-  (cmd/extra/yap 1)
+  (cmd/roff 1)
+  (cmd/roff/troff 1)
+  (cmd/roff/eqn 1)
+  (cmd/roff/dpost 1)
+  (cmd/roff/mkfn 1)
+  (cmd/roff/tbl 1) (cmd/roff/pic 1)
+  (cmd/roff/mdoc 1)
   (cmd/dev 1)
   (cmd/dev/nm 1)
   (cmd/dev/xelf 1)
@@ -485,26 +516,42 @@
 
 ; a page takes the stem of its file, or the name of the directory for a main.c (PAGE in
 ; expand.c). the cc driver is named by a literal rule, which claims the file and so the wildcard steps aside
-(template MAN (NAME GLOB PAGE FMT SUFFIX)
+(template MAN (NAME GLOB PAGE)
   (rule MAN_$(NAME)
     (in man)
     (glob "$(GLOB)")
     (mark "?man")
     (dep $(MATCH) CONFIG_KV (after MKMAN))
-    (out "man/man$(SEC_OF:$(DIR))/$(PAGE).$(SEC_OF:$(DIR))$(SUFFIX)")
-    (exec scripts/mkman/mkman -fmt $(FMT) -config scripts/mk/config.kv $(MATCH))
-    (redirect)))
-(use MAN MDOC "cmd/**/*.c" "$(PAGE)" mdoc "")
-(use MAN TXT "cmd/**/*.c" "$(PAGE)" txt .txt)
-(use MAN CC_MDOC "cmd/dev/cc/driver.c" cc mdoc "")
-(use MAN CC_TXT "cmd/dev/cc/driver.c" cc txt .txt)
-(use MAN BC_MDOC "cmd/posix/bc.y" bc mdoc "")
-(use MAN BC_TXT "cmd/posix/bc.y" bc txt .txt)
+    (out "man/man$(SEC_OF:$(DIR))/$(PAGE).$(SEC_OF:$(DIR))")
+    (depfile "man/man$(SEC_OF:$(DIR))/$(PAGE).d")
+    (exec scripts/mkman/mkman -c scripts/mk/config.kv -s $(SEC_OF:$(DIR)) -o $(OUT) -M man/man$(SEC_OF:$(DIR))/$(PAGE).d $(MATCH))))
+(use MAN MDOC "cmd/**/*.c" "$(PAGE)")
+(use MAN CC "cmd/dev/cc/driver.c" cc)
+(use MAN BC "cmd/posix/bc.y" bc)
 ; su and passwd are claimed by SETUID_BIN, which the wildcard above steps aside for, so each is named here
-(use MAN SU_MDOC "cmd/xsi/su.c" su mdoc "")
-(use MAN SU_TXT "cmd/xsi/su.c" su txt .txt)
-(use MAN PASSWD_MDOC "cmd/xsi/passwd.c" passwd mdoc "")
-(use MAN PASSWD_TXT "cmd/xsi/passwd.c" passwd txt .txt)
+(use MAN SU "cmd/xsi/su.c" su)
+(use MAN PASSWD "cmd/xsi/passwd.c" passwd)
+
+; the same pages as djot, which dejot makes web pages of
+(template WEB (NAME GLOB PAGE)
+  (rule WEB_$(NAME)
+    (in web)
+    (glob "$(GLOB)")
+    (mark "?man")
+    (dep $(MATCH) CONFIG_KV (after MKMAN))
+    (out "man/djot/$(PAGE).$(SEC_OF:$(DIR)).dj")
+    (exec scripts/mkman/mkman -f djot -c scripts/mk/config.kv -s $(SEC_OF:$(DIR)) -o $(OUT) $(MATCH))))
+(use WEB DJOT "cmd/**/*.c" "$(PAGE)")
+(use WEB CC "cmd/dev/cc/driver.c" cc)
+(use WEB BC "cmd/posix/bc.y" bc)
+(use WEB SU "cmd/xsi/su.c" su)
+(use WEB PASSWD "cmd/xsi/passwd.c" passwd)
+
+(rule MKMAN_TEST
+  (in test)
+  (phony)
+  (dep "glob:scripts/mkman/tests/*" (after MKMAN))
+  (exec sh scripts/mkman/tests/run.sh scripts/mkman/mkman))
 
 ; qbe, the code generator cc runs, beside cc: the driver finds it in its own directory (scripts/qbe.sh)
 (rule CC_QBE
@@ -575,6 +622,24 @@
   (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
   (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
 
+; the escapes of printf, the program and the builtin of sh alike
+(rule PRINTF_TEST
+  (in test)
+  (phony)
+  (gate (and build_posix_printf build_posix_sh))
+  (dep "cmd/posix/tests/printf.sh" "cmd/posix/printf" "cmd/posix/sh/sh")
+  (exec sh cmd/posix/tests/printf.sh cmd/posix/printf cmd/posix/sh/sh))
+
+; more and yap as a person meets them, on a pseudo terminal
+(rule PAGER_TEST
+  (in test)
+  (phony)
+  (gate (and build_posix_more build_extra_yap))
+  (dep "cmd/posix/tests/more.sh" "cmd/extra/tests/yap.sh" "shared/libredline/tests/pty.c"
+       "cmd/posix/more/more" "cmd/extra/yap/yap")
+  (exec sh cmd/posix/tests/more.sh cmd/posix/more/more $(CC) $(CFLAGS))
+  (exec sh cmd/extra/tests/yap.sh cmd/extra/yap/yap $(CC) $(CFLAGS)))
+
 ; how sh reads its command line
 (rule SH_TEST
   (in test)
@@ -639,6 +704,20 @@
   (dep "cmd/posix/tests/ls.sh" "cmd/posix/ls")
   (exec sh cmd/posix/tests/ls.sh cmd/posix/ls))
 
+; the pages man finds, formats and searches
+(rule MAN_TEST
+  (in test)
+  (phony)
+  (gate (and build_posix_man build_roff_troff build_roff_dpost build_roff_tbl build_roff_mdoc build_roff_pic
+             build_roff_eqn
+             FEATURE_MAN_ALL FEATURE_MAN_APROPOS FEATURE_MAN_CAT FEATURE_MAN_PAGER FEATURE_MAN_PAPER
+             FEATURE_MAN_PATH FEATURE_MAN_SECTION FEATURE_MAN_SECTION_LIST FEATURE_MAN_SOURCE_SEARCH
+             FEATURE_MAN_SYNOPSIS FEATURE_MAN_WHATIS FEATURE_MAN_WHERE FEATURE_MAN_WIDTH))
+  (dep "cmd/posix/tests/man.sh" "cmd/posix/man" "cmd/roff/troff/troff" "cmd/roff/dpost/dpost" "cmd/roff/tbl/tbl"
+       "cmd/roff/mdoc/mdoc" "cmd/roff/pic/pic" "cmd/roff/eqn/eqn" "glob:share/roff/**/*")
+  (exec sh cmd/posix/tests/man.sh cmd/posix/man cmd/roff/troff/troff cmd/roff/dpost/dpost cmd/roff/tbl/tbl
+        cmd/roff/mdoc/mdoc cmd/roff/pic/pic cmd/roff/eqn/eqn))
+
 ; the numbers id writes for a user with no name
 (rule ID_TEST
   (in test)
@@ -648,6 +727,57 @@
   (exec sh cmd/posix/tests/id.sh cmd/posix/id))
 
 ; the sizes dd takes
+(rule CAT_TEST
+  (in test)
+  (phony)
+  (gate build_posix_cat)
+  (dep "cmd/posix/tests/cat.sh" "cmd/posix/cat")
+  (exec sh cmd/posix/tests/cat.sh cmd/posix/cat))
+
+; the typesetter on documents of its own, and what it says when it cannot
+(rule ROFF_TEST
+  (in test)
+  (phony)
+  ; what is built beyond the Unix originals is tried too, so all of it has to be there
+  (gate (and build_roff_troff build_roff_eqn build_roff_refer build_roff_dpost build_roff_mkfn build_roff_tbl
+             build_roff_mdoc build_roff_pic
+             FEATURE_TROFF_IF_DEFINED FEATURE_TROFF_IF_COLOR_FONT FEATURE_TROFF_FTR
+             FEATURE_TROFF_LINE_WIDTH FEATURE_TROFF_MAN_LINKS FEATURE_TROFF_MAN_QUOTES
+             FEATURE_TROFF_MAN_SYNOPSIS FEATURE_TROFF_MAN_SETTINGS FEATURE_TBL_DECIMALPOINT
+             FEATURE_TBL_NOSPACES FEATURE_TBL_NOWARN FEATURE_TBL_NOKEEP FEATURE_TBL_SYNONYMS
+             FEATURE_TBL_CELL_MACRO FEATURE_TBL_BOTTOM_SPAN FEATURE_PIC_COLOR FEATURE_PIC_THICKNESS
+             FEATURE_PIC_ROUNDED_BOX FEATURE_PIC_SPELLINGS FEATURE_PIC_SLANT FEATURE_PIC_ALIGNED
+             FEATURE_PIC_SCOPED_ASSIGN FEATURE_PIC_PLOT FEATURE_PIC_COMMAND FEATURE_PIC_FIGNAME
+             FEATURE_PIC_SRAND
+             FEATURE_TROFF_COMPAT_DEFINES FEATURE_TROFF_BLANK_MACROS FEATURE_TROFF_CHAR_DEFINE
+             FEATURE_TROFF_FONT_CHAR_DEFINE FEATURE_TROFF_CHOP FEATURE_TROFF_COLOR
+             FEATURE_TROFF_STRING_COPY FEATURE_TROFF_STRING_FILES FEATURE_TROFF_LONG_NAMES
+             FEATURE_TROFF_DEVICE_REQUEST FEATURE_TROFF_SENTENCE_CHARS FEATURE_TROFF_ENV_COPY
+             FEATURE_TROFF_FONT_FEATURES FEATURE_TROFF_FONT_SPECIAL FEATURE_TROFF_FONT_ZOOM
+             FEATURE_TROFF_HYPHEN_CODES FEATURE_TROFF_HYPHEN_TUNE FEATURE_TROFF_INDENT_RIGHT
+             FEATURE_TROFF_KERN FEATURE_TROFF_TRACK_KERN FEATURE_TROFF_SENTENCE_SPACE
+             FEATURE_TROFF_SPACE_SHRINK FEATURE_TROFF_ARG_LISTS FEATURE_TROFF_BIDI
+             FEATURE_TROFF_PARAGRAPH_ADJUST FEATURE_TROFF_KESHIDEH FEATURE_TROFF_NOFILL_ADJUST
+             FEATURE_TROFF_LINE_COMMENT FEATURE_TROFF_CONDITION_ESCAPE FEATURE_TROFF_ZERO_WIDTH_STRING
+             FEATURE_TROFF_BREAK_POINT FEATURE_TROFF_FILE_DIRECTORY FEATURE_TROFF_YEAR_REGISTER
+             FEATURE_TROFF_NEAT_REGISTER
+             FEATURE_TROFF_DEFERRED_ESCAPE FEATURE_TROFF_INLINE_REGISTER FEATURE_TROFF_ITALIC_CORRECTION
+             FEATURE_TROFF_GLYPH_BOUNDS
+             FEATURE_EQN_INCLUDE FEATURE_EQN_IFDEF FEATURE_EQN_MACRO_ARGUMENTS FEATURE_EQN_ROW_SPACING
+             FEATURE_EQN_VCENTER FEATURE_EQN_ATOM_TYPE FEATURE_EQN_CLASS_FONTS FEATURE_EQN_PARAMETERS
+             FEATURE_EQN_BRACKET_GLYPHS FEATURE_EQN_BREAK_COST FEATURE_EQN_WORD_CHARS
+             FEATURE_EQN_EXTRA_NAMES
+             FEATURE_REFER_INITIALS FEATURE_REFER_CITE_REQUESTS FEATURE_REFER_PINNED
+             FEATURE_DPOST_PDF FEATURE_DPOST_PICTURES FEATURE_DPOST_LINKS FEATURE_DPOST_DOCINFO
+             FEATURE_DPOST_ROTATE FEATURE_DPOST_COLOR FEATURE_DPOST_PAPER FEATURE_DPOST_SETTINGS
+             FEATURE_DPOST_GLYPH_NAMES
+             FEATURE_MKFN_OPENTYPE))
+  (dep "glob:cmd/roff/tests/**/*" "glob:share/roff/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost"
+       "cmd/roff/mkfn/mkfn" "cmd/roff/tbl/tbl" "cmd/roff/mdoc/mdoc"
+       "cmd/roff/pic/pic")
+  (exec sh cmd/roff/tests/run.sh cmd/roff/troff/troff cmd/roff/eqn/eqn cmd/roff/refer cmd/roff/dpost/dpost cmd/roff/mkfn/mkfn
+        cmd/roff/tbl/tbl cmd/roff/mdoc/mdoc cmd/roff/pic/pic))
+
 (rule DD_TEST
   (in test)
   (phony)
@@ -859,10 +989,19 @@
     printf '  INSTALL %s/share/kmap\n' '$(PREFIX)'
     mkdir -p \"$d/share\"
     cp -R share/kmap \"$d/share/kmap\"
+    # the fonts of the typesetter
+    mkdir -p \"$d/share/roff\"
+    cp -R share/roff/font share/roff/tmac \"$d/share/roff/\"
     # what file knows files by
     mkdir -p \"$d/share/misc\"
     cp -R share/magic \"$d/share/misc/magic\"
 
+    for name in apropos whatis; do
+      switch=$(printf '%s' \"$name\" | tr '[:lower:]' '[:upper:]')
+      if [ -x cmd/posix/man ] && grep -q \"^#define FEATURE_MAN_$switch 1\\$\" scripts/mk/features.h; then
+        ln -sf man \"$d/bin/$name\"
+      fi
+    done
     if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
       ln -sf fsck.fat \"$d/bin/fsck.vfat\"
     fi
@@ -902,8 +1041,8 @@
 
 (use INSTALL INSTALL install "" (ALL_BINS CCRT LIBUTIL MAN_MDOC MAN_TXT))
 (use INSTALL INSTALL_BASE install-base "! -path 'cmd/dev/*'"
-     (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP
-      EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
+     (POSIX_BIN LINUX_BIN NET_BIN XSI_BIN PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN ROFF_TBL ROFF_PIC ROFF_MDOC POSIX_BC POSIX_AWK POSIX_SH
+      POSIX_MAKE POSIX_MORE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4 LIBUTIL MAN_MDOC MAN_TXT))
 
 ; remove exactly what install would have copied
 (rule REMOVE
@@ -928,9 +1067,11 @@
       rm -f \"$m/$sec/$name\"
     done
 
-    if [ \"`readlink \"$d/bin/fsck.vfat\"`\" = fsck.fat ]; then
-      rm -f \"$d/bin/fsck.vfat\"
-    fi
+    for link in apropos:man whatis:man fsck.vfat:fsck.fat; do
+      if [ \"`readlink \"$d/bin/${link%:*}\"`\" = \"${link#*:}\" ]; then
+        rm -f \"$d/bin/${link%:*}\"
+      fi
+    done
     rm -f \"$d/share/licenses/aruu/fsck.fat\"
     rm -f \"$d/share/licenses/aruu/fsck.ext4\"
 
@@ -956,30 +1097,12 @@
     fi
   "))
 
-; formatting, with the tools that keep their upstream's own style left alone
+; formatting of every tracked source. what git does not track is generated, and a generator owns its layout
 (rule FMT
   (in fmt)
   (phony)
   (shell "
-    printf '  FMT cmd and shared (skipping dir tools)\n'
-    find cmd shared -type f \( -name '*.c' -o -name '*.h' \) \
-      ! -path 'cmd/posix/awk/*' \
-      ! -path 'cmd/posix/sh/*' \
-      ! -path 'cmd/posix/make/*' \
-      ! -path 'cmd/extra/yap/*' \
-      ! -path 'cmd/extra/fsck.fat/*' \
-      ! -path 'cmd/extra/fsck.ext4/*' \
-  ! -path 'cmd/posix/bc.c' \
-  -print | xargs -r clang-format -i
-  "))
-
-(rule FMT_ALL
-  (in fmt-all)
-  (phony)
-  (shell "
-  printf ' FMT cmd and shared (including dir tools)\n'
-  find cmd shared -type f \( -name '*.c' -o -name '*.h' \) -print \
-  | xargs -r clang-format -i
+  git ls-files -z 'cmd/*.[ch]' 'shared/*.[ch]' | xargs -0 clang-format -i
   "))
 
 ; box: one executable containing every enabled tool, dispatched through a table. a single-file tool just gets
@@ -997,11 +1120,12 @@
   (cmd/net net)
   (cmd/pseudo pseudo)
   (cmd/xsi xsi)
-  (cmd/extra extra))
+  (cmd/extra extra)
+  (cmd/roff roff))
 
 (rule BOX_OBJ
   (glob "cmd/posix/*.c" "cmd/linux/*.c" "cmd/net/*.c" "cmd/pseudo/*.c"
-        "cmd/xsi/*.c" "cmd/extra/*.c")
+        "cmd/xsi/*.c" "cmd/extra/*.c" "cmd/roff/*.c")
   (skip "su.c" "passwd.c")
   (gate build_$(CATEGORY_OF:$(DIR))_$(IDENT))
   (dep $(MATCH) FEATURES_H)
@@ -1030,16 +1154,15 @@
   (exec sh $(IN))
   (redirect))
 
-; libm is linked unconditionally because bc requires it, and unused library references are safe. yap requires
-; terminfo: genconfig.sh exports BOX_EXTRA_LIBS as "-ltinfo" or an empty string by whether yap is enabled. b3sum's
-; libblake3 is the same story, but EXTRA_LIBS only applies to PERFILE's own link line, so the box has it in its
-; dependencies unconditionally
+; libm is linked unconditionally because bc requires it, and unused library references are safe. b3sum needs
+; libblake3, and EXTRA_LIBS only applies to PERFILE's own link line, so the box has it in its dependencies
+; unconditionally
 (rule BOX
   (in box)
-  (dep BOX_DISPATCH BOX_OBJ boxparts LIBDISK LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
+  (dep BOX_DISPATCH BOX_OBJ boxparts LIBROFF LIBDISK LIBPAGER LIBUTIL LIBUTF LIBREDLINE LIBBLAKE3 LIBMAGIC)
   (out "aruu-box")
   (description "single multi-call binary, one dispatch table for every enabled tool")
-  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm $(BOX_EXTRA_LIBS)"))
+  (shell "$(CC) $(CPPFLAGS) $(CFLAGS) -o $(OUT) $(IN) $(LDFLAGS) $(LDLIBS) $(LDLIBS_TLS) $(LDLIBS_CRYPT) $(LDLIBS_RESOLV) -lm"))
 
 ; (group all) holds every build target except clean and box: box makes a different binary from different .o
 ; files, and mixing it in would confuse, and clean removes what all builds
@@ -1048,8 +1171,8 @@
   (phony)
   (after LIBUTIL LIBUTF LIBREDLINE
          POSIX_BIN LINUX_BIN NET_BIN XSI_BIN
-         PSEUDO_BIN EXTRA_BIN
-         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
+         PSEUDO_BIN EXTRA_BIN ROFF_BIN ROFF_TROFF ROFF_EQN ROFF_DPOST ROFF_MKFN ROFF_TBL ROFF_PIC ROFF_MDOC
+         POSIX_BC POSIX_AWK POSIX_SH POSIX_MAKE POSIX_MORE EXTRA_YAP EXTRA_FSCK_FAT EXTRA_FSCK_EXT4
          AR XELF AS LD NM READELF OBJCOPY OBJTOOL CC1 CPP CCDRV)
   (exec true))
 

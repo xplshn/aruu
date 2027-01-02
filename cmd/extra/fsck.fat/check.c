@@ -200,7 +200,8 @@ checkfilesys(const char *fname)
 
   /* as fsck(8) says: what was repaired, and what is left, both when both */
   if (!(mod & FSFATAL))
-    ret = (mod & (FSBOOTMOD | FSFATMOD | FSDIRMOD) ? FSCK_CORRECTED : 0) | (mod & FSERROR ? FSCK_UNRESOLVED : 0);
+    ret = (mod & (FSBOOTMOD | FSFATMOD | FSDIRMOD) ? FSCK_CORRECTED : 0)
+          | (mod & FSERROR ? FSCK_UNRESOLVED : 0);
 
 out:
   if (finish_dosdirsection)

@@ -49,7 +49,7 @@ usage(void)
 
 // ?man logger: log messages
 // ?man arguments: message ...
-// ?man add messages to the system log
+// ?man Add messages to the system log.
 int
 main(int argc, char *argv[])
 {
@@ -59,19 +59,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Log the process id with each message.
     case 'i':
       logflags |= LOG_PID;
       break;
-    // ?man -p:str: preserve file attributes
+    // ?man -p priority: The facility and level, as in user.notice.
     case 'p':
       priority = decodepri(EARGF(usage()));
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Write each message to the standard error too.
     case 's':
       logflags |= LOG_PERROR;
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t tag: Mark each message with this word.
     case 't':
       tag = EARGF(usage());
       break;

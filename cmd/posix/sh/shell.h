@@ -45,7 +45,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-
 #ifndef ALIGN
 #define ALIGNBYTES (sizeof(void *) - 1)
 #define ALIGN(p)   (((uintptr_t)(p) + ALIGNBYTES) & ~ALIGNBYTES)

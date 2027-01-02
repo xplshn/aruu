@@ -116,7 +116,7 @@ usage(void)
 
 // ?man du: estimate file space usage
 // ?man arguments: file ...
-// ?man display disk space used by files and directories
+// ?man Display disk space used by files and directories.
 int
 main(int argc, char *argv[])
 {
@@ -127,38 +127,38 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Write a line for every file, not only for directories.
     case 'a':
       aflag = 1;
       break;
-    // ?man -d:num: specify directory
+    // ?man -d depth: Write totals down to this depth only.
     case 'd':
       dflag    = 1;
       maxdepth = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -h: suppress headers or print help
+    // ?man -h: Write sizes with a unit of powers of 1024.
     case 'h':
       hflag = 1;
       break;
-    // ?man -k: specify option flag
+    // ?man -k: Write sizes in units of 1024 bytes.
     case 'k':
       kflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Write only the total of each operand.
     case 's':
       sflag = 1;
       break;
-    // ?man -x: hex format or match whole lines
+    // ?man -x: Stay on the file system of the operand.
     case 'x':
       r.flags |= SAMEDEV;
       break;
-    // ?man -H: specify option flag
+    // ?man -H: Follow a link given as an operand.
     case 'H':
-    // ?man -L: specify option flag
+    // ?man -L: Follow every link.
     case 'L':
-    // ?man -P: specify option flag
+    // ?man -P: Follow no link.
     case 'P':
       r.follow = ARGC();
       break;
@@ -170,10 +170,11 @@ main(int argc, char *argv[])
   if ((aflag && sflag) || (dflag && sflag))
     usage();
 
-  /* the bsd form may be a unit alone, as K, which is one of it. a value that cannot be read is said and left */
+  /* the bsd form may be a unit alone, as K, which is one of it. a value that cannot be read is said
+   * and left */
   bsize = getenv("BLOCKSIZE");
   if (bsize && *bsize) {
-    char number[32];
+    char  number[32];
     off_t n;
 
     snprintf(number, sizeof(number), "%s%s", isdigit((unsigned char)*bsize) ? "" : "1", bsize);

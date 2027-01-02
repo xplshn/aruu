@@ -98,7 +98,7 @@ usage(void)
 }
 
 // ?man df: report disk space usage
-// ?man display free and used disk space on filesystems
+// ?man Display free and used disk space on filesystems.
 int
 main(int argc, char *argv[])
 {
@@ -109,24 +109,24 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: List every file system.
     case 'a':
       aflag = 1;
       break;
-    // ?man -h: suppress headers or print help
+    // ?man -h: Write sizes with a unit of powers of 1024.
     case 'h':
       hflag = 1;
       break;
-    // ?man -k: specify option flag
+    // ?man -k: Write sizes in blocks of 1024 bytes.
     case 'k':
       hflag   = 0;
       blksize = 1024;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Refused: not supported.
     case 's':
       eprintf("-s is not supported\n");
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Refused: not supported.
     case 'i':
       eprintf("-i is not supported\n");
       break;
@@ -136,10 +136,8 @@ main(int argc, char *argv[])
   ARGEND;
 
   if (hflag)
-    printf(
-        "Filesystem         Size       Used      "
-        "Avail Capacity   Mounted on\n"
-    );
+    printf("Filesystem         Size       Used      "
+           "Avail Capacity   Mounted on\n");
   else
     printf(
         "Filesystem  %ld-blocks      Used     "

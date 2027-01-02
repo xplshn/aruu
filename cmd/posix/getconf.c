@@ -23,7 +23,7 @@ usage(void)
 
 // ?man getconf: query configuration variables
 // ?man arguments: var [path]
-// ?man query system configuration variables
+// ?man Query system configuration variables.
 int
 main(int argc, char *argv[])
 {
@@ -34,7 +34,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -v:str: verbose mode; show progress
+    // ?man -v specification: Take the values of this specification; accepted, as there is one.
     case 'v':
       /* ignore */
       EARGF(usage());

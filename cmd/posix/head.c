@@ -76,7 +76,7 @@ usage(void)
 
 // ?man head: output first part of files
 // ?man arguments: file ...
-// ?man print the first lines or bytes of files
+// ?man Print the first lines or bytes of files.
 int
 main(int argc, char *argv[])
 {
@@ -91,14 +91,14 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c:num: print the first num bytes
+    // ?man -c num: Print the first num bytes.
     case 'c':
       part = head_bytes;
       n    = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -n:num: print the first num lines
+    // ?man -n num: Print the first num lines.
     case 'n':
 #if FEATURE_HEAD_NEGATIVE
       arg  = EARGF(usage());
@@ -115,7 +115,7 @@ main(int argc, char *argv[])
       );
 #endif
       break;
-    // ?man ARGNUM: specify RGNUM option
+    // ?man -num: Same as -n num.
     ARGNUM:
       part = head;
       n    = ARGNUMF();

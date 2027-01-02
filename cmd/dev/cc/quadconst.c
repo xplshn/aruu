@@ -1,5 +1,6 @@
-/* quadconst.c: what the compiler itself needs of __float128 and libccrt does not: reading a literal, rounded
- * once from all of its digits, and moving a constant to and from the long double it holds the others in */
+/* quadconst.c: what the compiler itself needs of __float128 and libccrt does not: reading a
+ * literal, rounded once from all of its digits, and moving a constant to and from the long double
+ * it holds the others in */
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
@@ -32,9 +33,9 @@ bigmuladd(struct big *a, uint32_t by, uint32_t add)
   size_t   i;
 
   for (i = 0; i < a->len; ++i) {
-    carry      += (uint64_t)a->word[i] * by;
-    a->word[i]  = (uint32_t)carry;
-    carry     >>= 32;
+    carry += (uint64_t)a->word[i] * by;
+    a->word[i] = (uint32_t)carry;
+    carry >>= 32;
   }
   if (carry)
     bigpush(a, (uint32_t)carry);
@@ -103,12 +104,12 @@ bigsub(struct big *a, const struct big *b)
 static struct quad
 bigquad(const struct big *num, long scale, const struct big *den)
 {
-  struct quadenv env      = {QUADNEAREST, 0};
-  struct big     quotient = {0}, rest = {0};
+  struct quadenv    env      = {QUADNEAREST, 0};
+  struct big        quotient = {0}, rest = {0};
   const struct big *value = num;
-  struct quad    sig      = {0, 0};
-  long           i, bits, extra = 0;
-  bool           lost = false;
+  struct quad       sig   = {0, 0};
+  long              i, bits, extra = 0;
+  bool              lost = false;
 
   if (!num->len)
     return sig;
@@ -226,8 +227,8 @@ quadfromlong(long double f)
   return __quad_round(negative, exp - 1, q, &env);
 }
 
-/* q rounded to the format f, as a long double holds it. every value of one up to the 80 bits of the x87 is
- * exact in the 64 bits read here */
+/* q rounded to the format f, as a long double holds it. every value of one up to the 80 bits of the
+ * x87 is exact in the 64 bits read here */
 long double
 quadtolong(struct quad q, const struct quadformat *f)
 {

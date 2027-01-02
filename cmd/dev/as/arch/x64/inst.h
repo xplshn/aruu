@@ -73,30 +73,30 @@ enum OperandClass {
   O_R64,
   O_G32, /* a general register in the rm field */
   O_G64,
-  O_I,   /* an immediate of the operand size, at most 32 bits */
-  O_I8,  /* a byte that is sign extended */
-  O_U8,  /* a byte */
+  O_I,  /* an immediate of the operand size, at most 32 bits */
+  O_I8, /* a byte that is sign extended */
+  O_U8, /* a byte */
   O_I16,
   O_I64,
   O_ONE, /* the constant 1 */
   O_CL,
   O_AX, /* al, ax, eax or rax */
   O_DX,
-  O_MM,  /* mm in the reg field */
-  O_MMM, /* mm or memory in the rm field */
-  O_K,   /* a mask in the reg field */
-  O_KM,  /* a mask or memory in the rm field */
-  O_KR,  /* a mask in the rm field */
-  O_X,   /* xmm in the reg field */
-  O_XR,  /* xmm in the rm field */
-  O_XM,  /* xmm or memory */
+  O_MM,   /* mm in the reg field */
+  O_MMM,  /* mm or memory in the rm field */
+  O_K,    /* a mask in the reg field */
+  O_KM,   /* a mask or memory in the rm field */
+  O_KR,   /* a mask in the rm field */
+  O_X,    /* xmm in the reg field */
+  O_XR,   /* xmm in the rm field */
+  O_XM,   /* xmm or memory */
   O_XMM0, /* %xmm0, where an instruction has it as a fixed operand */
   O_IS4,  /* xmm or ymm in the high bits of an immediate */
   O_V,    /* xmm or ymm in vex.vvvv */
   O_VR,   /* a general register in vex.vvvv */
   O_SEG,  /* es, cs, ss or ds, whose number is in the opcode */
   O_MOFF, /* memory at an address with no register */
-  O_REL, /* a branch target */
+  O_REL,  /* a branch target */
   O_STAR,
   O_ST0, /* the top of the x87 stack */
   O_STI, /* any of its eight */
@@ -108,21 +108,21 @@ enum OperandClass {
 };
 
 /* operand sizes a mnemonic takes a suffix for */
-#define F_B    (1u << 0)
-#define F_W    (1u << 1)
-#define F_L    (1u << 2)
-#define F_Q    (1u << 3)
-#define F_P66  (1u << 4)
-#define F_PF2  (1u << 5)
-#define F_PF3  (1u << 6)
-#define F_0F   (1u << 7)
-#define F_38   (1u << 8)
-#define F_3A   (1u << 9)
-#define F_W64  (1u << 10) /* rex.w whatever the operands */
-#define F_D64  (1u << 11) /* 64 bits without rex.w, as push is */
-#define F_PLUS (1u << 12) /* the register is added to the opcode */
-#define F_LIT  (1u << 13) /* ext is a whole modrm byte */
-#define F_DUP  (1u << 14) /* one register in both fields of modrm */
+#define F_B     (1u << 0)
+#define F_W     (1u << 1)
+#define F_L     (1u << 2)
+#define F_Q     (1u << 3)
+#define F_P66   (1u << 4)
+#define F_PF2   (1u << 5)
+#define F_PF3   (1u << 6)
+#define F_0F    (1u << 7)
+#define F_38    (1u << 8)
+#define F_3A    (1u << 9)
+#define F_W64   (1u << 10) /* rex.w whatever the operands */
+#define F_D64   (1u << 11) /* 64 bits without rex.w, as push is */
+#define F_PLUS  (1u << 12) /* the register is added to the opcode */
+#define F_LIT   (1u << 13) /* ext is a whole modrm byte */
+#define F_DUP   (1u << 14) /* one register in both fields of modrm */
 #define F_CC    (1u << 15) /* a condition is part of the name and opcode */
 #define F_NOSFX (1u << 16) /* the operands give the size, the name takes no suffix */
 #define F_NO66  (1u << 17) /* a word in memory that needs no prefix */

@@ -34,13 +34,13 @@ enum macrokind {
 enum { REFNONE = -1, REFVAOPT = -2 };
 
 struct macro {
-  unsigned char kind;
-  bool          variadic;
-  int           nparam;
+  unsigned char   kind;
+  bool            variadic;
+  int             nparam;
   enum tokenkind *param;
-  struct token *body;
-  int          *ref;
-  size_t        nbody;
+  struct token   *body;
+  int            *ref;
+  size_t          nbody;
 };
 
 struct arg {
@@ -66,9 +66,8 @@ struct cond {
 
 enum ppflags ppflags;
 
-static struct array macros, frames, hsnodes, conds;
+static struct array   macros, frames, hsnodes, conds;
 static enum tokenkind idefined, ivaopt, icounter;
-
 
 /* hide sets are shared lists, 0 the empty one */
 
@@ -754,7 +753,7 @@ parenthesised(const struct token *name)
 static bool
 hasinclude(const struct token *name, bool next)
 {
-  struct array lex = {0}, exp = {0}, joined = {0};
+  struct array  lex = {0}, exp = {0}, joined = {0};
   struct token *t;
   size_t        i, len;
   char         *s;
@@ -1000,11 +999,11 @@ undefine(int name)
 static void
 define(struct token *t, size_t n, const struct location *loc)
 {
-  struct array  params = {0};
-  struct macro *m, *old;
-  size_t        i = 1, k;
+  struct array   params = {0};
+  struct macro  *m, *old;
+  size_t         i = 1, k;
   enum tokenkind name, p;
-  int           q;
+  int            q;
 
   if (!n || t[0].kind < TPPIDENT)
     error(loc, "expected a name after #define");
@@ -1050,7 +1049,7 @@ define(struct token *t, size_t n, const struct location *loc)
   for (k = 0; k < m->nbody; ++k) {
     m->body[k].bol   = false;
     m->body[k].touch = k && !m->body[k].space;
-    m->ref[k]      = REFNONE;
+    m->ref[k]        = REFNONE;
     for (q = 0; q < m->nparam; ++q) {
       if (m->body[k].kind == m->param[q])
         m->ref[k] = q;
@@ -1167,10 +1166,10 @@ pragma(const struct token *t, size_t n, const struct location *loc)
       pragmavisibility(t + 2, n - 2, loc);
     return;
   }
-  out        = xreallocarray(NULL, n + 3, sizeof(*out));
-  out[i]     = mktoken(THASH, NULL, &from);
+  out          = xreallocarray(NULL, n + 3, sizeof(*out));
+  out[i]       = mktoken(THASH, NULL, &from);
   out[i++].bol = true;
-  out[i++]   = mktoken(TPRAGMA, NULL, &from);
+  out[i++]     = mktoken(TPRAGMA, NULL, &from);
   for (; n; --n, ++t, ++i) {
     out[i]       = *t;
     out[i].loc   = *loc;
@@ -1249,9 +1248,9 @@ static void
 include(const struct location *loc, bool next)
 {
   struct array line = {0}, exp = {0};
-  char         *name;
-  size_t        used;
-  bool          angled = false;
+  char        *name;
+  size_t       used;
+  bool         angled = false;
 
   name = scaninclude(&angled);
   if (name) {

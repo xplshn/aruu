@@ -4,9 +4,12 @@
 
 #include <sys/stat.h>
 
-/* a character device, sized by its media: geom is left as it was, the disk has no geometry to say */
+/* a character device, sized by its media: geom is left as it was, the disk has no geometry to say
+ */
 int
-blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom)
+blockdev_geometry(
+    const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom
+)
 {
   (void)path;
   (void)dry;

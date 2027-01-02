@@ -70,7 +70,7 @@ struct varinit {
   void (*func)(const char *);
 };
 
-struct var vhistsize;
+struct var        vhistsize;
 struct var        vifs;
 struct var        vmail;
 struct var        vmpath;
@@ -81,9 +81,9 @@ struct var        vps4;
 static struct var voptind;
 struct var        vdisvfork;
 
-struct localvar *localvars;
+struct localvar   *localvars;
 static struct pool localvarpool;
-int              forcelocal;
+int                forcelocal;
 
 static const struct varinit varinit[] = {
     {&vhistsize, VUNSET, "HISTSIZE=", sethistsize},
@@ -283,7 +283,8 @@ change_env(const char *s, int set)
   return;
 }
 
-// a text that is ours is given more than it takes, so that a value that grows a little is written over it
+// a text that is ours is given more than it takes, so that a value that grows a little is written
+// over it
 #define VARROOM 32
 
 static size_t
@@ -322,16 +323,18 @@ changed(struct var *vp)
   }
 }
 
-// set a variable that is there over its old text, when that is ours, has the room and need not be kept for a local.
-// returns 0 when it cannot, and setvareq takes a new text. val may point into the old one
+// set a variable that is there over its old text, when that is ours, has the room and need not be
+// kept for a local. returns 0 when it cannot, and setvareq takes a new text. val may point into the
+// old one
 static int
 overwrite(const char *name, size_t namelen, const char *val, int flags)
 {
   struct var *vp     = find_var(name, NULL, NULL);
   size_t      vallen = val ? strlen(val) : 0;
 
-  if (!vp || (vp->flags & (VREADONLY | VTEXTFIXED | VSTACK)) || (flags & (VNOSET | VTEXTFIXED | VSTACK))
-      || (forcelocal && !(flags & VNOLOCAL)) || namelen + vallen + 2 > vp->size)
+  if (!vp || (vp->flags & (VREADONLY | VTEXTFIXED | VSTACK))
+      || (flags & (VNOSET | VTEXTFIXED | VSTACK)) || (forcelocal && !(flags & VNOLOCAL))
+      || namelen + vallen + 2 > vp->size)
     return 0;
   if (aflag)
     flags |= VEXPORT;

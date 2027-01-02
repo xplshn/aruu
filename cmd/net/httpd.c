@@ -225,11 +225,9 @@ handle_connection(void)
       return;
     }
 
-    printf(
-        "HTTP/1.1 200 OK\r\n"
-        "Content-Type: text/html; charset=UTF-8\r\n"
-        "Connection: close\r\n\r\n"
-    );
+    printf("HTTP/1.1 200 OK\r\n"
+           "Content-Type: text/html; charset=UTF-8\r\n"
+           "Connection: close\r\n\r\n");
     printf("<html><head><title>Index of %s</title></head><body>\n", path);
     printf("<h3>Index of %s</h3><hr><pre>\n", path);
 
@@ -274,7 +272,7 @@ serve_file:
 
 // ?man httpd: simple http daemon
 // ?man arguments: dir
-// ?man serve static files over http
+// ?man Serve static files over http.
 int
 main(int argc, char *argv[])
 {
@@ -284,15 +282,15 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -e:str: specify expression or pattern
+    // ?man -e string: Print the string encoded for a URL.
     case 'e':
       eflag = EARGF(usage());
       break;
-    // ?man -d:str: specify directory
+    // ?man -d string: Print the string with its URL encoding undone.
     case 'd':
       dflag = EARGF(usage());
       break;
-    // ?man -v: verbose mode; show progress
+    // ?man -v: Accepted and ignored.
     case 'v':
       break;
     default:

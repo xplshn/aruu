@@ -59,7 +59,7 @@ each(const struct procinfo *p, void *arg)
 
 // ?man killall5: send signal to all processes
 // ?man arguments: -o pid1
-// ?man send a signal to all processes except kernel threads
+// ?man Send a signal to all processes except kernel threads.
 int
 main(int argc, char *argv[])
 {
@@ -71,7 +71,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -s:str: silent mode or print summary
+    // ?man -s signal: Send this signal.
     case 's':
       v     = EARGF(usage());
       w.sig = strtol(v, &end, 0);
@@ -86,7 +86,7 @@ main(int argc, char *argv[])
       if (i == LEN(sigs))
         eprintf("%s: unknown signal\n", v);
       break;
-    // ?man -o:str: specify output file
+    // ?man -o pids: Leave these processes alone.
     case 'o':
       w.oflag = 1;
       arg     = EARGF(usage());

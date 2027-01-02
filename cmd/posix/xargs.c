@@ -211,8 +211,8 @@ prompt(void)
   return ret;
 }
 
-// moves the arguments read, cmd[fixed..end), to where joinstr stands among the fixed ones, and gives the new end. they
-// stay at the end when it stands nowhere
+// moves the arguments read, cmd[fixed..end), to where joinstr stands among the fixed ones, and
+// gives the new end. they stay at the end when it stands nowhere
 static int
 join(int fixed, int end)
 {
@@ -289,7 +289,7 @@ usage(void)
 
 // ?man xargs: build and run command lines
 // ?man arguments: -n
-// ?man execute commands built from standard input arguments
+// ?man Execute commands built from standard input arguments.
 int
 main(int argc, char *argv[])
 {
@@ -307,44 +307,44 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -0: specify option flag
+    // ?man -0: Arguments are ended by a zero byte.
     case '0':
       nulflag = 1;
       break;
-    // ?man -n:num: print line numbers or counts
+    // ?man -n count: Give each command this many arguments at most.
     case 'n':
       nflag   = 1;
       maxargs = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)SIZE_MAX, (unsigned long long)LLONG_MAX)
       );
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Ask before running each command.
     case 'p':
       pflag = 1;
       break;
-    // ?man -r: operate recursively
+    // ?man -r: Do not run the command when there are no arguments.
     case 'r':
       rflag = 1;
       break;
-    // ?man -s:num: silent mode or print summary
+    // ?man -s size: Make each command line this many bytes at most.
     case 's':
       argmaxsz = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)SIZE_MAX, (unsigned long long)LLONG_MAX)
       );
       break;
-    // ?man -t: sort or specify timestamp
+    // ?man -t: Write each command before running it.
     case 't':
       tflag = 1;
       break;
-    // ?man -x: hex format or match whole lines
+    // ?man -x: Exit when a command line would not fit.
     case 'x':
       xflag = 1;
       break;
-    // ?man -E:str: specify option flag
+    // ?man -E end: Stop at an argument which is this string.
     case 'E':
       eofstr = EARGF(usage());
       break;
-    // ?man -I:str: specify option flag
+    // ?man -I string: Run the command once a line, with this string replaced by it.
     case 'I':
       Iflag   = 1;
       xflag   = 1;
@@ -352,18 +352,18 @@ main(int argc, char *argv[])
       maxargs = 1;
       replstr = EARGF(usage());
       break;
-    // ?man -J:str: put all the arguments read where str stands as an argument of its own
+    // ?man -J str: Put all the arguments read where str stands as an argument of its own.
     case 'J':
       joinstr = EARGF(usage());
       break;
-    // ?man -L:num: specify option flag
+    // ?man -L lines: Give each command this many lines.
     case 'L':
       Lflag    = 1;
       maxlines = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)SIZE_MAX, (unsigned long long)LLONG_MAX)
       );
       break;
-    // ?man -P:num: specify option flag
+    // ?man -P count: Run this many commands at once.
     case 'P':
       maxprocs = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)SIZE_MAX, (unsigned long long)LLONG_MAX)
@@ -405,10 +405,8 @@ main(int argc, char *argv[])
       arglen = strlen(arg);
       if (argsz + arglen >= argmaxsz || i >= NARGS - 1) {
         if (xflag || arglen >= argmaxsz || leftover)
-          eprintf(
-              "insufficient argument "
-              "space\n"
-          );
+          eprintf("insufficient argument "
+                  "space\n");
         leftover = 1;
         break;
       }

@@ -236,6 +236,8 @@ kmap_load_console(const struct kmap *k)
   }
   close(fd);
   if (rc == 0)
-    kmap_report_left("caps lock is left out of the keys whose letters are wider than latin-1", k, caps_left);
+    kmap_report_left(
+        "caps lock is left out of the keys whose letters are wider than latin-1", k, caps_left
+    );
   return rc;
 }

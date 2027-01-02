@@ -87,7 +87,7 @@ usage(void)
 
 // ?man pathchk: check pathnames
 // ?man arguments: filename...
-// ?man verify that pathnames are valid and portable
+// ?man Verify that pathnames are valid and portable.
 int
 main(int argc, char *argv[])
 {
@@ -95,11 +95,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -p: preserve file attributes
+    // ?man -p: Check against the limits every POSIX system has.
     case 'p':
       most = 1;
       break;
-    // ?man -P: specify option flag
+    // ?man -P: Refuse empty names and names starting with a hyphen.
     case 'P':
       extra = 1;
       break;

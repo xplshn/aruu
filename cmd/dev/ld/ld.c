@@ -18,7 +18,7 @@ static size_t       nscripts, nversion_scripts, ndynamic_lists;
 static struct {
   const char *name;
   int         library, whole, statically;
-}     *inputs;
+}            *inputs;
 static size_t ninputs;
 
 static struct {
@@ -68,9 +68,9 @@ fatal(const char *fmt, ...)
 static void
 input(const char *name, int library)
 {
-  inputs          = ereallocarray(inputs, ninputs + 1, sizeof(*inputs));
-  inputs[ninputs].name    = name;
-  inputs[ninputs].library = library;
+  inputs                     = ereallocarray(inputs, ninputs + 1, sizeof(*inputs));
+  inputs[ninputs].name       = name;
+  inputs[ninputs].library    = library;
   inputs[ninputs].statically = opt.static_libs;
   inputs[ninputs++].whole    = opt.whole_archive;
 }
@@ -93,12 +93,14 @@ runpath(const char *dir)
 static void
 usage(void)
 {
-  fputs("usage: ld [-r] [-static] [-o file] [-e entry] [-T script] [-L dir] [-l library]\n"
-        "          [-shared -Bsymbolic] [-soname name] [--version-script file]\n"
-        "          [-m emulation] [-Ttext addr] [-Map file] [-s] [-S] [--gc-sections]\n"
-        "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value]\n"
-        "          [--force-group-allocation] [--discard-none] file...\n",
-        stderr);
+  fputs(
+      "usage: ld [-r] [-static] [-o file] [-e entry] [-T script] [-L dir] [-l library]\n"
+      "          [-shared -Bsymbolic] [-soname name] [--version-script file]\n"
+      "          [-m emulation] [-Ttext addr] [-Map file] [-s] [-S] [--gc-sections]\n"
+      "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value]\n"
+      "          [--force-group-allocation] [--discard-none] file...\n",
+      stderr
+  );
   exit(1);
 }
 
@@ -107,9 +109,12 @@ static const struct {
   int         machine;
   uint64_t    base;
 } emulations[] = {
-    {"elf_x86_64", EM_X86_64, 0x400000},   {"elf_i386", EM_386, 0x08048000},
-    {"aarch64linux", EM_AARCH64, 0x400000}, {"aarch64elf", EM_AARCH64, 0x400000},
-    {"elf64lriscv", EM_RISCV, 0x10000},    {"armelf_linux_eabi", EM_ARM, 0x10000},
+    {"elf_x86_64", EM_X86_64, 0x400000},
+    {"elf_i386", EM_386, 0x08048000},
+    {"aarch64linux", EM_AARCH64, 0x400000},
+    {"aarch64elf", EM_AARCH64, 0x400000},
+    {"elf64lriscv", EM_RISCV, 0x10000},
+    {"armelf_linux_eabi", EM_ARM, 0x10000},
     {"armelf", EM_ARM, 0x10000},
 };
 
@@ -202,17 +207,45 @@ ignored(char ***argv)
 {
   static const char *const plain[] = {
       "nostdlib",
-      "as-needed",     "no-as-needed",   "start-group", "end-group",       "(",
-      ")",             "warn-common",    "fatal-warnings", "no-warn-rwx-segments",
-      "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
-      "nostdlib",      "X",              "x",           "d",               "dc",
-      "dp",            "relax",          "no-relax",    "add-needed",
+      "as-needed",
+      "no-as-needed",
+      "start-group",
+      "end-group",
+      "(",
+      ")",
+      "warn-common",
+      "fatal-warnings",
+      "no-warn-rwx-segments",
+      "no-ld-generated-unwind-info",
+      "eh-frame-hdr",
+      "no-eh-frame-hdr",
+      "g",
+      "nostdlib",
+      "X",
+      "x",
+      "d",
+      "dc",
+      "dp",
+      "relax",
+      "no-relax",
+      "add-needed",
       "EL",
-      "no-add-needed", "enable-new-dtags", "warn-shared-textrel", "be8",   "no-warn-mismatch",
-      "O1",            "O2",             "O0",          "sort-common",     "no-gc-sections-keep",
+      "no-add-needed",
+      "enable-new-dtags",
+      "warn-shared-textrel",
+      "be8",
+      "no-warn-mismatch",
+      "O1",
+      "O2",
+      "O0",
+      "sort-common",
+      "no-gc-sections-keep",
   };
   static const char *const valued[] = {
-      "plugin", "plugin-opt", "rpath-link", "orphan-handling",
+      "plugin",
+      "plugin-opt",
+      "rpath-link",
+      "orphan-handling",
       "sysroot",
       "sort-section",
   };
@@ -283,12 +316,12 @@ arguments(char **argv)
     } else if ((v = value(&argv, "soname")) || (v = value(&argv, "h"))) {
       opt.soname = v;
     } else if ((v = value(&argv, "hash-style"))) {
-      opt.hash_style = !strcmp(v, "sysv")   ? HASH_SYSV
+      opt.hash_style = !strcmp(v, "sysv")  ? HASH_SYSV
                        : !strcmp(v, "gnu") ? HASH_GNU
                                            : HASH_SYSV | HASH_GNU;
     } else if ((v = value(&argv, "version-script"))) {
-      version_scripts = ereallocarray(version_scripts, nversion_scripts + 1,
-                                      sizeof(*version_scripts));
+      version_scripts =
+          ereallocarray(version_scripts, nversion_scripts + 1, sizeof(*version_scripts));
       version_scripts[nversion_scripts++] = v;
     } else if ((v = value(&argv, "dynamic-list"))) {
       dynamic_lists = ereallocarray(dynamic_lists, ndynamic_lists + 1, sizeof(*dynamic_lists));
@@ -335,12 +368,12 @@ arguments(char **argv)
     } else if ((v = value(&argv, "entry"))) {
       opt.entry = v;
     } else if ((v = value(&argv, "library-path")) || (v = value(&argv, "L"))) {
-      opt.libdir = ereallocarray(opt.libdir, opt.nlibdir + 1, sizeof(*opt.libdir));
+      opt.libdir                = ereallocarray(opt.libdir, opt.nlibdir + 1, sizeof(*opt.libdir));
       opt.libdir[opt.nlibdir++] = v;
     } else if ((v = value(&argv, "library")) || (v = value(&argv, "l"))) {
       input(v, 1);
     } else if ((v = value(&argv, "script"))) {
-      scripts = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
+      scripts             = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
       scripts[nscripts++] = v;
     } else if ((v = value(&argv, "Map"))) {
       opt.map = v;
@@ -363,7 +396,7 @@ arguments(char **argv)
     } else if ((v = value(&argv, "Tbss"))) {
       place(".bss", number(v));
     } else if ((v = value(&argv, "T"))) {
-      scripts = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
+      scripts             = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
       scripts[nscripts++] = v;
     } else if ((v = value(&argv, "m"))) {
       emulation(v);
@@ -436,7 +469,7 @@ default_layout(void)
   if (!script.has_sections && !opt.relocatable)
     script_parse("the built in script", script_default());
   for (size_t i = 0; i < nplaced; ++i) {
-    struct Expr *e = ecalloc(1, sizeof(*e));
+    struct Expr *e     = ecalloc(1, sizeof(*e));
     int          found = 0;
 
     e->op  = E_NUM;
@@ -459,55 +492,55 @@ default_layout(void)
 
 // ?man ld: link object files and archives into an executable or a relocatable object
 // ?man synopsis: [-r] [--static] [-pie] [-o file] [-e entry] [-T script] [-L dir] [-l library] [--shared] [-Bsymbolic] [--dynamic-list file] [--exclude-libs ALL] [--soname name] [--version-script file] [-m emulation] [--Ttext addr] [--Map file] [-s] [-S] [--gc-sections] [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value] [--force-group-allocation] [--discard-none] file...
-// ?man the files are read in the order given. an archive gives only the members that define a name still missing.
-// ?man an argument @name stands for the words of the file name.
-// ?man the output is a.out when -o is not given. with -pie a program may be put anywhere. one that uses shared objects,
-// ?man names its loader or refers to _DYNAMIC is adjusted and bound when it starts. any other holds no address that
+// ?man The files are read in the order given. An archive gives only the members that define a name still missing.
+// ?man An argument @name stands for the words of the file name.
+// ?man The output is a.out when -o is not given. With -pie a program may be put anywhere. One that uses shared objects,
+// ?man names its loader or refers to _DYNAMIC is adjusted and bound when it starts. Any other holds no address that
 // ?man would have to be adjusted: one that does is refused.
-// ?man -r:write a relocatable object, combining the inputs without linking them
-// ?man --pie:write a program that may be put anywhere
-// ?man --dynamic-linker:name the loader of the program
-// ?man --no-undefined:refuse a shared object that leaves a name to whatever loads it (-z defs)
-// ?man -rpath:search dir for the shared objects the output asks for (-R). each use adds one
-// ?man --export-dynamic:offer every name of the program to the shared objects, not only what they ask for (-E)
-// ?man --static:link without shared objects (-Bstatic, -dn and -call_shared name the same modes)
-// ?man --shared:write a shared object. a program or an object loaded before may define its names in their place
-// ?man -Bsymbolic:the shared object means its own definitions
-// ?man --dynamic-list:the names listed in file, as { name; pattern*; }; are the only ones a program may take the place of. a program offers them
-// ?man --exclude-libs:with ALL, a shared object offers no name that an archive defines
-// ?man --soname:name the shared object name
-// ?man --version-script:read the symbol versions from file
-// ?man -o:write the output to file
-// ?man -e:the entry symbol, by name
-// ?man -T:read the linker script
-// ?man -L:search dir for the libraries given with -l
-// ?man -l:link the library, searched for in the directories given with -L
-// ?man -m:the emulation: elf_x86_64, elf_i386, aarch64linux, aarch64elf, elf64lriscv, armelf_linux_eabi or armelf
-// ?man --Ttext:set where a section starts
-// ?man --Tdata:set where a section starts
-// ?man --Tbss:set where a section starts
-// ?man --image-base:set where a section starts
-// ?man --section-start:set where a section starts
-// ?man --Map:write a map of the link to file
-// ?man --defsym:define the symbol name with the value
-// ?man -u:treat the symbol as undefined, so that an archive member that defines it is taken
-// ?man -s:leave out the symbols
-// ?man --strip-all:leave out the symbols
-// ?man -S:leave out the debugging sections
-// ?man --strip-debug:leave out the debugging sections
-// ?man -q:keep the relocations in the output
-// ?man --emit-relocs:keep the relocations in the output
-// ?man --force-group-allocation:with -r, place the members of section groups as any other section
-// ?man --discard-none:keep the temporary labels in the symbol table
-// ?man --gc-sections:leave out the sections nothing refers to
-// ?man --whole-archive:take every member of the archives that follow
-// ?man --build-id:write a build id note; --build-id=none writes none
-// ?man --hash-style:the hash table, sysv or gnu (the DT_GNU_HASH table)
-// ?man -z:a linker option, such as noexecstack or common-page-size=
-// ?man -v:print the version
-// ?man --version:print the version
+// ?man -r: Write a relocatable object, combining the inputs without linking them.
+// ?man --pie: Write a program that may be put anywhere.
+// ?man --dynamic-linker: Name the loader of the program.
+// ?man --no-undefined: Refuse a shared object that leaves a name to whatever loads it (-z defs).
+// ?man -rpath: Search dir for the shared objects the output asks for (-R). Each use adds one.
+// ?man --export-dynamic: Offer every name of the program to the shared objects, not only what they ask for (-E).
+// ?man --static: Link without shared objects (-Bstatic, -dn and -call_shared name the same modes).
+// ?man --shared: Write a shared object. A program or an object loaded before may define its names in their place.
+// ?man -Bsymbolic: The shared object means its own definitions.
+// ?man --dynamic-list: The names listed in file, as { name; pattern*; }; are the only ones a program may take the place of. A program offers them.
+// ?man --exclude-libs: With ALL, a shared object offers no name that an archive defines.
+// ?man --soname: Name the shared object name.
+// ?man --version-script: Read the symbol versions from file.
+// ?man -o: Write the output to file.
+// ?man -e: The entry symbol, by name.
+// ?man -T: Read the linker script.
+// ?man -L: Search dir for the libraries given with -l.
+// ?man -l: Link the library, searched for in the directories given with -L.
+// ?man -m: The emulation: elf_x86_64, elf_i386, aarch64linux, aarch64elf, elf64lriscv, armelf_linux_eabi or armelf.
+// ?man -Ttext addr: Place the text section at the address.
+// ?man -Tdata addr: Place the data section at the address.
+// ?man -Tbss addr: Place the bss section at the address.
+// ?man --image-base addr: Load the program from the address up.
+// ?man --section-start name=addr: Place a section at an address.
+// ?man --Map: Write a map of the link to file.
+// ?man --defsym: Define the symbol name with the value.
+// ?man -u: Treat the symbol as undefined, so that an archive member that defines it is taken.
+// ?man -s: Leave out the symbols.
+// ?man --strip-all: Leave out the symbols.
+// ?man -S: Leave out the debugging sections.
+// ?man --strip-debug: Leave out the debugging sections.
+// ?man -q: Keep the relocations in the output.
+// ?man --emit-relocs: Keep the relocations in the output.
+// ?man --force-group-allocation: With -r, place the members of section groups as any other section.
+// ?man --discard-none: Keep the temporary labels in the symbol table.
+// ?man --gc-sections: Leave out the sections nothing refers to.
+// ?man --whole-archive: Take every member of the archives that follow.
+// ?man --build-id: Write a build id note; --build-id=none writes none.
+// ?man --hash-style: The hash table, sysv or gnu (the DT_GNU_HASH table).
+// ?man -z: A linker option, such as noexecstack or common-page-size=.
+// ?man -v: Print the version.
+// ?man --version: Print the version
 // ?man the flags that other linkers take and this one does not need, such as -as-needed and -start-group, are accepted and change nothing.
-// ?man any other option is an error.
+// ?man Any other option is an error.
 struct Words {
   char **v;
   size_t n, cap;
@@ -577,8 +610,8 @@ int
 main(int argc, char *argv[])
 {
   (void)argc;
-  static char  name[] = "ld";
-  struct Words words  = {0};
+  static char    name[] = "ld";
+  struct Words   words  = {0};
   struct Symbol *d;
 
   argv0 = name;
@@ -614,7 +647,7 @@ main(int argc, char *argv[])
   dynamic_names();
   relocs_gc();
   merge_sections();
-  d          = symbol_find("_DYNAMIC");
+  d           = symbol_find("_DYNAMIC");
   opt.dynamic = opt.shared || (opt.pie && (nneeded || opt.interp || (d && d->ref)));
   if (opt.shared && !opt.no_undefined)
     dynamic_leave();

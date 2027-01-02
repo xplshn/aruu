@@ -11,18 +11,18 @@ struct dev {
   volatile short data;
 };
 
-volatile int       seen;
-volatile struct dev dev;
+volatile int         seen;
+volatile struct dev  dev;
 static volatile long ticks;
 
 int
 main(void)
 {
-  volatile int          x = 1, *p = &x;
-  volatile struct pair  vp = {3, 4};
-  struct pair           plain;
-  volatile _Bool        b = 0;
-  int                   i;
+  volatile int         x = 1, *p = &x;
+  volatile struct pair vp = {3, 4};
+  struct pair          plain;
+  volatile _Bool       b = 0;
+  int                  i;
 
   *p = 2;
   x++;

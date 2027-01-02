@@ -1044,7 +1044,7 @@ append(int num)
   }
 }
 
-static void delete (int from, int to)
+static void delete(int from, int to)
 {
   int lto, lfrom;
 
@@ -1695,18 +1695,18 @@ init(char *fname)
 
 // ?man ed: line editor
 // ?man arguments: file
-// ?man simple text line editor
+// ?man Simple text line editor.
 int
 main(int argc, char *argv[])
 {
   ARGBEGIN
   {
-    // ?man -p:str: preserve file attributes
+    // ?man -p string: Prompt with this string.
     case 'p':
       prompt    = EARGF(usage());
       optprompt = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Do not write byte counts or diagnostics of scripts.
     case 's':
       optdiag = 0;
       break;

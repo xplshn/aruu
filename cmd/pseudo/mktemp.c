@@ -22,7 +22,8 @@ usage(void)
   eprintf("usage: %s [-dqtu] [-p directory] [--tmpdir[=directory]] [template]\n", argv0);
 }
 
-/* fills the run of n at at with random letters until a file, or a directory, of that name is made */
+/* fills the run of n at at with random letters until a file, or a directory, of that name is made
+ */
 static int
 create(char *path, size_t at, size_t n, int isdir)
 {
@@ -53,40 +54,40 @@ create(char *path, size_t at, size_t n, int isdir)
 
 // ?man mktemp: create temporary file
 // ?man arguments: template
-// ?man create a temporary file or directory safely
+// ?man Create a temporary file or directory safely.
 int
 main(int argc, char *argv[])
 {
-  int         dflag = 0, pflag = 0, qflag = 0, tflag = 0, uflag = 0;
-  char       *template = "tmp.XXXXXXXXXX", *pdir = NULL, *env, path[PATH_MAX];
+  int dflag = 0, pflag = 0, qflag = 0, tflag = 0, uflag = 0;
+  char *template = "tmp.XXXXXXXXXX", *pdir = NULL, *env, path[PATH_MAX];
   const char *dir, *x, *base;
   size_t      len, at, n;
 
   ARGBEGIN
   {
-    // ?man -d: make a directory
+    // ?man -d: Make a directory.
     case 'd':
       dflag = 1;
       break;
-    // ?man -p:dir: the template is relative to dir
+    // ?man -p dir: The template is relative to dir.
     case 'p':
       pflag = 1;
       pdir  = EARGF(usage());
       break;
-    // ?man -q: do not say why nothing could be made
+    // ?man -q: Do not say why nothing could be made.
     case 'q':
       qflag = 1;
       break;
-    // ?man -t: the template is a name in $TMPDIR, the -p directory or the temporary directory
+    // ?man -t: The template is a name in $TMPDIR, the -p directory or the temporary directory.
     case 't':
       tflag = 1;
       break;
-    // ?man -u: remove what was made and only print its name
+    // ?man -u: Remove what was made and only print its name.
     case 'u':
       uflag = 1;
       break;
-    // ?man --tmpdir: the template is relative to $TMPDIR or the temporary directory
-    // ?man --tmpdir=dir: the template is relative to dir
+    // ?man --tmpdir: The template is relative to $TMPDIR or the temporary directory.
+    // ?man --tmpdir=dir: The template is relative to dir.
     case '-':
       if (strncmp(argv[0], "-tmpdir", 7) || (argv[0][7] && argv[0][7] != '='))
         usage();

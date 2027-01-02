@@ -121,10 +121,9 @@ static int
 relax_tls(uint8_t *at, uint32_t type, uint32_t next, int64_t tp)
 {
   /* mov %fs:0, %rax */
-  static const uint8_t fs[] = {0x64, 0x48, 0x8b, 0x04, 0x25, 0, 0, 0, 0};
+  static const uint8_t fs[]  = {0x64, 0x48, 0x8b, 0x04, 0x25, 0, 0, 0, 0};
   static const uint8_t pad[] = {0x66, 0x66, 0x66};
-  int                  got   = next == X_GOTPCRELX || next == X_REX_GOTPCRELX
-            || next == X_GOTPCREL;
+  int                  got   = next == X_GOTPCRELX || next == X_REX_GOTPCRELX || next == X_GOTPCREL;
 
   if (next != X_PLT32 && next != X_PC32 && !got)
     return 0;
@@ -151,8 +150,8 @@ const struct Arch arch_x64 = {
     .machine   = EM_X86_64,
     .wordsize  = 8,
     .irelative = X_IRELATIVE,
-    .relative = X_RELATIVE,
-    .absolute = {X_64},
+    .relative  = X_RELATIVE,
+    .absolute  = {X_64},
     .dtpmod    = X_DTPMOD64,
     .dtpoff    = X_DTPOFF64,
     .tpoff     = X_TPOFF64,

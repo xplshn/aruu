@@ -1,6 +1,7 @@
-/* what real code asks of the compiler: an initializer of struct values copies them and nothing of it is atomic, a
- * pointer to an array may gain the qualifiers of its elements, a void function returns a void call, an array is an
- * operand in memory and a const scalar names its value in a static initializer */
+/* what real code asks of the compiler: an initializer of struct values copies them and nothing of
+ * it is atomic, a pointer to an array may gain the qualifiers of its elements, a void function
+ * returns a void call, an array is an operand in memory and a const scalar names its value in a
+ * static initializer */
 #include "t.h"
 
 struct pair {
@@ -25,7 +26,11 @@ struct named {
 };
 
 static const struct named named = {
-    .bytes = first, .again = first, .wide = width, .twice = width * 2, .scaled = scale * width,
+    .bytes  = first,
+    .again  = first,
+    .wide   = width,
+    .twice  = width * 2,
+    .scaled = scale * width,
 };
 static const int *const where = &width;
 
@@ -45,8 +50,7 @@ twice(void)
   return once();
 }
 
-static const unsigned char (*
-constid(void))[4]
+static const unsigned char (*constid(void))[4]
 {
   return &id;
 }
@@ -72,8 +76,14 @@ main(void)
   CHECK((*constid())[3] == 4);
   CHECK(named.bytes == id && named.again == id);
   CHECK(named.wide == 6 && named.twice == 12 && named.scaled == 9 && *where == 6);
-  CHECK(__atomic_add_fetch(&total, 7, __ATOMIC_SEQ_CST) == 7 && __atomic_sub_fetch(&total, 2, __ATOMIC_SEQ_CST) == 5);
-  CHECK(__atomic_or_fetch(&total, 8, __ATOMIC_SEQ_CST) == 13 && __atomic_and_fetch(&total, 9, __ATOMIC_SEQ_CST) == 9);
+  CHECK(
+      __atomic_add_fetch(&total, 7, __ATOMIC_SEQ_CST) == 7
+      && __atomic_sub_fetch(&total, 2, __ATOMIC_SEQ_CST) == 5
+  );
+  CHECK(
+      __atomic_or_fetch(&total, 8, __ATOMIC_SEQ_CST) == 13
+      && __atomic_and_fetch(&total, 9, __ATOMIC_SEQ_CST) == 9
+  );
   CHECK(__atomic_xor_fetch(&total, 1, __ATOMIC_SEQ_CST) == 8 && total == 8);
   twice();
   CHECK(count == 2);
@@ -82,7 +92,7 @@ main(void)
     int  four[4] = {0, 0, 0, 0};
     int *p       = four;
 
-    __asm__ volatile("movl $7, %0" : "+m"(*(int (*)[4])p));
+    __asm__ volatile("movl $7, %0" : "+m"(*(int(*)[4])p));
     CHECK(four[0] == 7);
   }
 #endif

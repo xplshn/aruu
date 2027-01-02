@@ -1,0 +1,1239 @@
+x T test
+x res 240 24 40
+x init
+x font 1 R
+x font 2 I
+x font 3 B
+s10
+f1
+p1
+V0
+H0
+V36
+crh24cuh24clh24ceh24csh24h24cih24cnh24h24cah24h24cbh24coh24cxh24
+H0
+V72
+h0h0v-22h0
+Dl 64 0 .
+h0
+Dl 72 0 .
+h0
+Dl 64 0 .
+h-200
+Dl 0 18 .
+v-18h64
+Dl 0 18 .
+v-18h72
+Dl 0 18 .
+v-18h64
+Dl 0 18 .
+v-18
+H0
+V90
+h0h0v-22h0
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36h72
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36
+H0
+V90
+h0h0h16cah24h48
+s11
+cbh26h46cch26
+H0
+V126
+h0h0v-22h0
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36h72
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36
+H0
+V126
+h0h0h0h64h24cdh26h22h64
+H0
+V162
+h0h0v-22h0
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36h72
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36
+H0
+V162
+h0h0h0h64h0h72h24ceh26
+H0
+V198
+h0h0v-22h0
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36h72
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36
+H0
+V198
+h0h0h16h24h48h24h48h-1cxh26h-1
+H0
+V234
+h0h0v-22h0
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36h72
+Dl 0 36 .
+v-36h64
+Dl 0 36 .
+v-36
+H0
+V234
+h0h0h16cfh26h46cgh26h46chh26
+H0
+V270
+h0h0v-22h0
+Dl 64 0 .
+h0
+Dl 72 0 .
+h0
+Dl 64 0 .
+H0
+V288
+csh26cph26cah26cnh26csh26h26cah26cnh26cdh26h26cbh26clh26coh26cch26ckh26csh26
+H0
+V324
+h0h0v-22h0
+Dl 201 0 .
+h0
+Dl 294 0 .
+h0
+Dl 149 0 .
+h-644
+Dl 0 18 .
+v-18h644
+Dl 0 18 .
+v-18
+H0
+V342
+h0h0v-22h0
+Dl 0 36 .
+v-36h644
+Dl 0 36 .
+v-36
+H0
+V342
+h0h0h114
+f3
+cSh26cph26cah26cnh26csh26h26cah26cnh26cdh26h26cbh26clh26coh26cch26ckh26csh26
+H0
+V378
+h0h0v-22h0
+f1
+s12
+Dl 201 0 .
+h0
+Dl 294 0 .
+h0
+Dl 149 0 .
+h-644
+Dl 0 18 .
+v-18h201
+Dl 0 18 .
+v-18h294
+Dl 0 18 .
+v-18h149
+Dl 0 18 .
+v-18
+H0
+V396
+h0h0v-22h0
+Dl 0 36 .
+v-36h201
+Dl 0 36 .
+v-36h294
+Dl 0 36 .
+v-36h149
+Dl 0 36 .
+v-36
+H0
+V396
+h0h0h18cOh29cph29cth29cih29coh29cnh29h91cVh29cah29clh29cuh29ceh29
+H0
+V432
+h0h0v-22h0
+Dl 201 0 .
+h0
+Dl 294 0 .
+h-495
+Dl 0 18 .
+v-18h201
+Dl 0 18 .
+v-18h294
+Dl 0 18 .
+v-18h149
+Dl 0 18 .
+v-18
+H0
+V450
+h0h0v-22h0
+Dl 0 36 .
+v-36h201
+Dl 0 36 .
+v-36h294
+Dl 0 36 .
+v-36h149
+Dl 0 36 .
+v-36
+H0
+V450
+h0h0h18c-h29cah29h366c1h29h51cNh29coh29cth29ceh29
+H0
+V486
+h0h0v-22h0
+Dl 201 0 .
+h0
+Dl 294 0 .
+h-495
+Dl 0 18 .
+v-18h201
+Dl 0 18 .
+v-18h294
+Dl 0 18 .
+v-18h149
+Dl 0 18 .
+v-18
+H0
+V504
+h0h0v-22h0
+Dl 0 36 .
+v-36h201
+Dl 0 36 .
+v-36h294
+Dl 0 36 .
+v-36h149
+Dl 0 36 .
+v-36
+H0
+V504
+h0h0h18c-h29cbh29ceh29ceh29h282c2h29c2h29
+H0
+V540
+h0h0v-22h0
+Dl 201 0 .
+h0
+Dl 294 0 .
+h-495
+Dl 0 18 .
+v-18h201
+Dl 0 18 .
+v-18h294
+Dl 0 18 .
+v-18h149
+Dl 0 18 .
+v-18
+H0
+V558
+h0h0v-22h0
+Dl 0 360 .
+v-360h201
+Dl 0 360 .
+v-360h294
+Dl 0 360 .
+v-360h149
+Dl 0 360 .
+v-360
+H0
+V558
+h228h8
+s13
+cAh31h29
+Cfi
+h62clh31clh31ceh31cdh31
+H0
+V594
+h228h8cbh31clh31coh31cch31ckh31h29coh31cfh31
+H0
+V630
+h228h124cth31ceh31cxh31cth31
+H0
+V666
+h228h95cwh31chh31cih31cch31chh31
+H0
+V702
+h228h66chh31cah31csh31h29cth31coh31
+H0
+V738
+h228h124cwh31crh31cah31cph31
+H0
+V774
+h228h124coh31cvh31ceh31crh31
+H0
+V810
+h228h37csh31ceh31cvh31ceh31crh31cah31clh31
+H0
+V846
+h228h8clh31cih31cnh31ceh31csh31h29cth31coh31
+H0
+V882
+h228h124
+Cfi
+h62cth31c.h31
+H0
+V558
+h0h0h18
+s12
+c-h29cch29
+H0
+V918
+h0h0v-22h0
+Dl 201 0 .
+h0
+Dl 294 0 .
+h0
+Dl 149 0 .
+H0
+V936
+cah29h30cbh29clh29coh29cch29ckh29h30cwh29chh29cih29cch29chh29h30
+Cfl
+h58coh29cwh29csh29h29cih29cnh29cth29coh29h29cth29chh29ceh29h29crh29coh29cwh29csh29
+H0
+V972
+cbh29ceh29clh29coh29cwh29c,h29h66cah29cnh29cdh29h66ceh29cnh29cth29crh29cih29ceh29csh29h66cph29clh29cah29cch29ceh29cdh29h66cih29cnh29
+H0
+V1008
+cth29chh29ceh29cih29crh29h29csh29cph29cah29cnh29
+H0
+V1044
+h0h0v-22h247
+Dl 0 36 .
+v-36h147
+Dl 0 36 .
+v-36
+H0
+V1044
+s14
+cah34h31cbh34clh34coh34cch34ckh34
+H0
+V1080
+cwh34chh34cih34cch34chh34
+H0
+V1116
+Cfl
+h67coh34cwh34csh34
+H0
+V1152
+cdh34coh34cwh34cnh34
+H0
+V1188
+coh34cvh34ceh34crh34
+H0
+V1224
+cth34chh34ceh34
+H0
+V1260
+cth34chh34crh34ceh34ceh34
+H0
+V1296
+crh34coh34cwh34csh34
+H0
+V1332
+cwh34chh34cih34cch34chh34
+H0
+V1368
+cah34crh34ceh34h31cbh34ceh34c’
+h34
+H0
+V1404
+csh34cih34cdh34ceh34h31cih34cth34
+H0
+V1440
+cih34cnh34h31cth34chh34ceh34
+H0
+V1476
+cth34cah34cbh34clh34ceh34
+H0
+V1044
+h0h0h277
+f3
+s12
+cxh29h176
+f1
+s13
+c1h31c.h31c5h31
+H0
+V1080
+h0h0v-22h247
+Dl 0 36 .
+v-36h147
+Dl 0 36 .
+v-36
+H0
+V1080
+h0h0h277
+f3
+cyh31h116
+f1
+c2h31c0h31c0h31
+H0
+V1116
+h0h0v-22h247
+Dl 0 396 .
+v-396h147
+Dl 0 396 .
+v-396
+H0
+V1116
+h0h0h277
+f3
+czh31h203
+f1
+c.h31c2h31c5h31
+H0
+V1512
+h0h0v-22h0
+Dl 247 0 .
+h0
+Dl 147 0 .
+h0
+Dl 204 0 .
+h-351
+Dl 0 18 .
+v-18h147
+Dl 0 18 .
+v-18
+H0
+V1530
+h0h0v-22h247
+Dl 0 36 .
+v-36h147
+Dl 0 36 .
+v-36
+H0
+V1530
+h0h0h0cth31coh31cph31h184
+f3
+cmh31cih31cdh31h97
+f1
+cbh31coh31cth31
+H0
+V1566
+h0h0v-22h0
+Dl 84 0 .
+h0
+Dl 94 0 .
+h0
+Dl 94 0 .
+h0
+Dl 83 0 .
+h-355
+Dl 0 18 .
+v-18h84
+Dl 0 18 .
+v-18h94
+Dl 0 18 .
+v-18h94
+Dl 0 18 .
+v-18h83
+Dl 0 18 .
+v-18
+H0
+V1584
+h0h0v-22h0
+Dl 0 36 .
+v-36h84
+Dl 0 36 .
+v-36h94
+Dl 0 36 .
+v-36h94
+Dl 0 36 .
+v-36h83
+Dl 0 36 .
+v-36
+H0
+V1584
+h0h0h115cbh31h63
+s14
+cch34
+H0
+V1620
+h0h0v-22h84
+Dl 94 0 .
+h-178
+Dl 0 18 .
+v-18h84
+Dl 0 18 .
+v-18h94
+Dl 0 18 .
+v-18h94
+Dl 0 18 .
+v-18h83
+Dl 0 18 .
+v-18
+H0
+V1638
+h0h0v-22h0
+Dl 0 36 .
+v-36h84
+Dl 0 36 .
+v-36h94
+Dl 0 36 .
+v-36h94
+Dl 0 36 .
+v-36h83
+Dl 0 36 .
+v-36
+H0
+V1638
+h0h0h21cah34h60ceh34
+H0
+V1674
+h0h0v-22h84
+Dl 94 0 .
+h-178
+Dl 0 18 .
+v-18h84
+Dl 0 18 .
+v-18h94
+Dl 0 18 .
+v-18h94
+Dl 0 18 .
+v-18h83
+Dl 0 18 .
+v-18
+H0
+V1692
+h0h0v-22h0
+Dl 0 36 .
+v-36h84
+Dl 0 36 .
+v-36h94
+Dl 0 36 .
+v-36h94
+Dl 0 36 .
+v-36h83
+Dl 0 36 .
+v-36
+H0
+V1692
+h0h0h115cfh34h154cdh34
+H0
+V1728
+h0h0v-22h0
+Dl 84 0 .
+h0
+Dl 94 0 .
+h0
+Dl 94 0 .
+h0
+Dl 83 0 .
+H0
+V1746
+cwh34cih34cdh34cth34chh34csh34c,h34h48ceh34cqh34cuh34cah34clh34h48cch34coh34clh34cuh34cmh34cnh34csh34c,h34h48clh34ceh34cth34c’
+h34
+H0
+V1782
+cth34ceh34crh34csh34h34cah34cnh34cdh34h34cah34h34cnh34ceh34cwh34h34cfh34coh34crh34cmh34cah34cth34
+H0
+V1818
+h0h0v-22h0
+Dl 242 0 .
+h-242v6
+Dl 242 0 .
+v-6h0
+Dl 239 0 .
+h-239v6
+Dl 239 0 .
+v-6h0
+Dl 239 0 .
+h-239v6
+Dl 239 0 .
+v-6h0
+Dl 285 0 .
+h-285v6
+Dl 285 0 .
+v-6h0
+Dl 171 0 .
+h-171v6
+Dl 171 0 .
+v-6h-1176
+Dl 0 18 .
+v-18h0h6
+Dl 0 18 .
+v-18h714
+Dl 0 18 .
+v-18h0h6
+Dl 0 18 .
+v-18h450
+Dl 0 18 .
+v-18h0h6
+Dl 0 18 .
+v-18
+H0
+V1836
+h0h0v-22h0
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36h714
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36h450
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36
+H0
+V1836
+h0h0h0h242h102cxh34h205
+s15
+cyh36h183cah36clh36cph36chh36cah36h105cbh36ceh36
+H0
+V1872
+h0h0v-22h0
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36h714
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36h450
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36
+H0
+V1872
+h0h0h23coh36cnh36ceh36h179cth36cwh36coh36h97cth36chh36crh36ceh36ceh36h107cgh36cah36cmh36cmh36cah36h105cdh36
+H0
+V1908
+h0h0v-22h0
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36h1170
+Dl 0 36 .
+v-36h0h6
+Dl 0 36 .
+v-36
+H0
+V1908
+h0h0h779cth36cah36cih36clh36h36cah36cch36crh36coh36csh36csh36
+H0
+V1944
+h0h0v-22h0
+Dl 242 0 .
+h-242v6
+Dl 242 0 .
+v-6h0
+Dl 239 0 .
+h-239v6
+Dl 239 0 .
+v-6h0
+Dl 239 0 .
+h-239v6
+Dl 239 0 .
+v-6h0
+Dl 285 0 .
+h-285v6
+Dl 285 0 .
+v-6h0
+Dl 171 0 .
+h-171v6
+Dl 171 0 .
+v-6h-1176
+Dl 0 18 .
+v-18h0h6
+Dl 0 18 .
+v-18h1170
+Dl 0 18 .
+v-18h0h6
+Dl 0 18 .
+v-18
+H0
+V1962
+h0h0v-22h0
+Dl 242 0 .
+h-242v6
+Dl 242 0 .
+v-6h0
+Dl 239 0 .
+h-239v6
+Dl 239 0 .
+v-6h0
+Dl 239 0 .
+h-239v6
+Dl 239 0 .
+v-6h0
+Dl 285 0 .
+h-285v6
+Dl 285 0 .
+v-6h0
+Dl 171 0 .
+h-171v6
+Dl 171 0 .
+v-6
+H0
+V1980
+h0h0h0
+f2
+cxh36h780
+f1
+s17
+c1h41
+H0
+V2016
+h0h0h0cyh41h775c2h41c.h41c2h41c5h41
+H0
+V2052
+h0h0h0czh41h775cnh41coh41cnh41ceh41
+H0
+V2088
+ceh41cnh41cdh41h88cwh41chh41cah41cth41h88cth41chh41ceh41h87coh41cph41cth41cih41coh41cnh41csh41
+H0
+V2124
+cah41cnh41cdh41h41cmh41coh41cdh41cih41
+Cfi
+h82ceh41crh41csh41h41cah41csh41ckh41
+H0
+V2160
+h0h0v-22h0
+Dl 152 0 .
+h0
+Dl 816 0 .
+h0
+Dl 152 0 .
+h-1120
+Dl 0 18 .
+v-18h1120
+Dl 0 18 .
+v-18
+H0
+V2178
+h0h0v-22h0
+Dl 0 36 .
+v-36h1120
+Dl 0 36 .
+v-36
+H0
+V2178
+h0h0h28cah41cbh41h84
+s19
+cch46cdh46h724ceh46cfh46
+H0
+V2214
+h0h0v-22h0
+Dl 152 0 .
+h0
+Dl 816 0 .
+h0
+Dl 152 0 .
+H0
+V2232
+h0h0v-22h0
+Dl 216 0 .
+h0
+Dl 93 0 .
+h0
+Dl 123 0 .
+h-432
+Dl 0 18 .
+v-18h432
+Dl 0 18 .
+v-18
+H0
+V2250
+h0h0v-22h0
+Dl 0 36 .
+v-36h432
+Dl 0 36 .
+v-36
+H0
+V2250
+h0h0h31cah46h185
+s21
+cnh50coh50cth50h50cch50coh50cuh50cnh50cth50ceh50cdh50h50cih50cnh50h50cth50chh50ceh50h50cwh50cih50cdh50cth50chh50h-1107cbh50
+H0
+V2286
+h0h0v-22h0
+Dl 0 36 .
+v-36h432
+Dl 0 36 .
+v-36
+H0
+V2286
+h0h0h31cch50cch50cch50h81cdh50h43ceh50
+H0
+V2322
+h0h0v-22h0
+Dl 216 0 .
+h0
+Dl 93 0 .
+h0
+Dl 123 0 .
+H0
+V2340
+h0h0v-22h0
+Dl 985 0 .
+h0
+Dl 1085 0 .
+h-2070
+Dl 0 18 .
+v-18h2070
+Dl 0 18 .
+v-18
+H0
+V2358
+h0h0v-22h0
+Dl 0 36 .
+v-36h2070
+Dl 0 36 .
+v-36
+H0
+V2358
+h0h0h35cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50cah50h0
+s23
+cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55cbh55
+H0
+V2394
+h0h0v-22h0
+Dl 985 0 .
+h0
+Dl 1085 0 .
+H0
+V2412
+h0h0v-22h0
+s2
+Dl 455 0 .
+h0
+Dl 590 0 .
+h-1045
+Dl 0 18 .
+v-18h455
+Dl 0 18 .
+v-18h590
+Dl 0 18 .
+v-18
+H0
+V2430
+h0h0v-22h0
+Dl 0 36 .
+v-36h455
+Dl 0 36 .
+v-36h590
+Dl 0 36 .
+v-36
+H0
+V2430
+h0h0h38
+s23
+csh55cph55h639
+s25
+c1h60c.h60c5h60
+H0
+V2466
+h0h0v-22h0
+s2
+Dl 455 0 .
+h0
+Dl 590 0 .
+h-1045
+Dl 0 18 .
+v-18h455
+Dl 0 18 .
+v-18h590
+Dl 0 18 .
+v-18
+H0
+V2484
+h0h0v-22h0
+Dl 0 36 .
+v-36h455
+Dl 0 36 .
+v-36h590
+Dl 0 36 .
+v-36
+H0
+V2484
+h0h0h38
+s25
+c$h60cah60c.h60cbh60c$h60h174c$h60cxh60c$h60h60c1h60c2h60c.h60c2h60c5h60
+H0
+V2520
+h0h0v-22h0
+s2
+Dl 455 0 .
+h0
+Dl 590 0 .
+h-1045
+Dl 0 18 .
+v-18h455
+Dl 0 18 .
+v-18h590
+Dl 0 18 .
+v-18
+p2
+V0
+H0
+V36
+h0h0v-22h0
+Dl 0 144 .
+v-144h455
+Dl 0 144 .
+v-144h590
+Dl 0 144 .
+v-144
+H0
+V36
+h38
+s28
+cah67
+H0
+V72
+h38cbh67clh67coh67cch67ckh67
+H0
+V108
+h38cih67cnh67h60coh67cnh67ceh67
+H0
+V144
+h38cch67ceh67clh67clh67
+H0
+V36
+h0h0h732
+s25
+c1h60c2h60
+H0
+V180
+h0h0v-22h0
+s2
+Dl 455 0 .
+h0
+Dl 590 0 .
+H0
+V198
+h0h0v-22h0
+s25
+Dl 838 0 .
+h0
+Dl 282 0 .
+h-1120
+Dl 0 18 .
+v-18h1120
+Dl 0 18 .
+v-18
+H0
+V216
+h0h0v-22h0
+Dl 0 288 .
+v-288h1120
+Dl 0 288 .
+v-288
+H0
+V216
+h41
+s31
+cth74chh74ceh74h67
+Cfi
+h149clh74clh74ceh74cdh74
+H0
+V252
+h41cth74ceh74cxh74cth74h67coh74cfh74h67cah74
+H0
+V288
+h41cch74coh74clh74cuh74cmh74cnh74
+H0
+V324
+h41cwh74chh74cih74cch74chh74h67cth74cah74ckh74ceh74csh74
+H0
+V360
+h41cwh74chh74cah74cth74h67cth74chh74ceh74
+H0
+V396
+h41clh74cih74cnh74ceh74h67chh74cah74csh74
+H0
+V432
+h41clh74ceh74cfh74cth74h67cgh74coh74ceh74csh74
+H0
+V468
+h41cah74crh74coh74cuh74cnh74cdh74
+H0
+V216
+h0h0
+H0
+V504
+h0h0v-22h0
+s25
+Dl 0 72 .
+v-72h1120
+Dl 0 72 .
+v-72
+H0
+V504
+h41
+s31
+cah74cnh74cdh74h67csh74coh74
+H0
+V540
+h41cdh74coh74ceh74csh74h67cth74chh74cih74csh74
+H0
+V504
+h0h0h899
+s25
+ceh60cnh60cdh60
+H0
+V576
+h0h0v-22h0
+s28
+Dl 838 0 .
+h0
+Dl 282 0 .
+H0
+V594
+f3
+s34
+cbh82coh82clh82cdh82
+H0
+V630
+cbh82cyh82h74cah82
+H0
+V666
+cmh82cah82cch82crh82coh82
+H0
+V594
+h0h0h598v-18
+f1
+s28
+cuh67cph67v18
+H0
+V702
+s31
+csh74ceh74cth74h74cTh74cWh74h74c7h74c3h74c2h74
+p3
+V0
+H0
+V36
+h0h0v-22h0
+Dl 424 0 .
+h0
+Dl 497 0 .
+h-921
+Dl 0 18 .
+v-18h424
+Dl 0 18 .
+v-18h497
+Dl 0 18 .
+v-18
+H0
+V54
+h0h0v-22h0
+Dl 0 36 .
+v-36h424
+Dl 0 36 .
+v-36h497
+Dl 0 36 .
+v-36
+H0
+V54
+h0h0h51
+f3
+cnh74cah74cmh74ceh74h153
+s34
+cvh82cah82clh82cuh82ceh82
+H0
+V90
+h0h0v-22h0
+f1
+Dl 424 0 .
+h0
+Dl 497 0 .
+h-921
+Dl 0 18 .
+v-18h424
+Dl 0 18 .
+v-18h497
+Dl 0 18 .
+v-18
+H0
+V108
+h0h0v-22h0
+Dl 0 36 .
+v-36h424
+Dl 0 36 .
+v-36h497
+Dl 0 36 .
+v-36
+H0
+V108
+h0h0h51cah82h367c1h82
+H0
+V144
+h0h0v-22h0
+Dl 424 0 .
+h0
+Dl 497 0 .
+h-921
+Dl 0 18 .
+v-18h424
+Dl 0 18 .
+v-18h497
+Dl 0 18 .
+v-18
+H0
+V162
+h0h0v-22h0
+Dl 0 36 .
+v-36h424
+Dl 0 36 .
+v-36h497
+Dl 0 36 .
+v-36
+H0
+V162
+h0h0h51cbh82h367c2h82
+H0
+V198
+h0h0v-22h0
+Dl 424 0 .
+h0
+Dl 497 0 .
+h-921
+Dl 0 18 .
+v-18h424
+Dl 0 18 .
+v-18h497
+Dl 0 18 .
+v-18
+p4
+V0
+H0
+V36
+h0h0v-22h0
+Dl 424 0 .
+h0
+Dl 497 0 .
+h-921
+Dl 0 18 .
+v-18h424
+Dl 0 18 .
+v-18h497
+Dl 0 18 .
+v-18
+H0
+V54
+h0h0v-22h0
+Dl 0 36 .
+v-36h424
+Dl 0 36 .
+v-36h497
+Dl 0 36 .
+v-36
+H0
+V54
+h0h0h51
+f3
+cnh82cah82cmh82ceh82h121cvh82cah82clh82cuh82ceh82
+H0
+V90
+h0h0v-22h0
+f1
+Dl 424 0 .
+h0
+Dl 497 0 .
+h-921
+Dl 0 18 .
+v-18h424
+Dl 0 18 .
+v-18h497
+Dl 0 18 .
+v-18
+H0
+V108
+h0h0v-22h0
+Dl 0 36 .
+v-36h424
+Dl 0 36 .
+v-36h497
+Dl 0 36 .
+v-36
+H0
+V108
+h0h0h51cch82h367c3h82
+H0
+V144
+h0h0v-22h0
+Dl 424 0 .
+h0
+Dl 497 0 .
+h-921
+Dl 0 18 .
+v-18h424
+Dl 0 18 .
+v-18h497
+Dl 0 18 .
+v-18
+H0
+V162
+h0h0v-22h0
+Dl 0 36 .
+v-36h424
+Dl 0 36 .
+v-36h497
+Dl 0 36 .
+v-36
+H0
+V162
+h0h0h51cdh82h367c4h82
+H0
+V198
+h0h0v-22h0
+Dl 424 0 .
+h0
+Dl 497 0 .
+H0
+V216
+h0h0v-22h0
+Dl 550 0 .
+h0
+Dl 714 0 .
+h-1264
+Dl 0 18 .
+v-18h550
+Dl 0 18 .
+v-18h714
+Dl 0 18 .
+v-18
+H0
+V234
+h0h0v-22h0
+Dl 0 36 .
+v-36h550
+Dl 0 36 .
+v-36h714
+Dl 0 36 .
+v-36
+H0
+V234
+h0h0h56cwh82cih82cdh82cth82chh82h168
+s38
+ceh91cnh91cdh91csh91h91cih91cth91
+H0
+V270
+h0h0v-22h0
+Dl 550 0 .
+h0
+Dl 714 0 .
+V2376
+x trailer
+x stop

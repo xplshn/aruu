@@ -14,15 +14,15 @@ struct Inst {
 /* the fields of a fixup. FIELD_LDST keeps in size the power of two its offset counts */
 enum {
   FIELD_DATA,
-  FIELD_JUMP,  /* b */
-  FIELD_CALL,  /* bl */
-  FIELD_COND,  /* b.cond, cbz and cbnz */
-  FIELD_TEST,  /* tbz and tbnz */
-  FIELD_LOAD,  /* ldr of a literal */
-  FIELD_ADR,   /* adr */
-  FIELD_ADRP,  /* adrp */
-  FIELD_ADD,   /* the immediate of add */
-  FIELD_LDST,  /* the offset of a load or a store */
+  FIELD_JUMP, /* b */
+  FIELD_CALL, /* bl */
+  FIELD_COND, /* b.cond, cbz and cbnz */
+  FIELD_TEST, /* tbz and tbnz */
+  FIELD_LOAD, /* ldr of a literal */
+  FIELD_ADR,  /* adr */
+  FIELD_ADRP, /* adrp */
+  FIELD_ADD,  /* the immediate of add */
+  FIELD_LDST, /* the offset of a load or a store */
 };
 
 /* what is written before a symbol, between colons */

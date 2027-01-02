@@ -3,16 +3,11 @@ Argentino Roca Unix Utilities
 
 Nationalist and complete set of Unix Utilities
 
-ARUU is a unified fork of sbase and ubase, it is an effort trying to
-complete SBASE & UBASE., new utils partially based on toybox have
-been added, specifically, the utils under cmd/net are partially based
-on their toybox applet equivalent.
-
-The codebase has diverged a lot since the project started. And we have
-a myriad of utilities which were written specifically for ARUU.
-We also have greatly simplified ports of components from other systems
-and projects, such as FreeBSD sh, minix yap (pager (thanks shrub)),
-onetrueawk, etc.
+ARUU began as a unified fork of sbase and ubase, meant to finish what
+they started. It has moved a long way from them since: many of its tools
+were written for ARUU, among them a typesetter, a C toolchain and a build
+tool. A few parts are much simplified ports from other projects, such as
+FreeBSD sh and onetrueawk.
 
 OVERVIEW
 ========
@@ -45,7 +40,7 @@ REQUIREMENTS
 
 Optional:
 
-  yacc     only needed if rebuilding bc from bc.y
+  yacc     for bc and awk, whose parsers are generated
 
 HOW THE BUILD WORKS
 ====================
@@ -98,19 +93,23 @@ SOURCE LAYOUT
       genconfig.sh    build.cfg -> config.set/config.kv/features.h
       genbox.sh       writes aruu-box's dispatch table
       getconf.sh      generates cmd/posix/getconf.h at build time
-      mkbox           legacy, superseded by ninqu's box group
+      tags.sh         picks the files of a system (see TAGS)
+      mkman/          makes the manual pages from the comments of the source
     shared/
       *.h             project headers (util.h, arg.h, utf.h, ...)
       libutil/        utility library (eprintf, ealloc, recurse, ...)
       libutf/         UTF-8/rune library
+      libroff/        fonts, devices and tables of the typesetter (roff.h)
+      libpager/       what more and yap are built of (pager.h)
     cmd/
       posix/          POSIX.1-2008 tools (sh, make, grep, sed, pax, ...)
       linux/          Linux-specific tools (mount, dmesg, insmod, ...)
       net/            networking tools (wget, ip, ping, nc, ...)
       pseudo/         widely-used non-POSIX tools (tar, stat, seq, ...)
       xsi/            XSI-extension tools (mknod, su, passwd)
-      extra/          third-party-flavored extras (yap, b3sum, fdisk, ...)
-      dev/            small toolchain tooling (ninqu, in the future: as, cc, ld, ar)
+      extra/          what no standard asks for (yap, b3sum, fdisk, ...)
+      roff/           the typesetter: troff, tbl, pic, eqn, mdoc, refer, dpost, mkfn
+      dev/            ninqu, cc, as, ld, ar and the object tools (dev/DESIGN.txt)
 
       See PRESET_UTILS in build.cfg to understand, en/dis/able the build of a set
 
@@ -171,7 +170,7 @@ What stays out. su and passwd are not in the box: they must be standalone
 files installed setuid, and a setuid box would make every tool in it
 privileged. They build to setuid/ by themselves. A tool that cannot give up a
 global of its own to the shared link is joined by a partial link first, as
-bc, awk, sh, make, yap and ninqu are, rather than renamed in the source.
+bc, awk, sh, make, more, yap and ninqu are, rather than renamed in the source.
 
 LIBUTIL
 =======
@@ -334,78 +333,79 @@ building one set leaves the log of the others whole.
 cmd/extra/fsck.ext4/tests/run.sh FSCK MKFS does the same for fsck.ext4 and mkfs.ext4 on images, with e2fsck and
 debugfs as the judges, and skips with a line saying so where they are not installed. "ninqu test" runs both.
 
+cmd/roff/tests/run.sh TROFF EQN REFER DPOST MKFN TBL MDOC PIC formats the documents beside it with a device of its own, formats a
+manual page for the terminal of share/roff, describes the fonts beside it and compares with what is under want/;
+UPDATE=1 writes that anew.
+
 TOOLS
 =====
+
+The groups the build knows, each a target of make.
 
 posix:
 	[, awk, basename, bc, cal, cat, chgrp, chmod, chown, cksum, cmp, comm,
 	cp, cut, date, dd, df, diff, dirname, du, echo, ed, env, expand, expr,
 	false, find, fold, getconf, grep, head, id, join, kill, link, ln,
-	logger, logname, ls, make, mesg, mkdir, mkfifo, mv, nice, nl, nohup,
-	od, paste, patch, pathchk, pax, printf, ps, pwd, readlink, realpath, renice,
-	rm,
-	rmdir, sed, sh, sleep, sort, split, tail, tee, test, time, timeout, touch,
-	tr,
-	true, tsort, tty, uname, unexpand, uniq, unlink, uudecode, uuencode,
-	wc, who, xargs
+	logger, logname, ls, make, man, mesg, mkdir, mkfifo, more, mv, nice,
+	nl, nohup, od, paste, patch, pathchk, pax, pr, printf, ps, pwd,
+	readlink, realpath, renice, rm, rmdir, sed, sh, sleep, sort, split,
+	tail, tee, test, time, timeout, touch, tr, true, tsort, tty, uname,
+	unexpand, uniq, unlink, uudecode, uuencode, wc, who, xargs
 
 linux:
 	blkdiscard, chvt, ctrlaltdel, depmod, eject, freeramdisk, fsfreeze,
-	hwclock, insmod, lsmod, lsusb, mdev, mkswap, modprobe, mount,
-	mountpoint, pivot_root, readahead, rmmod, swaplabel, swapoff, swapon,
-	switch_root, sysctl, tunctl, umount, unshare, vtallow
+	lsusb, mdev, modprobe, pivot_root, readahead, switch_root, tunctl,
+	unshare, vtallow
 
 net:
 	host, httpd, ifconfig, ip, netcat, ping, sdhcp, tftp, wget
 
 pseudo:
 	base64, chroot, clear, cols, cron, diff3, dmesg, fallocate, flock,
-	free, getty, gzip, halt, hostname, install, killall5, last, lastlog,
-	login, md5sum, mkpasswd, mktemp, nologin, nproc, pagesize, pidof,
-	printenv, pwdx, respawn, rev, seq, setsid, sha1sum, sha224sum,
-	sha256sum, sha384sum, sha512-224sum, sha512-256sum, sha512sum, sponge,
-	stat, tar, truncate, uptime, useradd, usermod, watch, which, whoami,
-	xinstall, yes
+	free, getty, gzip, halt, hostname, killall5, last, lastlog, md5sum,
+	mktemp, nologin, nproc, pagesize, pidof, printenv, pwdx, respawn, rev,
+	seq, setsid, sha1sum, sha224sum, sha256sum, sha384sum, sha512-224sum,
+	sha512-256sum, sha512sum, sponge, stat, tar, truncate, uptime,
+	useradd, usermod, watch, which, whoami, yes
 
 xsi:
-	mknod, passwd, su
+	login, mknod, mkpasswd, passwd, strip, su
 
-	passwd and su are not included in the box binary; they need to be
-	standalone and installed with setuid
+	su and passwd are not in the box: they are files of their own,
+	installed setuid.
 
 extra:
-	b3sum, blkid, dc, fdisk, fsck.ext4, fsck.fat, kmap, lsblk, mkfs.ext4,
-	mkfs.fat, partplan, pgrep, signify, sync, yap
+	b3sum, blkid, dc, fdisk, file, fsck, fsck.ext4, fsck.fat, hwclock,
+	insmod, install, kmap, lsblk, lsmod, mkfs.ext4, mkfs.fat, mkswap,
+	mount, mountpoint, partplan, pgrep, rmmod, signify, swaplabel,
+	swapoff, swapon, sync, sysctl, umount, yap
+
+roff:
+	dpost, eqn, mdoc, mkfn, pic, refer, tbl, troff
+
+dev:
+	ar, as, cc, cc1, cpp, ld, nm, objcopy, objtool, readelf, xelf
 
 TODOs / PENDING RELEASE
 =======================
 init - vendor cowmonk's
-troff - neatroff? create cmd/9?
-man - unsure, this is not a fun task
-vendor and publish my compiler toolchain (small binutils + cproc), even if incomplete - unsure
 
 LICENSE
 =======
 
 ISC, see ./LICENSE for details. Credits:
 Copyright (c) 1998 Robert Nordier
-Copyright (C) 2006, 2019 Rob Landley [rob@landley.net](mailto:rob@landley.net)
+Copyright (c) 2011-2026 Ali Gholami Rudi (ali at rudi dot ir)
 Copyright (c) 2011 Connor Lane Smith [cls@lubutu.com](mailto:cls@lubutu.com)
 Copyright (c) 2011-2016 Dimitris Papastamos [sin@2f30.org](mailto:sin@2f30.org)
-Copyright (c) 2011 Hiltjo Posthuma [hiltjo@codemadness.org](mailto:hiltjo@codemadness.org)
+Copyright (c) 2011-2016 Hiltjo Posthuma [hiltjo@codemadness.org](mailto:hiltjo@codemadness.org)
 Copyright (c) 2011 Kamil Cholewiński [harry666t@gmail.com](mailto:harry666t@gmail.com)
-Copyright (c) 2011 pancake [pancake@youterm.com](mailto:pancake@youterm.com)
-Copyright (c) 2011 Random832 [random832@fastmail.us](mailto:random832@fastmail.us)
 Copyright (c) 2011 Rob Pilling [robpilling@gmail.com](mailto:robpilling@gmail.com)
 Copyright (c) 2012 Christoph Lohmann [20h@r-36.net](mailto:20h@r-36.net)
-Copyright (c) 2012 David Galos [galosd83@students.rowan.edu](mailto:galosd83@students.rowan.edu)
-Copyright (c) 2012 Kurt H. Maier [khm@sciops.net](mailto:khm@sciops.net)
+Copyright (c) 2012-2013 David Galos [galosd83@students.rowan.edu](mailto:galosd83@students.rowan.edu)
 Copyright (c) 2012 Robert Ransom [rransom.8774@gmail.com](mailto:rransom.8774@gmail.com)
 Copyright (c) 2012 William Haddon [william@haddonthethird.net](mailto:william@haddonthethird.net)
 Copyright (c) 2013 Anselm R Garbe [anselm@garbe.us](mailto:anselm@garbe.us)
-Copyright (c) 2013 Christian Hesse [mail@eworm.de](mailto:mail@eworm.de)
-Copyright (c) 2013 David Galos [galosd83@students.rowan.edu](mailto:galosd83@students.rowan.edu)
-Copyright (c) 2013-2016 Dimitris Papapastamos [sin@2f30.org](mailto:sin@2f30.org)
 Copyright (c) 2013 dsp [dsp@2f30.org](mailto:dsp@2f30.org)
 Copyright (c) 2013 Federico G. Benavento [benavento@gmail.com](mailto:benavento@gmail.com)
 Copyright (c) 2013 Jakob Kramer [jakob.kramer@gmx.de](mailto:jakob.kramer@gmx.de)
@@ -414,7 +414,7 @@ Copyright (c) 2013 Lorenzo Cogotti [miciamail@hotmail.it](mailto:miciamail@hotma
 Copyright (c) 2013 Markus Teich [markus.teich@stusta.mhn.de](mailto:markus.teich@stusta.mhn.de)
 Copyright (c) 2013 Markus Wichmann [nullplan@gmx.net](mailto:nullplan@gmx.net)
 Copyright (c) 2013 oblique [psyberbits@gmail.com](mailto:psyberbits@gmail.com)
-Copyright (c) 2013 Roberto E. Vargas Caballero [k0ga@shike2.com](mailto:k0ga@shike2.com)
+Copyright (c) 2013-2014 Roberto E. Vargas Caballero [k0ga@shike2.com](mailto:k0ga@shike2.com)
 Copyright (c) 2013 s-p-k [mr.dwts@gmail.com](mailto:mr.dwts@gmail.com)
 Copyright (c) 2013 Truls Becken [truls.becken@gmail.com](mailto:truls.becken@gmail.com)
 Copyright (c) 2014 Adria Garriga [rhaps0dy@installgentoo.com](mailto:rhaps0dy@installgentoo.com)
@@ -424,12 +424,10 @@ Copyright (c) 2014 Carlos J. Torres [vlaadbrain@gmail.com](mailto:vlaadbrain@gma
 Copyright (c) 2014 Daniel Bainton [dpb@driftaway.org](mailto:dpb@driftaway.org)
 Copyright (c) 2014 Evan Gates [evan.gates@gmail.com](mailto:evan.gates@gmail.com)
 Copyright (c) 2014-2015 Greg Reagle [greg.reagle@umbc.edu](mailto:greg.reagle@umbc.edu)
-Copyright (c) 2014-2016 Hiltjo Posthuma [hiltjo@codemadness.org](mailto:hiltjo@codemadness.org)
 Copyright (c) 2014 Jan Tatje [jan@jnt.io](mailto:jan@jnt.io)
 Copyright (c) 2014 Jeffrey Picard [jeff@jeffreypicard.com](mailto:jeff@jeffreypicard.com)
 Copyright (c) 2014-2016 Laslo Hunhold [dev@frign.de](mailto:dev@frign.de)
 Copyright (c) 2014 Michael Forney [mforney@mforney.org](mailto:mforney@mforney.org)
-Copyright (c) 2014 Roberto E. Vargas Caballero [k0ga@shike2.com](mailto:k0ga@shike2.com)
 Copyright (c) 2014 Silvan Jegen [s.jegen@gmail.com](mailto:s.jegen@gmail.com)
 Copyright (c) 2014 Tuukka Kataja [stuge@xor.fi](mailto:stuge@xor.fi)
 Copyright (c) 2015 Dionysis Grigoropoulos [info@erethon.com](mailto:info@erethon.com)
@@ -442,11 +440,16 @@ Copyright (c) 2016 Eivind Uggedal [eivind@uggedal.com](mailto:eivind@uggedal.com
 Copyright (c) 2016 Mattias Andrée [m@maandree.se](mailto:m@maandree.se)
 Copyright (c) 2026 xplshn [anto@xplshn.com.ar](mailto:anto@xplshn.com.ar) (https://github.com/xplshn)
 
-Portions of this software (specifically utils under net/) are partially based on code written by Rob Landley
 Our line editing library is partially based on work by Salvatore Sanfilippo (linenoise) and JC Wang (crossline)
 mkfs.ext4 is based on lwext4's formatter (BSD 3-Clause).
 mkfs.fat is a port of OpenBSD's newfs_msdos (BSD 2-Clause).
 fsck.fat is from Android's BSD fsck_msdos. See cmd/extra/fsck.fat/NOTICE for its licence notices.
+The typesetter (cmd/roff, shared/libroff) is based on neatroff, neateqn, neatrefer, neatpost and neatmkfn by Ali
+Gholami Rudi. cmd/roff/tbl, cmd/roff/pic and cmd/roff/mdoc are our own,
+written from the languages they read. cmd/roff/mkfn/agl.h is the Adobe Glyph
+List (BSD 3-Clause, notice in the file). share/roff/font/devutf is made by
+scripts/devutf.sh from Adobe's metrics of the fonts every PDF reader has
+(their terms are in each file).
 The rest are based on SBASE/UBASE source code
 
 =~= Argentino Roca Unix Utilities =~= https://github.com/xplshn/aruu =~=

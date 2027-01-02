@@ -8,12 +8,12 @@
 #define EM_386 3
 
 /* the width of an address, and what follows from it */
-#define WORD      (elf32 ? 4 : 8)
-#define SYM_SIZE  (elf32 ? 16 : 24)
+#define WORD     (elf32 ? 4 : 8)
+#define SYM_SIZE (elf32 ? 16 : 24)
 /* i386 keeps its addends in the section, where the others have a field */
 #define RELOC_SIZE (elf32 ? 8 : 24)
-#define SHDR_SIZE (elf32 ? 40 : 64)
-#define EHDR_SIZE (elf32 ? 52 : 64)
+#define SHDR_SIZE  (elf32 ? 40 : 64)
+#define EHDR_SIZE  (elf32 ? 52 : 64)
 
 struct Header {
   uint32_t name, type, link, info;
@@ -36,8 +36,16 @@ header(struct Out *o, const struct Header *h)
 }
 
 static void
-entry(struct Out *o, uint32_t name, int bind, int type, int vis, uint32_t shndx, uint64_t value,
-      uint64_t size)
+entry(
+    struct Out *o,
+    uint32_t    name,
+    int         bind,
+    int         type,
+    int         vis,
+    uint32_t    shndx,
+    uint64_t    value,
+    uint64_t    size
+)
 {
   out_le(o, name, 4);
   if (elf32) {
@@ -146,8 +154,8 @@ osabi(void)
 int
 write_elf(FILE *f)
 {
-  struct Out    o = {0}, symtab = {0}, strtab = {0}, names = {0};
-  struct Header h;
+  struct Out     o = {0}, symtab = {0}, strtab = {0}, names = {0};
+  struct Header  h;
   struct Header *head;
   uint32_t       nsec = 1, nrela = 0, count = 1, locals, symtab_index;
   uint64_t       shoff;
@@ -209,7 +217,7 @@ write_elf(FILE *f)
 
     if (!s->nreloc)
       continue;
-    name = malloc_or_die(s->name->bytes + 6);
+    name   = malloc_or_die(s->name->bytes + 6);
     prefix = elf32 ? 4 : 5;
     memcpy(name, ".rela", prefix);
     memcpy(name + prefix, s->name->chars, s->name->bytes);

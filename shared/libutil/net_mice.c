@@ -9,18 +9,20 @@
 #include <string.h>
 #include <sys/links.h>
 
-/* the interfaces, their addresses and the routes are what the libc gives (sys/links.h), the same on every kernel
- * MICE runs on. what it does not give (tunnels and policy rules) is
- * said to be absent. the numbers of the flags are those of the libc */
+/* the interfaces, their addresses and the routes are what the libc gives (sys/links.h), the same on
+ * every kernel MICE runs on. what it does not give (tunnels and policy rules) is said to be absent.
+ * the numbers of the flags are those of the libc */
 /* the number linux has for the main table, which the libc calls 0 */
 #define NET_MAIN_TABLE 254
 
-_Static_assert(NET_IF_UP == IFLINK_UP && NET_IF_BROADCAST == IFLINK_BROADCAST && NET_IF_DEBUG == IFLINK_DEBUG &&
-                  NET_IF_LOOPBACK == IFLINK_LOOPBACK && NET_IF_POINTOPOINT == IFLINK_POINTOPOINT &&
-                  NET_IF_RUNNING == IFLINK_RUNNING && NET_IF_NOARP == IFLINK_NOARP &&
-                  NET_IF_PROMISC == IFLINK_PROMISC && NET_IF_ALLMULTI == IFLINK_ALLMULTI &&
-                  NET_IF_MULTICAST == IFLINK_MULTICAST,
-              "the flags of an interface are the libc's");
+_Static_assert(
+    NET_IF_UP == IFLINK_UP && NET_IF_BROADCAST == IFLINK_BROADCAST && NET_IF_DEBUG == IFLINK_DEBUG
+        && NET_IF_LOOPBACK == IFLINK_LOOPBACK && NET_IF_POINTOPOINT == IFLINK_POINTOPOINT
+        && NET_IF_RUNNING == IFLINK_RUNNING && NET_IF_NOARP == IFLINK_NOARP
+        && NET_IF_PROMISC == IFLINK_PROMISC && NET_IF_ALLMULTI == IFLINK_ALLMULTI
+        && NET_IF_MULTICAST == IFLINK_MULTICAST,
+    "the flags of an interface are the libc's"
+);
 _Static_assert(NET_ADDR_MAX == IFLINK_ADDR_BYTES, "an address is as long as the libc's");
 
 static int
@@ -90,7 +92,7 @@ name_found(void *arg, const struct iflink *l)
 static const char *
 name_of(int index, char *buf)
 {
-  struct names n = { index, "" };
+  struct names n = {index, ""};
 
   if (getlinks(name_found, &n) != 1)
     return NULL;
@@ -127,7 +129,7 @@ link_wanted(void *arg, const struct iflink *l)
 static int
 link_of(const char *name, struct iflink *l)
 {
-  struct wanted w = { name, l };
+  struct wanted w = {name, l};
   int           r = getlinks(link_wanted, &w);
 
   if (r == 0)
@@ -167,7 +169,7 @@ static int
 address_gather(void *arg, const struct ifaddress *a)
 {
   struct gathered     *g = arg;
-  struct names         n = { a->index, "" };
+  struct names         n = {a->index, ""};
   struct NetInterface *i = NULL;
   int                  at;
 
@@ -181,18 +183,18 @@ address_gather(void *arg, const struct ifaddress *a)
   if (a->version == 4 && !i->has_ipv4) {
     unsigned char mask[4];
 
-    i->has_ipv4                  = 1;
-    i->ipv4_addr.sin_family      = AF_INET;
-    i->ipv4_mask.sin_family      = AF_INET;
-    i->ipv4_brd.sin_family       = AF_INET;
+    i->has_ipv4             = 1;
+    i->ipv4_addr.sin_family = AF_INET;
+    i->ipv4_mask.sin_family = AF_INET;
+    i->ipv4_brd.sin_family  = AF_INET;
     memcpy(&i->ipv4_addr.sin_addr, a->addr, 4);
     mask_of(mask, a->prefix, 4);
     memcpy(&i->ipv4_mask.sin_addr, mask, 4);
     if (a->has_broadcast)
       memcpy(&i->ipv4_brd.sin_addr, a->broadcast, 4);
   } else if (a->version == 6 && !i->has_ipv6) {
-    i->has_ipv6               = 1;
-    i->ipv6_addr.sin6_family  = AF_INET6;
+    i->has_ipv6              = 1;
+    i->ipv6_addr.sin6_family = AF_INET6;
     memcpy(&i->ipv6_addr.sin6_addr, a->addr, 16);
     i->ipv6_prefix = a->prefix;
   }
@@ -202,7 +204,7 @@ address_gather(void *arg, const struct ifaddress *a)
 int
 net_get_interfaces(struct NetInterface **ifaces, int *count)
 {
-  struct gathered g = { NULL, 0, 0 };
+  struct gathered g = {NULL, 0, 0};
 
   *ifaces = NULL;
   *count  = 0;
@@ -234,7 +236,8 @@ net_set_mtu(const char *name, int mtu)
   return i ? setlink(i, 0, 0, mtu) : -1;
 }
 
-/* the first ipv4 address of an interface, the one ifconfig shows and sets the mask and broadcast of */
+/* the first ipv4 address of an interface, the one ifconfig shows and sets the mask and broadcast of
+ */
 struct first {
   int              index;
   struct ifaddress a;
@@ -254,7 +257,7 @@ first_found(void *arg, const struct ifaddress *a)
 static int
 first_address(const char *name, struct ifaddress *out)
 {
-  struct first f = { .index = index_of(name) };
+  struct first f = {.index = index_of(name)};
   int          r;
 
   if (!f.index)
@@ -268,7 +271,8 @@ first_address(const char *name, struct ifaddress *out)
   return 0;
 }
 
-/* an address is not changed in place: it is taken away and added as it is to be, and put back when that fails */
+/* an address is not changed in place: it is taken away and added as it is to be, and put back when
+ * that fails */
 static int
 readdress(const struct ifaddress *was, const struct ifaddress *is)
 {
@@ -300,7 +304,11 @@ net_add_addr(const char *name, const char *addr, int prefix)
   x.version = version_of(a.family);
   memcpy(x.addr, a.b, sizeof x.addr);
   /* an address with no prefix said has that of its class, as ifconfig has it */
-  x.prefix = prefix >= 0 ? prefix : x.version == 6 ? 64 : x.addr[0] < 128 ? 8 : x.addr[0] < 192 ? 16 : 24;
+  x.prefix = prefix >= 0       ? prefix
+             : x.version == 6  ? 64
+             : x.addr[0] < 128 ? 8
+             : x.addr[0] < 192 ? 16
+                               : 24;
   if (x.version == 4 && (l.flags & IFLINK_BROADCAST)) {
     mask_of(mask, x.prefix, 4);
     broadcast_of(x.broadcast, x.addr, mask);
@@ -349,10 +357,10 @@ link_each_one(void *arg, const struct iflink *l)
   n.index = l->index;
   strlcpy(n.name, l->name, sizeof n.name);
   strlcpy(n.lltype, lltype_of(l), sizeof n.lltype);
-  n.flags   = l->flags | ((l->flags & IFLINK_RUNNING) ? NET_IF_LOWER_UP : 0);
-  n.mtu     = l->mtu;
-  n.link    = l->under ? l->under : -1;
-  n.master  = l->master;
+  n.flags  = l->flags | ((l->flags & IFLINK_RUNNING) ? NET_IF_LOWER_UP : 0);
+  n.mtu    = l->mtu;
+  n.link   = l->under ? l->under : -1;
+  n.master = l->master;
   strlcpy(n.kind, l->kind, sizeof n.kind);
   n.state   = link_state(l->flags);
   n.has_mac = l->has_mac;
@@ -363,14 +371,14 @@ link_each_one(void *arg, const struct iflink *l)
 int
 net_link_each(int (*fn)(const struct NetLink *, void *), void *arg)
 {
-  struct link_each e = { fn, arg };
+  struct link_each e = {fn, arg};
   int              r = getlinks(link_each_one, &e);
 
   return r < 0 ? -1 : r;
 }
 
 struct addr_each {
-  int   family;
+  int family;
   int (*fn)(const struct NetAddrEntry *, void *);
   void *arg;
 };
@@ -378,11 +386,12 @@ struct addr_each {
 static int
 scope_of(const struct ifaddress *a)
 {
-  static const unsigned char loop6[16] = { [15] = 1 };
+  static const unsigned char loop6[16] = {[15] = 1};
 
   if (a->version == 4 ? a->addr[0] == 127 : !memcmp(a->addr, loop6, sizeof loop6))
     return NET_SCOPE_HOST;
-  if (a->version == 4 ? a->addr[0] == 169 && a->addr[1] == 254 : a->addr[0] == 0xfe && (a->addr[1] & 0xc0) == 0x80)
+  if (a->version == 4 ? a->addr[0] == 169 && a->addr[1] == 254
+                      : a->addr[0] == 0xfe && (a->addr[1] & 0xc0) == 0x80)
     return NET_SCOPE_LINK;
   return NET_SCOPE_GLOBAL;
 }
@@ -414,7 +423,7 @@ addr_each_one(void *arg, const struct ifaddress *a)
 int
 net_addr_each(int family, int (*fn)(const struct NetAddrEntry *, void *), void *arg)
 {
-  struct addr_each e = { family, fn, arg };
+  struct addr_each e = {family, fn, arg};
   int              r = getaddresses(addr_each_one, &e);
 
   return r < 0 ? -1 : r;
@@ -443,7 +452,7 @@ net_addr_change(enum NetChange op, const struct NetAddrEntry *e)
 }
 
 struct route_each {
-  int   family;
+  int family;
   int (*fn)(const struct NetRouteSpec *, void *);
   void *arg;
 };
@@ -451,7 +460,7 @@ struct route_each {
 static int
 route_each_one(void *arg, const struct ifroute *r)
 {
-  struct route_each *e = arg;
+  struct route_each  *e = arg;
   struct NetRouteSpec s;
 
   if (e->family && e->family != family_of(r->version))
@@ -461,13 +470,13 @@ route_each_one(void *arg, const struct ifroute *r)
   addr_from(&s.dst, r->version, r->dst);
   if (r->has_gateway)
     addr_from(&s.gw, r->version, r->gateway);
-  s.prefix  = r->prefix;
-  s.metric  = r->metric ? r->metric : -1;
-  s.table   = r->table ? r->table : NET_MAIN_TABLE;
-  s.scope   = r->has_gateway ? NET_SCOPE_GLOBAL : NET_SCOPE_LINK;
-  s.proto   = -1;
-  s.type    = 1;
-  s.mtu     = -1;
+  s.prefix = r->prefix;
+  s.metric = r->metric ? r->metric : -1;
+  s.table  = r->table ? r->table : NET_MAIN_TABLE;
+  s.scope  = r->has_gateway ? NET_SCOPE_GLOBAL : NET_SCOPE_LINK;
+  s.proto  = -1;
+  s.type   = 1;
+  s.mtu    = -1;
   name_of(r->index, s.dev);
   return e->fn(&s, e->arg);
 }
@@ -482,7 +491,7 @@ table_of(int table)
 int
 net_route_each(int family, int table, int (*fn)(const struct NetRouteSpec *, void *), void *arg)
 {
-  struct route_each e = { family, fn, arg };
+  struct route_each e = {family, fn, arg};
   int               r;
 
   r = getroutes(table_of(table), route_each_one, &e);
@@ -522,12 +531,13 @@ struct best {
 static int
 route_best(const struct NetRouteSpec *s, void *arg)
 {
-  struct best *b = arg;
+  struct best *b     = arg;
   int          whole = s->prefix / 8, rest = s->prefix % 8;
 
   if (s->dst.family != b->to->family || (b->have && s->prefix <= b->found.prefix))
     return 0;
-  if (memcmp(s->dst.b, b->to->b, whole) || (rest && ((s->dst.b[whole] ^ b->to->b[whole]) >> (8 - rest))))
+  if (memcmp(s->dst.b, b->to->b, whole)
+      || (rest && ((s->dst.b[whole] ^ b->to->b[whole]) >> (8 - rest))))
     return 0;
   b->found = *s;
   b->have  = 1;
@@ -538,7 +548,7 @@ route_best(const struct NetRouteSpec *s, void *arg)
 int
 net_route_get(const struct NetAddr *to, struct NetRouteSpec *out)
 {
-  struct best b = { to, { 0 }, 0 };
+  struct best b = {to, {0}, 0};
 
   if (net_route_each(to->family, 0, route_best, &b) < 0)
     return -1;
@@ -558,8 +568,14 @@ net_get_stats(const char *ifname, struct NetStats *stats)
   if (link_of(ifname, &l) < 0)
     return -1;
   *stats = (struct NetStats){
-    .rx_bytes = l.rx.bytes, .rx_packets = l.rx.packets, .rx_errs = l.rx.errors, .rx_drop = l.rx.dropped,
-    .tx_bytes = l.tx.bytes, .tx_packets = l.tx.packets, .tx_errs = l.tx.errors, .tx_drop = l.tx.dropped,
+      .rx_bytes   = l.rx.bytes,
+      .rx_packets = l.rx.packets,
+      .rx_errs    = l.rx.errors,
+      .rx_drop    = l.rx.dropped,
+      .tx_bytes   = l.tx.bytes,
+      .tx_packets = l.tx.packets,
+      .tx_errs    = l.tx.errors,
+      .tx_drop    = l.tx.dropped,
   };
   return 0;
 }
@@ -663,10 +679,15 @@ net_get_hwaddr(int fd, const char *name, unsigned char *mac, size_t n)
 }
 
 int
-net_set_lease(const char *name, const unsigned char ip[4], const unsigned char mask[4], const unsigned char gw[4])
+net_set_lease(
+    const char         *name,
+    const unsigned char ip[4],
+    const unsigned char mask[4],
+    const unsigned char gw[4]
+)
 {
-  struct ifaddress a = { .version = 4, .has_broadcast = 1 };
-  struct ifroute   r = { .version = 4, .has_gateway = 1 };
+  struct ifaddress a = {.version = 4, .has_broadcast = 1};
+  struct ifroute   r = {.version = 4, .has_gateway = 1};
 
   if (!(a.index = r.index = index_of(name)))
     return -1;
@@ -675,8 +696,8 @@ net_set_lease(const char *name, const unsigned char ip[4], const unsigned char m
   memcpy(a.addr, ip, 4);
   memcpy(r.gateway, gw, 4);
   /* a lease taken again finds what it put there */
-  if ((addaddress(&a) < 0 && errno != EEXIST) || setlink(a.index, IFLINK_UP, IFLINK_UP, 0) < 0 ||
-      (addroute(&r) < 0 && errno != EEXIST))
+  if ((addaddress(&a) < 0 && errno != EEXIST) || setlink(a.index, IFLINK_UP, IFLINK_UP, 0) < 0
+      || (addroute(&r) < 0 && errno != EEXIST))
     return -1;
   return 0;
 }
@@ -715,7 +736,7 @@ net_link_set_master(const char *name, const char *master)
 }
 
 struct rule_each {
-  int   family;
+  int family;
   int (*fn)(const struct NetRuleSpec *, void *);
   void *arg;
 };
@@ -753,7 +774,7 @@ rule_each_one(void *arg, const struct ifrule *r)
 int
 net_rule_each(int family, int (*fn)(const struct NetRuleSpec *, void *), void *arg)
 {
-  struct rule_each e = { family, fn, arg };
+  struct rule_each e = {family, fn, arg};
 
   return getrules(rule_each_one, &e);
 }

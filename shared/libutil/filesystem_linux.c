@@ -53,12 +53,12 @@ fs_get_info(const char *path, int fd, struct FilesystemInfo *info)
   info->namelen = st.f_namelen;
   info->type    = st.f_type;
   strlcpy(info->type_name, type_name(st.f_type), sizeof(info->type_name));
-  info->bsize   = st.f_bsize;
-  info->frsize  = st.f_frsize;
-  info->blocks  = st.f_blocks;
-  info->bfree   = st.f_bfree;
-  info->bavail  = st.f_bavail;
-  info->files   = st.f_files;
-  info->ffree   = st.f_ffree;
+  info->bsize  = st.f_bsize;
+  info->frsize = st.f_frsize;
+  info->blocks = st.f_blocks;
+  info->bfree  = st.f_bfree;
+  info->bavail = st.f_bavail;
+  info->files  = st.f_files;
+  info->ffree  = st.f_ffree;
   return 0;
 }

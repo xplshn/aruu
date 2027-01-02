@@ -2199,14 +2199,14 @@ usage(void)
 
 // ?man dc: an arbitrary-precision reverse-polish desk calculator
 // ?man arguments: [file ...]
-// ?man dc reads and executes commands from each file in turn, then
-// ?man from standard input
+// ?man Dc reads and executes commands from each file in turn, then
+// ?man from standard input.
 int
 main(int argc, char *argv[])
 {
   ARGBEGIN
   {
-    // ?man -i: enable extended (multi-character) register names
+    // ?man -i: Take register names of several characters.
     case 'i':
       iflag = 1;
       break;

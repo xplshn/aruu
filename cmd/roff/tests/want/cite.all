@@ -1,0 +1,54 @@
+.lf 1 cite.tr
+.LP
+The language is described\*([.1\*(.]
+.lf 6
+and so are the notes (3) too\*([.1, 4\*(.]
+.lf 16
+Here is one in place\*([.2\*(.]
+.lf 22
+and one which is not there
+.LP
+.]<
+.ds [F 1
+.]-
+.ds [A B. W. Kernighan and D. M. Ritchie
+.nr [A 0
+.ds [D 1988
+.ds [I Prentice Hall
+.ds [L kr
+.ds [T The C Programming Language
+.nr [T 0
+.][ 2 book
+.ds [F 2
+.]-
+.ds [A S. One
+.nr [A 0
+.ds [D 2001
+.ds [T Made here
+.nr [T 0
+.][ 0 other
+.ds [F 3
+.]-
+.ds [A R. Pike and J.-K. van Smith
+.nr [A 0
+.ds [D 1989
+.ds [J A Journal
+.ds [L pike
+.ds [O unpublished
+.nr [O 0
+.ds [P 1-10
+.nr [P 1
+.ds [T Notes on Programming
+.nr [T 0
+.ds [V 3
+.][ 1 journal-article
+.ds [F 4
+.]-
+.ds [A K. Thompson
+.nr [A 0
+.ds [D 1975
+.ds [L t3
+.ds [R A report
+.][ 4 tech-report
+.]>
+.lf 30

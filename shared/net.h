@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <sys/types.h>
 
-#define NET_IFNAME_MAX       16
+#define NET_IFNAME_MAX 16
 
 enum NetInterfaceFlag {
   NET_IF_UP          = 0x00000001,
@@ -67,14 +67,16 @@ int net_get_hwaddr(int, const char *, unsigned char *, size_t);
 int
 net_set_lease(const char *, const unsigned char[4], const unsigned char[4], const unsigned char[4]);
 /* takes off what net_set_lease put on: the route through the router, then the address */
-int net_drop_lease(const char *, const unsigned char[4], const unsigned char[4], const unsigned char[4]);
+int net_drop_lease(
+    const char *, const unsigned char[4], const unsigned char[4], const unsigned char[4]
+);
 int net_mask_prefix(const unsigned char[4]);
 
 /* what ip(8) does and the ioctls above cannot: both address families, many addresses on a link,
  * links made and removed, routes, rules. every call returns 0, or -1 with errno; ENOTSUP
  * says the system has no such thing (policy rules, bridges and tables are not everywhere) */
 
-#define NET_ADDR_MAX 16
+#define NET_ADDR_MAX   16
 #define NET_LLTYPE_MAX 16
 
 /* family is AF_INET or AF_INET6, 0 for none */
@@ -86,15 +88,15 @@ struct NetAddr {
 struct NetLink {
   int           index;
   char          name[NET_IFNAME_MAX];
-  char          kind[NET_IFNAME_MAX];     /* what made it: bridge, vlan, wireguard; "" for a device */
-  char          lltype[NET_LLTYPE_MAX];   /* ether, loopback, none, ppp: what ip prints after link/ */
+  char          kind[NET_IFNAME_MAX];   /* what made it: bridge, vlan, wireguard; "" for a device */
+  char          lltype[NET_LLTYPE_MAX]; /* ether, loopback, none, ppp: what ip prints after link/ */
   char          qdisc[NET_IFNAME_MAX];
-  unsigned int  flags;                    /* NetInterfaceFlag bits, and NET_IF_LOWER_UP */
+  unsigned int  flags; /* NetInterfaceFlag bits, and NET_IF_LOWER_UP */
   int           mtu;
   int           qlen;
-  int           master;                   /* index of the bridge it is in, 0 for none */
-  int           link;                     /* index of the link under it (a vlan), -1 for none given */
-  int           state;                    /* enum NetLinkState */
+  int           master; /* index of the bridge it is in, 0 for none */
+  int           link;   /* index of the link under it (a vlan), -1 for none given */
+  int           state;  /* enum NetLinkState */
   unsigned char mac[6];
   int           has_mac;
   unsigned char brd[6];
@@ -115,13 +117,13 @@ enum NetLinkState {
 #define NET_FOREVER     0xffffffffu
 
 /* the family of -0 and -f link: no system gives a link layer the same AF_ number */
-#define NET_AF_LINK     (-2)
+#define NET_AF_LINK (-2)
 
 enum NetScope {
-  NET_SCOPE_GLOBAL = 0,
-  NET_SCOPE_SITE   = 200,
-  NET_SCOPE_LINK   = 253,
-  NET_SCOPE_HOST   = 254,
+  NET_SCOPE_GLOBAL  = 0,
+  NET_SCOPE_SITE    = 200,
+  NET_SCOPE_LINK    = 253,
+  NET_SCOPE_HOST    = 254,
   NET_SCOPE_NOWHERE = 255,
 };
 
@@ -138,11 +140,11 @@ struct NetAddrEntry {
   struct NetAddr local;
   struct NetAddr peer;
   struct NetAddr brd;
-  int            brd_auto;     /* broadcast + or - on the line: the usual one for the prefix */
+  int            brd_auto; /* broadcast + or - on the line: the usual one for the prefix */
   char           label[NET_IFNAME_MAX];
 };
 
-#define NET_ADDR_F_PERMANENT    0x80
+#define NET_ADDR_F_PERMANENT     0x80
 #define NET_ADDR_F_NOPREFIXROUTE 0x200
 
 /* a route to ask for or one found; -1 is "not given" in the numbers */
@@ -193,7 +195,8 @@ const char *net_addr_str(const struct NetAddr *, char *, size_t);
 /* "a/p", "default" (of a given family) or a bare address, the prefix -1 for none */
 int net_prefix_parse(const char *, struct NetAddr *, int *, int);
 
-/* kind: what to make (wireguard, dummy, bridge, vlan) and the link under it, or 0, and the vlan id */
+/* kind: what to make (wireguard, dummy, bridge, vlan) and the link under it, or 0, and the vlan id
+ */
 int net_link_add(const char *, const char *, int, int);
 int net_link_del(const char *);
 int net_link_set_master(const char *, const char *);

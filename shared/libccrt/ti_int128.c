@@ -1,5 +1,6 @@
-/* ti_int128.c: what a compiler calls 128 bit division and the conversions between 128 bit integers and floating point, by the
- * names that the libraries it did not build call. none is written with the operator or the cast it implements */
+/* ti_int128.c: what a compiler calls 128 bit division and the conversions between 128 bit integers
+ * and floating point, by the names that the libraries it did not build call. none is written with
+ * the operator or the cast it implements */
 #include <float.h>
 #include <math.h>
 #include <stdint.h>
@@ -55,8 +56,8 @@ __modti3(s128 a, s128 b)
   return (s128)(a < 0 ? -r : r);
 }
 
-/* x to the nearest number of a format with that many bits of mantissa, ties to even. long double holds every result
- * exactly, so the narrower cast after it rounds nothing again */
+/* x to the nearest number of a format with that many bits of mantissa, ties to even. long double
+ * holds every result exactly, so the narrower cast after it rounds nothing again */
 static long double
 rounded(u128 x, int bits)
 {
@@ -102,17 +103,30 @@ fixeds(long double a)
   return (s128)(m >= top ? top - 1 : m);
 }
 
-/* the letters of a format in these names: sf float, df double, xf the 80 bit one, tf the 128 bit one */
-#define CONVERSIONS(T, mant, floats, floatu, fixs, fixu)                                                                \
-  T    floats(s128 a);                                                                                                  \
-  T    floatu(u128 a);                                                                                                  \
-  s128 fixs(T a);                                                                                                       \
-  u128 fixu(T a);                                                                                                       \
-                                                                                                                        \
-  T    floats(s128 a) { return a < 0 ? -(T)rounded(magnitude(a), mant) : (T)rounded(magnitude(a), mant); }              \
-  T    floatu(u128 a) { return (T)rounded(a, mant); }                                                                   \
-  s128 fixs(T a) { return fixeds(a); }                                                                                  \
-  u128 fixu(T a) { return fixed(a); }
+/* the letters of a format in these names: sf float, df double, xf the 80 bit one, tf the 128 bit
+ * one */
+#define CONVERSIONS(T, mant, floats, floatu, fixs, fixu)                                           \
+  T    floats(s128 a);                                                                             \
+  T    floatu(u128 a);                                                                             \
+  s128 fixs(T a);                                                                                  \
+  u128 fixu(T a);                                                                                  \
+                                                                                                   \
+  T floats(s128 a)                                                                                 \
+  {                                                                                                \
+    return a < 0 ? -(T)rounded(magnitude(a), mant) : (T)rounded(magnitude(a), mant);               \
+  }                                                                                                \
+  T floatu(u128 a)                                                                                 \
+  {                                                                                                \
+    return (T)rounded(a, mant);                                                                    \
+  }                                                                                                \
+  s128 fixs(T a)                                                                                   \
+  {                                                                                                \
+    return fixeds(a);                                                                              \
+  }                                                                                                \
+  u128 fixu(T a)                                                                                   \
+  {                                                                                                \
+    return fixed(a);                                                                               \
+  }
 
 CONVERSIONS(float, FLT_MANT_DIG, __floattisf, __floatuntisf, __fixsfti, __fixunssfti)
 CONVERSIONS(double, DBL_MANT_DIG, __floattidf, __floatuntidf, __fixdfti, __fixunsdfti)

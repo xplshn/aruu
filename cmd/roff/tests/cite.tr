@@ -1,0 +1,29 @@
+.LP
+The language is described
+.[
+kernighan ritchie
+.]
+and so are the notes
+.[ (
+pike
+.]) too
+.[
+thompson report
+.]
+.[
+kr
+.]
+Here is one in place
+.[
+%A Some One
+%T Made here
+%D 2001
+.]
+and one which is not there
+.[
+nothing
+.]
+.LP
+.[
+$LIST$
+.]

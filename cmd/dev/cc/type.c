@@ -54,8 +54,8 @@ struct type typeuint128 = INTTYPE(TYPEINT128, 16, false, 0);
 struct type typefloat   = FLTTYPE(TYPEFLOAT, 4);
 struct type typedouble  = FLTTYPE(TYPEDOUBLE, 8);
 struct type typeldouble = FLTTYPE(TYPELDOUBLE, 16);
-/* like an __int128 it always lives in memory. it is passed as a vector of 16 bytes is where the machine has
- * registers of that size for it, and its arithmetic is calls of libccrt */
+/* like an __int128 it always lives in memory. it is passed as a vector of 16 bytes is where the
+ * machine has registers of that size for it, and its arithmetic is calls of libccrt */
 struct type typefloat128 = FLTTYPE(TYPEFLOAT128, 16);
 
 /* a complex value is its real and imaginary parts back to back, and
@@ -65,8 +65,8 @@ struct type typefloat128 = FLTTYPE(TYPEFLOAT128, 16);
  * never reaches the usual arithmetic conversions expr.c's commonreal
  * applies to real operands, +, -, and unary - between two operands of
  * the same complex type are special-cased directly instead */
-struct type typefloatcomplex  = {.kind = TYPECOMPLEX, .size = 8, .align = 4, .base = &typefloat};
-struct type typedoublecomplex = {.kind = TYPECOMPLEX, .size = 16, .align = 8, .base = &typedouble};
+struct type typefloatcomplex   = {.kind = TYPECOMPLEX, .size = 8, .align = 4, .base = &typefloat};
+struct type typedoublecomplex  = {.kind = TYPECOMPLEX, .size = 16, .align = 8, .base = &typedouble};
 struct type typeldoublecomplex = {
     .kind = TYPECOMPLEX, .size = 32, .align = 16, .base = &typeldouble
 };
@@ -86,8 +86,8 @@ struct type *typesize = &typeulong, *typeptrdiff = &typelong;
 void
 typeilp32(void)
 {
-  struct type *words[]  = {&typelong, &typeulong};
-  struct type *fours[]  = {&typellong, &typeullong, &typedouble, &typedoublecomplex};
+  struct type *words[] = {&typelong, &typeulong};
+  struct type *fours[] = {&typellong, &typeullong, &typedouble, &typedoublecomplex};
   size_t       i;
 
   for (i = 0; i < countof(words); ++i) {
@@ -288,7 +288,8 @@ lengthsagree(const struct type *t1, const struct type *t2)
     return true;
   e1 = t1->u.array.length;
   e2 = t2->u.array.length;
-  return !e1 || !e2 || e1->kind != EXPRCONST || e2->kind != EXPRCONST || e1->u.constant.u == e2->u.constant.u;
+  return !e1 || !e2 || e1->kind != EXPRCONST || e2->kind != EXPRCONST
+         || e1->u.constant.u == e2->u.constant.u;
 }
 
 bool

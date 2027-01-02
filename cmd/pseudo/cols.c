@@ -18,12 +18,12 @@ usage(void)
 
 // ?man cols: format columns
 // ?man arguments: file ...
-// ?man format standard input into vertical columns
+// ?man Format standard input into vertical columns.
 int
 main(int argc, char *argv[])
 {
   FILE          *fp;
-  int ncols;
+  int            ncols;
   struct linebuf b     = EMPTY_LINEBUF;
   size_t         chars = 65, maxlen = 0, i, j, k, len, cols, rows;
   int            cflag = 0, ret = 0;
@@ -31,7 +31,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c:num: print count or perform stdout action
+    // ?man -c width: Take the output to be this wide.
     case 'c':
       cflag = 1;
       chars = estrtonum(

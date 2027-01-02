@@ -58,9 +58,9 @@ void *calloc_or_die(size_t size);
 void *realloc_or_die(void *ptr, size_t size);
 
 /* diagnostics */
-void           show_version(const char *exe, int arch);
+void          show_version(const char *exe, int arch);
 noreturn void error(const char *fmt, ...);
-void           show_error_line(const char *line, const char *p, int len);
+void          show_error_line(const char *line, const char *p, int len);
 
 /* value range checks for immediate operands */
 int     is_im8(int64_t x);

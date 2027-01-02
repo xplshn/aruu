@@ -34,6 +34,8 @@ void *erealloc(void *, size_t);
 #undef reallocarray
 void *reallocarray(void *, size_t, size_t);
 void *ereallocarray(void *, size_t, size_t);
+/* an array grown from oldn to n members, the new ones zeroed */
+void *erecallocarray(void *, size_t, size_t, size_t);
 int   termcolumns(int);
 int   termrows(int);
 char *estrdup(const char *);
@@ -51,8 +53,8 @@ int  fshut(FILE *, const char *);
 
 noreturn void enprintf(int, const char *, ...);
 noreturn void eprintf(const char *, ...);
-void weprintf(const char *, ...);
-void xvprintf(const char *, va_list);
+void          weprintf(const char *, ...);
+void          xvprintf(const char *, va_list);
 
 int confirm(const char *, ...);
 
@@ -120,9 +122,9 @@ int         ttytostr(int, int, char *, size_t);
 const char *ttyconsole(void);
 const char *ttyconsterm(void);
 /* every earlier session loses the line named. 0, or -1 with errno */
-int         ttyhangup(const char *);
+int ttyhangup(const char *);
 /* the terminal on fd becomes the one of the session, from another session when steal is 1 */
-int         takectty(int, int);
+int takectty(int, int);
 
 /* getopt starts over on a new argument list, the way each system's libc
  * is told to: a getopt_<os>.c per system */

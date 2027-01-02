@@ -95,7 +95,7 @@ extern volatile sig_atomic_t intpending;
 
 noreturn void exraise(int);
 noreturn void onint(void);
-void warning(const char *, ...) __printflike(1, 2);
+void          warning(const char *, ...) __printflike(1, 2);
 noreturn void error(const char *, ...) __printf0like(1, 2);
 noreturn void errorwithstatus(int, const char *, ...) __printf0like(2, 3);
 

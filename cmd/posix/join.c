@@ -318,7 +318,7 @@ makespec(char *s)
 {
   struct spec *sp;
   int          fileno = 0;
-  size_t       fldno = 0;
+  size_t       fldno  = 0;
 
   if (!strcmp(s, "0")) { /* join field must be 0 and nothing else */
     fileno = 0;
@@ -455,7 +455,7 @@ join(FILE *fa, FILE *fb, size_t jfa, size_t jfb)
 }
 
 // ?man join: join lines on common field
-// ?man join lines of two sorted files on a common field
+// ?man Join lines of two sorted files on a common field.
 int
 main(int argc, char *argv[])
 {
@@ -469,19 +469,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -1:num: specify option flag
+    // ?man -1 field: Join on this field of the first file.
     case '1':
       jf[0] = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -2:num: specify option flag
+    // ?man -2 field: Join on this field of the second file.
     case '2':
       jf[1] = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -a:str: print or show all entries
+    // ?man -a file: Write also the lines of file 1 or 2 which have no pair.
     case 'a':
       fno = EARGF(usage());
       if (strcmp(fno, "1") == 0)
@@ -491,21 +491,21 @@ main(int argc, char *argv[])
       else
         usage();
       break;
-    // ?man -e:str: specify expression or pattern
+    // ?man -e string: Write this string for a missing field.
     case 'e':
       replace = EARGF(usage());
       break;
-    // ?man -o:str: specify output file
+    // ?man -o list: Write the fields listed.
     case 'o':
       oflag = 1;
       initolist(&output);
       makeolist(&output, EARGF(usage()));
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t char: Separate fields by this character.
     case 't':
       sep = EARGF(usage());
       break;
-    // ?man -v:str: verbose mode; show progress
+    // ?man -v file: Write only the lines of file 1 or 2 which have no pair.
     case 'v':
       pairs = 0;
       fno   = EARGF(usage());

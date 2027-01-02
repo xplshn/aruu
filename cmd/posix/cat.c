@@ -12,10 +12,34 @@ usage(void)
   eprintf("usage: %s [-u] [file ...]\n", argv0);
 }
 
-// ?man cat: concatenate files and print to standard output
-// ?man arguments: file ...
-// ?man cat reads each file in sequence and writes it to standard output
-// ?man if no file is given, or a file is -, standard input is read
+// ?man messages: cat_man.msg
+// ?man cat: @cat_man_summary
+// ?man arguments: [file ...]
+// ?man @cat_man_reads
+// ?man
+// ?man @cat_man_stdin
+// ?man
+// ?man ## SEE ALSO
+// ?man cp(1), dd(1)
+// ?man ## DIAGNOSTICS
+// ?man @cat_man_status
+// ?man ## STANDARDS
+// ?man ### POSIX.1-2008
+// ?man [x] @cat_man_posix_order
+// ?man [x] @cat_man_posix_u
+// ?man [x] @cat_man_posix_none
+// ?man [x] @cat_man_posix_dash
+// ?man [x] @cat_man_posix_types
+// ?man [x] @cat_man_posix_streams
+// ?man [x] @cat_man_posix_status
+// ?man ## BUGS
+// ?man @cat_man_bugs
+// ?man ## HISTORY
+// ?man @cat_man_first
+// ?man
+// ?man @cat_man_v3
+// ?man
+// ?man @cat_man_u_history
 int
 main(int argc, char *argv[])
 {
@@ -24,7 +48,7 @@ main(int argc, char *argv[])
   ARGBEGIN
   {
     case 'u':
-      // ?man -u: ignored; accepted for posix compatibility; output is always unbuffered
+      // ?man -u: @cat_man_u
       break;
     default:
       usage();
@@ -55,17 +79,6 @@ main(int argc, char *argv[])
         close(fd);
     }
   }
-
-  // ?man
-  // ?man ## Exit status
-  // ?man
-  // ?man cat exits 0 on success, and >0 if an error occurs reading any file
-  // ?man or writing to standard output
-  // ?man
-  // ?man ## see also
-  // ?man
-  // ?man cp(1), dd(1)
-  // ?man
 
   return ret;
 }

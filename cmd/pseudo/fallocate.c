@@ -21,7 +21,7 @@ usage(void)
 
 // ?man fallocate: preallocate file space
 // ?man arguments: -l num file ...
-// ?man preallocate or deallocate space to a file
+// ?man Preallocate or deallocate space to a file.
 int
 main(int argc, char *argv[])
 {
@@ -30,13 +30,13 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -l:num: list in long format
+    // ?man -l length: Reserve this many bytes.
     case 'l':
       size = estrtonum(
           EARGF(usage()), 1, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -o:num: specify output file
+    // ?man -o offset: Start at this many bytes into the file.
     case 'o':
       offset = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)

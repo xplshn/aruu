@@ -12,7 +12,7 @@ void sethistsize(const char *s);
 void histload(void);
 void histrecord(const char *line);
 
-int         editable(void);                 // whether a line can be edited on stdin now
+int         editable(void);               // whether a line can be edited on stdin now
 const char *editline(const char *prompt); // as redline
 
 #endif /* LINEEDIT_H_ */

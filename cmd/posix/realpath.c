@@ -29,7 +29,8 @@ resolve(const char *path, int missing_ok, char *buf)
     return 0;
   if (!missing_ok || errno != ENOENT)
     return -1;
-  if (strlcpy(dir, path, sizeof dir) >= sizeof dir || strlcpy(name, path, sizeof name) >= sizeof name) {
+  if (strlcpy(dir, path, sizeof dir) >= sizeof dir
+      || strlcpy(name, path, sizeof name) >= sizeof name) {
     errno = ENAMETOOLONG;
     return -1;
   }
@@ -46,7 +47,7 @@ resolve(const char *path, int missing_ok, char *buf)
 
 // ?man realpath: print resolved path
 // ?man arguments: path...
-// ?man print each path with its symbolic links, dot and dot dot resolved
+// ?man Print each path with its symbolic links, dot and dot dot resolved.
 int
 main(int argc, char *argv[])
 {
@@ -55,11 +56,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -E: the last component need not exist, as without an option
+    // ?man -E: The last component need not exist, as without an option.
     case 'E':
       missing_ok = 1;
       break;
-    // ?man -e: every component has to exist
+    // ?man -e: Every component has to exist.
     case 'e':
       missing_ok = 0;
       break;

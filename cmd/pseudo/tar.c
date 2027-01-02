@@ -306,8 +306,8 @@ comp(int fd, const char *tool, const char *flags)
   return fds[1];
 }
 
-/* the tool the archive in a file was compressed with, by its first bytes, NULL when none of these is there. a pipe
- * cannot be looked into without taking what is read */
+/* the tool the archive in a file was compressed with, by its first bytes, NULL when none of these
+ * is there. a pipe cannot be looked into without taking what is read */
 static const char *
 filter_of(int fd)
 {
@@ -316,11 +316,14 @@ filter_of(int fd)
     size_t      len;
     const char *tool;
   } known[] = {
-    { "\x1f\x8b", 2, "gzip" },
-    { "\x1f\x9d", 2, "compress" },
-    { "BZh", 3, "bzip2" },
-    { "\xfd" "7zXZ\0", 6, "xz" },
-    { "\x28\xb5\x2f\xfd", 4, "zstd" },
+      {"\x1f\x8b", 2, "gzip"},
+      {"\x1f\x9d", 2, "compress"},
+      {"BZh", 3, "bzip2"},
+      {"\xfd"
+       "7zXZ\0",
+       6,
+       "xz"},
+      {"\x28\xb5\x2f\xfd", 4, "zstd"},
   };
   char        head[6];
   struct stat st;
@@ -613,10 +616,10 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
       case CHARDEV:
       case BLOCKDEV:
 #if FEATURE_MKNOD
-        mode = NUMBER(h, mode);
+        mode  = NUMBER(h, mode);
         major = NUMBER(h, major);
         minor = NUMBER(h, minor);
-        type = (h->type == CHARDEV) ? S_IFCHR : S_IFBLK;
+        type  = (h->type == CHARDEV) ? S_IFCHR : S_IFBLK;
         if (mknod(fname, type | mode, fs_makedev(major, minor)) < 0)
           eprintf("mknod %s:", fname);
 #else
@@ -831,7 +834,8 @@ xt(int argc, char *argv[], int mode)
       safe_puts(fname);
   }
 
-  /* what follows the end of the archive is read too, or a decompressor on the other side of a pipe is killed writing it */
+  /* what follows the end of the archive is read too, or a decompressor on the other side of a pipe
+   * is killed writing it */
   while (eread(tarfd, b, BLKSIZ) > 0)
     ;
 
@@ -885,8 +889,8 @@ usage(void)
 
 // ?man tar: tape archiver
 // ?man arguments: [x | t | -x | -t] [file ...]
-// ?man tar [c | -c] [-C dir] [-J | -Z | -a | -j | -z] [-h] [-T file] [-X file] path ... [-f file]
-// ?man manipulate tape archive files
+// ?man Tar [c | -c] [-C dir] [-J | -Z | -a | -j | -z] [-h] [-T file] [-X file] path ... [-f file]
+// ?man manipulate tape archive files.
 int
 main(int argc, char *argv[])
 {
@@ -908,84 +912,84 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -x: extract files from an archive
+    // ?man -x: Extract files from an archive.
     case 'x':
 #if FEATURE_TAR_CREATE
-    // ?man -c: create a new archive
+    // ?man -c: Create a new archive.
     case 'c':
 #endif
-    // ?man -t: list the contents of an archive
+    // ?man -t: List the contents of an archive.
     case 't':
       mode = ARGC();
       break;
-    // ?man -C:dir: specify option flag
+    // ?man -C dir: Change to this directory first.
     case 'C':
       dir = EARGF(usage());
       break;
-    // ?man -f:file: specify archive file
+    // ?man -f file: Read or write this archive.
     case 'f':
       file = EARGF(usage());
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Do not restore modification times.
     case 'm':
       mflag = 1;
       break;
-    // ?man -J: specify option flag
+    // ?man -J: Filter the archive through xz.
     case 'J':
-    // ?man -Z: specify option flag
+    // ?man -Z: Filter the archive through compress.
     case 'Z':
-    // ?man -a: print or show all entries
+    // ?man -a: Filter the archive through lzma.
     case 'a':
-    // ?man -j: specify option flag
+    // ?man -j: Filter the archive through bzip2.
     case 'j':
-    // ?man -z: specify option flag
+    // ?man -z: Filter the archive through gzip.
     case 'z':
       filtermode = ARGC();
       filtertool = filtertools[filtermode];
       break;
-    // ?man -h: suppress headers or print help
+    // ?man -h: Follow symbolic links when creating.
     case 'h':
 #if FEATURE_TAR_CREATE
       r.follow = 'L';
 #endif
       break;
-    // ?man -v: verbosely list files processed
+    // ?man -v: Verbosely list files processed.
     case 'v':
       vflag = 1;
       break;
-    // ?man -o: give extracted files to the user, not to the owner in the archive
+    // ?man -o: Give extracted files to the user, not to the owner in the archive.
     case 'o':
       no_same_owner = 1;
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Accepted; modes are always kept.
     case 'p':
       break; /* do nothing as already default behaviour */
 #if FEATURE_TAR_TO_STDOUT
-    // ?man -O: extract files to stdout
+    // ?man -O: Extract files to stdout.
     case 'O':
       Oflag_stdout = 1;
       break;
 #endif
 #if FEATURE_TAR_KEEP_OLD
-    // ?man -k: keep existing files, do not overwrite
+    // ?man -k: Keep existing files, do not overwrite.
     case 'k':
       kflag_keep = 1;
       break;
 #endif
 #if FEATURE_TAR_FILES_FROM
-    // ?man -T:file: -T file: read filenames from file
+    // ?man -T file: Read filenames from file.
     case 'T':
       load_files_from_file(EARGF(usage()));
       break;
 #endif
 #if FEATURE_TAR_EXCLUDE_FROM
-    // ?man -X:file: -X file: exclude patterns in file
+    // ?man -X file: Exclude patterns in file.
     case 'X':
       load_excludes_from_file(EARGF(usage()));
       break;
 #endif
 #if FEATURE_TAR_STRIP_COMPONENTS
-    // ?man -s:num: -strip-components num: strip num components
+    // ?man -s num: -strip-components num: strip num components.
     case 's':
       if (strcmp(argv[0], "strip-components") == 0) {
         argv[0]                = "s";
@@ -999,7 +1003,7 @@ main(int argc, char *argv[])
       }
       break;
 #endif
-    // ?man --:num: specify - option
+    // ?man --: Besides, --no-same-owner is taken, and --exclude=pattern where it is built.
     case '-':
       if (strcmp(argv[0], "-no-same-owner") == 0) {
         no_same_owner = 1;

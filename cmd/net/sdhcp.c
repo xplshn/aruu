@@ -97,13 +97,13 @@ static struct Bootp  bp;
 static unsigned char magic[] = {99, 130, 83, 99};
 
 /* conf */
-static unsigned char xid[sizeof(bp.xid)];
-static unsigned char hwaddr[16];
-static char          hostname[HOST_NAME_MAX + 1];
-static time_t        starttime;
-static char         *ifname = "eth0";
-static unsigned char cid[16];
-static char         *program = "";
+static unsigned char   xid[sizeof(bp.xid)];
+static unsigned char   hwaddr[16];
+static char            hostname[HOST_NAME_MAX + 1];
+static time_t          starttime;
+static char           *ifname = "eth0";
+static unsigned char   cid[16];
+static char           *program = "";
 static struct DhcpSock sock;
 /* negotiated lease values */
 static unsigned char server[4];
@@ -475,7 +475,7 @@ usage(void)
 
 // ?man sdhcp: minimal DHCP client
 // ?man arguments: [ifname] [clientid]
-// ?man obtain an IPv4 lease via DHCP on the given interface
+// ?man Obtain an IPv4 lease via DHCP on the given interface.
 int
 main(int argc, char *argv[])
 {

@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
+/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn,
+ * another libc ignores this */
 #define _PMUSL_NO_WARN
 
 #ifndef _GNU_SOURCE
@@ -24,7 +25,7 @@ usage(void)
 
 // ?man unshare: run program in new namespaces
 // ?man arguments: cmd [args ...]
-// ?man run a program with some namespaces unshared from the parent
+// ?man Run a program with some namespaces unshared from the parent.
 int
 main(int argc, char *argv[])
 {
@@ -32,27 +33,27 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -m: specify mode or limit
+    // ?man -m: Give the command mounts of its own.
     case 'm':
       flags |= CLONE_NEWNS;
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Give it a host name of its own.
     case 'u':
       flags |= CLONE_NEWUTS;
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Give it System V message queues, semaphores and shared memory of its own.
     case 'i':
       flags |= CLONE_NEWIPC;
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Give it a network of its own.
     case 'n':
       flags |= CLONE_NEWNET;
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Give its children a process table of their own.
     case 'p':
       flags |= CLONE_NEWPID;
       break;
-    // ?man -U: specify option flag
+    // ?man -U: Give it user and group ids of its own.
     case 'U':
       flags |= CLONE_NEWUSER;
       break;

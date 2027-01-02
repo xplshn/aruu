@@ -1,0 +1,2 @@
+scripts/mkman/tests/tool.c:55: warning: 13 lines have no @name, so the es-ar-sgo page has them in english
+scripts/mkman/tests/tool.c:64: warning: -q is an option which the page does not describe

@@ -104,7 +104,7 @@ usage(void)
 
 // ?man uuencode: encode binary file
 // ?man arguments: [file] name
-// ?man encode a binary file into ascii text
+// ?man Encode a binary file into ascii text.
 int
 main(int argc, char *argv[])
 {
@@ -114,7 +114,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -m: specify mode or limit
+    // ?man -m: Encode as base64.
     case 'm':
       uuencode_f = uuencodeb64;
       break;

@@ -4,7 +4,9 @@
 
 #include <stdlib.h>
 
-static __inline__ void *__attribute__((__unused__)) _mm_malloc(size_t size, size_t align) {
+static __inline__ void *__attribute__((__unused__))
+_mm_malloc(size_t size, size_t align)
+{
   void *p;
 
   if (align < sizeof(void *))
@@ -12,7 +14,9 @@ static __inline__ void *__attribute__((__unused__)) _mm_malloc(size_t size, size
   return posix_memalign(&p, align, size) ? NULL : p;
 }
 
-static __inline__ void __attribute__((__unused__)) _mm_free(void *p) {
+static __inline__ void __attribute__((__unused__))
+_mm_free(void *p)
+{
   free(p);
 }
 

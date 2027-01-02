@@ -1,0 +1,141 @@
+.po 0
+.ll 60n
+rules in a box
+.TS
+box tab(;);
+c | c | c.
+a;b;c
+_;d;=
+=;_;e
+\_;\=;\Rx
+f;g;h
+.TE
+spans and blocks
+.TS
+allbox tab(:);
+cb s s
+c c c
+l r ^.
+Spans and blocks
+Option:Value:Note
+-a:1
+-bee:22:\^
+-c:T{
+A filled block of text which has to wrap over several lines to fit.
+T}
+.TE
+a block which flows into the rows below, and entries placed in their span
+.TS
+tab(;);
+l | lb | n.
+T{
+a block which flows down over the three rows which are beside it in the table
+T};x;1.5
+\^;y;200
+\^;z;.25
+_
+top;mid;bot
+.TE
+.TS
+allbox tab(;);
+c c ct cd.
+a;b;c;d
+\^;e;\^;\^
+\^;f;\^;\^
+.TE
+widths, equal columns, letters and a new format
+.TS
+center doublebox nowarn tab(;);
+lw(8) ce ce || a a.
+_;x;y;alpha;be
+one;two;three;gamma;d
+.T&
+r s s s s.
+tail across
+=
+.TE
+.TS
+expand tab(;);
+l n.
+.ft I
+x;1
+.ft R
+y;2.25
+z;none
+.TE
+end
+what the options and modifiers ask
+.ll 40n
+.TS
+box tab(;);
+l lx r.
+ab;cd;ef
+.TE
+.TS
+box tab(;);
+l lz l.
+a;not counted in the width;b
+ccc;d;e
+.TE
+.TS
+expand box nowarn tab(;);
+l l.
+aaaaaaaaaaaaaaaaaaa;bbbbbbbbbbbbbbbbbbbbb
+.TE
+.TS
+allbox nospaces linesize(2) delim($$) nowarn tab(;);
+l n.
+  sp  ; 1.5 
+$a.b$;$x$ 12.25
+T{
+a block \
+in one cell
+T};1\
+2
+.TE
+.TS
+box tab(;);
+l s
+lx l.
+T{
+the filled text of a column which takes what the line has left goes around
+T}
+T{
+and so does this
+T};end
+.TE
+.de bo
+.ft B
+..
+.TS
+tab(;);
+lw(10)m(bo)v(+0) lu.
+T{
+bold by a macro
+T};up
+.TE
+set TW \n(TW
+.de hd
+.T^
+..
+.wh 0 hd
+.bp
+.pl 6
+.TS H
+allbox tab(;);
+lb lb
+l l.
+name;value
+.TH
+a;1
+b;2
+c;3
+d;4
+.TE
+.pl 66
+.ll 60n
+.TS
+allbox tab(;);
+l lw10.
+width;ends it
+.TE

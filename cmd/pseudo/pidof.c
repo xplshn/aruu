@@ -74,7 +74,7 @@ each(const struct procinfo *p, void *arg)
 
 // ?man pidof: find process ids
 // ?man arguments: -o pid1
-// ?man find the process identity numbers of running programs
+// ?man Find the process identity numbers of running programs.
 int
 main(int argc, char *argv[])
 {
@@ -84,11 +84,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -s: silent mode or print summary
+    // ?man -s: Print one process only.
     case 's':
       w.sflag = 1;
       break;
-    // ?man -o:str: specify output file
+    // ?man -o pids: Leave out these processes.
     case 'o':
       w.oflag = 1;
       arg     = EARGF(usage());

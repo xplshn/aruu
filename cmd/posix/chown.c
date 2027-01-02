@@ -49,7 +49,7 @@ usage(void)
 
 // ?man chown: change ownership
 // ?man arguments: owner[:[group]] file ...
-// ?man change the user and group ownership of files and directories
+// ?man Change the user and group ownership of files and directories.
 int
 main(int argc, char *argv[])
 {
@@ -60,21 +60,21 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -h: affect symbolic links instead of referenced files
+    // ?man -h: Affect symbolic links instead of referenced files.
     case 'h':
       hflag = 1;
       break;
-    // ?man -r: operate recursively
+    // ?man -r: The same as -R.
     case 'r':
-    // ?man -R: change files and directories recursively
+    // ?man -R: Change files and directories recursively.
     case 'R':
       r.maxdepth = 0;
       break;
-    // ?man -H: specify option flag
+    // ?man -H: With -R, follow a link given as an operand.
     case 'H':
-    // ?man -L: specify option flag
+    // ?man -L: With -R, follow every link to a directory.
     case 'L':
-    // ?man -P: specify option flag
+    // ?man -P: With -R, follow no link.
     case 'P':
       r.follow = ARGC();
       break;

@@ -38,27 +38,28 @@ enum {
   R_TLSDESC_PAGE, /* page(its address) - page(P) */
   R_TLSDESC_LOW,  /* its address, below a page */
   R_TLSDESC_CALL, /* the call itself */
-  R_PCREL_LO,   /* S names the place of a R_PC whose low part goes here */
+  R_PCREL_LO,     /* S names the place of a R_PC whose low part goes here */
 };
 
 struct Arch {
   int      machine;
   int      wordsize;
-  uint32_t irelative; /* relocation that runs an ifunc resolver */
-  uint32_t relative;  /* adds where a shared object is loaded to an address */
+  uint32_t irelative;   /* relocation that runs an ifunc resolver */
+  uint32_t relative;    /* adds where a shared object is loaded to an address */
   uint32_t absolute[2]; /* the word sized address relocations, which that can follow */
   /* what asks the loader for the module of a thread local, its offset there and
    * its offset from the thread pointer. 0 where shared objects have none yet */
   uint32_t dtpmod, dtpoff, tpoff, tlsdesc;
   uint32_t dtv_offset; /* what the loader takes off an offset in a module */
-  int      tls_pc; /* a dynamic sequence names its got pair from the place, not from the got */
+  int      tls_pc;     /* a dynamic sequence names its got pair from the place, not from the got */
   unsigned iplt_size;
   /* the call whose caller keeps the got where the stub of a position
    * independent output looks, 0 where the stub needs no register */
   uint32_t stub_call;
   int      got_base_at_end; /* the got symbol points past its start */
   int (*kind)(uint32_t type);
-  /* the kind as the instruction has it, whose bytes come before the place. null where the type says it all */
+  /* the kind as the instruction has it, whose bytes come before the place. null where the type says
+   * it all */
   int (*coded)(int kind, const uint8_t *place);
   /* writes v into the place, 0 if it does not fit */
   int (*put)(uint8_t *at, uint32_t type, uint64_t v);
@@ -77,7 +78,7 @@ struct Arch {
   uint32_t (*relax_desc)(uint8_t *at, uint32_t type, int local);
 };
 
-const struct Arch *arch_find(int machine);
+const struct Arch       *arch_find(int machine);
 extern const struct Arch arch_x64, arch_x86, arch_arm, arch_aarch64, arch_riscv64;
 
 /* little endian access, which all of these machines are */

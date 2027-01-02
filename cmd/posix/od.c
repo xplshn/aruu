@@ -37,6 +37,34 @@ printaddress(off_t addr)
   }
 }
 
+static int
+host_big_endian(void)
+{
+  return *(const uint16_t *)"\0\xff" == 0xff;
+}
+
+/* a floating point number of len bytes, which are in the order -E or -e said */
+static void
+printfloat(const unsigned char *s, size_t len)
+{
+  union {
+    unsigned char b[sizeof(long double)];
+    float         f;
+    double        d;
+    long double   l;
+  } u = {0};
+  size_t i;
+
+  for (i = 0; i < len; i++)
+    u.b[i] = s[big_endian == host_big_endian() ? i : len - 1 - i];
+  if (len == sizeof(float))
+    printf(" %15.8g", (double)u.f);
+  else if (len == sizeof(double))
+    printf(" %24.17g", u.d);
+  else
+    printf(" %29.21Lg", u.l);
+}
+
 static void
 printchunk(const unsigned char *s, unsigned char format, size_t len)
 {
@@ -62,6 +90,9 @@ printchunk(const unsigned char *s, unsigned char format, size_t len)
   };
 
   switch (format) {
+    case 'f':
+      printfloat(s, len);
+      break;
     case 'a':
       c = *s & ~128; /* clear high bit as required by standard */
       if (c < LEN(namedict) || c == 127) {
@@ -224,17 +255,20 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-bdosvx] [-A addressformat] "
+      "usage: %s [-bcdosvx] [-A addressformat] "
 #if FEATURE_OD_ENDIAN
       "[-E | -e] "
 #endif
-      "[-j skip] [-t outputformat] [file ...]\n",
+      "[-j skip] [-N count] [-t outputformat] [file ...]\n",
       argv0
   );
 }
 
 // ?man od: dump files in formats
-// ?man display file contents in octal, hex, or other formats
+// ?man arguments: [file ...]
+// ?man Od writes the bytes of the files, or of the standard input, as numbers or
+// ?man characters, each line after the offset of its first byte. Without an option
+// ?man for the type they are octal words of four bytes.
 int
 main(int argc, char *argv[])
 {
@@ -242,52 +276,59 @@ main(int argc, char *argv[])
   char        *s, *end;
   int          fd, ret = 0, len, fmt_char;
 
-  big_endian = (*(uint16_t *)"\0\xff" == 0xff);
+  big_endian = host_big_endian();
 
   ARGBEGIN
   {
-    // ?man -A:str: specify option flag
+    // ?man -A base: Write the offsets in decimal d, octal o or hexadecimal x, or not at all, n.
     case 'A':
       s = EARGF(usage());
       if (strlen(s) != 1 || !strchr("doxn", s[0]))
         usage();
       addr_format = s[0];
       break;
-    // ?man -b: specify block size or base directory
+    // ?man -b: Octal bytes, as -t o1.
     case 'b':
       addtype('o', 1);
       break;
-    // ?man -d: specify directory
+    // ?man -c: Characters and escapes, as -t c.
+    case 'c':
+      addtype('c', 1);
+      break;
+    // ?man -d: Unsigned decimal words of two bytes, as -t u2.
     case 'd':
       addtype('u', 2);
       break;
 #if FEATURE_OD_ENDIAN
-    // ?man -E: specify option flag
+    // ?man -E: Read numbers with their highest byte first.
     case 'E':
-    // ?man -e: specify expression or pattern
+    // ?man -e: Read numbers with their lowest byte first.
     case 'e':
       big_endian = (ARGC() == 'E');
       break;
 #endif
-    // ?man -j:str: specify option flag
+    // ?man -j skip: Start after this many bytes.
     case 'j':
       if ((skip = parseoffset(EARGF(usage()))) < 0)
         usage();
       break;
-    // ?man -N:str: specify option flag
+    // ?man -N count: Read this many bytes only.
     case 'N':
       if ((max = parseoffset(EARGF(usage()))) < 0)
         usage();
       break;
-    // ?man -o: specify output file
+    // ?man -o: Octal words of two bytes, as -t o2.
     case 'o':
       addtype('o', 2);
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Signed decimal words of two bytes, as -t d2.
     case 's':
       addtype('d', 2);
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t types: The types to write, each on its own line: a for named characters, c
+    // ?man for characters and escapes, d, o, u and x for numbers, which the bytes of
+    // ?man each or C, S, I or L may follow, and f for floating point numbers, which 4,
+    // ?man 8, F, D or L may follow.
     case 't':
       s = EARGF(usage());
       for (; *s; s++) {
@@ -295,6 +336,24 @@ main(int argc, char *argv[])
           case 'a':
           case 'c':
             addtype(*s, 1);
+            break;
+          case 'f':
+            if (isdigit((unsigned char)s[1])) {
+              len = strtol(s + 1, &end, 10);
+              s   = end - 1;
+            } else if (s[1] == 'F') {
+              len = sizeof(float);
+              s++;
+            } else if (s[1] == 'L') {
+              len = sizeof(long double);
+              s++;
+            } else {
+              len = sizeof(double);
+              s += s[1] == 'D';
+            }
+            if (len != sizeof(float) && len != sizeof(double) && len != sizeof(long double))
+              eprintf("no floating point number has %d bytes\n", len);
+            addtype('f', len);
             break;
           case 'd':
           case 'o':
@@ -333,11 +392,11 @@ main(int argc, char *argv[])
         }
       }
       break;
-    // ?man -v: verbose mode; show progress
+    // ?man -v: Write every line. Od always does.
     case 'v':
       /* always set, use uniq(1) to handle duplicate lines */
       break;
-    // ?man -x: hex format or match whole lines
+    // ?man -x: Hexadecimal words of two bytes, as -t x2.
     case 'x':
       addtype('x', 2);
       break;

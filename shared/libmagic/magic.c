@@ -316,8 +316,8 @@ run(struct Magic *m, struct MagicRun *r, int xmode, char *desc, size_t dn, char 
   if (mime && mn)
     mime[0] = '\0';
   r->m = m;
-  old = mg_locale_enter(m);
-  rv = run_pass(r, 0, xmode, desc, dn);
+  old  = mg_locale_enter(m);
+  rv   = run_pass(r, 0, xmode, desc, dn);
   if (rv == 0)
     rv = run_pass(r, 1, xmode, mime, mn);
   mg_locale_leave(m, old);
@@ -342,8 +342,8 @@ magic_open(const char *path)
     return NULL;
   }
   m->cloc = newlocale(LC_ALL_MASK, "C", (locale_t)0);
-  old = mg_locale_enter(m);
-  e = mg_load(m, path) < 0 ? errno : 0;
+  old     = mg_locale_enter(m);
+  e       = mg_load(m, path) < 0 ? errno : 0;
   mg_locale_leave(m, old);
   if (e) {
     magic_close(m);
@@ -558,9 +558,9 @@ try_hint(
   run_init(&r, m, fd, st, buf, n);
   r.pick  = pick;
   r.npick = npick;
-  old = mg_locale_enter(m);
-  got[0] = '\0';
-  rv     = hint_pass(&r, 1, got, sizeof(got));
+  old     = mg_locale_enter(m);
+  got[0]  = '\0';
+  rv      = hint_pass(&r, 1, got, sizeof(got));
   if (rv > 0 && !strcasecmp(got, hint)) {
     if (mime && mn)
       snprintf(mime, mn, "%s", got);
@@ -613,9 +613,9 @@ try_far(
   }
   r.pick  = alive;
   r.npick = nalive;
-  old = mg_locale_enter(m);
-  got[0] = '\0';
-  rv     = hint_pass(&r, 1, got, sizeof(got));
+  old     = mg_locale_enter(m);
+  got[0]  = '\0';
+  rv      = hint_pass(&r, 1, got, sizeof(got));
   if (rv == 0)
     rv = hint_pass(&r, 0, got, sizeof(got));
   mg_locale_leave(m, old);

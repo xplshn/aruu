@@ -1,0 +1,142 @@
+.ds Lt <
+.ds Gt >
+.ds Le \(<=
+.ds Ge \(>=
+.ds Ne \(!=
+.ds q \(dq
+.\" a page which uses the mdoc macros the ways pages do
+.TH "FROB" "1" "January 2, 2027" "aruu"
+.SH "NAME"
+\fBfrob\fP,
+\fBunfrob\fP
+\- turn things over
+.SH "SYNOPSIS"
+.HP 5n
+\fBfrob\fP
+[\fB\-46v\fP]
+[\fB\-o\fP\ \fIfile\fP[,\fIfile\fP]]
+[\fB\-\fP\fB\-width\fP=\fIn\fP]
+\fIthing\fP\ \fI...\fP
+.PD 0
+.HP 7n
+.PD
+\fBunfrob\fP
+[\fIfile ...\fP]
+.SH "DESCRIPTION"
+\fBfrob\fP
+turns every
+\fIthing\fP
+over
+(see turn(1)),
+once.
+.PP
+The options are:
+.TP 8n
+\fB\-o\fP \fIfile\fP, \fB\-\fP\fB\-output\fP=\fIfile\fP
+Write to
+\fIfile\fP.
+.TP 8n
+\fB\-v\fP
+Say
+\(lqwhat is done\(rq,
+and
+\(oqwhy\(cq.
+.TP 8n
+\fB\-w\fP \fIwidth\fP
+An item whose tag spans lines.
+.RS
+.PD 0
+.IP \(bu 4n
+one
+.IP \(bu 4n
+two
+.PD
+.RE
+.RS 6n
+.IP 1. 4n
+first
+.IP 2. 4n
+second
+.RE
+.SS "Values"
+.RS 6n
+.sp
+.TS
+l l.
+\fBName\fP	\fBMeaning\fP
+FROB_MAX	the most things
+EINVAL	a thing which cannot be turned
+.TE
+.RE
+.sp
+.RS 6n
+.nf
+if (frob(x))
+        return;   .Dq not a macro here
+.fi
+.RE
+.RS 6n
+$ frob -v thing
+.RE
+.SH "LIBRARY"
+Standard C Library (libc, \-lc)
+.SH "SYNOPSIS"
+\fB#include\fP <\fBsys/types.h\fP>
+.br
+.br
+\fB#include\fP <\fBfrob.h\fP>
+.br
+.sp
+\fIextern\fP \fIint\fP \fIfrob_errors\fP;
+.sp
+\fIint\fP
+.br
+\fBfrob\fP(\fIconst char *thing\fP, \fIint times\fP);
+.br
+.sp
+\fIvoid\fP
+.br
+\fBfrob_each\fP(\fIchar **things\fP, \fIsize_t n\fP);
+.br
+.SH "EXIT STATUS"
+The \fBfrob\fP and \fBunfrob\fP utilities exit\~0 on success, and\~>0 if an error occurs.
+.SH "RETURN VALUES"
+The \fBfrob\fP() function returns the value\~0 if successful; otherwise the value\~\-1 is returned and the global variable \fIerrno\fP is set to indicate the error.
+.SH "SEE ALSO"
+turn(1),
+over(3)
+.PP
+A. Author and B. Author, \(lqTurning things over\(rq, \fIJournal of Things\fP, 1979.
+.SH "STANDARDS"
+\fBfrob\fP
+conforms to
+IEEE Std 1003.1-2008 (\(lqPOSIX.1\(rq).
+.SH "HISTORY"
+A
+\fBfrob\fP
+first appeared in
+Version 7 AT&T UNIX
+and
+4.3BSD\-Reno,
+then in
+NetBSD 1.0.
+.SH "AUTHORS"
+A. Author <\fIauthor@example.org\fP>.
+.SH "CAVEATS"
+[an optional part
+which spans] lines.
+\fB\-o\fP\fIx\fP
+\(oq\&.Pa\(cq
+\fI/etc/frob.conf\fP.
+.SH "NOTES"
+<marked words>.
+\fIold\fP \fIfunction\fP \fItype\fP
+.sp
+.ad c
+centred
+.br
+.ad \*(AD
+.ad l
+ragged
+.br
+.ad \*(AD

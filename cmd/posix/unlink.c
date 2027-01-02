@@ -12,7 +12,7 @@ usage(void)
 
 // ?man unlink: remove a file
 // ?man arguments: file
-// ?man call the unlink system call to remove a file
+// ?man Call the unlink system call to remove a file.
 int
 main(int argc, char *argv[])
 {

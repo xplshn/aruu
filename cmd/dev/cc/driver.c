@@ -53,7 +53,7 @@ struct input {
   enum filetype filetype;
   bool          lib;
   /* what "-Wl," passes to the linker, which keeps its place among the files */
-  bool          option;
+  bool option;
 };
 
 static struct {
@@ -198,23 +198,35 @@ machineflag(const char *flag)
 
 /* the flags that ask for instructions of x86 beyond those every one has, and the macros that
  * say they may be used. the code cc itself emits does not change with them */
-static const char *const *x86feature(const char *flag) {
-  static const char *const sse[]    = {"__SSE__", NULL};
-  static const char *const sse2[]   = {"__SSE__", "__SSE2__", NULL};
-  static const char *const sse3[]   = {"__SSE3__", NULL};
-  static const char *const ssse3[]  = {"__SSE3__", "__SSSE3__", NULL};
-  static const char *const sse41[]  = {"__SSE3__", "__SSSE3__", "__SSE4_1__", NULL};
-  static const char *const sse42[]  = {"__SSE3__",   "__SSSE3__",  "__SSE4_1__",
-                                       "__SSE4_2__", "__POPCNT__", NULL};
+static const char *const *
+x86feature(const char *flag)
+{
+  static const char *const sse[]   = {"__SSE__", NULL};
+  static const char *const sse2[]  = {"__SSE__", "__SSE2__", NULL};
+  static const char *const sse3[]  = {"__SSE3__", NULL};
+  static const char *const ssse3[] = {"__SSE3__", "__SSSE3__", NULL};
+  static const char *const sse41[] = {"__SSE3__", "__SSSE3__", "__SSE4_1__", NULL};
+  static const char *const sse42[] = {
+      "__SSE3__", "__SSSE3__", "__SSE4_1__", "__SSE4_2__", "__POPCNT__", NULL
+  };
   static const char *const popcnt[] = {"__POPCNT__", NULL};
   static const char *const aes[]    = {"__AES__", NULL};
   static const char *const pclmul[] = {"__PCLMUL__", NULL};
   static const struct {
     const char        *flag;
     const char *const *macros;
-  } flags[] = {{"-msse", sse},       {"-msse2", sse2},     {"-msse3", sse3},   {"-mssse3", ssse3},
-               {"-msse4.1", sse41},  {"-msse4.2", sse42},  {"-msse4", sse42},  {"-mpopcnt", popcnt},
-               {"-maes", aes},       {"-mpclmul", pclmul}};
+  } flags[] = {
+      {"-msse", sse},
+      {"-msse2", sse2},
+      {"-msse3", sse3},
+      {"-mssse3", ssse3},
+      {"-msse4.1", sse41},
+      {"-msse4.2", sse42},
+      {"-msse4", sse42},
+      {"-mpopcnt", popcnt},
+      {"-maes", aes},
+      {"-mpclmul", pclmul}
+  };
   size_t i;
 
   for (i = 0; i < countof(flags); ++i) {
@@ -243,7 +255,8 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pie] [-rdynamic] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l "
+      "library] [-static] [-shared] [-pie] [-rdynamic] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -284,9 +297,9 @@ withext(const char *name, const char *ext)
   char       *result;
   size_t      len;
 
-  slash = strrchr(name, '/');
-  dot   = strrchr(slash ? slash : name, '.');
-  len   = dot ? (size_t)(dot - name) : strlen(name);
+  slash  = strrchr(name, '/');
+  dot    = strrchr(slash ? slash : name, '.');
+  len    = dot ? (size_t)(dot - name) : strlen(name);
   result = xmalloc(len + strlen(ext) + 2);
   memcpy(result, name, len);
   result[len] = '.';
@@ -637,34 +650,34 @@ hasprefix(const char *str, const char *pfx)
 
 // ?man cc: compile, assemble and link c files
 // ?man synopsis: [-c] [-S] [-E] [-s] [-o file] [-I dir] [-D macro] [-U macro] [-L dir] [-l lib] [-P] [-x lang] [-M] [-std=standard] [-ansi] [-pedantic] file ...
-// ?man each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
-// ?man with no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
-// ?man the make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. the link flags -static, -shared, -pie, -rdynamic, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
-// ?man a program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. for i386 it holds the division of 64 bit integers, and is linked from the libc of i386 that configure found. -nodefaultlibs and -nostdlib leave it out.
-// ?man -c:stop after the object file of each source, and do not link
-// ?man -S:stop after the assembly source of each file
-// ?man -E:preprocess the files and write the result to standard output
-// ?man -o:write the output to file
-// ?man -I:add dir to the places #include searches
-// ?man -D:define a macro, as name or name=value
-// ?man -U:undefine a macro
-// ?man -l:link with the library lib
-// ?man -L:add dir to the places -l searches
-// ?man -P:leave the line markers out of the preprocessed output
-// ?man -x:read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp
-// ?man -M:write the make dependencies of each source to standard output, and do not compile
-// ?man -s:strip the output
-// ?man -fpic:write code that runs at whatever address it is put, for a shared object. -fPIC is the same, -fpie and -fPIE are for a program that may be loaded anywhere, and -fno-pic and -fno-pie say nothing moves what is linked
-// ?man -std=standard:the c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on
-// ?man -ansi:the same as -std=c89
-// ?man -pedantic:say what the standard in use does not allow. -pedantic-errors makes each an error
-// ?man -fsyntax-only:read and check the files, and write nothing
-// ?man -frounding-math:the program changes the rounding mode, so no float result that rounds is computed while compiling. -fno-rounding-math takes it back
-// ?man -ffile-prefix-map:as -fmacro-prefix-map=old=new, which rewrites the start of the names __FILE__ gives
-// ?man -ffreestanding:no libc is assumed: __STDC_HOSTED__ is 0. -fhosted takes it back
-// ?man -msse4.2:the sse4.2 instructions and those before it may be used, and their macros say so. -msse3, -mssse3, -msse4.1, -mpopcnt, -maes and -mpclmul do the same for theirs, and -mno-sse takes the floating point registers away
-// ?man -ffunction-sections:give each function a section of its own, which the linker may then leave out. -fdata-sections does the same for objects
-// ?man --version:print the version and exit
+// ?man Each file is taken by its suffix: a .c file is compiled, a .s or .S file is assembled, and a .o file is only linked.
+// ?man With no stage option the files are compiled, assembled and linked into one program, a.out unless -o says otherwise.
+// ?man The make dependency flags are -MD and -MMD, which write the dependencies beside each object while compiling, -MF, which names the file they go to, -MP, which adds a target for each header so that a deleted header does not stop make, and -MT and -MQ, which name the target. The link flags -static, -shared, -pie, -rdynamic, -pthread and -nostdlib, the flag -emit-qbe, which writes the qbe intermediate form instead of machine code, and -dumpmachine, which prints the target triple and exits, are accepted too.
+// ?man A program is linked with libccrt.a, the runtime of the compiler, which holds what compiled code calls and no library of the system has: the product, the division and the float conversions of __int128, the product and the quotient of complex numbers, and __dso_handle. For i386 it holds the division of 64 bit integers, and is linked from the libc of i386 that configure found. -nodefaultlibs and -nostdlib leave it out.
+// ?man -c: Stop after the object file of each source, and do not link.
+// ?man -S: Stop after the assembly source of each file.
+// ?man -E: Preprocess the files and write the result to standard output.
+// ?man -o: Write the output to file.
+// ?man -I: Add dir to the places #include searches.
+// ?man -D: Define a macro, as name or name=value.
+// ?man -U: Undefine a macro.
+// ?man -l: Link with the library lib.
+// ?man -L: Add dir to the places -l searches.
+// ?man -P: Leave the line markers out of the preprocessed output.
+// ?man -x: Read the files as the language lang: c, c-header, cpp-output, qbe, assembler or assembler-with-cpp.
+// ?man -M: Write the make dependencies of each source to standard output, and do not compile.
+// ?man -s: Strip the output.
+// ?man -fpic: Write code that runs at whatever address it is put, for a shared object. -fPIC is the same, -fpie and -fPIE are for a program that may be loaded anywhere, and -fno-pic and -fno-pie say nothing moves what is linked.
+// ?man -std=standard: The c standard to read the files by, c89 to c23, or gnu89 to gnu23 for the same with the extensions on.
+// ?man -ansi: The same as -std=c89.
+// ?man -pedantic: Say what the standard in use does not allow. -pedantic-errors makes each an error.
+// ?man -fsyntax-only: Read and check the files, and write nothing.
+// ?man -frounding-math: The program changes the rounding mode, so no float result that rounds is computed while compiling. -fno-rounding-math takes it back.
+// ?man -ffile-prefix-map: As -fmacro-prefix-map=old=new, which rewrites the start of the names __FILE__ gives.
+// ?man -ffreestanding: No libc is assumed: __STDC_HOSTED__ is 0. -fhosted takes it back.
+// ?man -msse4.2: The sse4.2 instructions and those before it may be used, and their macros say so. -msse3, -mssse3, -msse4.1, -mpopcnt, -maes and -mpclmul do the same for theirs, and -mno-sse takes the floating point registers away.
+// ?man -ffunction-sections: Give each function a section of its own, which the linker may then leave out. -fdata-sections does the same for objects.
+// ?man --version: Print the version and exit.
 int
 main(int argc, char *argv[])
 {
@@ -674,17 +687,17 @@ main(int argc, char *argv[])
   const char   *machine;
   bool          guard = false, nofp = false, rounding = false, syntaxonly = false;
   /* the last of the flags of position independent code */
-  const char   *picflag = NULL;
-  bool          dumpmachine = false;
-  const char   *narrow = NULL;
+  const char *picflag     = NULL;
+  bool        dumpmachine = false;
+  const char *narrow      = NULL;
   /* how registers are used on i386, as qbe takes it with -m */
-  const char   *regparm = NULL, *regstruct = NULL;
-  char         *regflag = NULL;
-  const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
-  struct array  inputs = {0}, features = {0}, *cmd;
+  const char        *regparm = NULL, *regstruct = NULL;
+  char              *regflag  = NULL;
+  const char        *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
+  struct array       inputs = {0}, features = {0}, *cmd;
   const char *const *macros;
   const char        *featureflag = NULL;
-  bool          nostdinc = false;
+  bool               nostdinc    = false;
   /* the headers of the compiler stay, those of this system go */
   bool          nostdlibinc = false;
   char         *name;
@@ -731,8 +744,8 @@ main(int argc, char *argv[])
   } else if (hasprefix(target, "riscv64-")) {
     arch    = "riscv64";
     qbearch = "rv64";
-  } else if (hasprefix(target, "i386-") || hasprefix(target, "i486-")
-             || hasprefix(target, "i586-") || hasprefix(target, "i686-")) {
+  } else if (hasprefix(target, "i386-") || hasprefix(target, "i486-") || hasprefix(target, "i586-")
+             || hasprefix(target, "i686-")) {
     arch    = "i386";
     qbearch = "i386_sysv";
   } else {
@@ -813,18 +826,14 @@ main(int argc, char *argv[])
     } else if (strcmp(arg, "-emit-qbe") == 0) {
       if (last > COMPILE)
         last = COMPILE;
-    } else if (
-        strcmp(arg, "-idirafter") == 0 || strcmp(arg, "-isystem") == 0
-        || strcmp(arg, "-iquote") == 0 || strcmp(arg, "-include") == 0
-    ) {
+    } else if (strcmp(arg, "-idirafter") == 0 || strcmp(arg, "-isystem") == 0
+               || strcmp(arg, "-iquote") == 0 || strcmp(arg, "-include") == 0) {
       if (!--argc)
         usage(NULL);
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
-    } else if (
-        strncmp(arg, "-idirafter", 10) == 0 || strncmp(arg, "-isystem", 8) == 0
-        || strncmp(arg, "-iquote", 7) == 0 || strncmp(arg, "-include", 8) == 0
-    ) {
+    } else if (strncmp(arg, "-idirafter", 10) == 0 || strncmp(arg, "-isystem", 8) == 0
+               || strncmp(arg, "-iquote", 7) == 0 || strncmp(arg, "-include", 8) == 0) {
       /* with what it names joined to it */
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-M") == 0 || strcmp(arg, "-MM") == 0) {
@@ -847,10 +856,10 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
     } else if (strncmp(arg, "-Wp,-MD,", 8) == 0 || strncmp(arg, "-Wp,-MMD,", 9) == 0) {
       /* the preprocessor form of -MD names its file, as the kernel writes it */
-      end           = strchr(arg + 4, ',');
-      *end          = '\0';
-      deps.also     = arg + 4;
-      deps.file     = end + 1;
+      end       = strchr(arg + 4, ',');
+      *end      = '\0';
+      deps.also = arg + 4;
+      deps.file = end + 1;
       arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
       arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
     } else if (strncmp(arg, "-fgnuc-version=", 15) == 0 || strcmp(arg, "-funsigned-char") == 0
@@ -869,8 +878,8 @@ main(int argc, char *argv[])
       regstruct = "reg-struct-return";
     } else if (strcmp(arg, "-fpcc-struct-return") == 0) {
       regstruct = NULL;
-    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strncmp(arg, "-ffile-prefix-map=", 18) == 0
-               || strcmp(arg, "-dM") == 0) {
+    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0
+               || strncmp(arg, "-ffile-prefix-map=", 18) == 0 || strcmp(arg, "-dM") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       if (arg[1] == 'f')
         arrayaddptr(&stages[COMPILE].cmd, arg);
@@ -896,7 +905,8 @@ main(int argc, char *argv[])
       picflag = arg;
     } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
-    } else if (strcmp(arg, "-fvisibility=hidden") == 0 || strcmp(arg, "-fvisibility=default") == 0) {
+    } else if (strcmp(arg, "-fvisibility=hidden") == 0
+               || strcmp(arg, "-fvisibility=default") == 0) {
       /* the compiler decides what is hidden, so the flag goes to it and to nothing else */
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fstack-protector") == 0
@@ -927,8 +937,9 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
     } else if (strcmp(arg, "-fms-extensions") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
-    } else if (strncmp(arg, "-std=", 5) == 0 || strcmp(arg, "-ansi") == 0 || strcmp(arg, "-pedantic") == 0
-               || strcmp(arg, "-Wpedantic") == 0 || strcmp(arg, "-pedantic-errors") == 0) {
+    } else if (strncmp(arg, "-std=", 5) == 0 || strcmp(arg, "-ansi") == 0
+               || strcmp(arg, "-pedantic") == 0 || strcmp(arg, "-Wpedantic") == 0
+               || strcmp(arg, "-pedantic-errors") == 0) {
       /* the language asked for is read by both, and a preprocessed file only by the compiler */
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[COMPILE].cmd, arg);
@@ -936,7 +947,8 @@ main(int argc, char *argv[])
                || strcmp(arg, "-fdata-sections") == 0 || strcmp(arg, "-fno-data-sections") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-ffp-contract=off") == 0 || strcmp(arg, "-ffp-contract=on") == 0
-               || strcmp(arg, "-ffp-contract=fast") == 0 || strcmp(arg, "-ffp-contract=fast-honor-pragmas") == 0) {
+               || strcmp(arg, "-ffp-contract=fast") == 0
+               || strcmp(arg, "-ffp-contract=fast-honor-pragmas") == 0) {
       /* no multiply and add are contracted here, which every one of these allows */
     } else if (strcmp(arg, "-pthread") == 0) {
       flags.pthread = true;
@@ -1027,10 +1039,9 @@ main(int argc, char *argv[])
                 arrayaddptr(cmd, arg);
                 continue;
               }
-              input  = arrayadd(&inputs, sizeof(*input));
-              *input = (struct input){
-                  .name = arg, .filetype = OBJ, .stages = 1 << LINK, .option = true
-              };
+              input = arrayadd(&inputs, sizeof(*input));
+              *input =
+                  (struct input){.name = arg, .filetype = OBJ, .stages = 1 << LINK, .option = true};
             }
           }
           break;
@@ -1190,9 +1201,7 @@ main(int argc, char *argv[])
   }
   /* everything after the name of the preprocessor */
   arrayaddbuf(
-      &ppargs,
-      (char **)stages[PREPROCESS].cmd.val + 1,
-      stages[PREPROCESS].cmd.len - sizeof(char *)
+      &ppargs, (char **)stages[PREPROCESS].cmd.val + 1, stages[PREPROCESS].cmd.len - sizeof(char *)
   );
   for (i = 0; i < countof(stages); ++i)
     stages[i].cmdbase = stages[i].cmd.len;
@@ -1205,10 +1214,8 @@ main(int argc, char *argv[])
       if (last >= ASSEMBLE)
         usage("cannot write object to stdout");
     } else if (last != LINK && files > 1) {
-      usage(
-          "cannot specify -o with multiple input files "
-          "without linking"
-      );
+      usage("cannot specify -o with multiple input files "
+            "without linking");
     }
   }
   /* checking is compiling with the output thrown away */
@@ -1220,10 +1227,8 @@ main(int argc, char *argv[])
   {
     if (input->filetype == NONE && !input->lib && !input->option) {
       if (last != PREPROCESS)
-        usage(
-            "reading from standard input requires "
-            "-x"
-        );
+        usage("reading from standard input requires "
+              "-x");
       input->filetype = C;
       input->stages   = 1 << PREPROCESS;
     }

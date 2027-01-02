@@ -42,7 +42,7 @@ rev(FILE *fp)
 
 // ?man rev: reverse lines
 // ?man arguments: file ...
-// ?man reverse the order of characters in each line of input
+// ?man Reverse the order of characters in each line of input.
 int
 main(int argc, char *argv[])
 {

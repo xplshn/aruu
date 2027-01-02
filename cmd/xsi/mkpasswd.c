@@ -18,8 +18,8 @@ usage(void)
 
 // ?man mkpasswd: generate a crypt(3) password hash
 // ?man arguments: [password]
-// ?man hash a password for use in /etc/passwd or /etc/shadow. reads
-// ?man the password from the command line, or prompts for it if not given
+// ?man Hash a password for use in /etc/passwd or /etc/shadow. Reads
+// ?man the password from the command line, or prompts for it if not given.
 int
 main(int argc, char *argv[])
 {

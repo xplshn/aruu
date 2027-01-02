@@ -196,13 +196,13 @@ static uint8_t bootcode[] = {0xfa,             /* cli		    */
                              ' ',  'a',  'n',  'y', ' ', 'k',  'e',  'y',  ' ', 't', 'o', ' ',
                              'r',  'e',  'b',  'o', 'o', 't',  0x0d, 0x0a, 0};
 
-static void         gettarget(int, const char *, int, struct bpb *);
-static void         getstdfmt(const char *, struct bpb *);
-static void         print_bpb(struct bpb *);
-static unsigned int argtou(const char *, unsigned int, unsigned int, const char *);
-static int          oklabel(const char *);
-static void         mklabel(uint8_t *, const char *);
-static void         setstr(uint8_t *, const char *, size_t);
+static void          gettarget(int, const char *, int, struct bpb *);
+static void          getstdfmt(const char *, struct bpb *);
+static void          print_bpb(struct bpb *);
+static unsigned int  argtou(const char *, unsigned int, unsigned int, const char *);
+static int           oklabel(const char *);
+static void          mklabel(uint8_t *, const char *);
+static void          setstr(uint8_t *, const char *, size_t);
 static noreturn void usage(void);
 
 /*
@@ -217,29 +217,29 @@ static noreturn void usage(void);
 int
 main(int argc, char *argv[])
 {
-  const char    *opt_B = NULL, *opt_L = NULL, *opt_O = NULL, *opt_f = NULL;
-  unsigned int   opt_F = 0, opt_I = 0, opt_S = 0, opt_a = 0, opt_b = 0, opt_c = 0, opt_e = 0;
-  unsigned int   opt_h = 0, opt_i = 0, opt_k = 0, opt_m = 0, opt_n = 0, opt_o = 0, opt_r = 0;
-  unsigned int   opt_s = 0, opt_u = 0;
-  int            opt_C = 0, opt_N = 0, Iflag = 0, mflag = 0, oflag = 0;
-  off_t          create_size = 0;
-  char           buf[PATH_MAX];
-  struct stat    sb;
+  const char     *opt_B = NULL, *opt_L = NULL, *opt_O = NULL, *opt_f = NULL;
+  unsigned int    opt_F = 0, opt_I = 0, opt_S = 0, opt_a = 0, opt_b = 0, opt_c = 0, opt_e = 0;
+  unsigned int    opt_h = 0, opt_i = 0, opt_k = 0, opt_m = 0, opt_n = 0, opt_o = 0, opt_r = 0;
+  unsigned int    opt_s = 0, opt_u = 0;
+  int             opt_C = 0, opt_N = 0, Iflag = 0, mflag = 0, oflag = 0;
+  off_t           create_size = 0;
+  char            buf[PATH_MAX];
+  struct stat     sb;
   struct timespec ts;
-  struct bpb     bpb;
-  struct tm     *tm;
-  struct bs     *bs;
-  struct bsbpb  *bsbpb;
-  struct bsxbpb *bsxbpb;
-  struct bsx    *bsx;
-  struct de     *de;
-  uint8_t       *img;
-  const char    *bname, *fname, *arg;
-  ssize_t        n;
-  time_t         now;
-  unsigned int   fat, bss, rds, cls, dir, lsn, x, x1, x2;
-  uint64_t       capacity, bits;
-  int            fd, fd1, flags;
+  struct bpb      bpb;
+  struct tm      *tm;
+  struct bs      *bs;
+  struct bsbpb   *bsbpb;
+  struct bsxbpb  *bsxbpb;
+  struct bsx     *bsx;
+  struct de      *de;
+  uint8_t        *img;
+  const char     *bname, *fname, *arg;
+  ssize_t         n;
+  time_t          now;
+  unsigned int    fat, bss, rds, cls, dir, lsn, x, x1, x2;
+  uint64_t        capacity, bits;
+  int             fd, fd1, flags;
 
   blockdev_confine();
 
@@ -457,13 +457,11 @@ main(int argc, char *argv[])
               + (bpb.spc ? MINCLS16 : MAXCLS12 + 1)
                     * (bpb.spc ? bpb.spc : howmany(DEFBLK, bpb.bps)))
       fat = 12;
-    else if (
-        bpb.rde
-        || bpb.bsec < (bpb.res ? bpb.res : bss)
-                          + howmany((RESFTE + MAXCLS16) * 2, bpb.bps) * bpb.nft
-                          + howmany(DEFRDE, bpb.bps / sizeof(struct de))
-                          + (MAXCLS16 + 1) * (bpb.spc ? bpb.spc : howmany(8192, bpb.bps))
-    )
+    else if (bpb.rde
+             || bpb.bsec < (bpb.res ? bpb.res : bss)
+                               + howmany((RESFTE + MAXCLS16) * 2, bpb.bps) * bpb.nft
+                               + howmany(DEFRDE, bpb.bps / sizeof(struct de))
+                               + (MAXCLS16 + 1) * (bpb.spc ? bpb.spc : howmany(8192, bpb.bps)))
       fat = 16;
     else
       fat = 32;
@@ -626,8 +624,8 @@ main(int argc, char *argv[])
           x = opt_I;
         else
           x = (((unsigned int)(1 + tm->tm_mon) << 8 | (unsigned int)tm->tm_mday)
-               + ((unsigned int)tm->tm_sec << 8 | (unsigned int)(ts.tv_nsec / 10000)))
-                  << 16
+               + ((unsigned int)tm->tm_sec << 8 | (unsigned int)(ts.tv_nsec / 10000))
+              ) << 16
               | ((unsigned int)(1900 + tm->tm_year)
                  + ((unsigned int)tm->tm_hour << 8 | (unsigned int)tm->tm_min));
         mk4(bsx->volid, x);
@@ -643,18 +641,15 @@ main(int argc, char *argv[])
           memcpy(img + x1, bootcode, sizeof(bootcode));
           mk2(img + MINBPS - 2, DOSMAGIC);
         }
-      } else if (
-          fat == 32 && bpb.infs != MAXU16
-          && (lsn == bpb.infs || (bpb.bkbs != MAXU16 && lsn == bpb.bkbs + bpb.infs))
-      ) {
+      } else if (fat == 32 && bpb.infs != MAXU16
+                 && (lsn == bpb.infs || (bpb.bkbs != MAXU16 && lsn == bpb.bkbs + bpb.infs))) {
         mk4(img, 0x41615252);
         mk4(img + MINBPS - 28, 0x61417272);
         mk4(img + MINBPS - 24, cls - 1);
         mk4(img + MINBPS - 20, bpb.rdcl + 1);
         mk2(img + MINBPS - 2, DOSMAGIC);
-      } else if (
-          lsn >= bpb.res && lsn < dir && !((lsn - bpb.res) % (bpb.spf ? bpb.spf : bpb.bspf))
-      ) {
+      } else if (lsn >= bpb.res && lsn < dir
+                 && !((lsn - bpb.res) % (bpb.spf ? bpb.spf : bpb.bspf))) {
         mk1(img[0], bpb.mid);
         for (x = 1; x < fat * (fat == 32 ? 3 : 2) / 8; x++)
           mk1(img[x], fat == 32 && x % 4 == 3 ? 0x0f : 0xff);
@@ -689,8 +684,8 @@ main(int argc, char *argv[])
 static void
 gettarget(int fd, const char *path, int dry, struct bpb *bpb)
 {
-  struct stat     st;
-  struct BlockDev  dev = {.fd = fd};
+  struct stat      st;
+  struct BlockDev  dev  = {.fd = fd};
   struct BlockGeom geom = {0};
   uint64_t         sectors, start = 0;
 

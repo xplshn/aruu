@@ -8,7 +8,7 @@
 
 // ?man sync: flush disk cache
 // ?man synopsis:
-// ?man The sync utility invokes sync(2) to flush all unwritten changes to disk. this is usually done
+// ?man The sync utility invokes sync(2) to flush all unwritten changes to disk. This is usually done
 // ?man before shutting down, rebooting or halting.
 // ?man ## SEE ALSO
 // ?man fsync(2), sync(2)

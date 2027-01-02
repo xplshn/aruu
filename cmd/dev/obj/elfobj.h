@@ -82,17 +82,24 @@ const struct ElfSegment *elf_segment_of(const struct Elf *, const struct ElfSect
 
 /* all say what is wrong and end the program. the image given to elf_parse stays
  * with the object, and path is what an error names it by */
-struct Elf    *elf_read(const char *path);
-struct Elf    *elf_parse(const char *path, const unsigned char *image, size_t size);
-void           elf_write(struct Elf *, const char *path);
+struct Elf *elf_read(const char *path);
+struct Elf *elf_parse(const char *path, const unsigned char *image, size_t size);
+void        elf_write(struct Elf *, const char *path);
 /* the bytes of the object as a file */
 unsigned char *elf_pack(struct Elf *, size_t *size);
 
 struct ElfSection *elf_section(const struct Elf *, const char *name);
-struct ElfSection *elf_add_section(struct Elf *, const char *name, uint32_t type, uint64_t flags,
-                                   uint64_t size, uint64_t align, uint64_t entsize);
-struct ElfSymbol  *elf_add_symbol(struct Elf *, const char *name, struct ElfSection *,
-                                  uint8_t bind, uint8_t type);
+struct ElfSection *elf_add_section(
+    struct Elf *,
+    const char *name,
+    uint32_t    type,
+    uint64_t    flags,
+    uint64_t    size,
+    uint64_t    align,
+    uint64_t    entsize
+);
+struct ElfSymbol *
+elf_add_symbol(struct Elf *, const char *name, struct ElfSection *, uint8_t bind, uint8_t type);
 /* symbol i as a symbol table of the file holds it, the dynamic one too. its
  * name points into the string table */
 struct ElfSymbol elf_symbol_in(const struct Elf *, const struct ElfSection *table, size_t i);
@@ -100,10 +107,10 @@ struct ElfSymbol elf_symbol_in(const struct Elf *, const struct ElfSection *tabl
 size_t elf_section_symbol(struct Elf *, struct ElfSection *);
 
 /* the relocations of a section of them */
-size_t             elf_nrelocs(const struct Elf *, const struct ElfSection *);
-struct ElfReloc    elf_reloc(const struct Elf *, const struct ElfSection *, size_t);
-void               elf_set_reloc(const struct Elf *, struct ElfSection *, size_t, struct ElfReloc);
-void               elf_add_reloc(struct Elf *, struct ElfSection *, struct ElfReloc);
+size_t          elf_nrelocs(const struct Elf *, const struct ElfSection *);
+struct ElfReloc elf_reloc(const struct Elf *, const struct ElfSection *, size_t);
+void            elf_set_reloc(const struct Elf *, struct ElfSection *, size_t, struct ElfReloc);
+void            elf_add_reloc(struct Elf *, struct ElfSection *, struct ElfReloc);
 /* a new section for the relocations of target, of the kind with addends */
 struct ElfSection *elf_add_relocs(struct Elf *, struct ElfSection *target);
 /* the section of the relocations that apply to target, or null */

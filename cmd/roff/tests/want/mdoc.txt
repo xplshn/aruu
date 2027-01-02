@@ -1,0 +1,86 @@
+FROB(1)                    General Commands Manual                     FROB(1)
+
+NAME
+     frob, unfrob - turn things over
+
+SYNOPSIS
+     frob [-46v] [-o file[,file]] [--width=n] thing ...
+     unfrob [file ...]
+
+DESCRIPTION
+     frob turns every thing over (see turn(1)), once.
+
+     The options are:
+
+     -o file, --output=file
+             Write to file.
+
+     -v      Say “what is done”, and ‘why’.
+
+     -w width
+             An item whose tag spans lines.
+             •   one
+             •   two
+
+           1.  first
+
+           2.  second
+
+   Values
+           Name       Meaning
+           FROB_MAX   the most things
+           EINVAL     a thing which cannot be turned
+
+           if (frob(x))
+                   return;   .Dq not a macro here
+           $ frob -v thing
+
+LIBRARY
+     Standard C Library (libc, -lc)
+
+SYNOPSIS
+     #include <sys/types.h>
+     #include <frob.h>
+
+     extern int frob_errors;
+
+     int
+     frob(const char *thing, int times);
+
+     void
+     frob_each(char **things, size_t n);
+
+EXIT STATUS
+     The frob and unfrob utilities exit 0 on success, and >0 if an error
+     occurs.
+
+RETURN VALUES
+     The frob() function returns the value 0 if successful; otherwise the
+     value -1 is returned and the global variable errno is set to indicate the
+     error.
+
+SEE ALSO
+     turn(1), over(3)
+
+     A. Author and B. Author, “Turning things over”, Journal of Things, 1979.
+
+STANDARDS
+     frob conforms to IEEE Std 1003.1-2008 (“POSIX.1”).
+
+HISTORY
+     A frob first appeared in Version 7 AT&T UNIX and 4.3BSD-Reno, then in
+     NetBSD 1.0.
+
+AUTHORS
+     A. Author <author@example.org>.
+
+CAVEATS
+     [an optional part which spans] lines.  -ox ‘.Pa’ /etc/frob.conf.
+
+NOTES
+     <marked words>.  old function type
+
+                                      centred
+     ragged
+
+aruu                           January 2, 2027                         FROB(1)

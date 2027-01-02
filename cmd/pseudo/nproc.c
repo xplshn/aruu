@@ -16,8 +16,8 @@ usage(void)
 
 // ?man nproc: print the number of available processors
 // ?man arguments: [-a]
-// ?man with no options, prints the number of processors currently
-// ?man online. -a prints the number installed, including any offline
+// ?man With no options, prints the number of processors currently
+// ?man online. -a prints the number installed, including any offline.
 int
 main(int argc, char *argv[])
 {
@@ -26,7 +26,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: count installed processors, not just online ones
+    // ?man -a: Count installed processors, not just online ones.
     case 'a':
       aflag = 1;
       break;

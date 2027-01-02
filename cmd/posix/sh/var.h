@@ -90,15 +90,15 @@ extern int initial_localeisutf8;
  * for unset variables
  */
 
-#define ifsval()    (vifs.text + 4)
-#define ifsset()    ((vifs.flags & VUNSET) == 0)
-#define mailval()   (vmail.text + 5)
-#define mpathval()  (vmpath.text + 9)
-#define pathval()   (vpath.text + 5)
-#define ps1val()    (vps1.text + 4)
-#define ps2val()    (vps2.text + 4)
-#define ps4val()    (vps4.text + 4)
-#define optindval() (voptind.text + 7)
+#define ifsval()      (vifs.text + 4)
+#define ifsset()      ((vifs.flags & VUNSET) == 0)
+#define mailval()     (vmail.text + 5)
+#define mpathval()    (vmpath.text + 9)
+#define pathval()     (vpath.text + 5)
+#define ps1val()      (vps1.text + 4)
+#define ps2val()      (vps2.text + 4)
+#define ps4val()      (vps4.text + 4)
+#define optindval()   (voptind.text + 7)
 #define histsizeval() (vhistsize.text + 9)
 
 #define mpathset()    ((vmpath.flags & VUNSET) == 0)

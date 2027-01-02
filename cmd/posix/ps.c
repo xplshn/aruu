@@ -428,9 +428,8 @@ show(const struct procinfo *p, void *arg)
     if (i == nchosen - 1)
       at += (size_t)snprintf(line + at, sizeof line - at, "%s%s", i ? " " : "", cell);
     else
-      at += (size_t)snprintf(
-          line + at, sizeof line - at, "%s%*s", i ? " " : "", chosen[i]->width, cell
-      );
+      at += (size_t
+      )snprintf(line + at, sizeof line - at, "%s%*s", i ? " " : "", chosen[i]->width, cell);
     if (at >= sizeof line)
       at = sizeof line - 1;
   }
@@ -451,70 +450,70 @@ usage(void)
 }
 
 // ?man ps: report process status
-// ?man ps writes information about processes: by default those of the
-// ?man invoker on the terminal it was run from. the processes of every
-// ?man kernel it has a process table backend for are written the same
+// ?man Ps writes information about processes: by default those of the
+// ?man invoker on the terminal it was run from. The processes of every
+// ?man kernel it has a process table backend for are written the same.
 int
 main(int argc, char *argv[])
 {
-  char          *name;
-  int            i;
+  char *name;
+  int   i;
 
   ARGBEGIN
   {
-    // ?man -A: every process
+    // ?man -A: Every process.
     case 'A':
       flags |= PS_A;
       break;
-    // ?man -e: every process, as -A
+    // ?man -e: Every process, as -A.
     case 'e':
       flags |= PS_A;
       break;
-    // ?man -a: the processes with a terminal that are not session leaders
+    // ?man -a: The processes with a terminal that are not session leaders.
     case 'a':
       flags |= PS_a;
       break;
-    // ?man -d: every process but the session leaders
+    // ?man -d: Every process but the session leaders.
     case 'd':
       flags |= PS_d;
       break;
-    // ?man -f: a full listing, with the owner, the parent and the start
+    // ?man -f: A full listing, with the owner, the parent and the start.
     case 'f':
       flags |= PS_f;
       break;
-    // ?man -l: a long listing
+    // ?man -l: A long listing.
     case 'l':
       flags |= PS_l;
       break;
-    // ?man -n: accepted and ignored, the name list of the system is not used
+    // ?man -n: Accepted and ignored, the name list of the system is not used.
     case 'n':
       (void)EARGF(usage());
       break;
-    // ?man -o:format: the columns written, keywords with an optional =header
+    // ?man -o format: The columns written, keywords with an optional =header.
     case 'o':
       add_format(EARGF(usage()));
       break;
-    // ?man -p:proclist: only these processes
+    // ?man -p proclist: Only these processes.
     case 'p':
       add_list(&pids, EARGF(usage()));
       break;
-    // ?man -t:termlist: only the processes on these terminals
+    // ?man -t termlist: Only the processes on these terminals.
     case 't':
       add_list(&ttys, EARGF(usage()));
       break;
-    // ?man -u:userlist: only the processes of these effective users
+    // ?man -u userlist: Only the processes of these effective users.
     case 'u':
       add_list(&users, EARGF(usage()));
       break;
-    // ?man -U:userlist: only the processes of these real users
+    // ?man -U userlist: Only the processes of these real users.
     case 'U':
       add_list(&ruser, EARGF(usage()));
       break;
-    // ?man -g:sidlist: only the processes of these sessions
+    // ?man -g sidlist: Only the processes of these sessions.
     case 'g':
       add_list(&sids, EARGF(usage()));
       break;
-    // ?man -G:grouplist: only the processes of these real groups
+    // ?man -G grouplist: Only the processes of these real groups.
     case 'G':
       add_list(&rgroups, EARGF(usage()));
       break;
@@ -579,9 +578,8 @@ main(int argc, char *argv[])
       if (i == nchosen - 1)
         at += (size_t)snprintf(head + at, sizeof head - at, "%s%s", i ? " " : "", headers[i]);
       else
-        at += (size_t)snprintf(
-            head + at, sizeof head - at, "%s%*s", i ? " " : "", chosen[i]->width, headers[i]
-        );
+        at += (size_t
+        )snprintf(head + at, sizeof head - at, "%s%*s", i ? " " : "", chosen[i]->width, headers[i]);
       if (at >= sizeof head)
         at = sizeof head - 1;
     }

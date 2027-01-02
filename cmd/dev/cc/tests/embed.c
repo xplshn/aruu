@@ -1,7 +1,7 @@
 /* #embed and __has_embed. the file embedded is this one, whose first bytes open its comment */
 #include "t.h"
 
-#define TWO 2
+#define TWO  2
 #define SELF "embed.c"
 
 static const unsigned char all[] = {
@@ -11,9 +11,9 @@ static const unsigned char two[] = {
 #embed "embed.c" limit(TWO)
 };
 static const unsigned char named[] = {
-#embed SELF __limit__(TWO + 1)
-};
-static const int framed[] = {
+#embed SELF                __limit__(TWO + 1)
+               };
+static const int           framed[] = {
 #embed "embed.c" limit(1) prefix(7, ) suffix(, 9)
 };
 static const int none[] = {

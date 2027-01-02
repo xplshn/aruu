@@ -84,8 +84,8 @@ headers_stale(struct Inst *inst)
   return stale;
 }
 
-/* the time a step's inputs are compared with. a restat step whose output is still as it left it is judged by
- * the input time it ran with (see restat_finish), every other output by its own time */
+/* the time a step's inputs are compared with. a restat step whose output is still as it left it is
+ * judged by the input time it ran with (see restat_finish), every other output by its own time */
 static int64_t
 judge_time(const struct Inst *inst)
 {
@@ -191,12 +191,13 @@ build_cmd(struct Inst *inst, struct Rule *r)
   }
 }
 
-/* a file a rule makes is a dependency on that rule, as (rule NAME) is: the producer is run when the file is out
- * of date, not only when the file is missing. a file that exists and that nothing makes is not a dependency */
+/* a file a rule makes is a dependency on that rule, as (rule NAME) is: the producer is run when the
+ * file is out of date, not only when the file is missing. a file that exists and that nothing makes
+ * is not a dependency */
 static void
 depend_on_producer(int inst_idx, const char *path)
 {
-  struct Rule    *prod = rule_find_output(path);
+  struct Rule    *prod  = rule_find_output(path);
   struct KvStore *saved = local_overlay;
 
   if (!prod)
@@ -256,12 +257,16 @@ resolve_input_token(int inst_idx, const char *raw, int only_dep)
     sl_split(&pieces, exp);
     for (i = 0; i < pieces.n; i++) {
       const char *path = pieces.v[i];
-      /* the producer of a file is a step of its own, scheduled before this one (depend_on_producer), so a
-       * cycle of files is found like a cycle of rules and a query runs nothing. an order-only name nothing
-       * makes would never be waited for, so a typo of a rule is said here */
-      if (only_dep && !file_exists(path) && !rule_find_output(path) && !rule_find_produces(base_of(path)))
+      /* the producer of a file is a step of its own, scheduled before this one
+       * (depend_on_producer), so a cycle of files is found like a cycle of rules and a query runs
+       * nothing. an order-only name nothing makes would never be waited for, so a typo of a rule is
+       * said here */
+      if (only_dep && !file_exists(path) && !rule_find_output(path)
+          && !rule_find_produces(base_of(path)))
         eprintf(
-            "manifest: '%s' after '%s': names no rule, group or file\n", rules[insts[inst_idx].rule_idx].name, path
+            "manifest: '%s' after '%s': names no rule, group or file\n",
+            rules[insts[inst_idx].rule_idx].name,
+            path
         );
       depend_on_producer(inst_idx, path);
       if (only_dep)
@@ -403,11 +408,11 @@ expand_rule(const char *name)
     for (i = 0; i < matches.n; i++) {
       const char    *match = matches.v[i];
       const char    *base  = base_of(match);
-      char           *dir, *stem, *basestem, *ext, *unused, *ident, *pieces;
-      struct KvStore  ov;
-      int             idx;
-      struct Inst    *inst;
-      size_t          mlen = strlen(match) + 1;
+      char          *dir, *stem, *basestem, *ext, *unused, *ident, *pieces;
+      struct KvStore ov;
+      int            idx;
+      struct Inst   *inst;
+      size_t         mlen = strlen(match) + 1;
 
       if (sl_has(&r->skip, base))
         continue;
@@ -416,7 +421,8 @@ expand_rule(const char *name)
       if (r->require_marker && r->require_marker[0] && !file_contains(match, r->require_marker))
         continue;
 
-      /* every piece is a part of match or of base, so a buffer of the length of match holds each one whole */
+      /* every piece is a part of match or of base, so a buffer of the length of match holds each
+       * one whole */
       pieces   = emalloc(6 * mlen);
       dir      = pieces;
       stem     = pieces + mlen;
@@ -443,7 +449,8 @@ expand_rule(const char *name)
       kv_set_raw(&ov, "STEM", stem);
       kv_set_raw(&ov, "BASESTEM", basestem);
       kv_set_raw(&ov, "IDENT", ident);
-      /* a main.c is the program of its directory, so its man page takes the name of the directory */
+      /* a main.c is the program of its directory, so its man page takes the name of the directory
+       */
       kv_set_raw(&ov, "PAGE", strcmp(basestem, "main") == 0 ? base_of(dir) : basestem);
       free(pieces);
       local_overlay = &ov;

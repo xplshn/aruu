@@ -70,19 +70,19 @@ enum {
 };
 
 struct Symbol {
-  const char    *name;
-  struct Object *obj;  /* that defines it, or first referred to it */
-  struct InSec  *sec;  /* NULL for absolute and script symbols */
-  struct OutSec *osec; /* the section a script symbol is in */
-  uint64_t       value, size, align;
-  uint8_t        kind, binding, type, visibility;
-  uint8_t        strong_ref, ref, script, used;
-  uint8_t        preemptible;      /* a name a program may define in its place */
-  uint32_t       got, gottp, iplt; /* index + 1 */
-  uint32_t       tlsgd, tlsdesc;   /* index + 1, of a got pair */
-  uint32_t       stub;             /* index + 1, to call what is bound at load */
-  uint32_t       dynindex;         /* in the dynamic symbols */
-  uint32_t       out;              /* index in the output symbol table */
+  const char     *name;
+  struct Object  *obj;  /* that defines it, or first referred to it */
+  struct InSec   *sec;  /* NULL for absolute and script symbols */
+  struct OutSec  *osec; /* the section a script symbol is in */
+  uint64_t        value, size, align;
+  uint8_t         kind, binding, type, visibility;
+  uint8_t         strong_ref, ref, script, used;
+  uint8_t         preemptible;      /* a name a program may define in its place */
+  uint32_t        got, gottp, iplt; /* index + 1 */
+  uint32_t        tlsgd, tlsdesc;   /* index + 1, of a got pair */
+  uint32_t        stub;             /* index + 1, to call what is bound at load */
+  uint32_t        dynindex;         /* in the dynamic symbols */
+  uint32_t        out;              /* index in the output symbol table */
   struct Archive *archive;
   size_t          member; /* offset in the archive */
   struct Symbol  *next;   /* in the order first seen */
@@ -99,15 +99,15 @@ bound_at_load(const struct Symbol *s)
 enum { HASH_SYSV = 1, HASH_GNU = 2 };
 
 struct Options {
-  const char  *output, *entry, *map, *soname, *interp, *rpath;
-  int          shared, bsymbolic, hash_style;
-  int          exclude_libs; /* what archives define is not offered */
-  int          pie; /* a program that may be put anywhere */
-  int          dynamic; /* a loader adjusts what is made, and binds its names */
-  int          export_dynamic, no_undefined;
-  int          machine; /* 0 until an input or -m says */
-  int          relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
-  int          whole_archive, allow_multiple, nmagic, omagic, exec_stack;
+  const char *output, *entry, *map, *soname, *interp, *rpath;
+  int         shared, bsymbolic, hash_style;
+  int         exclude_libs; /* what archives define is not offered */
+  int         pie;          /* a program that may be put anywhere */
+  int         dynamic;      /* a loader adjusts what is made, and binds its names */
+  int         export_dynamic, no_undefined;
+  int         machine; /* 0 until an input or -m says */
+  int         relocatable, emit_relocs, gc, strip, strip_debug, build_id, merge;
+  int         whole_archive, allow_multiple, nmagic, omagic, exec_stack;
   /* a partial link puts the members of its groups with the rest, and temporary labels stay */
   int          force_groups, discard_none;
   int          static_libs; /* -l takes no shared object */
@@ -123,15 +123,15 @@ extern struct Symbol     *symbols; /* in the order first seen */
 extern int                errors;
 extern const struct Arch *arch;
 
-void error(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void          error(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 noreturn void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 /* input.c */
 extern const char **needed; /* the shared objects the loader is asked for */
 extern size_t       nneeded;
-void input_file(const char *path, int searched);
-void input_library(const char *name);
-void input_member(struct Archive *, size_t offset);
+void                input_file(const char *path, int searched);
+void                input_library(const char *name);
+void                input_member(struct Archive *, size_t offset);
 /* one section of the linker itself, placed by the script like any other */
 struct InSec *internal_section(const char *name, uint32_t type, uint64_t flags, uint64_t align);
 
@@ -139,11 +139,19 @@ struct InSec *internal_section(const char *name, uint32_t type, uint64_t flags, 
 struct Symbol *symbol_get(const char *name);
 struct Symbol *symbol_find(const char *name);
 /* a global of an object. shndx is what the object says */
-struct Symbol *symbol_add(struct Object *, const char *name, int binding, int type, int visibility,
-                          uint32_t shndx, uint64_t value, uint64_t size);
-void           symbol_lazy(const char *name, struct Archive *, size_t member);
-void           symbol_require(struct Symbol *, struct Object *);
-void           symbol_shared(const char *name, int type);
+struct Symbol *symbol_add(
+    struct Object *,
+    const char *name,
+    int         binding,
+    int         type,
+    int         visibility,
+    uint32_t    shndx,
+    uint64_t    value,
+    uint64_t    size
+);
+void symbol_lazy(const char *name, struct Archive *, size_t member);
+void symbol_require(struct Symbol *, struct Object *);
+void symbol_shared(const char *name, int type);
 /* takes the archive members that are asked for until none is */
 void     symbols_resolve(void);
 uint64_t symbol_address(const struct Symbol *, int64_t addend);
@@ -157,12 +165,12 @@ const char    *script_default(void);
 
 /* layout.c */
 /* marks the sections that the script says KEEP of */
-void     layout_keep(void);
+void           layout_keep(void);
 struct OutSec *output_named(const char *name);
-uint64_t layout_address(const struct InSec *);
-void     layout_prepare(void);
-void     layout(void);
-void     layout_map(const char *path);
+uint64_t       layout_address(const struct InSec *);
+void           layout_prepare(void);
+void           layout(void);
+void           layout_map(const char *path);
 
 /* reloc.c */
 void relocs_scan(void);
@@ -186,11 +194,11 @@ uint64_t tls_align(void);
 uint64_t got_address(void);
 
 /* dynamic.c: what a loader finds and binds by */
-void          dynamic_asked(const char *name);
-void          dynamic_leave(void);
+void dynamic_asked(const char *name);
+void dynamic_leave(void);
 /* before anything is dropped: marks the names of a shared object that a program
  * may take the place of */
-void          dynamic_names(void);
+void dynamic_names(void);
 /* whether a loader may be asked for a definition by name */
 int           dynamic_offers(const struct Symbol *);
 struct InSec *interp_section(void);

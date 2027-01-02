@@ -407,7 +407,7 @@ usage(void)
 
 // ?man sort: sort lines
 // ?man arguments: -Cbcdfimnru
-// ?man sort or merge lines of text files
+// ?man Sort or merge lines of text files.
 int
 main(int argc, char *argv[])
 {
@@ -419,35 +419,35 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -C: specify option flag
+    // ?man -C: Check the order, and say only by the status.
     case 'C':
       Cflag = 1;
       break;
-    // ?man -b: specify block size or base directory
+    // ?man -b: Ignore leading blanks.
     case 'b':
       global_flags |= MOD_STARTB | MOD_ENDB;
       break;
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Check that the input is sorted.
     case 'c':
       cflag = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d: Compare letters, digits and blanks only.
     case 'd':
       global_flags |= MOD_D;
       break;
-    // ?man -f: force the operation
+    // ?man -f: Take no account of case.
     case 'f':
       global_flags |= MOD_F;
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Compare printable characters only.
     case 'i':
       global_flags |= MOD_I;
       break;
-    // ?man -k:str: specify option flag
+    // ?man -k key: Sort by a field, given as start[,end].
     case 'k':
       addkeydef(EARGF(usage()), global_flags);
       break;
-    // ?man -m: specify mode or limit
+    // ?man -m: Merge files which are sorted already.
     case 'm':
       /* more or less for free, but for performance-reasons,
        * we should keep this flag in mind and maybe some later
@@ -455,37 +455,37 @@ main(int argc, char *argv[])
        * while merging large sorted files
        */
       break;
-    // ?man -n: print line numbers or counts
+    // ?man -n: Compare as numbers.
     case 'n':
       global_flags |= MOD_N;
       break;
-    // ?man -o:file: specify output file
+    // ?man -o file: Write to the file, which may be one of the inputs.
     case 'o':
       outfile = EARGF(usage());
       break;
-    // ?man -r: operate recursively
+    // ?man -r: Reverse the order.
     case 'r':
       global_flags |= MOD_R;
       break;
 #if FEATURE_SORT_STABLE
-    // ?man -s: silent mode or print summary
+    // ?man -s: Keep the order of lines which compare equal.
     case 's':
       sflag = 1;
       break;
 #endif
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t separator: Fields are separated by this string.
     case 't':
       fieldsep = EARGF(usage());
       if (!*fieldsep)
         eprintf("empty delimiter\n");
       fieldseplen = unescape(fieldsep);
       break;
-    // ?man -u: unbuffered output
+    // ?man -u: Write one line of each run which compares equal.
     case 'u':
       uflag = 1;
       break;
 #if FEATURE_SORT_BIG
-    // ?man -z: specify option flag
+    // ?man -z: Lines end with a zero byte.
     case 'z':
       zflag = 1;
       break;

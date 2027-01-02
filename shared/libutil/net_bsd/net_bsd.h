@@ -1,5 +1,6 @@
-/* what net_bsd.c asks of one system, a file each: netvlan, netbridge, netaddr6, netfib (_fbsd where the
- * system has the facility, _other where it does not, which says ENOTSUP). net_bsd.c gives them its ioctls */
+/* what net_bsd.c asks of one system, a file each: netvlan, netbridge, netaddr6, netfib (_fbsd where
+ * the system has the facility, _other where it does not, which says ENOTSUP). net_bsd.c gives them
+ * its ioctls */
 #ifndef NET_BSD_H
 #define NET_BSD_H
 
@@ -25,8 +26,8 @@ int net_bsd_vlan_set(const char *made, unsigned under, int tag);
 int net_bsd_bridge_set(const char *name, const char *master);
 /* an inet6 address added, replaced or removed */
 int net_bsd_addr6(enum NetChange op, const struct NetAddrEntry *e, const char *name);
-/* the routing table fib read by sysctl (mib[5]) and by a routing socket: ENOTSUP for any but the main one
- * where the system has one table */
+/* the routing table fib read by sysctl (mib[5]) and by a routing socket: ENOTSUP for any but the
+ * main one where the system has one table */
 int net_bsd_fib_mib(int fib, int mib[7]);
 int net_bsd_fib_socket(int s, int fib);
 

@@ -488,15 +488,13 @@ bogometercmd(int argc, char **argv)
 int
 boguscmd(int argc __unused, char **argv __unused)
 {
-  printf(
-      "BOGOSITY n. The degree to which something is BOGUS. Measured with a\n"
-      "bogometer, in units of the microLenat (uL).\n"
-      "\n"
-      "BOGUS adj. 1. Non-functional. \"Your patches are bogus.\"\n"
-      "2. Useless. \"OPCON is a bogus program.\"\n"
-      "3. False. \"Your arguments are bogus.\"\n"
-      "4. Incorrect. \"That algorithm is bogus.\"\n"
-      "5. Silly. \"Stop writing those bogus sagas.\"\n"
-  );
+  printf("BOGOSITY n. The degree to which something is BOGUS. Measured with a\n"
+         "bogometer, in units of the microLenat (uL).\n"
+         "\n"
+         "BOGUS adj. 1. Non-functional. \"Your patches are bogus.\"\n"
+         "2. Useless. \"OPCON is a bogus program.\"\n"
+         "3. False. \"Your arguments are bogus.\"\n"
+         "4. Incorrect. \"That algorithm is bogus.\"\n"
+         "5. Silly. \"Stop writing those bogus sagas.\"\n");
   return 0;
 }

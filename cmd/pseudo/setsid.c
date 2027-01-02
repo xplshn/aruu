@@ -16,7 +16,7 @@ usage(void)
 
 // ?man setsid: run in new session
 // ?man arguments: cmd [arg ...]
-// ?man run a program in a new session
+// ?man Run a program in a new session.
 int
 main(int argc, char *argv[])
 {
@@ -24,7 +24,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -f: force the operation
+    // ?man -f: Fork even when not the leader of a process group.
     case 'f':
       fflag = 1;
       break;

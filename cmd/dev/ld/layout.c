@@ -77,8 +77,8 @@ file_matches(const char *pattern, const struct Object *o)
   colon = strchr(pattern, ':');
   if (colon && o->member) {
     char *archive = estrndup(pattern, colon - pattern);
-    int   yes     = (!*archive || matches(archive, o->file))
-              && (!colon[1] || matches(colon + 1, o->member));
+    int   yes =
+        (!*archive || matches(archive, o->file)) && (!colon[1] || matches(colon + 1, o->member));
 
     free(archive);
     return yes;
@@ -183,9 +183,9 @@ next_section(struct Object *o, struct InSec *s)
   return s + 1 < o->sec + o->nsec ? s + 1 : NULL;
 }
 
-#define EACH_SECTION(o, s)                                                                    \
-  for (int i_ = 0; i_ < 2; ++i_)                                                              \
-    for (struct Object *o = i_ ? internal : objects; o; o = i_ ? NULL : o->next)              \
+#define EACH_SECTION(o, s)                                                                         \
+  for (int i_ = 0; i_ < 2; ++i_)                                                                   \
+    for (struct Object *o = i_ ? internal : objects; o; o = i_ ? NULL : o->next)                   \
       for (struct InSec *s = first_section(o); s; s = next_section(o, s))
 
 static int
@@ -201,7 +201,7 @@ collect(struct Stmt *st, struct OutSec *out)
 
   for (size_t k = 0; k < st->nwanted;) {
     size_t from = list.n, end = k + 1;
-    int    how  = st->wanted[k].sort;
+    int    how = st->wanted[k].sort;
 
     /* patterns that ask for no order are matched in one pass */
     while (!how && end < st->nwanted && !st->wanted[end].sort)
@@ -289,7 +289,7 @@ orphan(struct InSec *s)
 {
   struct Stmt  *st = stmt_new(ST_OUTPUT), *in = stmt_new(ST_INPUT);
   struct Stmt **at = NULL;
-  int           r  = rank(s->flags, s->type), best = -1;
+  int           r = rank(s->flags, s->type), best = -1;
 
   st->out         = outsec_new(s->name);
   st->out->orphan = 1;
@@ -478,8 +478,7 @@ referred(struct Stmt *st)
   for (; st; st = st->next) {
     if (st->kind == ST_OUTPUT)
       found |= referred(st->out->body);
-    else if (st->kind == ST_ASSIGN
-             && (!st->provide || ((s = symbol_find(st->name)) && s->ref)))
+    else if (st->kind == ST_ASSIGN && (!st->provide || ((s = symbol_find(st->name)) && s->ref)))
       found |= refer(st->expr);
   }
   return found;
@@ -506,7 +505,7 @@ declare_bounds(void)
   script_symbol("__executable_start", 1, 1);
   script_symbol("_GLOBAL_OFFSET_TABLE_", 1, 1);
   for (struct Symbol *s = symbols; s; s = s->next) {
-    const char *name = !strncmp(s->name, "__start_", 8) ? s->name + 8
+    const char *name = !strncmp(s->name, "__start_", 8)  ? s->name + 8
                        : !strncmp(s->name, "__stop_", 7) ? s->name + 7
                                                          : NULL;
 
@@ -737,10 +736,10 @@ bare(const struct OutSec *o)
 static void
 place(struct OutSec *o, uint64_t *dot)
 {
-  struct Region *r       = o->region ? region_find(o->region) : NULL;
-  int            alloc   = !!(o->flags & SHF_ALLOC);
-  uint64_t       start   = 0, at = 0, align = o->alignment, lma;
-  uint64_t       sub     = o->subalign ? evaluate(o->subalign, *dot) : 0;
+  struct Region *r     = o->region ? region_find(o->region) : NULL;
+  int            alloc = !!(o->flags & SHF_ALLOC);
+  uint64_t       start = 0, at = 0, align = o->alignment, lma;
+  uint64_t       sub = o->subalign ? evaluate(o->subalign, *dot) : 0;
 
   if (o->align) {
     uint64_t a = evaluate(o->align, *dot);
@@ -913,15 +912,15 @@ congruent(uint64_t pos, uint64_t vma)
 static uint64_t
 segments_named(void)
 {
-  uint64_t pos = ehdr_size() + script.nphdr * phdr_size(), end = pos;
-  const char *const *use = NULL;
+  uint64_t           pos = ehdr_size() + script.nphdr * phdr_size(), end = pos;
+  const char *const *use  = NULL;
   int                nuse = 0, empty[MAX_SEGMENTS];
 
   for (size_t i = 0; i < script.nphdr; ++i) {
     struct PhdrSpec *p = &script.phdr[i];
-    struct Segment  *s = new_segment(p->type,
-                                     p->flags ? evaluate(p->flags, 0) : 0,
-                                     p->type == PT_LOAD ? opt.maxpage : 1);
+    struct Segment  *s = new_segment(
+        p->type, p->flags ? evaluate(p->flags, 0) : 0, p->type == PT_LOAD ? opt.maxpage : 1
+    );
 
     empty[i] = 1;
     if (p->phdrs && !p->filehdr) {
@@ -1001,8 +1000,8 @@ segments_made(void)
       load      = new_segment(PT_LOAD, PF_R, opt.maxpage);
       load->vma = load->lma = first_dot - headers_size;
       load->filesz = load->memsz = headers_size;
-      end       = first_dot;
-      empty     = 0;
+      end                        = first_dot;
+      empty                      = 0;
       ++count;
     }
     break;
@@ -1029,8 +1028,11 @@ segments_made(void)
             || o->vma >= align_up(end, opt.maxpage) + opt.maxpage
             || (nobits && o->type != SHT_NOBITS);
     if (start) {
-      load      = new_segment(PT_LOAD, opt.omagic ? PF_R | PF_W | PF_X : flags,
-                              opt.nmagic || opt.omagic ? 16 : opt.maxpage);
+      load = new_segment(
+          PT_LOAD,
+          opt.omagic ? PF_R | PF_W | PF_X : flags,
+          opt.nmagic || opt.omagic ? 16 : opt.maxpage
+      );
       empty     = 1;
       nobits    = 0;
       o->offset = congruent(pos, o->vma);
@@ -1044,7 +1046,7 @@ segments_made(void)
         load->vma    = o->vma - below;
         load->lma    = o->lma - below;
         load->filesz = load->memsz = headers_size;
-        empty        = 0;
+        empty                      = 0;
       }
     } else {
       o->offset = load->offset + (o->vma - load->vma);
@@ -1113,14 +1115,14 @@ layout(void)
   size_t guess = 8;
 
   for (pass = 0; pass < PASSES; ++pass) {
-    uint64_t       dot = 0, end;
+    uint64_t       dot  = 0, end;
     struct OutSec *last = NULL;
 
-    changed      = 0;
-    load_delta   = 0;
-    first_dot    = 0;
-    headers_size = opt.relocatable ? 0
-                                   : ehdr_size() + (script.nphdr ? script.nphdr : guess) * phdr_size();
+    changed    = 0;
+    load_delta = 0;
+    first_dot  = 0;
+    headers_size =
+        opt.relocatable ? 0 : ehdr_size() + (script.nphdr ? script.nphdr : guess) * phdr_size();
     if (!script.has_sections && !opt.relocatable)
       dot = opt.image_base + headers_size;
     for (size_t i = 0; i < script.nregion; ++i)
@@ -1137,10 +1139,13 @@ layout(void)
           } else {
             /* "name = ." belongs to the section the script just ended, or to
              * the first one when none has */
-            assign(st, evaluate(st->expr, dot),
-                   st->expr->op != E_DOT ? NULL
-                   : last                ? last
-                                         : first_loaded());
+            assign(
+                st,
+                evaluate(st->expr, dot),
+                st->expr->op != E_DOT ? NULL
+                : last                ? last
+                                      : first_loaded()
+            );
           }
           break;
         case ST_ASSERT:
@@ -1227,13 +1232,19 @@ layout_map(const char *path)
   for (struct OutSec *o = outputs; o; o = o->next) {
     if (!kept(o))
       continue;
-    fprintf(f, "%016llx %-10llu %s\n", (unsigned long long)o->vma, (unsigned long long)o->size,
-            o->name);
+    fprintf(
+        f, "%016llx %-10llu %s\n", (unsigned long long)o->vma, (unsigned long long)o->size, o->name
+    );
     for (struct Stmt *b = o->body; b; b = b->next)
       for (size_t i = 0; b->kind == ST_INPUT && i < b->nin; ++i)
-        fprintf(f, "%016llx %-10llu   %s %s\n",
-                (unsigned long long)layout_address(b->in[i]), (unsigned long long)b->in[i]->size,
-                b->in[i]->name, b->in[i]->obj->name);
+        fprintf(
+            f,
+            "%016llx %-10llu   %s %s\n",
+            (unsigned long long)layout_address(b->in[i]),
+            (unsigned long long)b->in[i]->size,
+            b->in[i]->name,
+            b->in[i]->obj->name
+        );
   }
   if (f != stdout && fclose(f))
     fatal("cannot write %s:", path);

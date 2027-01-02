@@ -250,7 +250,14 @@ read_line(struct MagicRun *r, const struct MagicLine *l, unsigned char *buf, siz
 /* whether a far group can still match: its top test holds on the bytes read
  * so far, and then its continuations are read too. -1 on error, else 1 or 0 */
 static int
-far_alive(struct MagicRun *r, const struct MagicGroup *g, unsigned char *buf, size_t have, size_t n, const struct MagicBuf *b)
+far_alive(
+    struct MagicRun         *r,
+    const struct MagicGroup *g,
+    unsigned char           *buf,
+    size_t                   have,
+    size_t                   n,
+    const struct MagicBuf   *b
+)
 {
   struct MagicCursor *c;
   struct MagicLine   *v;

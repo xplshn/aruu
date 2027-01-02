@@ -29,8 +29,8 @@ static uint32_t      *verdef_names;
 static uint32_t       nbuckets, nmask, soname_at, rpath_at, nnamed, ws;
 static struct InSec  *interp;
 /* what the shared objects linked against leave to be defined */
-static const char   **asked;
-static size_t         nasked;
+static const char **asked;
+static size_t       nasked;
 
 void
 dynamic_asked(const char *name)
@@ -246,8 +246,9 @@ at_index(size_t i)
 }
 
 static struct InSec *
-table(const char *name, uint32_t type, uint64_t flags, uint64_t align, uint64_t size,
-      uint32_t entsize)
+table(
+    const char *name, uint32_t type, uint64_t flags, uint64_t align, uint64_t size, uint32_t entsize
+)
 {
   struct InSec *s = internal_section(name, type, SHF_ALLOC | flags, align);
 
@@ -288,7 +289,7 @@ dynamic_prepare(void)
   if (opt.interp && !opt.shared) {
     size_t n = strlen(opt.interp) + 1;
 
-    interp       = table(".interp", SHT_PROGBITS, 0, 1, n, 0);
+    interp = table(".interp", SHT_PROGBITS, 0, 1, n, 0);
     memcpy(interp->data, opt.interp, n);
   }
   collect();
@@ -329,8 +330,7 @@ dynamic_prepare(void)
       ;
     gnu = table(".gnu.hash", SHT_GNU_HASH, 0, ws, 16 + nmask * ws + (nbuckets + nexports) * 4, 0);
   }
-  dynsym = table(".dynsym", SHT_DYNSYM, 0, ws, count() * (ws == 8 ? 24 : 16),
-                 ws == 8 ? 24 : 16);
+  dynsym = table(".dynsym", SHT_DYNSYM, 0, ws, count() * (ws == 8 ? 24 : 16), ws == 8 ? 24 : 16);
   dynstr = table(".dynstr", SHT_STRTAB, 0, 1, nnames, 0);
   memcpy(dynstr->data, names, nnames);
   if (nnamed) {
@@ -408,10 +408,10 @@ fill_sysv(void)
 static void
 fill_gnu(void)
 {
-  uint8_t  *filter  = gnu->data + 16, *buckets = filter + nmask * ws,
-           *chains  = buckets + 4 * nbuckets;
-  uint64_t *words   = ecalloc(nmask, sizeof(*words));
-  uint32_t  bits    = ws * 8;
+  uint8_t *filter = gnu->data + 16, *buckets = filter + nmask * ws,
+          *chains = buckets + 4 * nbuckets;
+  uint64_t *words = ecalloc(nmask, sizeof(*words));
+  uint32_t  bits  = ws * 8;
 
   wr(gnu->data, nbuckets, 4);
   wr(gnu->data + 4, 1 + nimports, 4); /* the first symbol that is found by name */

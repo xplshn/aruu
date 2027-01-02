@@ -30,13 +30,13 @@ struct StrList {
   int    cap;
 };
 
-void        sl_push(struct StrList *sl, const char *s);
-int         sl_has(struct StrList *sl, const char *s);
-void        sl_split(struct StrList *sl, const char *s);
-char       *sl_join(struct StrList *sl);
-char      **sl_argv(struct StrList *sl);
-const char *base_of(const char *path);
-noreturn void        child_execvp(char **av);
+void          sl_push(struct StrList *sl, const char *s);
+int           sl_has(struct StrList *sl, const char *s);
+void          sl_split(struct StrList *sl, const char *s);
+char         *sl_join(struct StrList *sl);
+char        **sl_argv(struct StrList *sl);
+const char   *base_of(const char *path);
+noreturn void child_execvp(char **av);
 
 struct Kv {
   char *key;
@@ -157,13 +157,13 @@ struct Rule {
   const char    *workdir;
   int            phony;
   int            redirect;
-  int            restat; /* the producer may leave its output as it was: what builds from it stays */
-  int            pool;   /* 1 + its index in pools, 0 for none */
-  const char    *produces;
-  const char    *description;
-  const char    *depfile; /* what the step writes, naming the files it read: a make rule */
-  const char    *member_of;
-  const char    *member_alias;
+  int         restat; /* the producer may leave its output as it was: what builds from it stays */
+  int         pool;   /* 1 + its index in pools, 0 for none */
+  const char *produces;
+  const char *description;
+  const char *depfile; /* what the step writes, naming the files it read: a make rule */
+  const char *member_of;
+  const char *member_alias;
   struct StrList features;
 
   int *inst_idx;
@@ -185,16 +185,17 @@ struct Meta {
 struct Template {
   const char    *name;
   struct StrList params;
-  struct StrList defaults; /* what a parameter is when its argument is left out, a word for each parameter */
-  int            ndefault; /* the last of the parameters that are not rest may be left out */
-  int            rest;     /* the index of the parameter that takes every argument left, or -1 */
-  struct SNode  *body;
+  struct StrList
+      defaults; /* what a parameter is when its argument is left out, a word for each parameter */
+  int ndefault; /* the last of the parameters that are not rest may be left out */
+  int rest;     /* the index of the parameter that takes every argument left, or -1 */
+  struct SNode *body;
 };
 
 /* at most depth steps of a pool run at once, as in ninja */
 struct Pool {
   const char *name;
-  int  depth;
+  int         depth;
 };
 
 int pool_use(const char *name, int depth);
@@ -233,10 +234,10 @@ struct Inst {
   const char    *workdir;
   int            phony;
   int            redirect;
-  int            restat; /* the producer may leave its output as it was: what builds from it stays */
-  int            pool;   /* 1 + its index in pools, 0 for none */
-  int            nice_inc; /* what the child adds to its niceness, set by the scheduler */
-  const char    *depfile;
+  int         restat;   /* the producer may leave its output as it was: what builds from it stays */
+  int         pool;     /* 1 + its index in pools, 0 for none */
+  int         nice_inc; /* what the child adds to its niceness, set by the scheduler */
+  const char *depfile;
 
   struct StrList dep_rule_names;
   int           *dep_inst;
@@ -253,57 +254,58 @@ void resolve_deps(void);
 extern struct Inst *insts;
 extern int          ninsts, instscap;
 /* insts[0, nwanted) are what was asked for and its deps, the rest only described */
-extern int          nwanted;
+extern int nwanted;
 
 int64_t mtime_of(const char *path);
-int  file_exists(const char *path);
-int  file_contains(const char *path, const char *needle);
-void brace_expand(const char *pattern, struct StrList *out);
-void glob_expand(const char *pattern, struct StrList *out);
-void glob_all(struct Rule *r, struct StrList *out);
-int  is_wildcard_pattern(const char *pattern);
-int  rule_is_literal(struct Rule *r);
-int  path_claimed_elsewhere(const char *path, struct Rule *self);
-void splitext(const char *base, char *stem, size_t stemsz, char *ext, size_t extsz);
-void to_ident(const char *s, char *out, size_t outsz);
+int     file_exists(const char *path);
+int     file_contains(const char *path, const char *needle);
+void    brace_expand(const char *pattern, struct StrList *out);
+void    glob_expand(const char *pattern, struct StrList *out);
+void    glob_all(struct Rule *r, struct StrList *out);
+int     is_wildcard_pattern(const char *pattern);
+int     rule_is_literal(struct Rule *r);
+int     path_claimed_elsewhere(const char *path, struct Rule *self);
+void    splitext(const char *base, char *stem, size_t stemsz, char *ext, size_t extsz);
+void    to_ident(const char *s, char *out, size_t outsz);
 
-pid_t spawn_inst(struct Inst *inst, struct StrList *argv);
-pid_t spawn_pipe(struct Inst *inst);
-void  mk_out_dir(const char *out);
-void  announce_inst(struct Inst *inst);
-void  run_inst_sync(int idx);
-void  drop_output(const struct Inst *inst);
-int   cmd_changed(const struct Inst *inst);
-void  cmd_begin(const struct Inst *inst);
-void  cmd_sync(void);
-void  cmd_record(const struct Inst *inst);
-void    restat_finish(const struct Inst *inst, int64_t before, int64_t inmax);
-int64_t newest_input(const struct Inst *inst);
-int     restat_get(const char *out, int64_t *inmax, int64_t *outmtime);
-void    restat_put(const char *out, int64_t inmax, int64_t outmtime);
-void    restat_drop(const char *out);
+pid_t             spawn_inst(struct Inst *inst, struct StrList *argv);
+pid_t             spawn_pipe(struct Inst *inst);
+void              mk_out_dir(const char *out);
+void              announce_inst(struct Inst *inst);
+void              run_inst_sync(int idx);
+void              drop_output(const struct Inst *inst);
+int               cmd_changed(const struct Inst *inst);
+void              cmd_begin(const struct Inst *inst);
+void              cmd_sync(void);
+void              cmd_record(const struct Inst *inst);
+void              restat_finish(const struct Inst *inst, int64_t before, int64_t inmax);
+int64_t           newest_input(const struct Inst *inst);
+int               restat_get(const char *out, int64_t *inmax, int64_t *outmtime);
+void              restat_put(const char *out, int64_t inmax, int64_t outmtime);
+void              restat_drop(const char *out);
 extern const char no_text[];
 void              text_set(const char **dst, const char *s);
-void  run_inst_with_deps(int idx);
-void  materialize_for_read(const char *path);
-char *capture_argv(struct StrList *argv);
+void              run_inst_with_deps(int idx);
+void              materialize_for_read(const char *path);
+char             *capture_argv(struct StrList *argv);
 
-/* what BACKEND=auto means in this build, set by the makefile: auto tries the runner NINJA_TRY names,
- * internal runs ninqu's own executor. a build without the setting keeps the first */
+/* what BACKEND=auto means in this build, set by the makefile: auto tries the runner NINJA_TRY
+ * names, internal runs ninqu's own executor. a build without the setting keeps the first */
 #ifndef NINQU_AUTO
 #define NINQU_AUTO "auto"
 #endif
 
-/* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too */
-#define NINQU_STATE_DIR  ".ninqu"
-#define NINQU_TIMES_FILE NINQU_STATE_DIR "/times"
-#define NINQU_CMDS_FILE  NINQU_STATE_DIR "/commands"
-#define NINQU_CMDS_TMP   NINQU_STATE_DIR "/commands.new"
+/* where ninqu keeps what it learns between runs. ninja gets it as builddir, so its log is there too
+ */
+#define NINQU_STATE_DIR    ".ninqu"
+#define NINQU_TIMES_FILE   NINQU_STATE_DIR "/times"
+#define NINQU_CMDS_FILE    NINQU_STATE_DIR "/commands"
+#define NINQU_CMDS_TMP     NINQU_STATE_DIR "/commands.new"
 #define NINQU_STATE_PARENT "."
-#define NINJA_LOG_FILE   NINQU_STATE_DIR "/.ninja_log"
+#define NINJA_LOG_FILE     NINQU_STATE_DIR "/.ninja_log"
 #define NINQU_RESTATS_FILE NINQU_STATE_DIR "/restats"
-/* what a step that is not on the critical path adds to its niceness, so the chain that decides the wall
- * time gets the cpu first when jobs outnumber cores */
+/* what a step that is not on the critical path adds to its niceness, so the chain that decides the
+ * wall time gets the cpu first when jobs outnumber cores */
 #define NICE_OFF_CRITICAL 5
 
 extern int jobs_n;

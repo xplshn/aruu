@@ -10,9 +10,9 @@ struct Out {
   size_t   n, cap;
 };
 
-void   out(struct Out *, const void *, size_t);
-void   out_le(struct Out *, uint64_t, int);
-void   out_pad(struct Out *, size_t align);
+void out(struct Out *, const void *, size_t);
+void out_le(struct Out *, uint64_t, int);
+void out_pad(struct Out *, size_t align);
 /* appends a string with its zero, returns where it starts */
 size_t out_name(struct Out *, const struct Name *);
 int    out_write(const struct Out *, FILE *);

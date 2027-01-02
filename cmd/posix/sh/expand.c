@@ -735,10 +735,7 @@ evalvar(const char *p, struct nodelist **restrict argbackq, int flag, struct wor
     case VSMINUS:
       if (!set) {
         return argstr(
-            p,
-            argbackq,
-            flag | (flag & EXP_SPLIT && !(varflags & VSQUOTE) ? EXP_SPLIT_LIT : 0),
-            dst
+            p, argbackq, flag | (flag & EXP_SPLIT && !(varflags & VSQUOTE) ? EXP_SPLIT_LIT : 0), dst
         );
       }
       break;
@@ -1473,7 +1470,7 @@ freebsd_wordexpcmd(int argc __unused, char **argv __unused)
         fd = number(shoptarg);
         break;
       case 'p':
-      protected
+        protected
         = 1;
         break;
     }

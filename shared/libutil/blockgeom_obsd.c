@@ -29,7 +29,8 @@ refuse_mounted(const struct stat *st, const char *path, size_t part)
   for (; n--; mp++) {
     if (strncmp(mp->f_mntfromname, ARUU_PATH_DEV "/", sizeof(ARUU_PATH_DEV)))
       continue;
-    if (snprintf(name, sizeof name, ARUU_PATH_DEV "/r%s", mp->f_mntfromname + sizeof(ARUU_PATH_DEV)) >= (int)sizeof name)
+    if (snprintf(name, sizeof name, ARUU_PATH_DEV "/r%s", mp->f_mntfromname + sizeof(ARUU_PATH_DEV))
+        >= (int)sizeof name)
       eprintf("mounted device name too long\n");
     if (stat(name, &raw) == 0 && S_ISCHR(raw.st_mode)
         && (raw.st_rdev == st->st_rdev
@@ -39,7 +40,9 @@ refuse_mounted(const struct stat *st, const char *path, size_t part)
 }
 
 int
-blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom)
+blockdev_geometry(
+    const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom
+)
 {
   struct disklabel dl;
   size_t           part = DISKPART(st->st_rdev);

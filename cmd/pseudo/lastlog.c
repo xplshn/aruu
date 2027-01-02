@@ -37,7 +37,7 @@ lastlog(char *user)
 }
 
 // ?man lastlog: report recent logins
-// ?man display the most recent login times of users
+// ?man Display the most recent login times of users.
 int
 main(int argc, char **argv)
 {

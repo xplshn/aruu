@@ -95,8 +95,8 @@ block(const char *const *opens, const char *close, const char *also)
 static char *
 argument(const char **pp, int rest)
 {
-  struct Text t = {0};
-  const char *p = skip_space(*pp);
+  struct Text t     = {0};
+  const char *p     = skip_space(*pp);
   int         depth = 0;
 
   append(&t, "", 0);
@@ -163,8 +163,9 @@ separator(const char *p)
 
 /* body with each \name replaced by its value */
 static void
-substitute(struct Text *out, const char *body, char *const *names, char *const *values, int n,
-           long count)
+substitute(
+    struct Text *out, const char *body, char *const *names, char *const *values, int n, long count
+)
 {
   for (const char *p = body; *p;) {
     const char *q;
@@ -243,8 +244,8 @@ define(const char *p)
       ++p;
       param.def = argument(&p, 0);
     }
-    p        = separator(p);
-    m->param = realloc_or_die(m->param, (m->nparam + 1) * sizeof(*m->param));
+    p                     = separator(p);
+    m->param              = realloc_or_die(m->param, (m->nparam + 1) * sizeof(*m->param));
     m->param[m->nparam++] = param;
   }
   m->file = at.file;
@@ -299,8 +300,9 @@ call(const struct Macro *m, const char *p)
     names[i] = m->param[i].name;
     if (!values[i] || !*values[i]) {
       free(values[i]);
-      values[i] = copy(m->param[i].def ? m->param[i].def : "",
-                       m->param[i].def ? strlen(m->param[i].def) : 0);
+      values[i] = copy(
+          m->param[i].def ? m->param[i].def : "", m->param[i].def ? strlen(m->param[i].def) : 0
+      );
       if (m->param[i].required && !*values[i])
         as_error("%s needs an argument for %s", m->name, m->param[i].name);
     }
@@ -321,7 +323,7 @@ static const char *const repeats[] = {".rept", ".irp", ".irpc", NULL};
 static void
 repeat(const char *p)
 {
-  struct Loc  at = source_loc();
+  struct Loc  at  = source_loc();
   struct Text out = {0};
   char       *body;
   int64_t     n;
@@ -345,9 +347,9 @@ repeat(const char *p)
 static void
 iterate(const char *p, int chars)
 {
-  struct Loc         at = source_loc();
+  struct Loc         at  = source_loc();
   struct Text        out = {0};
-  const struct Name *n = read_name(&p);
+  const struct Name *n   = read_name(&p);
   char              *name, *body, *list, *value, one[2] = {0};
   const char        *q;
   int                any = 0;

@@ -34,11 +34,11 @@ usage(void)
 
 // ?man hwclock: query or set the hardware clock
 // ?man arguments: dev
-// ?man view or adjust the hardware real time clock
+// ?man View or adjust the hardware real time clock.
 int
 main(int argc, char *argv[])
 {
-  struct timeval tv = {0};
+  struct timeval tv  = {0};
   char          *dev = NULL;
   time_t         t;
   int            rflag = 0;
@@ -47,19 +47,19 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -r: show the time of the clock
+    // ?man -r: Show the time of the clock.
     case 'r':
       rflag = 1;
       break;
-    // ?man -s: set the system time from the clock
+    // ?man -s: Set the system time from the clock.
     case 's':
       sflag = 1;
       break;
-    // ?man -w: write the system time to the clock
+    // ?man -w: Write the system time to the clock.
     case 'w':
       wflag = 1;
       break;
-    // ?man -u: the clock is in utc, which it is always taken to be
+    // ?man -u: The clock is in utc, which it is always taken to be.
     case 'u':
       break;
     default:

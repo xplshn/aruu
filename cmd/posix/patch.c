@@ -73,7 +73,6 @@
 #define __UNCONST(a) ((void *)(unsigned long)(const void *)(a))
 #endif
 
-
 typedef long LINENUM;
 
 enum BackupType {
@@ -195,15 +194,15 @@ int             backup_file(const char *);
 int             move_file(const char *, const char *);
 int             copy_file(const char *, const char *);
 void            say(const char *, ...);
-noreturn void     fatal(const char *, ...);
-noreturn void     pfatal(const char *, ...);
+noreturn void   fatal(const char *, ...);
+noreturn void   pfatal(const char *, ...);
 void            ask(const char *, ...);
 char           *savestr(const char *);
 void            set_signals(int);
 void            ignore_signals(void);
 void            makedirs(const char *, int);
-noreturn void     version(void);
-noreturn void     my_exit(int);
+noreturn void   version(void);
+noreturn void   my_exit(int);
 static void    *pch_realloc(void *, size_t, size_t);
 int             mkpath(char *);
 char           *find_backup_file_name(const char *);
@@ -395,23 +394,19 @@ main(int argc, char *argv[])
             where   = locate_hunk(fuzz);
             if (where == 0) {
               if (!pch_swap())
-                fatal(
-                    "lost "
-                    "hunk on "
-                    "alloc "
-                    "error!"
-                    "\n"
-                );
+                fatal("lost "
+                      "hunk on "
+                      "alloc "
+                      "error!"
+                      "\n");
               reverse = !reverse;
             } else if (noreverse) {
               if (!pch_swap())
-                fatal(
-                    "lost "
-                    "hunk on "
-                    "alloc "
-                    "error!"
-                    "\n"
-                );
+                fatal("lost "
+                      "hunk on "
+                      "alloc "
+                      "error!"
+                      "\n");
               reverse = !reverse;
               say("Ignoring "
                   "previously "
@@ -592,8 +587,8 @@ reinitialize_almost_everything(void)
 static void
 get_some_switches(void)
 {
-  const char          *options    = "b::B:cCd:D:eEfF:i:lnNo:p:r:RstuvV:x:z:";
-  int ch;
+  const char *options = "b::B:cCd:D:eEfF:i:lnNo:p:r:RstuvV:x:z:";
+  int         ch;
 
   rejname[0] = '\0';
   Argc_last  = Argc;
@@ -924,7 +919,7 @@ apply_hunk(LINENUM where)
       }
     }
   }
-  if (new <= pat_end &&pch_char(new) == '+') {
+  if (new <= pat_end && pch_char(new) == '+') {
     copy_till(where + old - 1, 0);
     if (do_defines) {
       if (def_state == OUTSIDE) {
@@ -935,7 +930,7 @@ apply_hunk(LINENUM where)
         def_state = IN_ELSE;
       }
     }
-    while (new <= pat_end &&pch_char(new) == '+') {
+    while (new <= pat_end && pch_char(new) == '+') {
       fputs(pfetch(new), ofp);
       new ++;
     }
@@ -1106,9 +1101,9 @@ plan_a(const char *filename)
 
 #define try(f, a1, a2, a3) (snprintf(lbuf, lbufsz, f, a1, a2, a3), stat(lbuf, &cstat) == 0)
 
-    if (try ("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX)
-        || try ("%s/RCS/%s%s", filedir, filebase, "")
-        || try ("%s/%s%s", filedir, filebase, RCSSUFFIX)) {
+    if (try("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX)
+        || try("%s/RCS/%s%s", filedir, filebase, "")
+        || try("%s/%s%s", filedir, filebase, RCSSUFFIX)) {
       if (!statfailed) {
         if ((filestat.st_mode & 0222) != 0)
           fatal(
@@ -1358,10 +1353,8 @@ ifetch(LINENUM line, int whichbuf)
     else {
       tiline[whichbuf] = baseline;
       if (lseek(tifd, (off_t)(baseline / lines_per_buf * BUFFERSIZE), SEEK_SET) < 0)
-        pfatal(
-            "cannot seek in the temporary input "
-            "file"
-        );
+        pfatal("cannot seek in the temporary input "
+               "file");
       if (read(tifd, tibuf[whichbuf], BUFFERSIZE) < 0)
         pfatal("error reading tmp file %s", TMPINNAME);
     }
@@ -1800,10 +1793,8 @@ another_hunk(void)
       }
       p_end++;
       if (p_end >= hunkmax)
-        fatal(
-            "Internal error: hunk larger than hunk "
-            "buffer size"
-        );
+        fatal("Internal error: hunk larger than hunk "
+              "buffer size");
       p_char[p_end] = *buf;
       p_line[p_end] = NULL;
       switch (*buf) {
@@ -1844,7 +1835,7 @@ another_hunk(void)
               ;
             if (!*s)
               malformed();
-            p_ptrn_lines = (getlinenum(s)) - p_first + 1;
+            p_ptrn_lines = (getlinenum(s))-p_first + 1;
             if (p_ptrn_lines < 0)
               malformed();
           } else if (p_first)
@@ -1914,7 +1905,7 @@ another_hunk(void)
                 ;
               if (!*s)
                 malformed();
-              p_repl_lines = (getlinenum(s)) - p_newfirst + 1;
+              p_repl_lines = (getlinenum(s))-p_newfirst + 1;
               if (p_repl_lines < 0)
                 malformed();
             } else if (p_newfirst)
@@ -2150,10 +2141,8 @@ another_hunk(void)
         if (p_max - fillnew < 3)
           strlcpy(buf, " \n", bufsz);
         else
-          fatal(
-              "unexpected end of file in "
-              "patch\n"
-          );
+          fatal("unexpected end of file in "
+                "patch\n");
       }
       if (*buf == '\t' || *buf == '\n') {
         ch = ' ';
@@ -2970,10 +2959,10 @@ checked_in(char *file)
 #define try(f, a1, a2, a3)                                                                         \
   (snprintf(tmpbuf, sizeof tmpbuf, f, a1, a2, a3), stat(tmpbuf, &filestat) == 0)
 
-  if (try ("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX)
-      || try ("%s/RCS/%s%s", filedir, filebase, "") || try ("%s/%s%s", filedir, filebase, RCSSUFFIX)
-      || try ("%s/SCCS/%s%s", filedir, SCCSPREFIX, filebase)
-      || try ("%s/%s%s", filedir, SCCSPREFIX, filebase))
+  if (try("%s/RCS/%s%s", filedir, filebase, RCSSUFFIX) || try("%s/RCS/%s%s", filedir, filebase, "")
+      || try("%s/%s%s", filedir, filebase, RCSSUFFIX)
+      || try("%s/SCCS/%s%s", filedir, SCCSPREFIX, filebase)
+      || try("%s/%s%s", filedir, SCCSPREFIX, filebase))
     return file;
 
   return NULL;

@@ -89,7 +89,7 @@ usage(void)
 
 // ?man expand: convert tabs to spaces
 // ?man arguments: file ...
-// ?man convert tab characters to space characters
+// ?man Convert tab characters to space characters.
 int
 main(int argc, char *argv[])
 {
@@ -99,11 +99,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Convert only the tabs before the first other character of a line.
     case 'i':
       iflag = 1;
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t tablist: Tab stops every so many columns, or at the columns listed.
     case 't':
       tl = EARGF(usage());
       if (!*tl)

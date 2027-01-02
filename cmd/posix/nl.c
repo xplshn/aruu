@@ -119,7 +119,7 @@ getlinetype(char *type, regex_t *preg)
 }
 
 // ?man nl: number lines
-// ?man number the lines of files
+// ?man Number the lines of files.
 int
 main(int argc, char *argv[])
 {
@@ -130,7 +130,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d:str: specify directory
+    // ?man -d delimiters: The two characters which mark the sections of a page.
     case 'd':
       switch (utflen((d = EARGF(usage())))) {
         case 0:
@@ -149,31 +149,31 @@ main(int argc, char *argv[])
           break;
       }
       break;
-    // ?man -f:str: force the operation
+    // ?man -f type: Which lines of a footer are numbered.
     case 'f':
       type[0] = getlinetype(EARGF(usage()), preg);
       break;
-    // ?man -b:str: specify block size or base directory
+    // ?man -b type: Which lines of a body are numbered.
     case 'b':
       type[1] = getlinetype(EARGF(usage()), preg + 1);
       break;
-    // ?man -h:str: suppress headers or print help
+    // ?man -h type: Which lines of a header are numbered.
     case 'h':
       type[2] = getlinetype(EARGF(usage()), preg + 2);
       break;
-    // ?man -i:num: interactive mode or prompt for confirmation
+    // ?man -i increment: Step the numbers by this much.
     case 'i':
       incr = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -l:num: list in long format
+    // ?man -l count: Count this many empty lines as one.
     case 'l':
       blines = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -n:str: print line numbers or counts
+    // ?man -n format: Write numbers ln, rn or rz: left, right, or right with zeros.
     case 'n':
       formattype = EARGF(usage());
       estrlcpy(format, "%", sizeof(format));
@@ -191,22 +191,22 @@ main(int argc, char *argv[])
       estrlcat(format, formatblit, sizeof(format));
       estrlcat(format, "*ld", sizeof(format));
       break;
-    // ?man -p: preserve file attributes
+    // ?man -p: Do not start the numbers again at each page.
     case 'p':
       pflag = 1;
       break;
-    // ?man -s:str: silent mode or print summary
+    // ?man -s separator: Put this between the number and the line.
     case 's':
       sep    = EARGF(usage());
       seplen = unescape(sep);
       break;
-    // ?man -v:num: verbose mode; show progress
+    // ?man -v start: Start numbering at this number.
     case 'v':
       startnum = estrtonum(
           EARGF(usage()), 0, MIN((unsigned long long)LLONG_MAX, (unsigned long long)SIZE_MAX)
       );
       break;
-    // ?man -w:num: wait for completion
+    // ?man -w width: Make the number this wide.
     case 'w':
       width = estrtonum(EARGF(usage()), 1, INT_MAX);
       break;

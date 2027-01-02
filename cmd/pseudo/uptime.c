@@ -25,7 +25,7 @@ usage(void)
 }
 
 // ?man uptime: show system uptime
-// ?man display how long the system has been running and load averages
+// ?man Display how long the system has been running and load averages.
 int
 main(int argc, char *argv[])
 {

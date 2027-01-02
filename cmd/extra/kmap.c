@@ -103,16 +103,16 @@ nth(char *buf, size_t sz, const char *list, int n)
 
 // ?man kmap: set the keyboard layout of the console, or give it to xkb
 // ?man arguments: [-d dir] [-l [layout]] [-n] [-x [-o options]] [layout[,layout] [variant[,variant]]]
-// ?man kmap loads a kmap layout (see kmap.h: portable text, every layout
+// ?man Kmap loads a kmap layout (see kmap.h: portable text, every layout
 // ?man alpine ships) into the console's keyboard: every console takes it,
 // ?man through the system's own interface (linux's console, wscons, syscons
 // ?man and vt).
-// ?man with no layout it loads what /etc/kmap names ("layout variant").
-// ?man with -x it writes the layouts as one xkb keymap instead, a group
+// ?man With no layout it loads what /etc/kmap names ("layout variant").
+// ?man With -x it writes the layouts as one xkb keymap instead, a group
 // ?man each, for wayland compositors and x: what a compositor keyboard is made from.
-// ?man what a layout states and a backend cannot carry is lost. the console loads the first layout of a list
-// ?man only. -o is for -x alone, and kmap refuses it without -x. type, actions, vmods, modmap and norepeat are
-// ?man written by -x alone, as no console reads them. the linux console reads level3 ralt and caps, and wscons reads
+// ?man What a layout states and a backend cannot carry is lost. The console loads the first layout of a list
+// ?man only. -o is for -x alone, and kmap refuses it without -x. Type, actions, vmods, modmap and norepeat are
+// ?man written by -x alone, as no console reads them. The linux console reads level3 ralt and caps, and wscons reads
 // ?man level3 ralt but not caps, so the caps of a layout is lost there. -x writes a caps key of two levels as the alphabetic
 // ?man type of xkb, and leaves a key with more levels to the type xkb gives it unless type is set.
 int
@@ -127,23 +127,23 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -d:str: -d dir: where the layouts are, /share/kmap when not given
+    // ?man -d str: -d dir: where the layouts are, /share/kmap when not given.
     case 'd':
       dir = EARGF(usage());
       break;
-    // ?man -l: list the layouts, or with a layout its variants
+    // ?man -l: List the layouts, or with a layout its variants.
     case 'l':
       lflag = 1;
       break;
-    // ?man -n: read the layout and say whether it is good, set nothing
+    // ?man -n: Read the layout and say whether it is good, set nothing.
     case 'n':
       nflag = 1;
       break;
-    // ?man -o:str: -o options: xkb options for -x, comma separated
+    // ?man -o str: -o options: xkb options for -x, comma separated.
     case 'o':
       options = EARGF(usage());
       break;
-    // ?man -x: write the layouts as an xkb keymap
+    // ?man -x: Write the layouts as an xkb keymap.
     case 'x':
       xflag = 1;
       break;

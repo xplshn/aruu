@@ -14,7 +14,7 @@ usage(void)
 
 // ?man mkfifo: make fifos
 // ?man arguments: name ...
-// ?man create named pipes at specified paths
+// ?man Create named pipes at specified paths.
 int
 main(int argc, char *argv[])
 {
@@ -23,7 +23,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -m:mode: specify mode or limit
+    // ?man -m mode: Give the FIFO this mode.
     case 'm':
       mode = parsemode(EARGF(usage()), mode, umask(0));
       break;

@@ -131,7 +131,7 @@ usage(void)
 
 // ?man unexpand: convert spaces to tabs
 // ?man arguments: file ...
-// ?man convert space characters to tab characters
+// ?man Convert space characters to tab characters.
 int
 main(int argc, char *argv[])
 {
@@ -141,13 +141,13 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t tablist: Tab stops every so many columns, or at the columns listed; implies -a.
     case 't':
       tl = EARGF(usage());
       if (!*tl)
         eprintf("tablist cannot be empty\n");
       /* fallthrough */
-    // ?man -a: print or show all entries
+    // ?man -a: Convert every run of blanks, not only the leading one.
     case 'a':
       aflag = 1;
       break;

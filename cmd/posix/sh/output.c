@@ -58,11 +58,11 @@
 #include "syntax.h"
 #include "var.h"
 
-#define OUTBUFSIZ  BUFSIZ
-#define MEM_OUT    -2 /* output to dynamically allocated memory */
+#define OUTBUFSIZ   BUFSIZ
+#define MEM_OUT     -2          /* output to dynamically allocated memory */
 #define MEMOUT_SIZE 64          // what memout starts with
 #define MEMOUT_KEEP (64 * 1024) // a larger buffer is not held for the next command
-#define OUTPUT_ERR 01 /* error occurred on output */
+#define OUTPUT_ERR  01          /* error occurred on output */
 
 struct output  output = {NULL, NULL, NULL, OUTBUFSIZ, 1, 0};
 struct output  errout = {NULL, NULL, NULL, 256, 2, 0};

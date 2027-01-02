@@ -106,8 +106,8 @@ reloc(const struct Fixup *f)
 static int
 tls_reloc(int type)
 {
-  return (type >= R_TLS_DTPMOD32 && type <= R_TLS_TPREL64) || type == R_TLS_GOT_HI20 || type == R_TLS_GD_HI20
-         || (type >= R_TPREL_HI20 && type <= R_TPREL_ADD);
+  return (type >= R_TLS_DTPMOD32 && type <= R_TLS_TPREL64) || type == R_TLS_GOT_HI20
+         || type == R_TLS_GD_HI20 || (type >= R_TPREL_HI20 && type <= R_TPREL_ADD);
 }
 
 static int
@@ -139,8 +139,9 @@ nops(uint8_t *p, size_t n, int bits)
 static int
 settles(const struct Fixup *x)
 {
-  return !x->suffix && (x->field == FIELD_DATA || x->field == FIELD_BRANCH || x->field == FIELD_JUMP
-                        || x->field == FIELD_CALL);
+  return !x->suffix
+         && (x->field == FIELD_DATA || x->field == FIELD_BRANCH || x->field == FIELD_JUMP
+             || x->field == FIELD_CALL);
 }
 
 static int
@@ -208,8 +209,8 @@ directive(const char *name, const char *args)
     riscv64_pic = 1;
   } else if (!strcmp(args, "nopic")) {
     riscv64_pic = 0;
-  } else if (strcmp(args, "rvc") && strcmp(args, "norvc") && strcmp(args, "relax") && strcmp(args, "norelax")
-             && strncmp(args, "arch", 4)) {
+  } else if (strcmp(args, "rvc") && strcmp(args, "norvc") && strcmp(args, "relax")
+             && strcmp(args, "norelax") && strncmp(args, "arch", 4)) {
     as_error("unknown .option %s", args);
   }
   return 1;

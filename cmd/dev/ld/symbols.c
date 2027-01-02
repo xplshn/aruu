@@ -141,8 +141,16 @@ narrow(struct Symbol *s, int visibility)
 }
 
 static void
-define(struct Symbol *s, struct Object *o, int kind, int binding, int type, uint32_t shndx,
-       uint64_t value, uint64_t size)
+define(
+    struct Symbol *s,
+    struct Object *o,
+    int            kind,
+    int            binding,
+    int            type,
+    uint32_t       shndx,
+    uint64_t       value,
+    uint64_t       size
+)
 {
   s->kind    = kind;
   s->obj     = o;
@@ -161,8 +169,16 @@ define(struct Symbol *s, struct Object *o, int kind, int binding, int type, uint
 }
 
 struct Symbol *
-symbol_add(struct Object *o, const char *name, int binding, int type, int visibility,
-           uint32_t shndx, uint64_t value, uint64_t size)
+symbol_add(
+    struct Object *o,
+    const char    *name,
+    int            binding,
+    int            type,
+    int            visibility,
+    uint32_t       shndx,
+    uint64_t       value,
+    uint64_t       size
+)
 {
   struct Symbol *s    = symbol_get(name);
   int            weak = binding == STB_WEAK;

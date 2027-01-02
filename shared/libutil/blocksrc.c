@@ -5,8 +5,8 @@
 #include <string.h>
 #include <strings.h>
 
-/* a source as the fstab writes it, LABEL=x or UUID=x or a path, and the type of the filesystem on a device: what mount and
- * fsck both ask before they act */
+/* a source as the fstab writes it, LABEL=x or UUID=x or a path, and the type of the filesystem on a
+ * device: what mount and fsck both ask before they act */
 
 const char *
 blockdev_resolve_source(const char *src, char *buf, size_t bufsz)

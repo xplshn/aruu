@@ -36,7 +36,7 @@ keep(const char *s, size_t n)
     pos  = xmalloc(size);
     end  = pos + size;
   }
-  r = memcpy(pos, s, n);
+  r    = memcpy(pos, s, n);
   r[n] = '\0';
   pos += n + 1;
   return r;

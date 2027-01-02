@@ -97,7 +97,8 @@ snode_clone(struct SNode *n)
 }
 
 /* what an argument says when it stands inside a word: an atom is its text, a group its words
- * joined by blanks. a form in a group has no text, it can only stand where the reference is a whole node */
+ * joined by blanks. a form in a group has no text, it can only stand where the reference is a whole
+ * node */
 static char *
 bind_text(struct SNode *b, const char *param)
 {
@@ -187,11 +188,12 @@ param_ref(const char *atom, struct StrList *params)
 }
 
 /* a copy of n with its parameters replaced by their arguments (bind, one node a parameter). an
- * argument is a word or a group, a list: the group a rest parameter makes of the arguments it takes,
- * or one written in parentheses. a reference that is a whole node in a list is the argument itself: a
- * word as it is, an empty one not at all (so a template that passes on what it was not given leaves
- * the default of the next one to say), and a group as the nodes it holds, which may be forms, so a group is how a template is given the clauses of
- * its rule. in a word an argument is its text */
+ * argument is a word or a group, a list: the group a rest parameter makes of the arguments it
+ * takes, or one written in parentheses. a reference that is a whole node in a list is the argument
+ * itself: a word as it is, an empty one not at all (so a template that passes on what it was not
+ * given leaves the default of the next one to say), and a group as the nodes it holds, which may be
+ * forms, so a group is how a template is given the clauses of its rule. in a word an argument is
+ * its text */
 struct SNode *
 snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind)
 {
@@ -222,7 +224,8 @@ snode_instantiate(struct SNode *n, struct StrList *params, struct SNode **bind)
   return out;
 }
 
-/* the byte at the end of the text is always the terminator, so the room is one more than the text */
+/* the byte at the end of the text is always the terminator, so the room is one more than the text
+ */
 void
 sbuf_addn(struct SBuf *b, const char *s, size_t n)
 {

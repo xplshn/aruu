@@ -91,10 +91,11 @@ setup(const char *dev)
   long            bmapsize;
   struct stat     statb;
   struct BlockDev target = {0};
-  int             flags = O_RDONLY | O_NONBLOCK | O_NOCTTY;
+  int             flags  = O_RDONLY | O_NONBLOCK | O_NOCTTY;
 
   flags |= blockdev_check_flags(dev);
-  /* one descriptor, two uses: the claim of the device is exclusive, so it cannot be opened a second time to write */
+  /* one descriptor, two uses: the claim of the device is exclusive, so it cannot be opened a second
+   * time to write */
   if (!nflag)
     flags = (flags & ~O_RDONLY) | O_RDWR;
   havesb    = 0;
@@ -125,15 +126,16 @@ setup(const char *dev)
   if (!readsb(1))
     return 0;
   if (sblock.e2fs.e2fs_features_incompat & EXT2F_INCOMPAT_REPLAY_JOURNAL) {
-    /* what the replay wrote is the file system: the superblock is read again, and the whole is checked, whatever it says of itself */
+    /* what the replay wrote is the file system: the superblock is read again, and the whole is
+     * checked, whatever it says of itself */
     journal_replay();
     journal_done();
     skipclean = 0;
     if (!readsb(1))
       return 0;
   }
-  maxfsblock  = sblock.e2fs.e2fs_bcount;
-  maxino      = sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg;
+  maxfsblock = sblock.e2fs.e2fs_bcount;
+  maxino     = sblock.e2fs_ncg * sblock.e2fs.e2fs_ipg;
   /*
    * Check and potentially fix certain fields in the super block.
    */
@@ -182,9 +184,10 @@ setup(const char *dev)
     uint32_t inodemap        = fs2h32(gd->ext2bgd_i_bitmap);
     uint32_t table           = fs2h32(gd->ext2bgd_i_tables);
 
-    if ((uint64_t)cgoverhead(cg) > end - first || (fs2h16(gd->ext2bgd_flags) & ~E2FS_BG_INODE_ZEROED)
-        || blockmap < first || blockmap >= end || inodemap < first || inodemap >= end
-        || table < first || table >= end || (uint64_t)sblock.e2fs_itpg > end - table)
+    if ((uint64_t)cgoverhead(cg) > end - first
+        || (fs2h16(gd->ext2bgd_flags) & ~E2FS_BG_INODE_ZEROED) || blockmap < first
+        || blockmap >= end || inodemap < first || inodemap >= end || table < first || table >= end
+        || (uint64_t)sblock.e2fs_itpg > end - table)
       errexit("invalid or unsupported group %ld", cg);
   }
   /*
@@ -276,7 +279,8 @@ readsb(int listerr)
       && (fs2h32(sblk.b_un.b_fs->e3fs_journal_inum) != 8 || sblk.b_un.b_fs->e3fs_journal_dev != 0))
     errexit("unsupported journal layout");
   /* what the kernel left half done is for this program to repair, but only when it may write */
-  if ((nflag && sblk.b_un.b_fs->e3fs_last_orphan) || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
+  if ((nflag && sblk.b_un.b_fs->e3fs_last_orphan)
+      || (nflag && sblock.e2fs.e2fs_state != E2FS_ISCLEAN))
     errexit("filesystem requires recovery");
   if (sblock.e2fs.e2fs_rev > E2FS_REV1
       || sblock.e2fs.e2fs_first_dblock != (sblock.e2fs.e2fs_log_bsize == 0)

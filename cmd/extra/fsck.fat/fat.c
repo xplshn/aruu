@@ -1165,8 +1165,8 @@ copyfat(struct fat_descriptor *fat, int n)
       ret = FSFATAL;
       continue;
     }
-    if ((lseek(fd, dst_off, SEEK_SET) != dst_off
-         || (size_t)write(fd, fat->fatbuf, rwsize) != rwsize)
+    if ((lseek(fd, dst_off, SEEK_SET) != dst_off || (size_t)write(fd, fat->fatbuf, rwsize) != rwsize
+        )
         && ret == FSOK) {
       perr("Unable to write FAT %d", n);
       ret = FSERROR;

@@ -123,15 +123,15 @@ struct type {
       struct value *size;
     } array;
     struct {
-      bool         isvararg;
+      bool isvararg;
       /* declared with empty parentheses before c23: what it takes is not said */
-      bool         noproto;
+      bool noproto;
       /* of the convention of the other system, which is not compiled */
-      bool         msabi;
+      bool msabi;
       /* one more than the words the attribute says go in registers, or 0 */
       unsigned char regparm;
-      struct decl *params;
-      size_t       nparam;
+      struct decl  *params;
+      size_t        nparam;
     } func;
     struct {
       char          *tag;
@@ -221,8 +221,8 @@ enum builtinkind {
   BUILTININF,
   BUILTININFL,
   BUILTINNAN,
-  /* of __float128, which no libm this compiler links has: a signaling nan, and the sign taken from nothing
-   * or from another */
+  /* of __float128, which no libm this compiler links has: a signaling nan, and the sign taken from
+   * nothing or from another */
   BUILTINNANSQ,
   BUILTINFABSQ,
   BUILTINCOPYSIGNQ,
@@ -244,14 +244,16 @@ enum builtinkind {
   BUILTINATOMICFETCHOR,
   BUILTINATOMICFETCHXOR,
   BUILTINATOMICFETCHNAND,
-  /* the same six in the same order, which give the new value: lowered to the ones above as they are read */
+  /* the same six in the same order, which give the new value: lowered to the ones above as they are
+     read */
   BUILTINATOMICADDFETCH,
   BUILTINATOMICSUBFETCH,
   BUILTINATOMICANDFETCH,
   BUILTINATOMICORFETCH,
   BUILTINATOMICXORFETCH,
   BUILTINATOMICNANDFETCH,
-  /* the ones below are lowered to those above as they are read. the forms that take their values by pointer */
+  /* the ones below are lowered to those above as they are read. the forms that take their values by
+     pointer */
   BUILTINATOMICLOADP,
   BUILTINATOMICSTOREP,
   BUILTINATOMICEXCHANGEP,
@@ -311,8 +313,8 @@ struct decl {
       /* defined with nothing in it and not replaceable, so a call does
        * nothing but work out its arguments */
       bool isempty;
-      /* of the first 64 parameters, those that its body never names and that no other definition can take
-       * its place to read */
+      /* of the first 64 parameters, those that its body never names and that no other definition
+       * can take its place to read */
       uint64_t ignored;
     } func;
     /* what a typedef asks of the objects and members it names */
@@ -330,11 +332,11 @@ struct scope {
   struct switchcases *switchcases;
   struct scope       *parent;
   /* whose body this scope is in, NULL outside one */
-  struct func        *func;
-  struct locallabel  *labels;
+  struct func       *func;
+  struct locallabel *labels;
   /* what runs on the way out: all that is pending here, and what of it was
    * already when the loop or switch to break or continue began */
-  struct cleanup     *cleanups, *breakclean, *continueclean;
+  struct cleanup *cleanups, *breakclean, *continueclean;
 };
 
 enum exprkind {
@@ -370,7 +372,8 @@ struct stringlit {
   void  *data;
 };
 
-/* the two words of an __int128 constant. the compilers that build this one need not have the type */
+/* the two words of an __int128 constant. the compilers that build this one need not have the type
+ */
 struct wide {
   unsigned long long u, hi;
 };
@@ -462,7 +465,8 @@ extern unsigned packlimit;
 extern bool pragmahidden;
 /* whether -fvisibility=hidden hides every external declaration that does not say default */
 extern bool defaulthidden;
-/* -ffunction-sections and -fdata-sections: a section for each definition, which --gc-sections can leave out */
+/* -ffunction-sections and -fdata-sections: a section for each definition, which --gc-sections can
+ * leave out */
 extern bool functionsections, datasections;
 
 void          tokeninit(void);
@@ -495,7 +499,7 @@ enum ppflags {
 extern enum ppflags ppflags;
 
 /* takes one option off the arguments and says how many words it was, or none */
-int  ppoption(int, char **);
+int ppoption(int, char **);
 /* reads the input, after what the command line and the system define */
 void ppopen(const char *);
 void ppinit(void);
@@ -523,8 +527,9 @@ struct type *mkvectortype(struct type *, unsigned long long bytes, const struct 
 struct type *ownarray(struct type *);
 struct type *mkbitinttype(int width, bool sign);
 
-bool           typecompatible(struct type *, struct type *);
-/* whether two types that are arrays differ at most in the qualifiers of their elements, which are gathered */
+bool typecompatible(struct type *, struct type *);
+/* whether two types that are arrays differ at most in the qualifiers of their elements, which are
+ * gathered */
 bool           typearraysagree(struct type *, struct type *, enum typequal *, enum typequal *);
 bool           typesame(struct type *, struct type *);
 struct type   *typecomposite(struct type *, struct type *);
@@ -555,24 +560,24 @@ extern struct type *typeadjvalist;
 /* targ */
 
 struct target {
-  const char  *name;
+  const char *name;
   /* a call without a prototype may reach a variadic function, which is told
    * how many vector registers it was passed */
-  bool         countsvec;
+  bool countsvec;
   /* long double is that of the x87 */
-  bool         x87;
+  bool x87;
   /* __float128 is a type of its own beside long double */
-  bool         float128;
+  bool float128;
   /* the instruction cache follows what is written to memory */
-  bool         coherenticache;
+  bool coherenticache;
   /* long and pointers are of 32 bits */
-  bool         ilp32;
+  bool ilp32;
   /* the most words of arguments regparm can ask registers for, 0 where there is no regparm */
-  int          maxregparm;
+  int maxregparm;
   /* what __builtin_ia32_pause is, null where the machine is not an x86 */
-  const char  *pause;
+  const char *pause;
   /* what a full barrier of memory is */
-  const char  *fence;
+  const char *fence;
   /* the register an assembler name of which is the stack */
   const char  *stackpointer;
   struct type *typevalist;
@@ -634,31 +639,31 @@ bool builtinknown(const char *);
 /* the attributes that change what is made. the ones a compiler may decline are
  * taken and set nothing */
 enum attrkind {
-  ATTRNORETURN    = 1 << 0,
-  ATTRALIGNED     = 1 << 1,
-  ATTRPACKED      = 1 << 2,
-  ATTRSECTION     = 1 << 3,
-  ATTRCONSTRUCTOR = 1 << 4,
-  ATTRDESTRUCTOR  = 1 << 5,
-  ATTRWEAK        = 1 << 6,
-  ATTRHIDDEN      = 1 << 7,
-  ATTRALIAS       = 1 << 8,
-  ATTRUSED        = 1 << 9,
-  ATTRCLEANUP     = 1 << 10,
-  ATTRMODE        = 1 << 11,
-  ATTRGNUINLINE   = 1 << 12,
-  ATTRTRANSPARENT = 1 << 13,
+  ATTRNORETURN     = 1 << 0,
+  ATTRALIGNED      = 1 << 1,
+  ATTRPACKED       = 1 << 2,
+  ATTRSECTION      = 1 << 3,
+  ATTRCONSTRUCTOR  = 1 << 4,
+  ATTRDESTRUCTOR   = 1 << 5,
+  ATTRWEAK         = 1 << 6,
+  ATTRHIDDEN       = 1 << 7,
+  ATTRALIAS        = 1 << 8,
+  ATTRUSED         = 1 << 9,
+  ATTRCLEANUP      = 1 << 10,
+  ATTRMODE         = 1 << 11,
+  ATTRGNUINLINE    = 1 << 12,
+  ATTRTRANSPARENT  = 1 << 13,
   ATTRALWAYSINLINE = 1 << 14,
   ATTRNOINLINE     = 1 << 15,
   ATTRMSABI        = 1 << 16,
   ATTRNOGUARD      = 1 << 17,
   /* visibility("default") was said, which the pragma and -fvisibility=hidden do not override */
-  ATTRVISDEFAULT   = 1 << 18,
-  ATTRVECTOR       = 1 << 19,
-  ATTRRETAIN       = 1 << 20,
-  ATTRREGPARM      = 1 << 21,
+  ATTRVISDEFAULT = 1 << 18,
+  ATTRVECTOR     = 1 << 19,
+  ATTRRETAIN     = 1 << 20,
+  ATTRREGPARM    = 1 << 21,
   /* visibility("protected"): seen outside, and never taken over from there */
-  ATTRPROTECTED    = 1 << 22,
+  ATTRPROTECTED = 1 << 22,
 };
 
 /* requests about a function, which mean nothing on anything else */
@@ -677,7 +682,7 @@ struct attr {
   /* bytes of a vector_size */
   int vector;
   /* of a constructor or destructor, -1 for none */
-  int             priority;
+  int priority;
   /* of regparm, one more than its words */
   int             regparm;
   char           *section, *alias, *cleanup;
@@ -738,7 +743,7 @@ unsigned long long intconstexpr(struct scope *, bool);
 unsigned long long caseconstexpr(struct scope *, struct type *);
 /* the same of an expression of which only whether it is zero is asked */
 bool truthconstexpr(struct scope *);
-void               delexpr(struct expr *);
+void delexpr(struct expr *);
 
 struct expr *exprassign(struct expr *, struct type *);
 bool         nullpointer(struct expr *);
@@ -805,9 +810,9 @@ struct locallabel {
 
 struct switchcases {
   struct cleanup *cleanups; /* pending where the switch is */
-  void         *root;
-  struct type  *type;
-  struct block *defaultlabel;
+  void           *root;
+  struct type    *type;
+  struct block   *defaultlabel;
 };
 
 /* the values from lo to hi, both of them, go to the block */
@@ -850,11 +855,11 @@ void funcrelease(struct func *);
 struct block *funcgotoblock(struct func *, struct cleanup *, struct gotolabel *);
 /* fills the blocks of the gotos, now that every label is known */
 void funcgotos(struct func *);
-void              funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
-void            funcalloc(struct func *, struct decl *);
+void funcswitch(struct func *, struct value *, struct switchcases *, struct block *);
+void funcalloc(struct func *, struct decl *);
 /* whether the address of a global comes from the got */
-void            valueextern(struct value *, bool);
-void              funcinit(struct func *, struct decl *, struct init *, bool);
+void valueextern(struct value *, bool);
+void funcinit(struct func *, struct decl *, struct init *, bool);
 
 /* inline assembly */
 
@@ -863,10 +868,10 @@ struct asmoperand {
   struct expr *expr;
   bool         out, in, mem, flag;
   /* in memory, to be loaded on the x87 stack and stored back */
-  bool         x87;
+  bool x87;
   /* its immediate is told to qbe by an instruction */
   bool defer;
-  int          size;
+  int  size;
 };
 
 struct asmstmt {

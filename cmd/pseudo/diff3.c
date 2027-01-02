@@ -24,19 +24,20 @@ enum action {
   MARK_SAME, /* old and yours between markers, mine having what yours has */
 };
 
-/* by the option: the action where only yours changed, where both made the same change, and where they disagree */
+/* by the option: the action where only yours changed, where both made the same change, and where
+ * they disagree */
 struct apply {
   enum action yours;
   enum action same;
   enum action overlap;
 };
 
-static const struct apply apply_all       = { TAKE, MARK_SAME, MARK_OLD }; /* -A, and -m alone */
-static const struct apply apply_easy      = { TAKE, KEEP, KEEP };          /* -3 */
-static const struct apply apply_changes   = { TAKE, KEEP, TAKE };          /* -e */
-static const struct apply apply_marked    = { TAKE, KEEP, MARK };          /* -E */
-static const struct apply apply_overlaps  = { KEEP, KEEP, TAKE };          /* -x */
-static const struct apply apply_conflicts = { KEEP, KEEP, MARK };          /* -X */
+static const struct apply apply_all       = {TAKE, MARK_SAME, MARK_OLD}; /* -A, and -m alone */
+static const struct apply apply_easy      = {TAKE, KEEP, KEEP};          /* -3 */
+static const struct apply apply_changes   = {TAKE, KEEP, TAKE};          /* -e */
+static const struct apply apply_marked    = {TAKE, KEEP, MARK};          /* -E */
+static const struct apply apply_overlaps  = {KEEP, KEEP, TAKE};          /* -x */
+static const struct apply apply_conflicts = {KEEP, KEEP, MARK};          /* -X */
 
 static struct linebuf file[3];
 static const char    *label[3];
@@ -65,23 +66,24 @@ same_lines(int a, struct diffrange ra, int b, struct diffrange rb)
   return 1;
 }
 
-/* joins the changes mine and yours each made to old. changes that overlap or touch, of either side, are one hunk, and
- * the side that made none there has the lines of old, moved by what its changes before added */
+/* joins the changes mine and yours each made to old. changes that overlap or touch, of either side,
+ * are one hunk, and the side that made none there has the lines of old, moved by what its changes
+ * before added */
 static size_t
 merge_hunks(const struct diffhunks *mine, const struct diffhunks *yours, struct hunk3 **out)
 {
-  const struct diffhunks *side[2] = { mine, yours };
-  static const int        of[2]   = { MINE, YOURS };
+  const struct diffhunks *side[2] = {mine, yours};
+  static const int        of[2]   = {MINE, YOURS};
   struct hunk3           *h       = ecalloc(mine->n + yours->n + 1, sizeof(*h));
-  size_t                  next[2] = { 0, 0 }, first[2], lo, hi, n = 0;
-  ptrdiff_t               moved[2] = { 0, 0 };
+  size_t                  next[2] = {0, 0}, first[2], lo, hi, n = 0;
+  ptrdiff_t               moved[2] = {0, 0};
   int                     s, grew;
 
   while (next[0] < mine->n || next[1] < yours->n) {
-    s = next[0] < mine->n &&
-                (next[1] >= yours->n || mine->v[next[0]].old.from <= yours->v[next[1]].old.from)
-            ? 0
-            : 1;
+    s  = next[0] < mine->n
+                && (next[1] >= yours->n || mine->v[next[0]].old.from <= yours->v[next[1]].old.from)
+             ? 0
+             : 1;
     lo = hi = side[s]->v[next[s]].old.from;
     memcpy(first, next, sizeof(first));
     do {
@@ -150,8 +152,8 @@ put_lines(int f, size_t from, size_t to)
 static void
 format_normal(const struct hunk3 *h, size_t n)
 {
-  static const char *tag[] = { "1", "2", "3", "" };
-  static const int   in_turn[] = { MINE, OLD, YOURS }, old_last[] = { MINE, YOURS, OLD };
+  static const char *tag[]     = {"1", "2", "3", ""};
+  static const int   in_turn[] = {MINE, OLD, YOURS}, old_last[] = {MINE, YOURS, OLD};
   const int         *order;
   size_t             i, k;
   int                j, f, silent;
@@ -214,7 +216,8 @@ is_dot(const struct line *l)
   return l->data[0] == '.' && l->len == 1 + (size_t)has_newline(l);
 }
 
-/* the lines of a text in an ed script, a lone dot written twice so that it does not end the input */
+/* the lines of a text in an ed script, a lone dot written twice so that it does not end the input
+ */
 static void
 put_input(int f, size_t from, size_t to)
 {
@@ -368,49 +371,49 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: treat all files as text, which they always are
+    // ?man -a: Treat all files as text, which they always are.
     case 'a':
       break;
-    // ?man -T: indent the lines of the listing with a tab
+    // ?man -T: Indent the lines of the listing with a tab.
     case 'T':
       Tflag = 1;
       break;
 #if FEATURE_DIFF3_EDSCRIPT
-    // ?man -A: an ed script that brings every change into mine, the disagreements between markers
+    // ?man -A: An ed script that brings every change into mine, the disagreements between markers.
     case 'A':
       ap = &apply_all;
       break;
-    // ?man -3: an ed script of the changes only yours made
+    // ?man -3: An ed script of the changes only yours made.
     case '3':
       ap = &apply_easy;
       break;
-    // ?man -e: an ed script of the changes from old to yours
+    // ?man -e: An ed script of the changes from old to yours.
     case 'e':
       ap = &apply_changes;
       break;
-    // ?man -E: like -e, with the overlapping changes between markers
+    // ?man -E: Like -e, with the overlapping changes between markers.
     case 'E':
       ap = &apply_marked;
       break;
-    // ?man -x: an ed script of the overlapping changes only
+    // ?man -x: An ed script of the overlapping changes only.
     case 'x':
       ap = &apply_overlaps;
       break;
-    // ?man -X: like -x, with them between markers
+    // ?man -X: Like -x, with them between markers.
     case 'X':
       ap = &apply_conflicts;
       break;
-    // ?man -i: end the script with the commands that write the file and quit
+    // ?man -i: End the script with the commands that write the file and quit.
     case 'i':
       iflag = 1;
       break;
 #endif
 #if FEATURE_DIFF3_MERGE
-    // ?man -m: write the merged file instead of a script
+    // ?man -m: Write the merged file instead of a script.
     case 'm':
       mflag = 1;
       break;
-    // ?man -L:label: name a file in the markers, mine first, then old, then yours
+    // ?man -L label: Name a file in the markers, mine first, then old, then yours.
     case 'L':
       if (nlabels >= 3)
         usage();

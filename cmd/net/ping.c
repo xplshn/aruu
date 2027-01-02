@@ -24,7 +24,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-/* the echo message as it is on the wire: the system headers name it differently (icmphdr, icmp), so it is ours */
+/* the echo message as it is on the wire: the system headers name it differently (icmphdr, icmp), so
+ * it is ours */
 struct echohdr {
   uint8_t  type;
   uint8_t  code;
@@ -79,11 +80,11 @@ send_ping(int sock, struct sockaddr_in *dst, int seq, int size)
   packet = emalloc(packlen);
   memset(packet, 0, packlen);
 
-  icmp                   = (struct echohdr *)packet;
-  icmp->type             = ICMP_ECHO;
-  icmp->code             = 0;
-  icmp->id       = htons(getpid() & 0xffff);
-  icmp->seq = htons(seq);
+  icmp       = (struct echohdr *)packet;
+  icmp->type = ICMP_ECHO;
+  icmp->code = 0;
+  icmp->id   = htons(getpid() & 0xffff);
+  icmp->seq  = htons(seq);
 
   /* store timestamp in payload if size is large enough */
   if (size >= (int)sizeof(struct timeval)) {
@@ -126,7 +127,7 @@ print_stats(
 
 // ?man ping: send icmp echo requests
 // ?man arguments: host
-// ?man send icmp echo requests to verify network connectivity
+// ?man Send icmp echo requests to verify network connectivity.
 int
 main(int argc, char *argv[])
 {
@@ -164,27 +165,27 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c:str: print count or perform stdout action
+    // ?man -c count: Stop after sending this many requests.
     case 'c':
       cflag = EARGF(usage());
       break;
-    // ?man -i:str: interactive mode or prompt for confirmation
+    // ?man -i seconds: Wait this long between requests.
     case 'i':
       iflag = EARGF(usage());
       break;
-    // ?man -s:str: silent mode or print summary
+    // ?man -s size: Send this many bytes of data in each request.
     case 's':
       sflag = EARGF(usage());
       break;
-    // ?man -t:str: sort or specify timestamp
+    // ?man -t ttl: Send with this time to live.
     case 't':
       tflag = EARGF(usage());
       break;
-    // ?man -w:str: wait for completion
+    // ?man -w seconds: Stop after this long, whatever has been answered.
     case 'w':
       wflag = EARGF(usage());
       break;
-    // ?man -q: quiet mode; suppress output
+    // ?man -q: Write only the summary.
     case 'q':
       qflag = 1;
       break;
@@ -307,8 +308,7 @@ main(int argc, char *argv[])
       }
       icmp = (struct echohdr *)(rxbuf + hlen);
 
-      if (icmp->type == ICMP_ECHOREPLY
-          && (!is_raw || ntohs(icmp->id) == (getpid() & 0xffff))) {
+      if (icmp->type == ICMP_ECHOREPLY && (!is_raw || ntohs(icmp->id) == (getpid() & 0xffff))) {
         received++;
         rtt = get_time_ms();
         if (n - hlen - (int)sizeof(*icmp) >= (int)sizeof(struct timeval)) {

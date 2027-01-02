@@ -1,0 +1,11 @@
+1 right has nothing to belong to 
+1 above has nothing to belong to 
+1 } has no { before it 
+1 a { is not ended 
+1 a pile or a column is not ended 
+1 a definition is not ended 
+1 mark only works outside braces 
+1 the equation ends where more of it is expected 
+1 a quoted string is not ended 
+1 the definition of a uses itself 
+0 

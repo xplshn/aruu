@@ -14,7 +14,7 @@ usage(void)
 
 // ?man tee: duplicate input
 // ?man arguments: file ...
-// ?man read from standard input and write to standard output and files
+// ?man Read from standard input and write to standard output and files.
 int
 main(int argc, char *argv[])
 {
@@ -26,11 +26,11 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -a: print or show all entries
+    // ?man -a: Append to the files instead of writing them anew.
     case 'a':
       aflag = O_APPEND;
       break;
-    // ?man -i: interactive mode or prompt for confirmation
+    // ?man -i: Ignore interrupts.
     case 'i':
       iflag = 1;
       break;

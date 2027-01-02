@@ -66,7 +66,7 @@ symbol_numbered(long number, int which)
 {
   static struct {
     long number, count;
-  }     *local;
+  }            *local;
   static size_t n, cap;
   char          name[48];
   size_t        i;
@@ -85,8 +85,7 @@ symbol_numbered(long number, int which)
     ++local[i].count;
   if (which == NUMBERED_BEFORE && !local[i].count)
     as_error("no %ld: label before here", number);
-  snprintf(name, sizeof(name), ".L%ld\002%ld", number,
-           local[i].count + (which == NUMBERED_AFTER));
+  snprintf(name, sizeof(name), ".L%ld\002%ld", number, local[i].count + (which == NUMBERED_AFTER));
   return symbol_get(alloc_name(name, NULL, 1));
 }
 
@@ -281,8 +280,8 @@ value(const struct Expr *e, struct Value *v, int laid_out, int depth)
   v->num = (uint64_t)l.num + r.num;
   if (v->add && v->sub && v->add->section && v->add->section == v->sub->section
       && (laid_out || v->add->frag == v->sub->frag)) {
-    v->num += laid_out ? symbol_address(v->add) - symbol_address(v->sub)
-                       : v->add->off - v->sub->off;
+    v->num +=
+        laid_out ? symbol_address(v->add) - symbol_address(v->sub) : v->add->off - v->sub->off;
     v->add = v->sub = NULL;
   } else if (v->add == v->sub) {
     v->add = v->sub = NULL;
@@ -414,8 +413,9 @@ primary(const char **pp)
       ++q;
     if ((*q == 'b' || *q == 'f') && !is_name_char((unsigned char)q[1])) {
       *pp = q + 1;
-      return expr_symbol(symbol_numbered(strtol(p, NULL, 10),
-                                       *q == 'b' ? NUMBERED_BEFORE : NUMBERED_AFTER));
+      return expr_symbol(
+          symbol_numbered(strtol(p, NULL, 10), *q == 'b' ? NUMBERED_BEFORE : NUMBERED_AFTER)
+      );
     }
     if (p[0] == '0' && (p[1] | 32) == 'x') {
       base = 16;
@@ -455,11 +455,10 @@ binary_op(const char *p, enum ExprOp *op, int *len)
     enum ExprOp op;
     int         level;
   } ops[] = {
-      {"||", E_LOR, 1},   {"&&", E_LAND, 2}, {"==", E_EQ, 3},   {"!=", E_NE, 3},
-      {"<>", E_NE, 3},    {"<=", E_LE, 3},   {">=", E_GE, 3},   {"<<", E_SHL, 5},
-      {">>", E_SHR, 5},   {"+", E_ADD, 3},   {"-", E_SUB, 3},   {"<", E_LT, 3},
-      {">", E_GT, 3},     {"|", E_OR, 4},    {"&", E_AND, 4},   {"^", E_XOR, 4},
-      {"!", E_ORNOT, 4},  {"*", E_MUL, 5},   {"/", E_DIV, 5},   {"%", E_MOD, 5},
+      {"||", E_LOR, 1}, {"&&", E_LAND, 2}, {"==", E_EQ, 3},  {"!=", E_NE, 3},  {"<>", E_NE, 3},
+      {"<=", E_LE, 3},  {">=", E_GE, 3},   {"<<", E_SHL, 5}, {">>", E_SHR, 5}, {"+", E_ADD, 3},
+      {"-", E_SUB, 3},  {"<", E_LT, 3},    {">", E_GT, 3},   {"|", E_OR, 4},   {"&", E_AND, 4},
+      {"^", E_XOR, 4},  {"!", E_ORNOT, 4}, {"*", E_MUL, 5},  {"/", E_DIV, 5},  {"%", E_MOD, 5},
   };
 
   for (size_t i = 0; i < ARRAY_SIZE(ops); ++i)

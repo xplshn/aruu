@@ -1,0 +1,38 @@
+# a page as another tool writes one, as hex bytes: its objects packed into a stream and its table of
+# objects a stream too, both deflated and the table predicted. made by qpdf from a page of dpost
+25 50 44 46 2d 31 2e 36 0a 25 bf f7 a2 fe 0a 31 20 30 20 6f 62 6a 0a 3c 3c 20 2f 54 79 70 65 20
+2f 4f 62 6a 53 74 6d 20 2f 4c 65 6e 67 74 68 20 35 35 38 20 2f 46 69 6c 74 65 72 20 2f 46 6c 61
+74 65 44 65 63 6f 64 65 20 2f 4e 20 37 20 2f 46 69 72 73 74 20 33 39 20 3e 3e 0a 73 74 72 65 61
+6d 0a 78 9c 5d 53 db 72 9b 30 10 7d ef 57 9c c7 e6 21 5d 0c c4 c0 4c c6 33 b1 13 37 bd 24 4d 9d
+34 bd 64 fc 20 83 8c d5 60 e4 48 d0 cb df 77 85 c0 f6 74 40 b0 ec 9e bd 9e 25 44 80 08 51 8c 18
+a3 20 c6 19 e2 38 c4 18 e3 30 46 82 24 0c 91 22 4b a2 57 e7 e7 a0 3b 51 4a cb e0 00 0b d0 c3 df
+9d 04 cd 44 23 2a 5d 62 32 e9 10 33 dd d6 0d 46 a0 0f aa b0 78 e2 38 0e bb 04 dd c8 42 89 a9 fe
+c3 ba 80 af b3 ec 0c 29 e7 59 0e 71 7c e8 3e ca 54 58 39 d7 1c 88 1e d4 56 da d3 85 de 8a 1a 74
+55 e7 ba 50 75 c9 75 75 15 cc 95 b1 cd 6c 23 0c a2 84 bf d8 e1 52 da dc a8 5d a3 0d f7 d1 61 3e
+8a 1e 92 32 e4 be 5d 35 5d 36 97 73 34 a4 f6 99 be aa a2 d9 74 25 8f b8 bc 71 c0 ad fb 13 45 7c
+32 2f 3b 5b 9a 1d 6c 03 6e 9c 78 d9 d9 07 5b 16 1f 64 a7 77 71 c2 d4 bf 63 87 0f 7a 39 f6 f2 f1
+db e9 9d ec 8e f3 71 67 90 93 f4 60 1b ce 50 63 78 64 73 79 97 c3 44 2f 6c 2e 1d 31 ac 67 ca 76
+d7 52 95 9b fe d3 cd 6c 6f 9b 57 a2 64 86 43 3f 95 a9 27 ec 94 4d 41 ff 3c 3c 96 1e 73 2b b6 f2
+3f 9e de f1 4a a8 fc a2 2e 2b c9 24 d0 8d b2 96 59 eb 06 ec 5d e9 be 91 db 47 9f f1 c0 c1 11 79
+fb 6d aa 1b 2e cd 22 f3 64 de 09 e3 2a ed 17 70 21 ad 6e 4d ce 6b e3 b0 1d 8b 4e 38 2a e5 0d 4f
+b3 c3 4e 26 ee 3e 5a b5 21 c3 a5 5a af 25 07 75 51 9e ba 35 ba e2 50 a0 b7 a0 6b 6e 04 f4 9e 57
+99 b7 88 bb 00 dd 82 3e b1 3b e8 33 27 e7 26 38 20 e8 0b e8 91 b7 07 f4 0d f4 1d f4 03 b4 32 22
+7f 96 4d 25 d7 bc 56 2b 96 6d 25 ec 66 af 37 dd e8 49 d8 5c a9 5c 99 bc dd 82 da ba 90 c6 e6 da
+70 79 2f ad 6e a4 77 16 ec 04 ca 41 05 88 2d 6b 50 09 e2 48 0a f4 13 f4 0c aa 40 ec cd 23 d7 a0
+1d bb 82 0c c8 82 d8 b7 05 fd 02 fd 3e fc 61 fb bf 67 18 ae 91 c2 cd fa 75 63 f4 7a 7d c2 8d 19
+5d b4 b9 64 4d b1 d3 b6 39 71 c0 7f a6 5c 15 d4 65 6e 64 73 74 72 65 61 6d 0a 65 6e 64 6f 62 6a
+0a 39 20 30 20 6f 62 6a 0a 3c 3c 20 2f 4c 65 6e 67 74 68 20 31 30 34 20 2f 46 69 6c 74 65 72 20
+2f 46 6c 61 74 65 44 65 63 6f 64 65 20 3e 3e 0a 73 74 72 65 61 6d 0a 78 9c d3 0f c9 cc 4d 2d d6
+0d ca cf 4d cc d3 33 50 30 34 50 08 49 e3 72 0a e1 32 54 30 00 42 43 05 73 23 3d 03 03 05 0b 03
+33 10 15 92 cb 15 6d 63 64 6a 92 62 62 64 62 6a 02 02 40 d2 4e 41 d7 c8 d4 40 c1 c6 d4 dc 0e a4
+dd c6 24 cd d4 08 28 61 0c 13 37 b1 30 31 05 8a 98 da c5 2a 84 78 71 b9 86 00 00 eb 1b 19 2a 65
+6e 64 73 74 72 65 61 6d 0a 65 6e 64 6f 62 6a 0a 31 30 20 30 20 6f 62 6a 0a 3c 3c 20 2f 54 79 70
+65 20 2f 58 52 65 66 20 2f 4c 65 6e 67 74 68 20 33 34 20 2f 46 69 6c 74 65 72 20 2f 46 6c 61 74
+65 44 65 63 6f 64 65 20 2f 44 65 63 6f 64 65 50 61 72 6d 73 20 3c 3c 20 2f 43 6f 6c 75 6d 6e 73
+20 34 20 2f 50 72 65 64 69 63 74 6f 72 20 31 32 20 3e 3e 20 2f 57 20 5b 20 31 20 32 20 31 20 5d
+20 2f 49 6e 66 6f 20 38 20 30 20 52 20 2f 52 6f 6f 74 20 32 20 30 20 52 20 2f 53 69 7a 65 20 31
+31 20 2f 49 44 20 5b 3c 61 32 66 61 61 66 30 39 35 61 34 33 65 65 31 65 65 65 62 34 34 31 35 31
+34 30 32 64 30 32 63 39 3e 3c 61 32 66 61 61 66 30 39 35 61 34 33 65 65 31 65 65 65 62 34 34 31
+35 31 34 30 32 64 30 32 63 39 3e 5d 20 3e 3e 0a 73 74 72 65 61 6d 0a 78 9c 63 62 00 02 26 46 06
+7e 10 f1 89 81 09 c8 63 c4 4d fc 67 5a f0 8b 89 81 71 3d 03 00 42 ce 04 6b 0a 65 6e 64 73 74 72
+65 61 6d 0a 65 6e 64 6f 62 6a 0a 73 74 61 72 74 78 72 65 66 0a 38 34 38 0a 25 25 45 4f 46 0a

@@ -7,7 +7,8 @@ enum { TCB = 0, DTV_BIAS = 0x800 };
 static long
 sys3(long n, long a, long b, long c)
 {
-  register long a7 __asm__("a7") = n, r __asm__("a0") = a, a1 __asm__("a1") = b, a2 __asm__("a2") = c;
+  register long a7 __asm__("a7") = n, r __asm__("a0") = a, a1 __asm__("a1") = b,
+                   a2 __asm__("a2") = c;
 
   __asm__ volatile("ecall" : "+r"(r) : "r"(a7), "r"(a1), "r"(a2) : "memory");
   return r;

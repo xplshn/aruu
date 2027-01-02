@@ -45,16 +45,16 @@ type_of(int elf, int *pcrel, int *length)
       *pcrel  = 0;
       *length = 3;
       return 0; /* unsigned */
-    case 10: /* 32 */
-    case 11: /* 32s */
+    case 10:    /* 32 */
+    case 11:    /* 32s */
       *pcrel = 0;
       return 0;
-    case 2: /* pc32 */
+    case 2:     /* pc32 */
       return 1; /* signed */
-    case 4: /* plt32 */
+    case 4:     /* plt32 */
       return 2; /* branch */
-    case 9:  /* gotpcrel */
-    case 41: /* and its relaxable forms */
+    case 9:     /* gotpcrel */
+    case 41:    /* and its relaxable forms */
     case 42:
       return 3; /* got load */
     case RELOC_TLVP:
@@ -124,10 +124,10 @@ write_macho(FILE *f)
 
   for (struct Section *s = sections; s; s = s->next)
     s->index = ++nsec;
-  address = calloc_or_die((nsec + 1) * sizeof(*address));
-  offset  = calloc_or_die((nsec + 1) * sizeof(*offset));
-  reloff  = calloc_or_die((nsec + 1) * sizeof(*reloff));
-  cmds    = SEGMENT_SIZE + SECTION_SIZE * nsec + BUILD_SIZE + SYMTAB_SIZE + DYSYMTAB_SIZE;
+  address  = calloc_or_die((nsec + 1) * sizeof(*address));
+  offset   = calloc_or_die((nsec + 1) * sizeof(*offset));
+  reloff   = calloc_or_die((nsec + 1) * sizeof(*reloff));
+  cmds     = SEGMENT_SIZE + SECTION_SIZE * nsec + BUILD_SIZE + SYMTAB_SIZE + DYSYMTAB_SIZE;
   data_off = HEADER_SIZE + cmds;
 
   /* sections that occupy the file come first in the one segment */
@@ -148,7 +148,7 @@ write_macho(FILE *f)
   out(&strtab, NULL, 1);
   for (int g = 0; g < 3; ++g)
     for (struct Symbol *s = symbols; s; s = s->next) {
-      struct Place p = place(s);
+      struct Place p    = place(s);
       int          type = 0, sect = 0, desc = 0;
       uint64_t     value = 0;
 
@@ -289,10 +289,12 @@ write_macho(FILE *f)
       int local = by_section(r->sym);
 
       out_le(&o, r->at, 4);
-      out_le(&o,
-             ((local ? r->sym->section->index : r->sym->index) & 0xffffff) | (uint32_t)pcrel << 24
-                 | (uint32_t)length << 25 | (uint32_t)!local << 27 | (uint32_t)type << 28,
-             4);
+      out_le(
+          &o,
+          ((local ? r->sym->section->index : r->sym->index) & 0xffffff) | (uint32_t)pcrel << 24
+              | (uint32_t)length << 25 | (uint32_t)!local << 27 | (uint32_t)type << 28,
+          4
+      );
     }
   out(&o, symtab.b, symtab.n);
   out(&o, strtab.b, strtab.n);

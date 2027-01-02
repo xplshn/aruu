@@ -12,7 +12,7 @@ usage(void)
 
 // ?man yes: output string repeatedly
 // ?man arguments: string
-// ?man output a string repeatedly until terminated
+// ?man Output a string repeatedly until terminated.
 int
 main(int argc, char *argv[])
 {

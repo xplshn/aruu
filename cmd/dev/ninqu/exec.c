@@ -14,8 +14,8 @@ int jobs_n = 1;
 int summary_mode;
 int failed_any;
 
-/* a step off the critical path yields the cpu. failing to is said and the step runs anyway, since it
- * only changes when it finishes */
+/* a step off the critical path yields the cpu. failing to is said and the step runs anyway, since
+ * it only changes when it finishes */
 static void
 child_renice(struct Inst *inst)
 {
@@ -130,8 +130,8 @@ announce_inst(struct Inst *inst)
   fflush(stdout);
 }
 
-/* the input time a step is judged by: the newest of its inputs. it is sampled before the step runs, so an
- * input that changes while the step runs makes the next build run the step again */
+/* the input time a step is judged by: the newest of its inputs. it is sampled before the step runs,
+ * so an input that changes while the step runs makes the next build run the step again */
 int64_t
 newest_input(const struct Inst *inst)
 {
@@ -147,9 +147,9 @@ newest_input(const struct Inst *inst)
   return newest;
 }
 
-/* a restat step that left its output as it was keeps the input time it ran with, so it is not run again
- * until an input is newer than that. the output's own time is not touched: what builds from it judges the
- * real time, which did not change. any other run drops that record */
+/* a restat step that left its output as it was keeps the input time it ran with, so it is not run
+ * again until an input is newer than that. the output's own time is not touched: what builds from
+ * it judges the real time, which did not change. any other run drops that record */
 void
 restat_finish(const struct Inst *inst, int64_t before, int64_t inmax)
 {
@@ -164,8 +164,8 @@ restat_finish(const struct Inst *inst, int64_t before, int64_t inmax)
     restat_drop(inst->out);
 }
 
-/* a step that failed may have left its output half written, and a file newer than its inputs counts as
- * built. the output goes, so the next run makes it again */
+/* a step that failed may have left its output half written, and a file newer than its inputs counts
+ * as built. the output goes, so the next run makes it again */
 void
 drop_output(const struct Inst *inst)
 {
@@ -191,7 +191,7 @@ run_inst_sync(int idx)
   cmd_sync();
   before = mtime_of(inst->out);
   inmax  = newest_input(inst);
-  pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
+  pid    = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
   if (waitpid(pid, &status, 0) < 0)
     eprintf("waitpid:");
   if (!(WIFEXITED(status) && WEXITSTATUS(status) == 0)) {
@@ -222,9 +222,10 @@ run_inst_with_deps(int idx)
   run_inst_sync(idx);
 }
 
-/* the manifest reads a file at load (set-file, import) as its producer last made it, so a build brings the
- * producer up to date first and reads what it is about to make. a query makes a file that is missing and
- * nothing else, as it always has. run_inst_sync skips every instance that is not stale */
+/* the manifest reads a file at load (set-file, import) as its producer last made it, so a build
+ * brings the producer up to date first and reads what it is about to make. a query makes a file
+ * that is missing and nothing else, as it always has. run_inst_sync skips every instance that is
+ * not stale */
 void
 materialize_for_read(const char *path)
 {

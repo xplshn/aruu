@@ -18,7 +18,7 @@ usage(void)
 
 // ?man hostname: show or set hostname
 // ?man arguments: name
-// ?man display or configure the system hostname
+// ?man Display or configure the system hostname.
 int
 main(int argc, char *argv[])
 {

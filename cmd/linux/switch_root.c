@@ -1,9 +1,11 @@
 /* see LICENSE file for copyright and license details */
 
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
+/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn,
+ * another libc ignores this */
 #define _PMUSL_NO_WARN
 
-/* mount with MS_MOVE is a linux interface: pmusl declares it only under this gate, which the file asks for before its includes */
+/* mount with MS_MOVE is a linux interface: pmusl declares it only under this gate, which the file
+ * asks for before its includes */
 #define _KERNEL_INTERFACES 1
 
 #if FEATURE_SWITCH_ROOT_EXT
@@ -80,7 +82,7 @@ usage(void)
 
 // ?man switch_root: switch to another root filesystem
 // ?man arguments: newroot [init] (PID 1)
-// ?man switch to another filesystem as the root of the mount tree
+// ?man Switch to another filesystem as the root of the mount tree.
 int
 main(int argc, char *argv[])
 {
@@ -91,7 +93,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c:str: print count or perform stdout action
+    // ?man -c console: Use this terminal as the console of the new root.
     case 'c':
       console = EARGF(usage());
       break;

@@ -91,7 +91,8 @@ makeset(char *str, struct range **set, unsigned *checks)
   size_t q, setranges = 0;
   int    factor, base;
 
-  /* the set has the bytes unescape wrote, a NUL among them: its length, not a string's, counts them */
+  /* the set has the bytes unescape wrote, a NUL among them: its length, not a string's, counts them
+   */
   bytes = unescape(str);
   /* rstr defines at most len ranges */
   rstr = ereallocarray(NULL, utfmemlen(str, bytes) + 1, sizeof(*rstr));
@@ -267,12 +268,13 @@ squeezed(Rune r, int sets)
 {
   if (!sflag)
     return 0;
-  return sets == 1 ? inset(r, set1, set1ranges, set1checks) : inset(r, set2, set2ranges, set2checks);
+  return sets == 1 ? inset(r, set1, set1ranges, set1checks)
+                   : inset(r, set2, set2ranges, set2checks);
 }
 
 // ?man tr: translate characters
 // ?man arguments: set1 [set2]
-// ?man translate, squeeze, or delete characters from standard input
+// ?man Translate, squeeze, or delete characters from standard input.
 int
 main(int argc, char *argv[])
 {
@@ -286,17 +288,17 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -c: print count or perform stdout action
+    // ?man -c: Take the complement of the first set.
     case 'c':
-    // ?man -C: specify option flag
+    // ?man -C: Take the complement of the first set.
     case 'C':
       cflag = 1;
       break;
-    // ?man -d: specify directory
+    // ?man -d: Delete the characters of the first set.
     case 'd':
       dflag = 1;
       break;
-    // ?man -s: silent mode or print summary
+    // ?man -s: Squeeze a run of one character of the last set into one.
     case 's':
       sflag = 1;
       break;

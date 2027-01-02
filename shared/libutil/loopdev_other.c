@@ -5,8 +5,8 @@
 
 #include <errno.h>
 
-/* a kernel with no file-backed devices of its own to ask for: the mount is told so, as a mount of a file is not
- * made by another means */
+/* a kernel with no file-backed devices of its own to ask for: the mount is told so, as a mount of a
+ * file is not made by another means */
 int
 loopdev_attach(const char *file, const char *want, int *readonly, char *dev, size_t size)
 {

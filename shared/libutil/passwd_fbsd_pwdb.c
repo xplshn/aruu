@@ -13,8 +13,9 @@
  * master file in this libc and fails on every argument */
 #define PWD_MKDB ARUU_PATH_USR_SBIN "/pwd_mkdb"
 
-/* the hash is not in a shadow file here: master.passwd holds it, and the libc reads it through pwd.db. an update takes
- * the lock the system tools take, rewrites the master file, and rebuilds the database for the user */
+/* the hash is not in a shadow file here: master.passwd holds it, and the libc reads it through
+ * pwd.db. an update takes the lock the system tools take, rewrites the master file, and rebuilds
+ * the database for the user */
 char *
 pw_shadow_hash(const char *name)
 {

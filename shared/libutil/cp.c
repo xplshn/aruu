@@ -121,11 +121,9 @@ cp(const char *s1, const char *s2, int depth)
     }
 
     closedir(dp);
-  } else if (
-      cp_aflag
-      && (S_ISBLK(st.st_mode) || S_ISCHR(st.st_mode) || S_ISSOCK(st.st_mode)
-          || S_ISFIFO(st.st_mode))
-  ) {
+  } else if (cp_aflag
+             && (S_ISBLK(st.st_mode) || S_ISCHR(st.st_mode) || S_ISSOCK(st.st_mode)
+                 || S_ISFIFO(st.st_mode))) {
     if (cp_fflag && unlink(s2) < 0 && errno != ENOENT)
       return cp_fail("unlink %s:", s2);
     else if (mknod(s2, st.st_mode, st.st_rdev) < 0)

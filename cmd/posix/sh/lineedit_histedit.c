@@ -75,7 +75,8 @@ static char *fc_replace(const char *, char *, char *);
 static int   not_fcnumber(const char *);
 static int   str_to_event(const char *, int);
 
-// the history file, a command a line: time, shell pid, directory and the command, tabs between. NULL for none
+// the history file, a command a line: time, shell pid, directory and the command, tabs between.
+// NULL for none
 static const char *
 get_histfile(void)
 {
@@ -100,8 +101,8 @@ remember(const char *line)
     outfmt(out2, "sh: history: %s\n", strerror(errno));
 }
 
-// remembered, and appended at once in one write: nothing is lost with a shell that is killed, and shells running at
-// the same time each add their lines
+// remembered, and appended at once in one write: nothing is lost with a shell that is killed, and
+// shells running at the same time each add their lines
 void
 histrecord(const char *line)
 {
@@ -220,7 +221,8 @@ struct path {
   size_t len;
 };
 
-// add a component, after a slash if one is needed, with what the shell would read into quoted when asked
+// add a component, after a slash if one is needed, with what the shell would read into quoted when
+// asked
 static int
 push(struct path *p, const char *name, int quote)
 {
@@ -243,11 +245,15 @@ push(struct path *p, const char *name, int quote)
 // the files whose components each start with those of pattern: u/l/b finds usr/local/bin
 static void
 complete_path(
-    const char *pattern, struct path *fs, struct path *shown, int is_cmd, struct redlineCompletions *lc
+    const char                *pattern,
+    struct path               *fs,
+    struct path               *shown,
+    int                        is_cmd,
+    struct redlineCompletions *lc
 )
 {
-  size_t         len  = strcspn(pattern, "/");
-  const char    *rest = pattern[len] ? pattern + len + strspn(pattern + len, "/") : NULL;
+  size_t         len   = strcspn(pattern, "/");
+  const char    *rest  = pattern[len] ? pattern + len + strspn(pattern + len, "/") : NULL;
   size_t         fslen = fs->len, shownlen = shown->len;
   struct dirent *de;
   struct stat    st;
@@ -317,7 +323,7 @@ complete_files(char *word, int is_cmd, struct redlineCompletions *lc)
   } else if (word[0] == '/') {
     fs.len = shown.len = 1;
     fs.s[0] = shown.s[0] = '/';
-    pattern = word + strspn(word, "/");
+    pattern              = word + strspn(word, "/");
   }
   complete_path(pattern, &fs, &shown, is_cmd, lc);
 }
@@ -326,9 +332,9 @@ complete_files(char *word, int is_cmd, struct redlineCompletions *lc)
 static void
 complete_commands(const char *word, struct redlineCompletions *lc)
 {
-  const unsigned char *bp = builtincmd;
-  const struct alias  *ap = NULL;
-  const void          *a  = NULL;
+  const unsigned char *bp  = builtincmd;
+  const struct alias  *ap  = NULL;
+  const void          *a   = NULL;
   size_t               len = strlen(word);
   const char          *path, *colon;
   struct cmdentry      e;
@@ -693,4 +699,3 @@ str_to_event(const char *str, int last_fallback)
   error("history pattern not found: %s", str);
   return 0;
 }
-

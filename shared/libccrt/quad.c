@@ -1,5 +1,6 @@
-/* quad.c: see quad.h. a value is unpacked to a sign, an exponent and a significand with its leading one at
- * bit QUADPOINT, worked on, and packed by the one routine that rounds, whatever format it goes to */
+/* quad.c: see quad.h. a value is unpacked to a sign, an exponent and a significand with its leading
+ * one at bit QUADPOINT, worked on, and packed by the one routine that rounds, whatever format it
+ * goes to */
 #include "quad.h"
 
 /* each program and library links its own copy, so none is exported for another to call */
@@ -18,9 +19,9 @@ enum class {
 };
 
 struct unpacked {
-  bool       negative;
+  bool negative;
   enum class class;
-  long       exp;
+  long exp;
   /* of a nan, its fraction with the top bit at QUADPOINT - 1 */
   struct quad sig;
 };
@@ -145,8 +146,8 @@ unpack(struct quad bits, const struct quadformat *f)
 {
   struct unpacked u;
   int             stored = f->fracbits + f->explicitone;
-  long            bias = (1l << (f->expbits - 1)) - 1, biased;
-  struct quad     frac = and128(bits, low(f->fracbits));
+  long            bias   = (1l << (f->expbits - 1)) - 1, biased;
+  struct quad     frac   = and128(bits, low(f->fracbits));
 
   u.negative = shr128(bits, stored + f->expbits).lo & 1;
   biased     = (long)(shr128(bits, stored).lo & ((1u << f->expbits) - 1));
@@ -240,7 +241,8 @@ roundsup(bool negative, struct quad kept, struct quad rest, struct quad half, in
   return c > 0 || (c == 0 && kept.lo & 1);
 }
 
-/* the value sig * 2^(exp - QUADPOINT) in the format f. sig is zero or has its leading one at QUADPOINT */
+/* the value sig * 2^(exp - QUADPOINT) in the format f. sig is zero or has its leading one at
+ * QUADPOINT */
 static struct quad
 pack(bool negative, long exp, struct quad sig, const struct quadformat *f, struct quadenv *env)
 {
@@ -256,8 +258,7 @@ pack(bool negative, long exp, struct quad sig, const struct quadformat *f, struc
     /* tiny is what is still below the smallest normal once rounded with no bound on the exponent */
     kept = shr128(sig, cut);
     rest = and128(sig, low(cut));
-    tiny = exp < emin - 1
-           || !roundsup(negative, kept, rest, half, env->round)
+    tiny = exp < emin - 1 || !roundsup(negative, kept, rest, half, env->round)
            || cmp128(add128(kept, make(0, 1)), full) != 0;
     sig = shrsticky(sig, emin - exp);
     exp = emin;
@@ -303,8 +304,9 @@ packed(struct unpacked u, struct quadenv *env)
   return pack(u.negative, u.exp, u.sig, &__quadbinary128, env);
 }
 
-/* the nan the result of two operands is when either is one. of two, the larger fraction wins, and of two
- * alike the first for + and *, the second for - and /, as the run time of other compilers has it on x86 */
+/* the nan the result of two operands is when either is one. of two, the larger fraction wins, and
+ * of two alike the first for + and *, the second for - and /, as the run time of other compilers
+ * has it on x86 */
 static struct quad
 propagate(struct unpacked a, struct unpacked b, bool first, struct quadenv *env)
 {
@@ -397,8 +399,8 @@ __quad_mul(struct quad x, struct quad y, struct quadenv *env)
   struct unpacked a = unpack(x, &__quadbinary128), b = unpack(y, &__quadbinary128), r;
   struct quad     m, n, high, lower, mid;
   /* the guard places of an operand are zeros */
-  int             guard = QUADPOINT - __quadbinary128.fracbits;
-  int             cut;
+  int guard = QUADPOINT - __quadbinary128.fracbits;
+  int cut;
 
   if (a.class == NOTNUMBER || b.class == NOTNUMBER)
     return propagate(a, b, true, env);
@@ -465,7 +467,7 @@ __quad_div(struct quad x, struct quad y, struct quadenv *env)
   r.sig = make(0, 0);
   for (i = QUADPOINT; i >= 0; --i) {
     if (cmp128(rest, b.sig) >= 0) {
-      rest = sub128(rest, b.sig);
+      rest  = sub128(rest, b.sig);
       r.sig = or128(r.sig, shl128(make(0, 1), i));
     }
     rest = shl128(rest, 1);
@@ -550,7 +552,7 @@ __quad_toint(struct quad x, int width, bool issigned, struct quadenv *env)
 {
   struct unpacked u = unpack(x, &__quadbinary128);
   /* the largest magnitude of the sign the value has */
-  struct quad     bound, r;
+  struct quad bound, r;
 
   if (issigned)
     bound = u.negative ? shl128(make(0, 1), width - 1) : low(width - 1);
@@ -563,7 +565,8 @@ __quad_toint(struct quad x, int width, bool issigned, struct quadenv *env)
   if (u.class == ZERO)
     return make(0, 0);
   if (u.class == FINITE && u.exp < 128) {
-    r = u.exp > QUADPOINT ? shl128(u.sig, (int)u.exp - QUADPOINT) : shr128(u.sig, QUADPOINT - (int)u.exp);
+    r = u.exp > QUADPOINT ? shl128(u.sig, (int)u.exp - QUADPOINT)
+                          : shr128(u.sig, QUADPOINT - (int)u.exp);
     if (cmp128(r, bound) <= 0) {
       if (u.exp < QUADPOINT && !iszero(and128(u.sig, low(QUADPOINT - (int)u.exp))))
         env->flags |= QUADINEXACT;

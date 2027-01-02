@@ -12,7 +12,7 @@ usage(void)
 
 // ?man link: create a link to a file
 // ?man arguments: target name
-// ?man create a hard link to an existing file
+// ?man Create a hard link to an existing file.
 int
 main(int argc, char *argv[])
 {

@@ -21,7 +21,7 @@ usage(void)
 
 // ?man pivot_root: change the root filesystem
 // ?man arguments: new-root put-old
-// ?man change the root filesystem of the current process
+// ?man Change the root filesystem of the current process.
 int
 main(int argc, char *argv[])
 {

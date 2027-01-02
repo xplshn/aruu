@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
-/* the kernel keeps the clock of the machine itself: it sets its time from it at boot and writes it whenever the time is
- * set. only the runtime services of a uefi machine let a program read it back */
+/* the kernel keeps the clock of the machine itself: it sets its time from it at boot and writes it
+ * whenever the time is set. only the runtime services of a uefi machine let a program read it back
+ */
 #include "../source.h"
 #include "../aruu_paths.h"
 #include "../rtc.h"
@@ -52,8 +53,8 @@ rtc_read(const char *dev, struct tm *utc)
   return 0;
 }
 
-/* setting the time to what it is writes the clock, on a machine with uefi or without. a node asked for by name is
- * written through its own call */
+/* setting the time to what it is writes the clock, on a machine with uefi or without. a node asked
+ * for by name is written through its own call */
 int
 rtc_store(const char *dev)
 {

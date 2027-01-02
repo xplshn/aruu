@@ -45,8 +45,8 @@ static int xflag;
 static int many;
 static int mode;
 #if FEATURE_GREP_CONTEXT
-static long        Aflag = 0;
-static long        Bflag = 0;
+static long Aflag = 0;
+static long Bflag = 0;
 /* context was asked for, even as 0 lines: then groups of matches are set apart by group_sep */
 static int         cflag;
 static const char *group_sep = "--";
@@ -54,13 +54,15 @@ static const char *group_sep = "--";
 #if FEATURE_GREP_MAX_COUNT
 static long mval = -1;
 #endif
-/* the --include globs: a file is searched when its base name matches one of them, or when there are none */
+/* the --include globs: a file is searched when its base name matches one of them, or when there are
+ * none */
 static char **include;
 static int    ninclude, includecap;
 
 struct pattern {
   regex_t preg;
-  /* a pattern that only matches itself is looked for as a string, which is far faster than regexec */
+  /* a pattern that only matches itself is looked for as a string, which is far faster than regexec
+   */
   int fixed;
   SLIST_ENTRY(pattern) entry;
   char pattern[];
@@ -114,9 +116,8 @@ addpatternfile(FILE *fp)
     enprintf(Error, "read error:");
 }
 
-
-/* a nul ends the string strstr and regexec see, so each run of a line between two is matched on its own, and only
- * the first and the last have the start and the end of the line */
+/* a nul ends the string strstr and regexec see, so each run of a line between two is matched on its
+ * own, and only the first and the last have the start and the end of the line */
 static int
 run_flags(size_t from, size_t end, size_t n)
 {
@@ -234,11 +235,11 @@ print_matches(const char *str, const char *line, size_t n, long line_no)
 static int
 grep(FILE *fp, const char *str)
 {
-  static char    *buf  = NULL;
-  static size_t   size = 0;
-  ssize_t         len  = 0;
-  long            c    = 0, n;
-  int             match, result = NoMatch;
+  static char  *buf  = NULL;
+  static size_t size = 0;
+  ssize_t       len  = 0;
+  long          c    = 0, n;
+  int           match, result = NoMatch;
 #if FEATURE_GREP_MAX_COUNT
   long matches = 0;
 #endif
@@ -282,7 +283,9 @@ grep(FILE *fp, const char *str)
               puts(group_sep);
             for (i = 0; i < before_count; i++) {
               idx = (before_head - before_count + i + Bflag) % Bflag;
-              print_line(str, before_buf[idx].str, before_buf[idx].len, before_buf[idx].line_no, '-');
+              print_line(
+                  str, before_buf[idx].str, before_buf[idx].len, before_buf[idx].line_no, '-'
+              );
               free(before_buf[idx].str);
               before_buf[idx].str = NULL;
             }
@@ -327,7 +330,7 @@ grep(FILE *fp, const char *str)
           before_buf[before_head].len     = len;
           before_buf[before_head].line_no = n;
           memcpy(before_buf[before_head].str, buf, len + 1);
-          before_head                     = (before_head + 1) % Bflag;
+          before_head = (before_head + 1) % Bflag;
           if (before_count < (size_t)Bflag)
             before_count++;
         }
@@ -404,7 +407,8 @@ included(const char *path)
 }
 
 #if FEATURE_GREP_RECURSIVE
-// a link and what is not a file, found below a directory, is not read: a fifo or a device would not end
+// a link and what is not a file, found below a directory, is not read: a fifo or a device would not
+// end
 static void
 searchtree(int dirfd, const char *name, struct stat *st, void *data, struct recursor *r)
 {
@@ -427,8 +431,8 @@ searchtree(int dirfd, const char *name, struct stat *st, void *data, struct recu
 }
 #endif
 
-// a cluster of options takes a value after it when its first value letter is its last character: the value
-// is then the next word, as ARGBEGIN reads it
+// a cluster of options takes a value after it when its first value letter is its last character:
+// the value is then the next word, as ARGBEGIN reads it
 static int
 takes_value(const char *a)
 {
@@ -440,9 +444,10 @@ takes_value(const char *a)
   return 0;
 }
 
-// the options come before the operands, as the kernel's checks write them after the pattern: the options are
-// moved in front of the operands with the values they take, and a "--" is kept so that a file named -x is an
-// operand. POSIX asks for the options first, and grep keeps the order the operands had
+// the options come before the operands, as the kernel's checks write them after the pattern: the
+// options are moved in front of the operands with the values they take, and a "--" is kept so that
+// a file named -x is an operand. POSIX asks for the options first, and grep keeps the order the
+// operands had
 static char **
 options_first(int *argc, char **argv)
 {
@@ -476,9 +481,9 @@ options_first(int *argc, char **argv)
 
 // ?man grep: search files for a pattern
 // ?man arguments: pattern [file ...]
-// ?man grep searches the named input files for lines matching the given pattern
+// ?man Grep searches the named input files for lines matching the given pattern
 // ?man if no files are named, or a file is -, standard input is searched
-// ?man by default, matching lines are written to standard output
+// ?man by default, matching lines are written to standard output.
 int
 main(int argc, char *argv[])
 {
@@ -503,30 +508,30 @@ main(int argc, char *argv[])
   ARGBEGIN
   {
 #if FEATURE_GREP_CONTEXT
-    // ?man -A:num: print num lines of trailing context after each match
+    // ?man -A num: Print num lines of trailing context after each match.
     case 'A':
       Aflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
       cflag = 1;
       break;
-    // ?man -B:num: print num lines of leading context before each match
+    // ?man -B num: Print num lines of leading context before each match.
     case 'B':
       Bflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
       cflag = 1;
       break;
-    // ?man -C:num: print num lines of context before and after each match
+    // ?man -C num: Print num lines of context before and after each match.
     case 'C':
       Aflag = Bflag = estrtonum(EARGF(usage()), 0, LONG_MAX);
       cflag         = 1;
       break;
-    // ?man ARGNUM: specify RGNUM option
+    // ?man -num: Same as -C num.
     ARGNUM:
       Aflag = Bflag = ARGNUMF();
       cflag         = 1;
       break;
 #endif
-    // ?man --include:glob: search only the files whose base name matches GLOB, in each tree and named on the
-    // ?man command line; the option may be given more than once, and a file matching any of them is searched
-    // ?man --group-separator:sep: write SEP instead of -- between groups of lines given by context
+    // ?man --include glob: Search only the files whose base name matches GLOB, in each tree and named on the
+    // ?man command line; the option may be given more than once, and a file matching any of them is searched.
+    // ?man --group-separator sep: Write SEP instead of -- between groups of lines given by context.
     case '-':
       if (!strncmp(argv[0] + 1, "include=", 8) && argv[0][9] != '\0') {
         if (ninclude == includecap) {
@@ -546,35 +551,35 @@ main(int argc, char *argv[])
       brk_ = 1;
       break;
 #if FEATURE_GREP_MAX_COUNT
-    // ?man -m:num: stop reading a file after num matching lines
+    // ?man -m num: Stop reading a file after num matching lines.
     case 'm':
       mval = estrtonum(EARGF(usage()), 0, LONG_MAX);
       break;
 #endif
 #if FEATURE_GREP_RECURSIVE
-    // ?man -r: search every file below each directory named, or below the current one when none is
+    // ?man -r: Search every file below each directory named, or below the current one when none is.
     case 'r':
       rflag = 1;
       break;
 #endif
     case 'E':
-      // ?man -E: interpret pattern as an extended regular expression
+      // ?man -E: Interpret pattern as an extended regular expression.
       Eflag = 1;
       Fflag = 0;
       flags |= REG_EXTENDED;
       break;
     case 'F':
-      // ?man -F: interpret pattern as a list of fixed strings separated by newlines
+      // ?man -F: Interpret pattern as a list of fixed strings separated by newlines.
       Fflag = 1;
       Eflag = 0;
       flags &= ~REG_EXTENDED;
       break;
     case 'H':
-      // ?man -H: always print the file name with matching lines
+      // ?man -H: Always print the file name with matching lines.
       Hflag = 1;
       hflag = 0;
       break;
-    // ?man -e:file: specify a pattern to match; may be given multiple times
+    // ?man -e pattern: Match this pattern; may be given more than once.
     case 'e':
       arg = EARGF(usage());
       if (!(fp = fmemopen(arg, strlen(arg) + 1, "r")))
@@ -583,7 +588,7 @@ main(int argc, char *argv[])
       efshut(fp, arg);
       eflag = 1;
       break;
-    // ?man -f:file: read patterns from file, one per line
+    // ?man -f file: Read patterns from file, one per line.
     case 'f':
       arg = EARGF(usage());
       fp  = fopen(arg, "r");
@@ -594,47 +599,47 @@ main(int argc, char *argv[])
       fflag = 1;
       break;
     case 'h':
-      // ?man -h: never print file names with matching lines
+      // ?man -h: Never print file names with matching lines.
       hflag = 1;
       Hflag = 0;
       break;
     case 'c':
-      // ?man -c: print only a count of matching lines per file
+      // ?man -c: Print only a count of matching lines per file.
       /* FALLTHROUGH */
     case 'l':
-      // ?man -l: print only the names of files with at least one matching line
+      // ?man -l: Print only the names of files with at least one matching line.
       /* FALLTHROUGH */
     case 'n':
-      // ?man -n: prefix each matching line with its line number within its file
+      // ?man -n: Prefix each matching line with its line number within its file.
       /* FALLTHROUGH */
     case 'q':
-      // ?man -q: quiet mode; exit immediately with status 0 on first match and write nothing
+      // ?man -q: Write nothing, and exit with status 0 at the first match.
       mode = ARGC();
       break;
     case 'i':
-      // ?man -i: perform case-insensitive matching
+      // ?man -i: Take no account of case.
       flags |= REG_ICASE;
       iflag = 1;
       break;
     case 'o':
-      // ?man -o: print only the matching parts of a line, each on a line of its own
+      // ?man -o: Print only the matching parts of a line, each on a line of its own.
       oflag = 1;
       flags &= ~REG_NOSUB;
       break;
     case 's':
-      // ?man -s: suppress error messages about nonexistent or unreadable files
+      // ?man -s: Suppress error messages about nonexistent or unreadable files.
       sflag = 1;
       break;
     case 'v':
-      // ?man -v: invert the sense of matching to select non-matching lines
+      // ?man -v: Invert the sense of matching to select non-matching lines.
       vflag = 1;
       break;
     case 'w':
-      // ?man -w: match only whole words
+      // ?man -w: Match only whole words.
       wflag = 1;
       break;
     case 'x':
-      // ?man -x: match only whole lines
+      // ?man -x: Match only whole lines.
       xflag = 1;
       break;
     default:
@@ -658,15 +663,16 @@ main(int argc, char *argv[])
   /* compile the patterns that are not looked for as strings, once every option is known */
   SLIST_FOREACH(pnode, &phead, entry)
   {
-    pnode->fixed = Fflag || (!iflag && !wflag && !xflag && !strpbrk(pnode->pattern, Eflag ? extended : basic));
+    pnode->fixed =
+        Fflag || (!iflag && !wflag && !xflag && !strpbrk(pnode->pattern, Eflag ? extended : basic));
     if (!pnode->fixed)
       enregcomp(Error, &pnode->preg, pnode->pattern, flags);
   }
   many = (argc > 1) || rflag;
 #if FEATURE_GREP_RECURSIVE
   if (rflag) {
-    static char  dot[]     = ".";
-    static char *here[]    = {dot, NULL};
+    static char     dot[]  = ".";
+    static char    *here[] = {dot, NULL};
     struct recursor walker = {.fn = searchtree, .follow = 'H'};
 
     if (argc == 0) {
@@ -695,7 +701,7 @@ main(int argc, char *argv[])
       match = Error;
   } else
 #endif
-  if (argc == 0) {
+      if (argc == 0) {
     match = grep(stdin, "<stdin>");
   } else {
     for (; *argv; argc--, argv++) {
@@ -718,18 +724,18 @@ main(int argc, char *argv[])
     match = Error;
 
   // ?man
-  // ?man ## Exit status
+  // ?man ## DIAGNOSTICS
   // ?man
   // ?man 0
-  // ?man : one or more lines matched in at least one file
+  // ?man : One or more lines matched in at least one file.
   // ?man
   // ?man 1
-  // ?man : no lines matched in any file
+  // ?man : No lines matched in any file.
   // ?man
   // ?man 2
-  // ?man : an error occurred
+  // ?man : An error occurred.
   // ?man
-  // ?man ## See also
+  // ?man ## SEE ALSO
   // ?man
   // ?man sed(1), awk(1)
   // ?man

@@ -1,0 +1,14 @@
+name T
+fontname Test-Roman
+fontpath test.afm
+spacewidth 25
+ligatures fi 0
+char ---	25	0	space	32
+char A	72,2,0,71,67	2	A	65
+char V	72,2,-1,70,66	2	V	86
+char ﬁ	56,3,0,52,68	3	fi	174
+char fi	"
+char é	50,3,-1,42,68	3	eacute	
+char e'	"
+kern A	V	-14
+kern V	A	-14

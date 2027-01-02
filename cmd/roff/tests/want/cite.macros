@@ -1,0 +1,73 @@
+Inline \*[cite 1] and \*[cite ] too, by \*[by 1988 2 Kernighan Ritchie].
+.ds [F 1
+.]-
+.ds [A Rob Pike and J.-K. van Smith
+.nr [A 0
+.ds [D 1989
+.ds [J A Journal
+.ds [L pike
+.ds [O unpublished
+.nr [O 0
+.ds [P 1-10
+.nr [P 1
+.ds [T Notes on Programming
+.nr [T 0
+.ds [V 3
+.][ 1 journal-article
+.ds [F 2
+.]-
+.ds [A Brian W. Kernighan and Dennis M. Ritchie
+.nr [A 0
+.ds [D 1988
+.ds [I Prentice Hall
+.ds [L kr
+.ds [T The C Programming Language
+.nr [T 0
+.][ 2 book
+.lf 2
+.cite 3\-5
+.ds [F 3
+.]-
+.ds [A Ken Thompson
+.nr [A 0
+.ds [D 1975
+.ds [L t3
+.ds [R A report
+.][ 4 tech-report
+.ds [F 4
+.]-
+.ds [A Brian W. Kernighan and Dennis M. Ritchie
+.nr [A 0
+.ds [D 1988
+.ds [I Prentice Hall
+.ds [L kr
+.ds [T The C Programming Language
+.nr [T 0
+.][ 2 book
+.ds [F 5
+.]-
+.ds [A Rob Pike and J.-K. van Smith
+.nr [A 0
+.ds [D 1989
+.ds [J A Journal
+.ds [L pike
+.ds [O unpublished
+.nr [O 0
+.ds [P 1-10
+.nr [P 1
+.ds [T Notes on Programming
+.nr [T 0
+.ds [V 3
+.][ 1 journal-article
+.lf 3
+.by 1975 1 Thompson
+.ds [F 6
+.]-
+.ds [A Ken Thompson
+.nr [A 0
+.ds [D 1975
+.ds [L t3
+.ds [R A report
+.][ 4 tech-report
+.lf 4
+last

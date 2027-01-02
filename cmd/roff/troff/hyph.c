@@ -1,0 +1,460 @@
+/*
+ * Copyright (C) 2012-2026 Ali Gholami Rudi <ali at rudi dot ir> et al.
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+/* hyphenation */
+#include "hyen.h"
+#include "troff.h"
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+
+#define HYPATLEN (NHYPHS * 16) /* hyphenation pattern length */
+
+static void hcode_strcpy(char *d, char *s, int *map, int dots);
+static int  hcode_mapchar(char *s);
+
+/* the hyphenation dictionary (.hw) */
+
+static char         hwword[HYPATLEN]; /* buffer for .hw words */
+static char         hwhyph[HYPATLEN]; /* buffer for .hw hyphenations */
+static int          hwword_len;       /* used hwword[] length */
+static struct pref *hwpref;           /* map words to their index in hwoff[] */
+static int          hwoff[NHYPHS];    /* the offset of words in hwword[] */
+static int          hw_n;             /* the number of dictionary words */
+
+/* read a single character from s into d; return the number of characters read */
+static int
+hy_cget(char *d, char *s)
+{
+  int i = 0;
+  if (s[0] != '\\')
+    return utf8read(&s, d);
+  if (s[1] == '[' && (!n_short || s[2] == ROFF_MARKC)) {
+    char *r = s + (s[2] == ROFF_MARKC ? 3 : 2);
+    while (*r && *r != ']' && i < GNLEN - 1)
+      d[i++] = *r++;
+    d[i] = '\0';
+    return (int)(r - s) + (*r == ']');
+  }
+  if (s[1] == '(') {
+    s += 2;
+    i += utf8read(&s, d + i);
+    i += utf8read(&s, d + i);
+    return 2 + i;
+  }
+  if (s[1] == 'C') {
+    int q = s[2];
+    s += 3;
+    while (*s && *s != q && i < GNLEN - 1)
+      d[i++] = *s++;
+    d[i] = '\0';
+    return *s ? i + 4 : i + 3;
+  }
+  *d++ = *s++;
+  return 1 + utf8read(&s, d);
+}
+
+/* append character s to d; return the number of characters written */
+int
+hy_cput(char *d, char *s)
+{
+  if (!s[0] || !s[1] || utf8one(s))
+    strcpy(d, s);
+  else if (s[0] == '\\')
+    strcpy(d, s);
+  else if (!s[2])
+    snprintf(d, GNLEN, "\\C'%s'", s);
+  return strlen(d);
+}
+
+/* insert word s into hwword[] and hwhyph[] */
+static void
+hw_add(char *s)
+{
+  char *p   = hwword + hwword_len;
+  char *n   = hwhyph + hwword_len;
+  int   len = strlen(s) + 1;
+  int   i   = 0, c;
+  if (hw_n == NHYPHS || hwword_len + len > (int)sizeof(hwword))
+    tr_full("hyphenation exceptions", NHYPHS);
+  memset(n, 0, len);
+  while ((c = (unsigned char)*s++)) {
+    if (c == '-')
+      n[i] = 1;
+    else
+      p[i++] = c;
+  }
+  p[i]        = '\0';
+  hwoff[hw_n] = hwword_len;
+  pref_put(hwpref, hwword + hwoff[hw_n], hw_n);
+  hwword_len += i + 1;
+  hw_n++;
+}
+
+static int
+hw_lookup(char *word, char *hyph)
+{
+  char  word2[WORDLEN] = {0};
+  char *hyph2;
+  int   map[WORDLEN] = {0};
+  int   off          = 0;
+  int   i, j, idx = -1;
+  hcode_strcpy(word2, word, map, 0);
+  while (word2[off] == '.') /* skip unknown characters at the front */
+    off++;
+  i = pref_prefix(hwpref, word2 + off, &idx);
+  if (i < 0)
+    return 1;
+  hyph2 = hwhyph + hwoff[i];
+  for (j = 0; word2[j + off]; j++)
+    if (hyph2[j])
+      hyph[map[j + off]] = hyph2[j];
+  return 0;
+}
+
+void
+tr_hw(char **args)
+{
+  char  word[WORDLEN];
+  char *c;
+  int   i;
+  for (i = 1; i < NARGS && args[i]; i++) {
+    char *s = args[i];
+    char *d = word;
+    while (d - word < WORDLEN - GNLEN && !escread(&s, &c)) {
+      if (strcmp("-", c))
+        hcode_mapchar(c);
+      d += hy_cput(d, c);
+    }
+    hw_add(word);
+  }
+}
+
+/* the tex hyphenation algorithm */
+
+static int          hyinit;           /* hyphenation data initialized */
+static char         hypats[HYPATLEN]; /* hyphenation patterns */
+static char         hynums[HYPATLEN]; /* hyphenation pattern numbers */
+static int          hypats_len;       /* used hypats[] and hynums[] length */
+static struct pref *hypref;           /* map patterns to their index in hyoff[] */
+static int          hyoff[NHYPHS];    /* the offset of this pattern in hypats[] */
+static int          hy_n;             /* the number of patterns */
+
+/* find the patterns matching s and update hyphenation values in n */
+static void
+hy_find(char *s, char *n)
+{
+  int   plen;
+  char *p, *np;
+  int   i, j;
+  int   idx = -1;
+  while ((i = pref_prefix(hypref, s, &idx)) >= 0) {
+    p    = hypats + hyoff[i];
+    np   = hynums + (p - hypats);
+    plen = strlen(p) + 1;
+    for (j = 0; j < plen; j++)
+      if (n[j] < np[j])
+        n[j] = np[j];
+  }
+}
+
+/* mark the hyphenation points of word in hyph */
+static void
+hy_dohyph(char *hyph, char *word, int flg)
+{
+  char w[WORDLEN] = {0};    /* cleaned-up word[]; "Abc" -> ".abc." */
+  char n[WORDLEN] = {0};    /* the hyphenation value for w[] */
+  int  c[WORDLEN];          /* start of the i-th character in w */
+  int  wmap[WORDLEN] = {0}; /* w[i] corresponds to word[wmap[i]] */
+  char ch[GNLEN];
+  int  nc = 0;
+  int  i, wlen;
+  hcode_strcpy(w, word, wmap, 1);
+  wlen = strlen(w);
+  for (i = 0; i < wlen - 1; i += hy_cget(ch, w + i))
+    c[nc++] = i;
+  for (i = 0; i < nc - 1; i++)
+    hy_find(w + c[i], n + c[i]);
+  memset(hyph, 0, wlen * sizeof(hyph[0]));
+  for (i = 3; i < nc - 2; i++)
+    if (n[c[i]] % 2 && w[c[i - 1]] != '.' && w[c[i]] != '.' && w[c[i - 2]] != '.'
+        && w[c[i + 1]] != '.' && (~flg & HY_FINAL2 || w[c[i + 2]] != '.')
+        && (~flg & HY_FIRST2 || w[c[i - 3]] != '.'))
+      hyph[wmap[c[i]]] = 1;
+}
+
+/* insert pattern s into hypats[] and hynums[] */
+static void
+hy_add(char *s)
+{
+  char *p   = hypats + hypats_len;
+  char *n   = hynums + hypats_len;
+  int   len = strlen(s) + 1;
+  int   i   = 0, c;
+  if (hy_n >= NHYPHS || hypats_len + len >= (int)sizeof(hypats))
+    tr_full("hyphenation patterns", NHYPHS);
+  memset(n, 0, len);
+  while ((c = (unsigned char)*s++)) {
+    if (c >= '0' && c <= '9')
+      n[i] = c - '0';
+    else
+      p[i++] = c;
+  }
+  p[i]        = '\0';
+  hyoff[hy_n] = hypats_len;
+  pref_put(hypref, hypats + hyoff[hy_n], hy_n);
+  hypats_len += i + 1;
+  hy_n++;
+}
+
+#if FEATURE_TROFF_HYPHEN_CODES
+/* the characters which .hcode has hyphenated as others */
+static struct dict *hcodedict;
+static char         hcodesrc[NHCODES][GNLEN];
+static char         hcodedst[NHCODES][GNLEN];
+static int          hcode_n;
+#endif
+
+/* turns s into what the patterns know it by: its hcode, or the letter in lower case, or a dot */
+static int
+hcode_mapchar(char *s)
+{
+#if FEATURE_TROFF_HYPHEN_CODES
+  int i = dict_get(hcodedict, s);
+
+  if (i >= 0) {
+    strcpy(s, hcodedst[i]);
+    return strlen(s);
+  }
+#endif
+  if (!s[1])
+    *s = isalpha((unsigned char)*s) ? tolower((unsigned char)*s) : '.';
+  return strlen(s);
+}
+
+/* copy s to d after .hcode mappings; s[map[j]] corresponds to d[j] */
+static void
+hcode_strcpy(char *d, char *s, int *map, int dots)
+{
+  char c[GNLEN];
+  int  di = 0, si = 0;
+  if (dots)
+    d[di++] = '.';
+  while (di < WORDLEN - GNLEN && s[si]) {
+    map[di] = si;
+    si += hy_cget(c, s + si);
+    hcode_mapchar(c);
+    di += hy_cput(d + di, c);
+  }
+  if (dots)
+    d[di++] = '.';
+  d[di] = '\0';
+}
+
+/* gives add each word of s, which blanks separate */
+static void
+hyph_words(const char *s, void (*add)(char *word))
+{
+  char word[WORDLEN];
+
+  while (*s) {
+    size_t len = strcspn(s, " \t\n");
+
+    if (len >= sizeof(word))
+      eprintf("a hyphenation word is longer than %d bytes\n", WORDLEN - 1);
+    memcpy(word, s, len);
+    word[len] = '\0';
+    add(word);
+    s += len;
+    s += strspn(s, " \t\n");
+  }
+}
+
+/* the patterns and exceptions of english, which troff has without a file */
+static void
+hyph_readenglish(void)
+{
+  int i;
+
+  for (i = 0; i < NELEM(en_patterns); i++)
+    hyph_words(en_patterns[i], hy_add);
+  for (i = 0; i < NELEM(en_exceptions); i++)
+    hyph_words(en_exceptions[i], hw_add);
+}
+
+void
+hyphenate(char *hyph, char *word, int flg)
+{
+  if (!hyinit) {
+    hyinit = 1;
+    hyph_readenglish();
+  }
+  if (hw_lookup(word, hyph))
+    hy_dohyph(hyph, word, flg);
+}
+
+void
+hyph_init(void)
+{
+  hwpref = pref_make();
+  hypref = pref_make();
+#if FEATURE_TROFF_HYPHEN_CODES
+  hcodedict = dict_make(0);
+#endif
+}
+
+void
+hyph_done(void)
+{
+  if (hwpref)
+    pref_free(hwpref);
+  if (hypref)
+    pref_free(hypref);
+#if FEATURE_TROFF_HYPHEN_CODES
+  if (hcodedict)
+    dict_free(hcodedict);
+#endif
+}
+
+#if FEATURE_TROFF_HYPHEN_CODES
+/* lowercase-uppercase character mapping */
+static char *hycase[][2] = {
+    {"a", "A"}, {"á", "Á"}, {"à", "À"}, {"ă", "Ă"}, {"â", "Â"}, {"ǎ", "Ǎ"}, {"å", "Å"}, {"ä", "Ä"},
+    {"ã", "Ã"}, {"ą", "Ą"}, {"ā", "Ā"}, {"æ", "Æ"}, {"ǽ", "Ǽ"}, {"b", "B"}, {"c", "C"}, {"ć", "Ć"},
+    {"ĉ", "Ĉ"}, {"č", "Č"}, {"ç", "Ç"}, {"d", "D"}, {"ď", "Ď"}, {"đ", "Đ"}, {"ḍ", "Ḍ"}, {"ð", "Ð"},
+    {"e", "E"}, {"é", "É"}, {"è", "È"}, {"ê", "Ê"}, {"ě", "Ě"}, {"ë", "Ë"}, {"ė", "Ė"}, {"ę", "Ę"},
+    {"ē", "Ē"}, {"f", "F"}, {"g", "G"}, {"ğ", "Ğ"}, {"ĝ", "Ĝ"}, {"ģ", "Ģ"}, {"h", "H"}, {"ĥ", "Ĥ"},
+    {"ḥ", "Ḥ"}, {"ḫ", "Ḫ"}, {"i", "I"}, {"ı", "I"}, {"í", "Í"}, {"ì", "Ì"}, {"î", "Î"}, {"ǐ", "Ǐ"},
+    {"ï", "Ï"}, {"į", "Į"}, {"ī", "Ī"}, {"j", "J"}, {"ĵ", "Ĵ"}, {"k", "K"}, {"ķ", "Ķ"}, {"l", "L"},
+    {"ľ", "Ľ"}, {"ł", "Ł"}, {"ļ", "Ļ"}, {"ḷ", "Ḷ"}, {"m", "M"}, {"ṁ", "Ṁ"}, {"ṃ", "Ṃ"}, {"n", "N"},
+    {"ń", "Ń"}, {"ň", "Ň"}, {"ñ", "Ñ"}, {"ṅ", "Ṅ"}, {"ņ", "Ņ"}, {"ṇ", "Ṇ"}, {"œ", "Œ"}, {"o", "O"},
+    {"ó", "Ó"}, {"ò", "Ò"}, {"ô", "Ô"}, {"ǒ", "Ǒ"}, {"ö", "Ö"}, {"ő", "Ő"}, {"õ", "Õ"}, {"ø", "Ø"},
+    {"ō", "Ō"}, {"p", "P"}, {"q", "Q"}, {"r", "R"}, {"ŕ", "Ŕ"}, {"ř", "Ř"}, {"s", "S"}, {"ś", "Ś"},
+    {"ŝ", "Ŝ"}, {"š", "Š"}, {"ş", "Ş"}, {"ṣ", "Ṣ"}, {"t", "T"}, {"ť", "Ť"}, {"ț", "Ț"}, {"ṭ", "Ṭ"},
+    {"u", "U"}, {"ú", "Ú"}, {"ù", "Ù"}, {"ŭ", "Ŭ"}, {"û", "Û"}, {"ǔ", "Ǔ"}, {"ů", "Ů"}, {"ü", "Ü"},
+    {"ǘ", "Ǘ"}, {"ǜ", "Ǜ"}, {"ǚ", "Ǚ"}, {"ǖ", "Ǖ"}, {"ű", "Ű"}, {"ų", "Ų"}, {"ū", "Ū"}, {"v", "V"},
+    {"w", "W"}, {"x", "X"}, {"y", "Y"}, {"ý", "Ý"}, {"z", "Z"}, {"ź", "Ź"}, {"ž", "Ž"}, {"ż", "Ż"},
+    {"þ", "Þ"}, {"α", "Α"}, {"ά", "Ά"}, {"β", "Β"}, {"ϐ", "Β"}, {"γ", "Γ"}, {"δ", "Δ"}, {"ϫ", "Ϫ"},
+    {"ε", "Ε"}, {"έ", "Έ"}, {"ζ", "Ζ"}, {"ϩ", "Ϩ"}, {"η", "Η"}, {"ή", "Ή"}, {"θ", "Θ"}, {"ι", "Ι"},
+    {"ί", "Ί"}, {"ϊ", "Ϊ"}, {"κ", "Κ"}, {"ϧ", "Ϧ"}, {"λ", "Λ"}, {"μ", "Μ"}, {"ν", "Ν"}, {"ξ", "Ξ"},
+    {"ο", "Ο"}, {"ό", "Ό"}, {"π", "Π"}, {"ρ", "Ρ"}, {"ϲ", "Ϲ"}, {"σ", "Σ"}, {"ς", "Σ"}, {"ϭ", "Ϭ"},
+    {"τ", "Τ"}, {"ϯ", "Ϯ"}, {"υ", "Υ"}, {"ύ", "Ύ"}, {"ϋ", "Ϋ"}, {"φ", "Φ"}, {"ϥ", "Ϥ"}, {"χ", "Χ"},
+    {"ψ", "Ψ"}, {"ϣ", "Ϣ"}, {"ω", "Ω"}, {"ώ", "Ώ"}, {"а", "А"}, {"ӓ", "Ӓ"}, {"б", "Б"}, {"в", "В"},
+    {"г", "Г"}, {"ґ", "Ґ"}, {"д", "Д"}, {"ђ", "Ђ"}, {"е", "Е"}, {"ѐ", "Ѐ"}, {"є", "Є"}, {"ё", "Ё"},
+    {"ж", "Ж"}, {"з", "З"}, {"ѕ", "Ѕ"}, {"и", "И"}, {"ѝ", "Ѝ"}, {"ӥ", "Ӥ"}, {"і", "І"}, {"ї", "Ї"},
+    {"й", "Й"}, {"ј", "Ј"}, {"к", "К"}, {"л", "Л"}, {"љ", "Љ"}, {"м", "М"}, {"н", "Н"}, {"њ", "Њ"},
+    {"ᲂ", "О"}, {"о", "О"}, {"ӧ", "Ӧ"}, {"ө", "Ө"}, {"п", "П"}, {"р", "Р"}, {"с", "С"}, {"т", "Т"},
+    {"ћ", "Ћ"}, {"у", "У"}, {"ӱ", "Ӱ"}, {"ү", "Ү"}, {"ў", "Ў"}, {"ф", "Ф"}, {"х", "Х"}, {"ц", "Ц"},
+    {"ч", "Ч"}, {"џ", "Џ"}, {"ш", "Ш"}, {"щ", "Щ"}, {"ᲆ", "Ъ"}, {"ъ", "Ъ"}, {"ы", "Ы"}, {"ӹ", "Ӹ"},
+    {"ь", "Ь"}, {"э", "Э"}, {"ӭ", "Ӭ"}, {"ю", "Ю"}, {"я", "Я"}, {"ա", "Ա"}, {"բ", "Բ"}, {"գ", "Գ"},
+    {"դ", "Դ"}, {"ե", "Ե"}, {"զ", "Զ"}, {"է", "Է"}, {"ը", "Ը"}, {"թ", "Թ"}, {"ժ", "Ժ"}, {"ի", "Ի"},
+    {"լ", "Լ"}, {"խ", "Խ"}, {"ծ", "Ծ"}, {"կ", "Կ"}, {"հ", "Հ"}, {"ձ", "Ձ"}, {"ղ", "Ղ"}, {"ճ", "Ճ"},
+    {"մ", "Մ"}, {"յ", "Յ"}, {"ն", "Ն"}, {"շ", "Շ"}, {"ո", "Ո"}, {"չ", "Չ"}, {"պ", "Պ"}, {"ջ", "Ջ"},
+    {"ռ", "Ռ"}, {"ս", "Ս"}, {"վ", "Վ"}, {"տ", "Տ"}, {"ր", "Ր"}, {"ց", "Ց"}, {"փ", "Փ"}, {"ք", "Ք"},
+    {"օ", "Օ"},
+};
+
+static void
+hcode_add(char *c1, char *c2)
+{
+  int i = dict_get(hcodedict, c1);
+  if (i >= 0) {
+    strcpy(hcodedst[i], c2);
+  } else if (hcode_n < NHCODES) {
+    strcpy(hcodesrc[hcode_n], c1);
+    strcpy(hcodedst[hcode_n], c2);
+    dict_put(hcodedict, hcodesrc[hcode_n], hcode_n);
+    hcode_n++;
+  } else {
+    tr_full("characters of .hcode", NHCODES);
+  }
+}
+
+void
+tr_hcode(char **args)
+{
+  char  c1[GNLEN], c2[GNLEN];
+  char *s = args[1];
+
+  while (s && charread(&s, c1) >= 0 && charread(&s, c2) >= 0)
+    hcode_add(c1, c2);
+}
+
+/* a line of a file of hcode pairs, which names the capital after the letter */
+static void
+hcode_pair(char *word)
+{
+  char  c1[GNLEN], c2[GNLEN];
+  char *s = word;
+
+  if (utf8read(&s, c1) && utf8read(&s, c2) && !*s)
+    hcode_add(c2, c1);
+}
+
+/* gives add each word of the file, leaving out those too long to be one */
+static void
+hyph_readfile(const char *path, void (*add)(char *word))
+{
+  char  tok[128];
+  FILE *fp = fopen(path, "r");
+
+  if (!fp) {
+    weprintf("open %s:", path);
+    return;
+  }
+  while (fscanf(fp, "%127s", tok) == 1)
+    if (strlen(tok) < WORDLEN)
+      add(tok);
+  if (ferror(fp))
+    weprintf("read %s:", path);
+  fclose(fp);
+}
+
+/* the files of patterns, exceptions and hcodes, where - as the last is the usual capitals */
+void
+tr_hpfa(char **args)
+{
+  int i;
+
+  hyinit = 1;
+  if (!args[1])
+    hyph_readenglish();
+  if (args[1])
+    hyph_readfile(args[1], hy_add);
+  if (args[2])
+    hyph_readfile(args[2], hw_add);
+  if (args[3] && !strcmp("-", args[3]))
+    for (i = 0; i < NELEM(hycase); i++)
+      hcode_add(hycase[i][1], hycase[i][0]);
+  else if (args[3])
+    hyph_readfile(args[3], hcode_pair);
+}
+
+void
+tr_hpf(char **args)
+{
+  /* the patterns, the dictionary and the hcodes begin again */
+  hypats_len = 0;
+  hy_n       = 0;
+  hwword_len = 0;
+  hw_n       = 0;
+  hcode_n    = 0;
+  pref_free(hypref);
+  pref_free(hwpref);
+  dict_free(hcodedict);
+  hyph_init();
+  tr_hpfa(args);
+}
+#endif

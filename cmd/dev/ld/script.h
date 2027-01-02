@@ -98,14 +98,14 @@ struct Stmt {
 #define MAX_PHDR_NAMES 4
 
 struct OutSec {
-  const char    *name;
-  struct Expr   *addr, *at, *align, *subalign;
-  struct Stmt   *body, **tail;
-  const char    *phdr[MAX_PHDR_NAMES];
-  int            nphdr;
-  const char    *region, *lma_region;
-  uint32_t       fill;
-  int            has_fill, noload, only_if;
+  const char  *name;
+  struct Expr *addr, *at, *align, *subalign;
+  struct Stmt *body, **tail;
+  const char  *phdr[MAX_PHDR_NAMES];
+  int          nphdr;
+  const char  *region, *lma_region;
+  uint32_t     fill;
+  int          has_fill, noload, only_if;
   /* where it came to */
   uint32_t       type, entsize, index, name_at;
   uint64_t       flags, vma, lma, size, offset, alignment;
@@ -153,7 +153,7 @@ extern struct Script script;
 /* * ? and [] as the shell has them */
 int matches(const char *pattern, const char *s);
 /* reads the nodes of a --version-script */
-void           script_versions(const char *name, const char *text);
+void script_versions(const char *name, const char *text);
 /* reads the names of a --dynamic-list */
 void           script_dynamic_list(const char *name, const char *text);
 struct Stmt   *stmt_new(int kind);

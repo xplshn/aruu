@@ -14,7 +14,7 @@ usage(void)
 
 // ?man rmdir: remove empty directories
 // ?man arguments: dir ...
-// ?man remove empty directories from the filesystem
+// ?man Remove empty directories from the filesystem.
 int
 main(int argc, char *argv[])
 {
@@ -23,7 +23,7 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -p: remove parent directories if they are also empty
+    // ?man -p: Remove parent directories if they are also empty.
     case 'p':
       pflag = 1;
       break;

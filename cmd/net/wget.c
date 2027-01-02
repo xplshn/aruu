@@ -232,10 +232,8 @@ read_chunked(struct Stream *s, int out_fd)
     for (;;) {
       c = stream_getc(s);
       if (c == EOF)
-        eprintf(
-            "unexpected end of file reading chunk "
-            "size\n"
-        );
+        eprintf("unexpected end of file reading chunk "
+                "size\n");
       if (c == '\n') {
         line[line_len] = '\0';
         break;
@@ -256,10 +254,8 @@ read_chunked(struct Stream *s, int out_fd)
     while (remaining > 0) {
       n = stream_read(s, chunk_buf, MIN(remaining, (long long)sizeof(chunk_buf)));
       if (n == 0)
-        eprintf(
-            "unexpected end of file in chunk "
-            "data\n"
-        );
+        eprintf("unexpected end of file in chunk "
+                "data\n");
       if (writeall(out_fd, chunk_buf, n) < 0)
         eprintf("write output:\n");
       remaining -= n;
@@ -310,7 +306,7 @@ req_printf(struct TlsSocket *ts, const char *fmt, ...)
 
 // ?man wget: retrieve files from the web
 // ?man arguments: url
-// ?man download files over http or https
+// ?man Download files over http or https.
 int
 main(int argc, char *argv[])
 {
@@ -345,39 +341,39 @@ main(int argc, char *argv[])
 
   ARGBEGIN
   {
-    // ?man -O:str: specify output file path
+    // ?man -O file: Write to this file.
     case 'O':
       Oflag = EARGF(usage());
       break;
-    // ?man -P:str: specify output directory prefix
+    // ?man -P dir: Save under this directory.
     case 'P':
       Pflag = EARGF(usage());
       break;
-    // ?man -T:num: set network read and connect timeout
+    // ?man -T num: Set network read and connect timeout.
     case 'T':
       timeout_sec = estrtonum(EARGF(usage()), 0, 100000);
       break;
-    // ?man -t:num: set number of connection retries, 0 retries forever
+    // ?man -t num: Set number of connection retries, 0 retries forever.
     case 't':
       tries = estrtonum(EARGF(usage()), 0, 1000000);
       break;
-    // ?man -U:str: set User-Agent header
+    // ?man -U str: Set User-Agent header.
     case 'U':
       user_agent = EARGF(usage());
       break;
-    // ?man -c: continue retrieval of aborted transfer
+    // ?man -c: Continue retrieval of aborted transfer.
     case 'c':
       cflag = 1;
       break;
-    // ?man -q: quiet mode to suppress stderr output
+    // ?man -q: Quiet mode to suppress stderr output.
     case 'q':
       qflag = 1;
       break;
-    // ?man -S: print server response headers to stderr
+    // ?man -S: Print server response headers to stderr.
     case 'S':
       Sflag = 1;
       break;
-    // ?man --: specify - option
+    // ?man --: Besides, --no-check-certificate, --header=line and --post-data=data are taken.
     case '-':
       if (strcmp(argv[0], "-no-check-certificate") == 0) {
         no_check_certificate = 1;
@@ -559,10 +555,8 @@ main(int argc, char *argv[])
         if (n < 0)
           eprintf("read socket:\n");
         else
-          eprintf(
-              "connection closed by "
-              "server\n"
-          );
+          eprintf("connection closed by "
+                  "server\n");
       }
       total_read += n;
       s.buf[total_read] = '\0';
@@ -591,10 +585,8 @@ main(int argc, char *argv[])
     if (status >= 300 && status < 400) {
       loc = find_header(s.buf, "Location:");
       if (!loc)
-        eprintf(
-            "redirect response without location "
-            "header\n"
-        );
+        eprintf("redirect response without location "
+                "header\n");
 
       if (strncasecmp(loc, "http:// ", 7) == 0 || strncasecmp(loc, "https://", 8) == 0) {
         new_url = estrdup(loc);
@@ -625,10 +617,8 @@ main(int argc, char *argv[])
       out_mode = O_WRONLY | O_CREAT | O_TRUNC;
     } else if (status == 416) {
       if (!qflag)
-        weprintf(
-            "file already fully retrieved or "
-            "range invalid\n"
-        );
+        weprintf("file already fully retrieved or "
+                 "range invalid\n");
       tlss_close(tls_sock, 1);
       free(url);
       free(host);

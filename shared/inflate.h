@@ -5,7 +5,11 @@
 
 /* decodes source into dest, both lengths in and out. a null dest only counts.
  * 0 on success */
-int inflate_raw(unsigned char *dest, unsigned long *destlen, const unsigned char *source,
-                unsigned long *sourcelen);
+int inflate_raw(
+    unsigned char       *dest,
+    unsigned long       *destlen,
+    const unsigned char *source,
+    unsigned long       *sourcelen
+);
 
 #endif
