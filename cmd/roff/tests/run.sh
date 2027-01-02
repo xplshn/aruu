@@ -1,8 +1,8 @@
 #!/bin/sh
 # the typesetter on documents of its own device, against the output kept beside them
-# usage: run.sh troff eqn refer dpost mkfn tbl; UPDATE=1 writes the output anew
+# usage: run.sh troff eqn refer dpost mkfn tbl mdoc; UPDATE=1 writes the output anew
 set -u
-troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4") mkfn=$(realpath "$5") tbl=$(realpath "$6")
+troff=$(realpath "$1") eqn=$(realpath "$2") refer=$(realpath "$3") dpost=$(realpath "$4") mkfn=$(realpath "$5") tbl=$(realpath "$6") mdoc=$(realpath "$7")
 cd "$(dirname "$0")" || exit 1
 [ "${UPDATE:-0}" = 1 ] && mkdir -p want
 tmp=$(mktemp -d) || exit 1
@@ -72,6 +72,12 @@ want narrow.txt
 want tables.txt
 "$troff" -F font -T test "$tmp/tables.roff" >"$tmp/tables.drawn" || status=1
 want tables.drawn
+# a page in the mdoc macros
+"$mdoc" mdoc.1 >"$tmp/mdoc.man" || status=1
+want mdoc.man
+"$tbl" "$tmp/mdoc.man" | "$troff" -F $roff/font -M $roff/tmac -T term -man >"$tmp/page.z" || status=1
+"$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/mdoc.txt" || status=1
+want mdoc.txt
 # the font of the terminal is kept as mkfn writes it
 "$mkfn" -c 24 >"$tmp/term.font" || status=1
 if cmp -s "$tmp/term.font" $roff/font/devterm/R; then

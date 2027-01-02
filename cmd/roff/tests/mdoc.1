@@ -1,0 +1,118 @@
+.\" a page which uses the mdoc macros the ways pages do
+.Dd $Mdocdate: January 2 2027 $
+.Dt FROB 1
+.Os aruu
+.Sh NAME
+.Nm frob ,
+.Nm unfrob
+.Nd turn things over
+.Sh SYNOPSIS
+.Nm
+.Bk -words
+.Op Fl 46v
+.Op Fl o Ar file Ns Op , Ns Ar file
+.Op Fl Fl width Ns = Ns Ar n
+.Ar thing ...
+.Ek
+.Nm unfrob
+.Op Ar
+.Sh DESCRIPTION
+.Nm
+turns every
+.Ar thing
+over
+.Pq see Xr turn 1 ,
+once.
+.Pp
+The options are:
+.Bl -tag -width Ds
+.It Fl o Ar file , Fl Fl output Ns = Ns Ar file
+Write to
+.Ar file .
+.It Fl v
+Say
+.Dq what is done ,
+and
+.Sq why .
+.It Xo
+.Fl w
+.Ar width
+.Xc
+An item whose tag spans lines.
+.Bl -bullet -compact
+.It
+one
+.It
+two
+.El
+.El
+.Bl -enum -offset indent
+.It
+first
+.It
+second
+.El
+.Ss Values
+.Bl -column "Name" "Meaning" -offset indent
+.It Sy Name Ta Sy Meaning
+.It Dv FROB_MAX Ta the most things
+.It Er EINVAL	a thing which cannot be turned
+.El
+.Bd -literal -offset indent
+if (frob(x))
+        return;   .Dq not a macro here
+.Ed
+.Dl $ frob -v thing
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In sys/types.h
+.In frob.h
+.Vt extern int frob_errors ;
+.Ft int
+.Fn frob "const char *thing" "int times"
+.Ft void
+.Fo frob_each
+.Fa "char **things"
+.Fa "size_t n"
+.Fc
+.Sh EXIT STATUS
+.Ex -std frob unfrob
+.Sh RETURN VALUES
+.Rv -std frob
+.Sh SEE ALSO
+.Xr turn 1 ,
+.Xr over 3
+.Rs
+.%A A. Author
+.%A B. Author
+.%T Turning things over
+.%J Journal of Things
+.%D 1979
+.Re
+.Sh STANDARDS
+.Nm
+conforms to
+.St -p1003.1-2008 .
+.Sh HISTORY
+A
+.Nm
+first appeared in
+.At v7
+and
+.Bx 4.3 Reno ,
+then in
+.Nx 1.0 .
+.Sh AUTHORS
+.An -nosplit
+.An A. Author Aq Mt author@example.org .
+.Sh CAVEATS
+.Oo
+an optional part
+which spans
+.Oc lines.
+.Sm off
+.Fl o Ar x
+.Sm on
+.Ql \&.Pa
+.Pa /etc/frob.conf .

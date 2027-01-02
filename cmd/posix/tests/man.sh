@@ -1,6 +1,6 @@
 #!/bin/sh
-# man.sh MAN TROFF DPOST TBL: pages are found by section, path and language, shown and searched
-[ $# = 4 ] || { echo "usage: man.sh MAN TROFF DPOST TBL" >&2; exit 2; }
+# man.sh MAN TROFF DPOST TBL MDOC: pages are found by section, path and language, shown and searched
+[ $# = 5 ] || { echo "usage: man.sh MAN TROFF DPOST TBL MDOC" >&2; exit 2; }
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "${T:?}"' EXIT
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -33,7 +33,7 @@ page man3/frob.3 FROB 'frob \- the library of it' 'Call it.'
 page es/man1/frob.1 FROB 'frob \- da vuelta las cosas' 'Las da vuelta.'
 printf '.so man1/frob.1\n' >"$T/m/man1/unfrob.1"
 page man1/packed.1 PACKED 'packed \- a page kept packed' 'Unpacked to be read.'
-printf '.Dd today\n.Sh NAME\n.Nm other\n.Nd written in other macros\n' >"$T/m/man1/other.1"
+printf '.Dd today\n.Dt OTHER 1\n.Sh NAME\n.Nm other ,\n.Nm else\n.Nd written in other macros\n' >"$T/m/man1/other.1"
 
 page man1/table.1 TABLE 'table \- a page with one' 'Below.'
 printf '.TS\nallbox tab(;);\nl l.\nleft;right\n.TE\n' >>"$T/m/man1/table.1"
@@ -47,8 +47,8 @@ check 'Call it.' "$T/m/man3/frob.3"
 check "$T/m/man1/frob.1" -w frob
 check 'frob, unfrob(1) - turn things over' -f frob
 check 'frob(3) - the library of it' -k LIBRARY
-check 'other(1) - written in other macros' -k 'other macros'
-check 'mdoc macros' other
+check 'other, else(1) - written in other macros' -k 'other macros'
+check 'other, else - written in other macros' other
 check 'no page of nothing' nothing
 check 'nothing appropriate' -k xyzzy
 said=$(man -k frob 2>&1 >/dev/null)

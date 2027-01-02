@@ -18,7 +18,7 @@
 
 enum {
   WIDTH_MAX = 78, /* lines of text wider than this are hard to read */
-  STAGES    = 4   /* what sets tables, the formatter, what writes its pages and the pager */
+  STAGES    = 5   /* mdoc, what sets tables, the formatter, what writes pages and the pager */
 };
 
 /* the sections in the order a name is looked for in them */
@@ -407,6 +407,8 @@ describe(const struct page *p, const regex_t *res, int nres, int exact)
     s = text_end(&words);
     for (n = strlen(s); n && s[n - 1] == ' '; n--)
       s[n - 1] = '\0';
+    while ((dash = strstr(s, " ,"))) /* mdoc gives a comma as a word of its own */
+      memmove(dash, dash + 1, strlen(dash));
     if ((dash = strstr(s, " - ")))
       *dash = '\0';
     fprintf(line.f, "%s(%s) - %s", dash ? s : p->name, p->sec, dash ? dash + 3 : s);
@@ -482,23 +484,21 @@ show(const struct page *p)
   struct text src;
   const char *s;
   char        ll[32];
+  char       *mdoc[]  = {"mdoc", NULL};
   char       *tbl[]   = {"tbl", NULL};
   char       *troff[] = {"troff", "-T", "term", "-man", ll, NULL};
   char       *dpost[] = {"dpost", "-f", "txt", NULL, NULL, NULL};
   char       *pager[] = {"sh", "-c", NULL, NULL};
   char      **stages[STAGES];
   pid_t       pid[STAGES];
-  int         feed[2], link[2], n, i, tty = isatty(1), in, out, ok = 1;
+  int         feed[2], link[2], n, i, tty = isatty(1), in, out, ok = 1, macros;
 
   text_open(&src);
   if (load(&src, p->path))
     goto failed;
   for (s = text_end(&src); request(s, "\\\"") || request(s, ""); s = nextline(s))
     ;
-  if (request(s, "Dd")) {
-    weprintf("%s is written in the mdoc macros, which are not here yet\n", p->path);
-    goto failed;
-  }
+  macros = request(s, "Dd") != NULL; /* a page in mdoc is rewritten, and may need tables */
   snprintf(ll, sizeof(ll), "-rLL=%dn", width());
   if (!tty) {
     dpost[3] = "-d";
@@ -508,7 +508,9 @@ show(const struct page *p)
     if (!(pager[2] = getenv("PAGER")) || !*pager[2])
       pager[2] = "more";
   n = 0;
-  if (uses(src.s, "TS"))
+  if (macros)
+    stages[n++] = mdoc;
+  if (macros || uses(src.s, "TS"))
     stages[n++] = tbl;
   stages[n++] = troff;
   stages[n++] = dpost;
@@ -553,7 +555,8 @@ issection(const char *s)
 // ?man man: show manual pages
 // ?man arguments: [section] name ...
 // ?man Man finds the page of each name, formats it with troff(1) for the terminal
-// ?man and pages it. A name holding a slash is the file of a page. Without a
+// ?man and pages it. A page in the mdoc macros goes through mdoc(1) first, and
+// ?man one with tables through tbl(1). A name holding a slash is the file of a page. Without a
 // ?man section the sections are looked through in the order 1, 8, 2 to 7 and 9,
 // ?man and the first page found is shown. A page in the directory of the language
 // ?man of LC_MESSAGES is taken before the one which has none.
@@ -573,7 +576,7 @@ issection(const char *s)
 // ?man MANPAGER
 // ?man : The pager, before PAGER and more(1).
 // ?man ## SEE ALSO
-// ?man dpost(1), tbl(1), troff(1)
+// ?man dpost(1), mdoc(1), tbl(1), troff(1)
 // ?man ## DIAGNOSTICS
 // ?man The exit status is 1 when a name has no page, nothing matches, or a page
 // ?man cannot be shown.

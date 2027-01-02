@@ -109,7 +109,7 @@ SOURCE LAYOUT
       pseudo/         widely-used non-POSIX tools (tar, stat, seq, ...)
       xsi/            XSI-extension tools (mknod, su, passwd)
       extra/          third-party-flavored extras (yap, b3sum, fdisk, ...)
-      roff/           the typesetter: troff, tbl, eqn, refer, dpost and mkfn
+      roff/           the typesetter: troff, tbl, eqn, mdoc, refer, dpost and mkfn
       dev/            small toolchain tooling (ninqu, in the future: as, cc, ld, ar)
 
       See PRESET_UTILS in build.cfg to understand, en/dis/able the build of a set
@@ -334,7 +334,7 @@ building one set leaves the log of the others whole.
 cmd/extra/fsck.ext4/tests/run.sh FSCK MKFS does the same for fsck.ext4 and mkfs.ext4 on images, with e2fsck and
 debugfs as the judges, and skips with a line saying so where they are not installed. "ninqu test" runs both.
 
-cmd/roff/tests/run.sh TROFF EQN REFER DPOST MKFN TBL formats the documents beside it with a device of its own, formats a
+cmd/roff/tests/run.sh TROFF EQN REFER DPOST MKFN TBL MDOC formats the documents beside it with a device of its own, formats a
 manual page for the terminal of share/roff, describes the fonts beside it and compares with what is under want/;
 UPDATE=1 writes that anew.
 
@@ -384,7 +384,7 @@ extra:
 TODOs / PENDING RELEASE
 =======================
 init - vendor cowmonk's
-troff - pic, eqn on a terminal and the mdoc macros
+troff - pic, and eqn on a terminal
 man - unsure, this is not a fun task
 vendor and publish my compiler toolchain (small binutils + cproc), even if incomplete - unsure
 
@@ -443,7 +443,8 @@ mkfs.ext4 is based on lwext4's formatter (BSD 3-Clause).
 mkfs.fat is a port of OpenBSD's newfs_msdos (BSD 2-Clause).
 fsck.fat is from Android's BSD fsck_msdos. See cmd/extra/fsck.fat/NOTICE for its licence notices.
 The typesetter (cmd/roff, shared/libroff) is based on neatroff, neateqn, neatrefer, neatpost and neatmkfn by Ali
-Gholami Rudi. cmd/roff/tbl is our own, written from the language of tables. cmd/roff/mkfn/agl.h is the Adobe Glyph
+Gholami Rudi. cmd/roff/tbl and cmd/roff/mdoc are our own, written from
+the languages they read. cmd/roff/mkfn/agl.h is the Adobe Glyph
 List (BSD 3-Clause, notice in the file).
 The rest are based on SBASE/UBASE source code
 
