@@ -565,6 +565,98 @@ bitop(enum builtinkind kind, int width, unsigned long long x)
 
 /* in a static initializer a const object named is its value. that is not a constant expression to
  * the language, so it is folded nowhere else, but real code writes it */
+bool
+iscomplexconst(const struct expr *e)
+{
+  return e->kind == EXPRBUILTIN && e->u.builtin.kind == BUILTINCOMPLEX && e->base->kind == EXPRCONST
+         && e->u.builtin.val->kind == EXPRCONST;
+}
+
+static void
+setcomplex(struct expr *e, struct expr *re, struct expr *im)
+{
+  e->kind           = EXPRBUILTIN;
+  e->u.builtin.kind = BUILTINCOMPLEX;
+  e->base           = re;
+  e->u.builtin.val  = im;
+}
+
+/* an operator on two constants of one real type, whose result is of type t */
+static struct expr *
+partop(struct type *t, enum tokenkind op, struct expr *l, struct expr *r)
+{
+  struct expr *e = mkexpr(EXPRBINARY, t, NULL);
+
+  binary(e, op, l, r);
+  return e;
+}
+
+/* an operator on two complex constants, part by part as the program works them out when it runs */
+static void
+complexbinary(struct expr *expr, enum tokenkind op, struct expr *l, struct expr *r)
+{
+  struct expr *a = l->base, *b = l->u.builtin.val, *c = r->base, *d = r->u.builtin.val, *re, *im,
+              *n;
+  struct type *part = a->type;
+
+  switch ((int)op) {
+    case TADD:
+    case TSUB:
+      re = partop(part, op, a, c);
+      im = partop(part, op, b, d);
+      break;
+    case TMUL:
+      re = partop(part, TSUB, partop(part, TMUL, a, c), partop(part, TMUL, b, d));
+      im = partop(part, TADD, partop(part, TMUL, a, d), partop(part, TMUL, b, c));
+      break;
+    case TDIV:
+      n  = partop(part, TADD, partop(part, TMUL, c, c), partop(part, TMUL, d, d));
+      re = partop(part, TADD, partop(part, TMUL, a, c), partop(part, TMUL, b, d));
+      im = partop(part, TSUB, partop(part, TMUL, b, c), partop(part, TMUL, a, d));
+      re = partop(part, TDIV, re, n);
+      im = partop(part, TDIV, im, n);
+      break;
+    case TEQL:
+    case TNEQ:
+      re                 = partop(expr->type, TEQL, a, c);
+      im                 = partop(expr->type, TEQL, b, d);
+      expr->kind         = EXPRCONST;
+      expr->u.constant.u = (re->u.constant.u && im->u.constant.u) == (op == TEQL);
+      return;
+    default:
+      return;
+  }
+  setcomplex(expr, re, im);
+}
+
+/* a conversion of the constant l to or from a complex type. false where neither side is complex */
+static bool
+complexcast(struct expr *expr, struct expr *l)
+{
+  struct type *t = expr->type;
+  struct expr *re, *im, *next;
+
+  if (t->kind == TYPECOMPLEX && (l->kind == EXPRCONST || iscomplexconst(l))) {
+    re = iscomplexconst(l) ? l->base : l;
+    im = iscomplexconst(l) ? l->u.builtin.val : mkexpr(EXPRCONST, &typeint, NULL);
+    if (!iscomplexconst(l))
+      im->u.constant.u = 0;
+    setcomplex(expr, eval(exprconvert(re, t->base)), eval(exprconvert(im, t->base)));
+    return true;
+  }
+  if (!iscomplexconst(l) || !(t->prop & PROPARITH))
+    return false;
+  next = expr->next;
+  if (t->kind == TYPEBOOL) {
+    expr->kind         = EXPRCONST;
+    expr->u.constant.u = constnonzero(l->base) || constnonzero(l->u.builtin.val);
+  } else {
+    *expr = *eval(exprconvert(l->base, t));
+  }
+  expr->next = next;
+  return true;
+}
+
 static bool folding;
 
 struct expr *
@@ -588,6 +680,10 @@ eval(struct expr *expr)
   t = expr->type;
   switch (expr->kind) {
     case EXPRBUILTIN:
+      if (expr->u.builtin.kind == BUILTINCOMPLEX) {
+        expr->base          = eval(expr->base);
+        expr->u.builtin.val = eval(expr->u.builtin.val);
+      }
       if (expr->u.builtin.kind < BUILTINCLZ || expr->u.builtin.kind > BUILTINBSWAP)
         break;
       l = eval(expr->base);
@@ -640,6 +736,14 @@ eval(struct expr *expr)
         case TMUL:
           break;
         default:
+          if (expr->op == TSUB && iscomplexconst(l)) {
+            struct expr *re = mkexpr(EXPRUNARY, l->base->type, l->base);
+            struct expr *im = mkexpr(EXPRUNARY, l->base->type, l->u.builtin.val);
+
+            unary(re, TSUB, l->base);
+            unary(im, TSUB, l->u.builtin.val);
+            setcomplex(expr, re, im);
+          }
           if (l->kind != EXPRCONST)
             break;
           unary(expr, expr->op, l);
@@ -648,8 +752,9 @@ eval(struct expr *expr)
       break;
     case EXPRCAST:
       l = eval(expr->base);
-      /* a complex number is not held as a constant */
-      if (l->kind == EXPRCONST && t->kind != TYPECOMPLEX && l->type->kind != TYPECOMPLEX) {
+      if (complexcast(expr, l))
+        break;
+      if (l->kind == EXPRCONST && t->kind != TYPECOMPLEX) {
         expr->kind = EXPRCONST;
         if (t->kind == TYPEBOOL) {
           /* whether it is zero, which no truncation says */
@@ -721,6 +826,10 @@ eval(struct expr *expr)
       r                = eval(expr->u.binary.r);
       expr->u.binary.l = l;
       expr->u.binary.r = r;
+      if (iscomplexconst(l) && iscomplexconst(r)) {
+        complexbinary(expr, expr->op, l, r);
+        break;
+      }
       switch (expr->op) {
         case TADD:
           /* an address and a number add in either order, and the number

@@ -201,7 +201,7 @@ bitfieldwidth(struct expr *e)
   return e->type->size * 8 - e->u.bitfield.bits.before - e->u.bitfield.bits.after;
 }
 
-static struct expr *
+struct expr *
 exprconvert(struct expr *e, struct type *t)
 {
   if (typecompatible(e->type, t))
@@ -227,6 +227,14 @@ signonly(const struct type *a, const struct type *b)
 {
   return a->prop & b->prop & PROPINT && a->kind == b->kind && a->size == b->size
          && a->kind != TYPEENUM;
+}
+
+/* a complex number has no PROPSCALAR, so that none of the integer paths takes it, and is scalar all
+ * the same where a condition is asked of it */
+bool
+isscalar(const struct type *t)
+{
+  return t->prop & PROPSCALAR || t->kind == TYPECOMPLEX;
 }
 
 /* a real or a complex number */
@@ -265,7 +273,8 @@ exprassign(struct expr *e, struct type *t)
   et = e->type;
   switch (t->kind) {
     case TYPEBOOL:
-      if (!(et->prop & PROPARITH) && et->kind != TYPEPOINTER && et->kind != TYPENULLPTR)
+      if (!(et->prop & PROPARITH) && et->kind != TYPECOMPLEX && et->kind != TYPEPOINTER
+          && et->kind != TYPENULLPTR)
         error(
             &tok.loc,
             "assignment to bool must be from arithmetic, "
@@ -482,12 +491,8 @@ vectorbinary(struct location *loc, enum tokenkind op, struct expr *l, struct exp
   return e;
 }
 
-/* complex has none of PROPARITH/PROPSCALAR/PROPREAL (see type.c), so
- * it never reaches the usual-arithmetic-conversion paths below on its
- * own; every operator that accepts it checks for it explicitly, up
- * front, and requires an exact type match on both sides (no mixed
- * float/double complex, no mixed real/complex, matching how far this
- * compiler's complex support currently goes) */
+/* complex has no PROPARITH nor PROPREAL (see type.c), so every operator that takes it asks for it
+ * first, and converts both sides to the common complex type */
 static int
 iscomplexop(struct expr *l, struct expr *r)
 {
@@ -509,9 +514,9 @@ mkbinaryexpr(struct location *loc, enum tokenkind op, struct expr *l, struct exp
   switch (op) {
     case TLOR:
     case TLAND:
-      if (!(lp & PROPSCALAR))
+      if (!isscalar(l->type))
         error(loc, "left operand of '%s' operator must be scalar", tokenstr(op));
-      if (!(rp & PROPSCALAR))
+      if (!isscalar(r->type))
         error(loc, "right operand of '%s' operator must be scalar", tokenstr(op));
       t = &typeint;
       break;
@@ -2715,7 +2720,7 @@ unaryexpr(struct scope *s)
     case TLNOT:
       next();
       e = castexpr(s);
-      if (!(e->type->prop & PROPSCALAR))
+      if (!isscalar(e->type))
         error(&tok.loc, "operator '!' must have scalar operand");
       e = mkbinaryexpr(&tok.loc, TEQL, e, mkconstexpr(&typeint, 0));
       break;

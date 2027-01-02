@@ -52,8 +52,7 @@ const char          *targosmacros, *targobjmacros;
   "#define __PTRDIFF_MAX__ __LONG_MAX__\n"                                                         \
   "#define __INTPTR_MAX__ __LONG_MAX__\n"                                                          \
   "#define __SIZEOF_WINT_T__ 4\n"                                                                  \
-  "#define __BIGGEST_ALIGNMENT__ 16\n"                                                             \
-  "#define __STDC_NO_ATOMICS__ 1\n#define __STDC_NO_COMPLEX__ 1\n"
+  "#define __BIGGEST_ALIGNMENT__ 16\n"
 
 /* i386 has a word of 32 bits */
 #define I386MACROS                                                                                 \
@@ -92,8 +91,7 @@ const char          *targosmacros, *targobjmacros;
   "#define __PTRDIFF_MAX__ __INT_MAX__\n"                                                          \
   "#define __INTPTR_MAX__ __INT_MAX__\n"                                                           \
   "#define __SIZEOF_WINT_T__ 4\n"                                                                  \
-  "#define __BIGGEST_ALIGNMENT__ 16\n"                                                             \
-  "#define __STDC_NO_ATOMICS__ 1\n#define __STDC_NO_COMPLEX__ 1\n"
+  "#define __BIGGEST_ALIGNMENT__ 16\n"
 
 static const struct target alltargs[] = {
     {

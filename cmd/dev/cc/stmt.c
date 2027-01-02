@@ -250,7 +250,7 @@ statement(struct func *f, struct scope *s)
       expect(TLPAREN, "after 'if'");
       e = expr(s);
       t = e->type;
-      if (!(t->prop & PROPSCALAR))
+      if (!isscalar(t))
         error(
             &tok.loc,
             "controlling expression of if "
@@ -328,7 +328,7 @@ statement(struct func *f, struct scope *s)
       expect(TLPAREN, "after 'while'");
       e = expr(s);
       t = e->type;
-      if (!(t->prop & PROPSCALAR))
+      if (!isscalar(t))
         error(
             &tok.loc,
             "controlling expression of loop must "
@@ -376,7 +376,7 @@ statement(struct func *f, struct scope *s)
       funclabel(f, b[1]);
       e = expr(s);
       t = e->type;
-      if (!(t->prop & PROPSCALAR))
+      if (!isscalar(t))
         error(
             &tok.loc,
             "controlling expression of loop must "
@@ -411,7 +411,7 @@ statement(struct func *f, struct scope *s)
       if (tok.kind != TSEMICOLON) {
         e = expr(s);
         t = e->type;
-        if (!(t->prop & PROPSCALAR))
+        if (!isscalar(t))
           error(
               &tok.loc,
               "controlling expression of "

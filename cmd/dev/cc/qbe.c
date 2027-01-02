@@ -1012,6 +1012,12 @@ funcconvert(struct func *f, struct type *dst, struct type *src, struct value *l)
      * same implementation-defined narrowing real compilers warn about
      * and this one does not */
     struct complexparts p = loadcomplex(f, src, l);
+
+    /* to bool it is whether either part is not zero */
+    if (dst->kind == TYPEBOOL)
+      return funcinst(
+          f, IOR, 'w', funcconvert(f, dst, src->base, p.re), funcconvert(f, dst, src->base, p.im)
+      );
     return funcconvert(f, dst, src->base, p.re);
   }
   if (!(src->prop & PROPREAL) || !(dst->prop & PROPREAL))
@@ -1594,7 +1600,7 @@ funcjnz(struct func *f, struct value *v, struct type *t, struct block *l1, struc
   if (b->jump.kind)
     return;
   if (t) {
-    assert(t->prop & PROPSCALAR);
+    assert(isscalar(t));
     /*
      * ideally we would just do this conversion unconditionally,
      * but QBE is not currently able to optimize the conversion
@@ -1602,7 +1608,7 @@ funcjnz(struct func *f, struct value *v, struct type *t, struct block *l1, struc
      */
     if (t->prop & PROPINT && t->size < 4)
       v = funcconvert(f, &typeint, t, v);
-    else if (t->prop & PROPFLOAT || t->size > 4)
+    else if (t->prop & PROPFLOAT || t->size > 4 || t->kind == TYPECOMPLEX)
       v = funcconvert(f, &typebool, t, v);
   }
   b->jump.kind   = JUMP_JNZ;
@@ -3982,8 +3988,20 @@ emitdata(struct decl *d, struct init *init, struct func *f)
 {
   struct init *cur;
 
-  for (cur = init; cur; cur = cur->next)
+  for (cur = init; cur; cur = cur->next) {
     cur->expr = evalstatic(cur->expr);
+    /* a complex constant is written as its two parts */
+    if (iscomplexconst(cur->expr)) {
+      unsigned long long half = cur->expr->type->base->size;
+      struct init *im = mkinit(cur->start + half, cur->end, cur->bits, cur->expr->u.builtin.val);
+
+      im->next  = cur->next;
+      cur->next = im;
+      cur->end  = cur->start + half;
+      cur->expr = cur->expr->base;
+      cur       = im;
+    }
+  }
   /* a scalar that nothing can write and nothing can replace at link time holds its value for good
    */
   if (d->type->prop & PROPSCALAR && d->qual == QUALCONST && !(d->attrs & ATTRWEAK) && init

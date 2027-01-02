@@ -6,6 +6,9 @@
  * macros need no per-type expansion. every memory order argument is accepted
  * for source compatibility but ignored: every access is seq_cst */
 
+#include <stddef.h>
+#include <stdint.h>
+
 typedef enum {
   memory_order_relaxed,
   memory_order_consume,
@@ -27,6 +30,49 @@ typedef _Atomic long               atomic_long;
 typedef _Atomic unsigned long      atomic_ulong;
 typedef _Atomic long long          atomic_llong;
 typedef _Atomic unsigned long long atomic_ullong;
+typedef _Atomic __CHAR16_TYPE__    atomic_char16_t;
+typedef _Atomic __CHAR32_TYPE__    atomic_char32_t;
+typedef _Atomic wchar_t            atomic_wchar_t;
+typedef _Atomic int_least8_t       atomic_int_least8_t;
+typedef _Atomic uint_least8_t      atomic_uint_least8_t;
+typedef _Atomic int_least16_t      atomic_int_least16_t;
+typedef _Atomic uint_least16_t     atomic_uint_least16_t;
+typedef _Atomic int_least32_t      atomic_int_least32_t;
+typedef _Atomic uint_least32_t     atomic_uint_least32_t;
+typedef _Atomic int_least64_t      atomic_int_least64_t;
+typedef _Atomic uint_least64_t     atomic_uint_least64_t;
+typedef _Atomic int_fast8_t        atomic_int_fast8_t;
+typedef _Atomic uint_fast8_t       atomic_uint_fast8_t;
+typedef _Atomic int_fast16_t       atomic_int_fast16_t;
+typedef _Atomic uint_fast16_t      atomic_uint_fast16_t;
+typedef _Atomic int_fast32_t       atomic_int_fast32_t;
+typedef _Atomic uint_fast32_t      atomic_uint_fast32_t;
+typedef _Atomic int_fast64_t       atomic_int_fast64_t;
+typedef _Atomic uint_fast64_t      atomic_uint_fast64_t;
+typedef _Atomic intptr_t           atomic_intptr_t;
+typedef _Atomic uintptr_t          atomic_uintptr_t;
+typedef _Atomic size_t             atomic_size_t;
+typedef _Atomic ptrdiff_t          atomic_ptrdiff_t;
+typedef _Atomic intmax_t           atomic_intmax_t;
+typedef _Atomic uintmax_t          atomic_uintmax_t;
+#if __STDC_VERSION__ >= 202311L
+typedef _Atomic unsigned char      atomic_char8_t;
+#define ATOMIC_CHAR8_T_LOCK_FREE 2
+#endif
+
+/* every object of one of these sizes is moved by an instruction */
+#define ATOMIC_BOOL_LOCK_FREE     2
+#define ATOMIC_CHAR_LOCK_FREE     2
+#define ATOMIC_CHAR16_T_LOCK_FREE 2
+#define ATOMIC_CHAR32_T_LOCK_FREE 2
+#define ATOMIC_WCHAR_T_LOCK_FREE  2
+#define ATOMIC_SHORT_LOCK_FREE    2
+#define ATOMIC_INT_LOCK_FREE      2
+#define ATOMIC_LONG_LOCK_FREE     2
+#define ATOMIC_LLONG_LOCK_FREE    2
+#define ATOMIC_POINTER_LOCK_FREE  2
+
+#define kill_dependency(y) (y)
 
 #define ATOMIC_VAR_INIT(value)  (value)
 #define atomic_init(obj, value) (*(obj) = (value))

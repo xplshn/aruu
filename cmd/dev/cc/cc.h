@@ -244,7 +244,8 @@ enum builtinkind {
   BUILTINATOMICFETCHOR,
   BUILTINATOMICFETCHXOR,
   BUILTINATOMICFETCHNAND,
-  /* E1 op= E2 and ++ that no one instruction does: val is the new value made of val2, the old one */
+  /* E1 op= E2 and ++ that no one instruction does: val is the new value made of val2, the old one
+   */
   BUILTINATOMICUPDATE,
   BUILTINATOMICUPDATEPOST,
   /* the same six in the same order, which give the new value: lowered to the ones above as they are
@@ -751,12 +752,16 @@ bool truthconstexpr(struct scope *);
 void delexpr(struct expr *);
 
 struct expr *exprassign(struct expr *, struct type *);
+struct expr *exprconvert(struct expr *, struct type *);
 bool         nullpointer(struct expr *);
+bool         isscalar(const struct type *);
 struct expr *exprpromote(struct expr *);
 
 /* eval */
 
 struct expr *eval(struct expr *);
+/* a complex constant is __builtin_complex of two real ones */
+bool iscomplexconst(const struct expr *);
 /* whether a constant is zero, is below zero, and is a value of 64 bits */
 bool constzero(const struct expr *);
 /* of a floating constant: whether it is not zero, and whether its sign is set */

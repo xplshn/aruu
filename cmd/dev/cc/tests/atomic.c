@@ -199,6 +199,8 @@ aggregates(void)
     _Atomic struct two_ints s;
   };
 
+  CHECK(sizeof(atomic_size_t) == sizeof(size_t) && sizeof(atomic_int_fast64_t) >= 8);
+  CHECK(ATOMIC_INT_LOCK_FREE == 2 && ATOMIC_POINTER_LOCK_FREE == 2 && kill_dependency(3) == 3);
   CHECK(offsetof(struct holder, s) == 8);
   CHECK(atomic_is_lock_free(&s8) && !atomic_is_lock_free(&s32));
   s3 = a3;
