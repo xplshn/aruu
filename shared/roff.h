@@ -54,7 +54,8 @@ extern int
 #define SC_PT (SC_IN / 72) /* units in a point */
 
 // reads dir/devDEV/DESC: the globals above, and the names of the fonts it mounts into
-// fonts[1..], *count being one past the last. -1 when there is no such file
+// fonts[1..], *count being one past the last, unless fonts is NULL. -1 when there is no
+// such file
 int desc_read(const char *dir, const char *dev, char (*fonts)[FNLEN], int max, int *count);
 
 /* fonts */

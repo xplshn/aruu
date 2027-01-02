@@ -1,0 +1,29 @@
+.nf
+.EQ
+sqrt { a over b } + 1 over 2 + x bar under + vec y + {{a over b} over c} sup 2
+.EN
+.sp
+.EQ
+matrix { ccol { 1 above 222 } rcol { 3 above {x over y} } lcol { p sup 2 above q } } left { pile { a above b above c above d } right nothing
+.EN
+.sp
+.EQ
+lim from { x -> 0 } { sin x } over x ~ approx ~ 1 ~~~ prod from k=1 to inf a sub k sup 2 ~~ vcenter { a over b } ~~ left floor z right ceiling
+.EN
+.sp
+.EQ
+delim $$
+.EN
+.fi
+Inline $x sub 1 + y sup 2 = 1 over 2$ and $sqrt { a sup 2 + b sup 2 }$, and the text
+which follows it goes on to fill the line so that it breaks somewhere after $e sup {i pi} = -1$ here.
+.nf
+.EQ
+delim off
+.EN
+.EQ
+left ( a over b right ) up 100 z down 100 w fwd 100 t back 100 u
+.EN
+.EQ
+x = { a + b } over { 2 c } ~~ y sup 2 + z sub i ~~ sqrt { n + 1 } ~~ sum from i=0 to n i
+.EN

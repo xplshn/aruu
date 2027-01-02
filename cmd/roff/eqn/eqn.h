@@ -110,6 +110,7 @@ void         def_piecesput(char *sign, char *top, char *mid, char *bot, char *ce
 void         def_sizesput(char *sign, char *sizes[]);
 void         def_brcostput(int type, int cost);
 extern char *def_macros[][2];
+extern char *def_termmacros[][2];
 
 /* variable length string buffer */
 
@@ -144,6 +145,8 @@ struct box {
   int         tbeg, tcur;   /* type of the first and the last atoms */
   int         style;        /* tex style (TS_*) */
   char       *tomark;       /* register for saving box width */
+  int         ht, dp;       /* on a terminal: lines above and below the baseline */
+  int         at;           /* on a terminal: lines up and down have moved to */
 };
 
 struct box *box_alloc(int szreg, int at_pre, int style);
@@ -161,7 +164,6 @@ void        box_under(struct box *box);
 void        box_accent(struct box *box, char *c);
 void        box_wrap(struct box *box, struct box *sub, char *left, char *right);
 void        box_move(struct box *box, int dy, int dx);
-void        box_gap(struct box *box, int n);
 char       *box_buf(struct box *box);
 char       *box_toreg(struct box *box);
 void        box_vertspace(struct box *box);
@@ -172,6 +174,26 @@ void        box_pile(struct box *box, struct box **pile, int adj, int rowspace);
 void        box_matrix(
            struct box *box, int ncols, struct box *cols[][NPILES], int *adj, int colspace, int rowspace
        );
+
+// shared with the layout for a terminal, which dev_cell selects
+void tok_dim(char *s, int wd, int ht, int dp);
+void term_move(struct box *box, int dy, int dx);
+void term_text(struct box *box);
+void term_gap(struct box *box, int gap, int cur, int breakable);
+void term_over(struct box *box, struct box *num, struct box *den);
+void term_script(struct box *box, struct box *sub, struct box *sup);
+void term_limits(struct box *box, struct box *op, struct box *llim, struct box *ulim);
+void term_sqrt(struct box *box, struct box *sub);
+void term_bar(struct box *box);
+void term_under(struct box *box);
+void term_accent(struct box *box, char *c);
+void term_bracket(struct box *box, char *sign, struct box *sub);
+void term_vcenter(struct box *box, struct box *sub);
+void term_vertspace(struct box *box);
+void term_pile(struct box *box, struct box **pile, int adj, int rowspace);
+void term_matrix(
+    struct box *box, int ncols, struct box *cols[][NPILES], int *adj, int colspace, int rowspace
+);
 
 /* managing registers */
 char *escarg(char *arg);

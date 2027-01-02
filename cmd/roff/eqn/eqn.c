@@ -220,16 +220,26 @@ eqn_commands(void)
   return 1;
 }
 
+// a space of wd hundredths of an em, which a terminal has as whole cells
+static void
+eqn_space(struct box *box, int szreg, int wd, int cells)
+{
+  if (dev_cell)
+    box_puttext(box, T_GAP, "\\h'%du'", cells * dev_cell);
+  else
+    box_puttext(box, T_GAP, "\\h'%du*%sp/100u'", wd, nreg(szreg));
+}
+
 /* read user-specified spaces */
 static int
 eqn_gaps(struct box *box, int szreg)
 {
   if (!tok_jmp("~")) {
-    box_puttext(box, T_GAP, "\\h'%du*%sp/100u'", S_S3, nreg(szreg));
+    eqn_space(box, szreg, S_S3, 1);
     return 0;
   }
   if (!tok_jmp("^")) {
-    box_puttext(box, T_GAP, "\\h'%du*%sp/100u'", S_S1, nreg(szreg));
+    eqn_space(box, szreg, S_S1, 0);
     return 0;
   }
   if (!tok_jmp("\t")) {
@@ -557,6 +567,20 @@ eqn_read(int style)
 // ?man
 // ?man -c chars: Let these characters end a word of an equation, as punctuation
 // ?man does.
+// ?man -T device: Set the mathematics for this device, which is the one troff is
+// ?man given. Without it the ROFF_DEVICE environment variable names one.
+// ?man -F fontdir: Find the devices here, as the ROFF_FONTS environment variable
+// ?man says otherwise.
+// ?man
+// ?man A terminal cannot move by less than a line, so there eqn gives every part of
+// ?man a fraction, a script, a limit or a pile lines of its own, and builds brackets
+// ?man and roots of characters.
+// ?man ## ENVIRONMENT
+// ?man `ROFF_DEVICE`
+// ?man : The device, when no -T names one.
+// ?man
+// ?man `ROFF_FONTS`
+// ?man : The directory of the devices, when no -F names one.
 // ?man ## SEE ALSO
 // ?man dpost(1), refer(1), troff(1)
 // ?man ## HISTORY
@@ -566,7 +590,7 @@ eqn_read(int style)
 static void
 usage(void)
 {
-  eprintf("usage: %s [-c chars]\n", argv0);
+  eprintf("usage: %s [-c chars] [-T device] [-F fontdir]\n", argv0);
 }
 
 int
@@ -574,12 +598,25 @@ main(int argc, char *argv[])
 {
   struct box *box;
   char        eqnblk[128];
+  char       *fdir = getenv(ROFF_FONTS_ENV);
+  char       *dev  = getenv(ROFF_DEVICE_ENV);
   int         i;
+
+  if (!dev)
+    dev = ROFF_DEVICE;
+  if (!fdir)
+    fdir = ROFF_FONTS;
 
   ARGBEGIN
   {
     case 'c':
       def_choppedset(EARGF(usage()));
+      break;
+    case 'T':
+      dev = EARGF(usage());
+      break;
+    case 'F':
+      fdir = EARGF(usage());
       break;
     default:
       usage();
@@ -587,8 +624,12 @@ main(int argc, char *argv[])
   ARGEND
   if (argc)
     usage();
+  if (desc_read(fdir, dev, NULL, 0, NULL) < 0)
+    eprintf("cannot open the device %s of %s\n", dev, fdir);
   for (i = 0; def_macros[i][0]; i++)
     src_define(def_macros[i][0], def_macros[i][1]);
+  for (i = 0; dev_cell && def_termmacros[i][0]; i++)
+    src_define(def_termmacros[i][0], def_termmacros[i][1]);
   while (!tok_eqn()) {
     reg_reset();
     eqn_mk = 0;

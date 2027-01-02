@@ -90,6 +90,10 @@ box_size(struct box *box, char *val)
 void
 box_move(struct box *box, int dy, int dx)
 {
+  if (dev_cell) {
+    term_move(box, dy, dx);
+    return;
+  }
   if (dy)
     box_putf(box, "\\v'%du*%sp/100u'", dy, nreg(box->szreg));
   if (dx)
@@ -155,7 +159,9 @@ box_beforeput(struct box *box, int type, int breakable)
       box_italiccorrection(box);
     if (autogaps && type != T_GAP && box->tcur != T_GAP) {
       box_italiccorrection(box);
-      if (breakable) { /* enlarge a space to match autogaps */
+      if (dev_cell) {
+        term_gap(box, autogaps, T_ATOM(type), breakable);
+      } else if (breakable) { /* enlarge a space to match autogaps */
         box_putf(
             box,
             "\\s[\\En(.s*%du*%sp/100u/\\w' 'u]\\j'%d' \\s0",
@@ -198,6 +204,8 @@ box_puttext(struct box *box, int type, char *s, ...)
     box_put(box, "\\,");
   box_put(box, buf);
   box_afterput(box, type);
+  if (dev_cell)
+    term_text(box);
 }
 
 /* append sub to box */
@@ -209,6 +217,8 @@ box_merge(struct box *box, struct box *sub, int breakable)
   box_beforeput(box, sub->tbeg, breakable);
   box_toreg(box);
   box_put(box, box_toreg(sub));
+  box->ht = MAX(box->ht, sub->ht);
+  box->dp = MAX(box->dp, sub->dp);
   if (!box->tbeg)
     box->tbeg = sub->tbeg;
   /* fix atom type only if merging a single atom */
@@ -229,7 +239,7 @@ roff_max(int dst, int a, int b)
 }
 
 /* return the width, height and depth of a string */
-static void
+void
 tok_dim(char *s, int wd, int ht, int dp)
 {
   printf(".nr %s 0\\w'%s'\n", nregname(wd), s);
@@ -267,6 +277,11 @@ box_sub(struct box *box, struct box *sub, struct box *sup)
     box_italiccorrection(sub);
   if (sup)
     box_italiccorrection(sup);
+  if (dev_cell) {
+    box_italiccorrection(box);
+    term_script(box, sub, sup);
+    return;
+  }
   if (sub)
     tok_dim(box_toreg(box), box_wdnoic, 0, 0);
   box_italiccorrection(box);
@@ -407,6 +422,11 @@ box_from(struct box *box, struct box *lim, struct box *llim, struct box *ulim)
   int all_wd    = nregmk(); /* the width of all */
   box_italiccorrection(lim);
   box_beforeput(box, T_BIGOP, 0);
+  if (dev_cell) {
+    term_limits(box, lim, llim, ulim);
+    box_afterput(box, T_BIGOP);
+    return;
+  }
   tok_dim(box_toreg(lim), lim_wd, lim_ht, lim_dp);
   printf(".ps %s\n", nreg(box->szreg));
   if (ulim)
@@ -529,6 +549,11 @@ box_over(struct box *box, struct box *num, struct box *den)
   box_beforeput(box, T_INNER, 0);
   box_italiccorrection(num);
   box_italiccorrection(den);
+  if (dev_cell) {
+    term_over(box, num, den);
+    box_afterput(box, T_INNER);
+    return;
+  }
   tok_dim(box_toreg(num), num_wd, 0, num_dp);
   tok_dim(box_toreg(den), den_wd, den_ht, 0);
   roff_max(all_wd, num_wd, den_wd);
@@ -800,6 +825,16 @@ bracsign(char *brac, int left)
   return brac;
 }
 
+// a bracket at least as tall as sub
+static void
+box_side(struct box *box, char *sign, struct box *sub, int sublen[4])
+{
+  if (dev_cell)
+    term_bracket(box, sign, sub);
+  else
+    box_bracket(box, sign, sublen[2], sublen[3]);
+}
+
 /* build large brackets; the correct font should be set up beforehand */
 void
 box_wrap(struct box *box, struct box *sub, char *left, char *right)
@@ -809,13 +844,13 @@ box_wrap(struct box *box, struct box *sub, char *left, char *right)
   printf(".ps %s\n", nreg(box->szreg));
   if (left) {
     box_beforeput(box, T_LEFT, 0);
-    box_bracket(box, bracsign(left, 1), sublen[2], sublen[3]);
+    box_side(box, bracsign(left, 1), sub, sublen);
     box_afterput(box, T_LEFT);
   }
   box_merge(box, sub, 0);
   if (right) {
     box_beforeput(box, T_RIGHT, 0);
-    box_bracket(box, bracsign(right, 0), sublen[2], sublen[3]);
+    box_side(box, bracsign(right, 0), sub, sublen);
     box_afterput(box, T_RIGHT);
   }
   blen_rm(sublen);
@@ -919,6 +954,11 @@ box_sqrt(struct box *box, struct box *sub)
   int min_ht   = nregmk();
   box_italiccorrection(sub);
   box_beforeput(box, T_ORD, 0);
+  if (dev_cell) {
+    term_sqrt(box, sub);
+    box_afterput(box, T_ORD);
+    return;
+  }
   blen_mk(box_toreg(sub), sublen);
   printf(".ps %s\n", nreg(box->szreg));
   /* 11 */
@@ -979,6 +1019,10 @@ box_bar(struct box *box)
   int bar_dp   = nregmk();
   int bar_rise = nregmk();
   box_italiccorrection(box);
+  if (dev_cell) {
+    term_bar(box);
+    return;
+  }
   printf(".ps %s\n", nreg(box->szreg));
   tok_len("\\(ru", bar_wd, 0, 0, bar_dp);
   tok_dim(box_toreg(box), box_wd, box_ht, 0);
@@ -1016,6 +1060,10 @@ box_accent(struct box *box, char *c)
   int ac_wd   = nregmk();
   int ac_dp   = nregmk();
   box_italiccorrection(box);
+  if (dev_cell) {
+    term_accent(box, c);
+    return;
+  }
   printf(".ps %s\n", nreg(box->szreg));
   tok_len(c, ac_wd, 0, 0, ac_dp);
   tok_dim(box_toreg(box), box_wd, box_ht, 0);
@@ -1057,6 +1105,10 @@ box_under(struct box *box)
   int bar_ht   = nregmk();
   int bar_fall = nregmk();
   box_italiccorrection(box);
+  if (dev_cell) {
+    term_under(box);
+    return;
+  }
   printf(".ps %s\n", nreg(box->szreg));
   tok_len("\\(ul", bar_wd, 0, bar_ht, 0);
   tok_dim(box_toreg(box), box_wd, 0, box_dp);
@@ -1107,6 +1159,11 @@ box_vcenter(struct box *box, struct box *sub)
   int dp   = nregmk();
   int fall = nregmk();
   box_beforeput(box, sub->tbeg, 0);
+  if (dev_cell) {
+    term_vcenter(box, sub);
+    box_afterput(box, sub->tcur);
+    return;
+  }
   tok_dim(box_toreg(sub), wd, ht, dp);
   printf(
       ".nr %s 0-%s+%s/2-(%sp*%du/100u)\n",
@@ -1133,6 +1190,10 @@ box_vertspace(struct box *box)
   int htroom = nregmk();
   int dproom = nregmk();
   box_italiccorrection(box);
+  if (dev_cell) {
+    term_vertspace(box);
+    return;
+  }
   /* amount of room available before and after this line */
   printf(
       ".nr %s 0+\\n(.vu-%sp+(%sp*%du/100u)\n",
@@ -1259,6 +1320,11 @@ box_pile(struct box *box, struct box **pile, int adj, int rowspace)
   int max_ht = nregmk();
   int n      = box_colnrows(pile);
   box_beforeput(box, T_INNER, 0);
+  if (dev_cell) {
+    term_pile(box, pile, adj, rowspace);
+    box_afterput(box, T_INNER);
+    return;
+  }
   box_colinit(pile, n, plen, max_wd, max_ht);
   /* inserting spaces between entries */
   printf(
@@ -1294,6 +1360,11 @@ box_matrix(
   int nrows  = 0;
   int i;
   box_beforeput(box, T_INNER, 0);
+  if (dev_cell) {
+    term_matrix(box, ncols, cols, adj, colspace, rowspace);
+    box_afterput(box, T_INNER);
+    return;
+  }
   for (i = 0; i < ncols; i++)
     if (box_colnrows(cols[i]) > nrows)
       nrows = box_colnrows(cols[i]);

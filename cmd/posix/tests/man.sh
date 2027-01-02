@@ -1,6 +1,6 @@
 #!/bin/sh
-# man.sh MAN TROFF DPOST TBL MDOC PIC: pages are found by section, path and language, shown and searched
-[ $# = 6 ] || { echo "usage: man.sh MAN TROFF DPOST TBL MDOC PIC" >&2; exit 2; }
+# man.sh MAN TROFF DPOST TBL MDOC PIC EQN: pages are found by section, path and language, shown and searched
+[ $# = 7 ] || { echo "usage: man.sh MAN TROFF DPOST TBL MDOC PIC EQN" >&2; exit 2; }
 T=$(mktemp -d) || exit 1
 trap 'rm -rf "${T:?}"' EXIT
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -41,7 +41,11 @@ printf '.PS\nbox "boxed"\n.PE\n' >>"$T/m/man1/drawn.1"
 page man1/table.1 TABLE 'table \- a page with one' 'Below.'
 printf '.TS\nallbox tab(;);\nl l.\nleft;right\n.TE\n' >>"$T/m/man1/table.1"
 
+page man1/summed.1 SUMMED 'summed \- a page with an equation' 'Below.'
+printf '.EQ\nx = { a + b } over 2\n.EN\n' >>"$T/m/man1/summed.1"
+
 check 'Frob turns them.' frob
+check '─────' summed
 check '│ left │ right │' table
 check '│ boxed │' drawn
 check 'Call it.' 3 frob

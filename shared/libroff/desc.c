@@ -63,6 +63,10 @@ desc_read(const char *dir, const char *dev, char (*fonts)[FNLEN], int max, int *
       skipline(desc);
       continue;
     }
+    if (!strcmp(tok, "fonts") && !fonts) {
+      skipline(desc);
+      continue;
+    }
     if (!strcmp(tok, "fonts")) {
       if (fscanf(desc, "%d", &n) != 1 || n < 0 || n >= max)
         eprintf("%s: a wrong number of fonts\n", path);

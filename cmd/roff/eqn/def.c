@@ -116,6 +116,9 @@ char *def_macros[][2] = {
     {NULL, NULL}
 };
 
+// what a terminal sets otherwise: it cant set one glyph over another
+char *def_termmacros[][2] = {{"approx", "\\(~~"}, {NULL, NULL}};
+
 /* list of binary operations */
 static char *binops[] = {
     "+",     "\\(pl", "−",     "-",     "\\(mi", "÷",     "\\(-:", "\\(di", "×",

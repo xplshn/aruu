@@ -384,8 +384,6 @@ extra:
 TODOs / PENDING RELEASE
 =======================
 init - vendor cowmonk's
-troff - eqn on a terminal, fonts for paper and PDF
-man - unsure, this is not a fun task
 vendor and publish my compiler toolchain (small binutils + cproc), even if incomplete - unsure
 
 LICENSE

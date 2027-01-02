@@ -685,11 +685,12 @@
 (rule MAN_TEST
   (in test)
   (phony)
-  (gate (and build_posix_man build_roff_troff build_roff_dpost build_roff_tbl build_roff_mdoc build_roff_pic))
+  (gate (and build_posix_man build_roff_troff build_roff_dpost build_roff_tbl build_roff_mdoc build_roff_pic
+             build_roff_eqn))
   (dep "cmd/posix/tests/man.sh" "cmd/posix/man" "cmd/roff/troff/troff" "cmd/roff/dpost/dpost" "cmd/roff/tbl/tbl"
-       "cmd/roff/mdoc/mdoc" "cmd/roff/pic/pic" "glob:share/roff/**/*")
+       "cmd/roff/mdoc/mdoc" "cmd/roff/pic/pic" "cmd/roff/eqn/eqn" "glob:share/roff/**/*")
   (exec sh cmd/posix/tests/man.sh cmd/posix/man cmd/roff/troff/troff cmd/roff/dpost/dpost cmd/roff/tbl/tbl
-        cmd/roff/mdoc/mdoc cmd/roff/pic/pic))
+        cmd/roff/mdoc/mdoc cmd/roff/pic/pic cmd/roff/eqn/eqn))
 
 ; the numbers id writes for a user with no name
 (rule ID_TEST

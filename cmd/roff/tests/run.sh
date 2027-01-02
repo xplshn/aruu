@@ -34,7 +34,7 @@ says() {
 
 "$troff" -F font -T test doc.tr >"$tmp/doc.z" || status=1
 want doc.z
-"$eqn" <math.eqn >"$tmp/math.tr" || status=1
+"$eqn" -F font -T test <math.eqn >"$tmp/math.tr" || status=1
 want math.tr
 "$refer" -p refs -o cite <cite.tr >"$tmp/cite.out" 2>"$tmp/err"
 says 0 'no reference is labelled nothing'
@@ -57,6 +57,12 @@ want font.afm
 
 # a manual page on a terminal, plain and with its bold and underlining
 roff=../../../share/roff
+"$eqn" -F $roff/font -T term <terminal.eqn |
+	"$troff" -F $roff/font -M $roff/tmac -T term |
+	"$dpost" -F $roff/font -f txt -d style=none >"$tmp/terminal.txt" || status=1
+want terminal.txt
+"$eqn" -F font -T none </dev/null >/dev/null 2>"$tmp/err"
+says 1 'cannot open the device none'
 "$troff" -F $roff/font -M $roff/tmac -T term -man page.1 >"$tmp/page.z" || status=1
 "$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/page.txt" || status=1
 want page.txt
