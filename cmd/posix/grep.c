@@ -45,8 +45,8 @@ static int xflag;
 static int many;
 static int mode;
 #if FEATURE_GREP_CONTEXT
-static long        Aflag = 0;
-static long        Bflag = 0;
+static long Aflag = 0;
+static long Bflag = 0;
 /* context was asked for, even as 0 lines: then groups of matches are set apart by group_sep */
 static int         cflag;
 static const char *group_sep = "--";
@@ -54,13 +54,15 @@ static const char *group_sep = "--";
 #if FEATURE_GREP_MAX_COUNT
 static long mval = -1;
 #endif
-/* the --include globs: a file is searched when its base name matches one of them, or when there are none */
+/* the --include globs: a file is searched when its base name matches one of them, or when there are
+ * none */
 static char **include;
 static int    ninclude, includecap;
 
 struct pattern {
   regex_t preg;
-  /* a pattern that only matches itself is looked for as a string, which is far faster than regexec */
+  /* a pattern that only matches itself is looked for as a string, which is far faster than regexec
+   */
   int fixed;
   SLIST_ENTRY(pattern) entry;
   char pattern[];
@@ -114,9 +116,8 @@ addpatternfile(FILE *fp)
     enprintf(Error, "read error:");
 }
 
-
-/* a nul ends the string strstr and regexec see, so each run of a line between two is matched on its own, and only
- * the first and the last have the start and the end of the line */
+/* a nul ends the string strstr and regexec see, so each run of a line between two is matched on its
+ * own, and only the first and the last have the start and the end of the line */
 static int
 run_flags(size_t from, size_t end, size_t n)
 {
@@ -234,11 +235,11 @@ print_matches(const char *str, const char *line, size_t n, long line_no)
 static int
 grep(FILE *fp, const char *str)
 {
-  static char    *buf  = NULL;
-  static size_t   size = 0;
-  ssize_t         len  = 0;
-  long            c    = 0, n;
-  int             match, result = NoMatch;
+  static char  *buf  = NULL;
+  static size_t size = 0;
+  ssize_t       len  = 0;
+  long          c    = 0, n;
+  int           match, result = NoMatch;
 #if FEATURE_GREP_MAX_COUNT
   long matches = 0;
 #endif
@@ -282,7 +283,9 @@ grep(FILE *fp, const char *str)
               puts(group_sep);
             for (i = 0; i < before_count; i++) {
               idx = (before_head - before_count + i + Bflag) % Bflag;
-              print_line(str, before_buf[idx].str, before_buf[idx].len, before_buf[idx].line_no, '-');
+              print_line(
+                  str, before_buf[idx].str, before_buf[idx].len, before_buf[idx].line_no, '-'
+              );
               free(before_buf[idx].str);
               before_buf[idx].str = NULL;
             }
@@ -327,7 +330,7 @@ grep(FILE *fp, const char *str)
           before_buf[before_head].len     = len;
           before_buf[before_head].line_no = n;
           memcpy(before_buf[before_head].str, buf, len + 1);
-          before_head                     = (before_head + 1) % Bflag;
+          before_head = (before_head + 1) % Bflag;
           if (before_count < (size_t)Bflag)
             before_count++;
         }
@@ -404,7 +407,8 @@ included(const char *path)
 }
 
 #if FEATURE_GREP_RECURSIVE
-// a link and what is not a file, found below a directory, is not read: a fifo or a device would not end
+// a link and what is not a file, found below a directory, is not read: a fifo or a device would not
+// end
 static void
 searchtree(int dirfd, const char *name, struct stat *st, void *data, struct recursor *r)
 {
@@ -427,8 +431,8 @@ searchtree(int dirfd, const char *name, struct stat *st, void *data, struct recu
 }
 #endif
 
-// a cluster of options takes a value after it when its first value letter is its last character: the value
-// is then the next word, as ARGBEGIN reads it
+// a cluster of options takes a value after it when its first value letter is its last character:
+// the value is then the next word, as ARGBEGIN reads it
 static int
 takes_value(const char *a)
 {
@@ -440,9 +444,10 @@ takes_value(const char *a)
   return 0;
 }
 
-// the options come before the operands, as the kernel's checks write them after the pattern: the options are
-// moved in front of the operands with the values they take, and a "--" is kept so that a file named -x is an
-// operand. POSIX asks for the options first, and grep keeps the order the operands had
+// the options come before the operands, as the kernel's checks write them after the pattern: the
+// options are moved in front of the operands with the values they take, and a "--" is kept so that
+// a file named -x is an operand. POSIX asks for the options first, and grep keeps the order the
+// operands had
 static char **
 options_first(int *argc, char **argv)
 {
@@ -658,15 +663,16 @@ main(int argc, char *argv[])
   /* compile the patterns that are not looked for as strings, once every option is known */
   SLIST_FOREACH(pnode, &phead, entry)
   {
-    pnode->fixed = Fflag || (!iflag && !wflag && !xflag && !strpbrk(pnode->pattern, Eflag ? extended : basic));
+    pnode->fixed =
+        Fflag || (!iflag && !wflag && !xflag && !strpbrk(pnode->pattern, Eflag ? extended : basic));
     if (!pnode->fixed)
       enregcomp(Error, &pnode->preg, pnode->pattern, flags);
   }
   many = (argc > 1) || rflag;
 #if FEATURE_GREP_RECURSIVE
   if (rflag) {
-    static char  dot[]     = ".";
-    static char *here[]    = {dot, NULL};
+    static char     dot[]  = ".";
+    static char    *here[] = {dot, NULL};
     struct recursor walker = {.fn = searchtree, .follow = 'H'};
 
     if (argc == 0) {
@@ -695,7 +701,7 @@ main(int argc, char *argv[])
       match = Error;
   } else
 #endif
-  if (argc == 0) {
+      if (argc == 0) {
     match = grep(stdin, "<stdin>");
   } else {
     for (; *argv; argc--, argv++) {

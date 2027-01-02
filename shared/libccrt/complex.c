@@ -1,6 +1,7 @@
-/* complex.c: the multiply and divide of complex numbers, which a compiler calls where an operand may be infinite or not a
- * number. an infinity that the plain formulas turn into a nan is recovered as the annex of the c standard on complex
- * arithmetic gives it, and a divisor is scaled so that its square neither overflows nor vanishes */
+/* complex.c: the multiply and divide of complex numbers, which a compiler calls where an operand
+ * may be infinite or not a number. an infinity that the plain formulas turn into a nan is recovered
+ * as the annex of the c standard on complex arithmetic gives it, and a divisor is scaled so that
+ * its square neither overflows nor vanishes */
 #include <float.h>
 #include <math.h>
 #include <stdint.h>
@@ -9,8 +10,8 @@
 #pragma GCC visibility push(hidden)
 
 /* a part of an infinite number: one or zero, with the sign it had */
-#define BOXED(x, s)   copysign##s(isinf(x) ? 1 : 0, (x))
-#define UNNAN(x, s)   (isnan(x) ? copysign##s(0, (x)) : (x))
+#define BOXED(x, s) copysign##s(isinf(x) ? 1 : 0, (x))
+#define UNNAN(x, s) (isnan(x) ? copysign##s(0, (x)) : (x))
 
 #define COMPLEXOPS(T, C, s, mul, div)                                                              \
   C mul(T a, T b, T c, T d);                                                                       \
@@ -94,7 +95,8 @@ COMPLEXOPS(long double, long double _Complex, l, __mulxc3, __divxc3)
 COMPLEXOPS(long double, long double _Complex, l, __multc3, __divtc3)
 #endif
 
-/* where long double is another format, __float128 is a type of its own, and no libm has its functions */
+/* where long double is another format, __float128 is a type of its own, and no libm has its
+ * functions */
 #if defined(__SIZEOF_FLOAT128__) && LDBL_MANT_DIG != 113
 /* not every compiler takes _Complex beside __float128 */
 typedef _Complex float __attribute__((__mode__(__TC__))) complexq;

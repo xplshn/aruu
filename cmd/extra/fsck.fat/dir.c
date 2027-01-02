@@ -93,7 +93,7 @@ static struct dirTodoNode *newDirTodo(void);
 static void                freeDirTodo(struct dirTodoNode *);
 static char               *fullpath(struct dosDirEntry *);
 static u_char              calcShortSum(u_char *);
-static int delete (struct fat_descriptor *, cl_t, int, cl_t, int, int);
+static int delete(struct fat_descriptor *, cl_t, int, cl_t, int, int);
 static int removede(struct fat_descriptor *, u_char *, u_char *, cl_t, cl_t, cl_t, char *, int);
 static int checksize(struct fat_descriptor *, u_char *, struct dosDirEntry *);
 static int readDosDirSection(struct fat_descriptor *, struct dosDirEntry *);
@@ -290,7 +290,7 @@ finishDosDirSection(void)
 /*
  * Delete directory entries between startcl, startoff and endcl, endoff.
  */
-static int delete (
+static int delete(
     struct fat_descriptor *fat, cl_t startcl, int startoff, cl_t endcl, int endoff, int notlast
 )
 {
@@ -526,7 +526,8 @@ check_subdirectory(struct fat_descriptor *fat, struct dosDirEntry *dir)
    * and be ATTR_DIRECTORY of a valid subdirectory.
    */
   cp = buf;
-  if (memcmp(cp, dot_name, sizeof(dot_name) - 1) != 0 || (cp[11] & ATTR_DIRECTORY) != ATTR_DIRECTORY) {
+  if (memcmp(cp, dot_name, sizeof(dot_name) - 1) != 0
+      || (cp[11] & ATTR_DIRECTORY) != ATTR_DIRECTORY) {
     pwarn("%s: Incorrect `.' for %s.\n", __func__, dir->name);
     retval |= FSERROR;
   }

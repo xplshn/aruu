@@ -71,7 +71,10 @@ as_errors(void)
 static void
 usage(FILE *f)
 {
-  fputs("usage: as [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] file...\n", f);
+  fputs(
+      "usage: as [-t machine] [-o object] [-I dir] [--defsym name=value] [-f elf|macho] file...\n",
+      f
+  );
 }
 
 static void
@@ -79,7 +82,7 @@ defsym(const char *arg)
 {
   const char        *p    = arg;
   const struct Name *name = read_name(&p);
-  struct Expr       *e = NULL;
+  struct Expr       *e    = NULL;
 
   if (!name || *p++ != '=' || !(e = expr_read(&p)) || *p)
     error("--defsym takes name=value");
@@ -116,10 +119,19 @@ int elf32;
 static int
 harmless(const char *a)
 {
-  static const char *const prefixes[] = {"--64",       "-march=",         "-mtune=",
-                                         "-W",         "--warn",          "--noexecstack",
-                                         "-K",         "--fatal-warnings", "-Q",
-                                         "--divide",   "-mrelax-relocations="};
+  static const char *const prefixes[] = {
+      "--64",
+      "-march=",
+      "-mtune=",
+      "-W",
+      "--warn",
+      "--noexecstack",
+      "-K",
+      "--fatal-warnings",
+      "-Q",
+      "--divide",
+      "-mrelax-relocations="
+  };
 
   for (size_t i = 0; i < ARRAY_SIZE(prefixes); ++i)
     if (strncmp(a, prefixes[i], strlen(prefixes[i])) == 0)
@@ -148,7 +160,7 @@ int
 main(int argc, char *argv[])
 {
   const char *output = "a.out";
-  int         macho = TC_TARGET_PLATFORM == TC_PLATFORM_APPLE, i;
+  int         macho  = TC_TARGET_PLATFORM == TC_PLATFORM_APPLE, i;
   FILE       *f;
   char       *s;
 
@@ -192,7 +204,8 @@ main(int argc, char *argv[])
       code_gcc  = 1;
     } else if (strcmp(a, "--debug-prefix-map") == 0) {
       /* clang gives this with the -ffile-prefix-map of the build. this assembler writes no debug
-       * sections, so there is no path in the object to map; the map is still checked, not dropped */
+       * sections, so there is no path in the object to map; the map is still checked, not dropped
+       */
       if (!argv[i + 1] || !strchr(argv[i + 1], '='))
         error("--debug-prefix-map takes old=new");
       ++i;

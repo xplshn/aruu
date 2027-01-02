@@ -10,8 +10,8 @@ enum {
 };
 
 enum { LENGTH = 4 };
-#define NOP     0xd503201fu
-#define B_MASK  0xfc000000u
+#define NOP      0xd503201fu
+#define B_MASK   0xfc000000u
 #define B_OPCODE 0x14000000u
 
 static int

@@ -177,8 +177,13 @@ main(int argc, char **argv)
   SAME(clock_of(0, 7), "00:07");
   TRUE(msg_week_start() == 1);
 
-  SAME(msg_reason(why, sizeof why, NULL, "No such file or directory"), "no existe el archivo o la carpeta");
-  SAME(msg_reason(why, sizeof why, &msg_t, reason), "cannot open: no existe el archivo o la carpeta");
+  SAME(
+      msg_reason(why, sizeof why, NULL, "No such file or directory"),
+      "no existe el archivo o la carpeta"
+  );
+  SAME(
+      msg_reason(why, sizeof why, &msg_t, reason), "cannot open: no existe el archivo o la carpeta"
+  );
   SAME(msg_reason(why, sizeof why, &msg_t, "no screen HDMI-1"), "no hay ninguna pantalla HDMI-1");
   SAME(
       msg_reason(why, sizeof why, &msg_t, "no socket at /run/x: Connection refused"),

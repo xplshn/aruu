@@ -114,7 +114,8 @@ do_features(void)
   }
 }
 
-/* a command may hold newlines or tabs: a step is one line, so two rule files can be compared with diff */
+/* a command may hold newlines or tabs: a step is one line, so two rule files can be compared with
+ * diff */
 static void
 put_escaped(const char *s)
 {
@@ -134,10 +135,11 @@ cmp_str(const void *a, const void *b)
   return strcmp(*(char *const *)a, *(char *const *)b);
 }
 
-/* a line for each step a build of the wanted targets makes: its output, its inputs, the outputs it waits
- * for (sorted: which came first is not what a step is), the directory it runs in, whether its output is
- * its standard output, its depfile and its command. two rule files that make the same steps print the
- * same lines, whatever their rules are called, and a script can sort the lines to compare them */
+/* a line for each step a build of the wanted targets makes: its output, its inputs, the outputs it
+ * waits for (sorted: which came first is not what a step is), the directory it runs in, whether its
+ * output is its standard output, its depfile and its command. two rule files that make the same
+ * steps print the same lines, whatever their rules are called, and a script can sort the lines to
+ * compare them */
 void
 query_commands(void)
 {
@@ -257,5 +259,9 @@ do_query(const char *sub, const char *arg)
     printf("}\n");
     return;
   }
-  eprintf("query: unknown subcommand '%s' (try features, groups, metas, rules, graph, outputs, commands)\n", sub);
+  eprintf(
+      "query: unknown subcommand '%s' (try features, groups, metas, rules, graph, outputs, "
+      "commands)\n",
+      sub
+  );
 }

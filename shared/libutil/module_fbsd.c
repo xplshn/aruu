@@ -1,5 +1,6 @@
 /* see LICENSE file for copyright and license details */
-/* a module is a kld: the kernel finds one by name in its module folders, and loads what it needs first */
+/* a module is a kld: the kernel finds one by name in its module folders, and loads what it needs
+ * first */
 #include "../source.h"
 #include "../module.h"
 #include "../util.h"
@@ -14,8 +15,8 @@
 
 #define KLD_SUFFIX ".ko"
 
-/* the settings of a module are variables of the kernel environment, set before it is loaded, not words given to the
- * load */
+/* the settings of a module are variables of the kernel environment, set before it is loaded, not
+ * words given to the load */
 int
 module_load(const char *file, const char *params)
 {
@@ -43,7 +44,8 @@ module_unload(const char *name, int flags)
   }
   if ((id = kldfind(file)) < 0)
     return -1;
-  return kldunloadf(id, flags & MODULE_FORCE ? LINKER_UNLOAD_FORCE : LINKER_UNLOAD_NORMAL) < 0 ? -1 : 0;
+  return kldunloadf(id, flags & MODULE_FORCE ? LINKER_UNLOAD_FORCE : LINKER_UNLOAD_NORMAL) < 0 ? -1
+                                                                                               : 0;
 }
 
 int

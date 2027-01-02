@@ -222,8 +222,7 @@ pw_update_file(const char *path, const char *name, const char *newhash)
     return -1;
   }
   while ((n = getline(&line, &cap, fp)) > 0) {
-    if (!strncmp(line, name, len) && line[len] == ':' &&
-        (rest = strchr(line + len + 1, ':'))) {
+    if (!strncmp(line, name, len) && line[len] == ':' && (rest = strchr(line + len + 1, ':'))) {
       fprintf(tfp, "%s:%s%s", name, newhash, rest);
       wrote = 1;
     } else {

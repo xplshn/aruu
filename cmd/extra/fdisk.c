@@ -260,7 +260,8 @@ bsd_find_label(struct BlockDev *dev, uint64_t *base_sec, struct BsdDisklabel *lp
     return 0;
   }
 
-  if (blockdev_read_bytes(dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+  if (blockdev_read_bytes(dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55
+      && mbr.sig[1] == 0xAA) {
     for (i = 0; i < 4; i++) {
       if (mbr.parts[i].size > 0 && bsd_is_partition_type(mbr.parts[i].type)) {
         if (bsd_read(dev, mbr.parts[i].start_lba, lp) == 0) {
@@ -292,7 +293,8 @@ do_print(const char *path)
 
   if (gpt_read(&dev, &gpt_hdr, gpt_parts) == 0) {
     gpt_print(&gpt_hdr, gpt_parts, path);
-  } else if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+  } else if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55
+             && mbr.sig[1] == 0xAA) {
     for (i = 0; i < 4; i++) {
       if (mbr.parts[i].size > 0 && bsd_is_partition_type(mbr.parts[i].type)) {
         if (bsd_read(&dev, mbr.parts[i].start_lba, &bsd_lp) == 0) {
@@ -396,7 +398,8 @@ do_fdisk(const char *path)
     base_sec = 0;
     limit    = dev.size / dev.sec_size;
 
-    if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55 && mbr.sig[1] == 0xAA) {
+    if (blockdev_read_bytes(&dev, 0, &mbr, sizeof(mbr)) == 0 && mbr.sig[0] == 0x55
+        && mbr.sig[1] == 0xAA) {
       if (!opt_part_is_letter && opt_part_idx >= 1 && opt_part_idx <= 4) {
         mp = &mbr.parts[opt_part_idx - 1];
         if (mp->size > 0) {
@@ -479,10 +482,8 @@ do_fdisk(const char *path)
         }
         idx = opt_part_idx - 1;
         if (idx >= 16) {
-          weprintf(
-              "BSD partition index must be "
-              "a-p\n"
-          );
+          weprintf("BSD partition index must be "
+                   "a-p\n");
           blockdev_close(&dev);
           return -1;
         }
@@ -515,10 +516,8 @@ do_fdisk(const char *path)
           return -1;
         }
         if (opt_part_idx > 4) {
-          weprintf(
-              "MBR partition index must be "
-              "1-4\n"
-          );
+          weprintf("MBR partition index must be "
+                   "1-4\n");
           blockdev_close(&dev);
           return -1;
         }
@@ -575,10 +574,8 @@ do_fdisk(const char *path)
         }
         idx = opt_part_idx - 1;
         if (idx >= 16) {
-          weprintf(
-              "BSD partition index must be "
-              "a-p\n"
-          );
+          weprintf("BSD partition index must be "
+                   "a-p\n");
           blockdev_close(&dev);
           return -1;
         }
@@ -600,10 +597,8 @@ do_fdisk(const char *path)
           return -1;
         }
         if (opt_part_idx > 4) {
-          weprintf(
-              "MBR partition index must be "
-              "1-4\n"
-          );
+          weprintf("MBR partition index must be "
+                   "1-4\n");
           blockdev_close(&dev);
           return -1;
         }

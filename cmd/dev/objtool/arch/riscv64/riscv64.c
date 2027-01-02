@@ -10,14 +10,14 @@ enum {
 };
 
 enum {
-  WIDE       = 4,
-  SHORT      = 2,
-  PAIR       = 8, /* auipc and jalr, a call of any reach */
-  OPCODE     = 0x7f,
-  JAL        = 0x6f,
-  LINK       = 0xf80, /* the register a jump keeps the return address in */
-  C_J        = 0xa001,
-  C_J_MASK   = 0xe003,
+  WIDE     = 4,
+  SHORT    = 2,
+  PAIR     = 8, /* auipc and jalr, a call of any reach */
+  OPCODE   = 0x7f,
+  JAL      = 0x6f,
+  LINK     = 0xf80, /* the register a jump keeps the return address in */
+  C_J      = 0xa001,
+  C_J_MASK = 0xe003,
 };
 #define NOP   0x00000013u /* addi x0, x0, 0 */
 #define C_NOP 0x0001u

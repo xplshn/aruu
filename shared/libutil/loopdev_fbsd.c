@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
-/* a memory disk of the vnode kind shows a file as a device. nothing frees one at its last close, so what mounts it says
- * when it is done with it (loopdev_release), and the label tells the ones made here from those a person made */
+/* a memory disk of the vnode kind shows a file as a device. nothing frees one at its last close, so
+ * what mounts it says when it is done with it (loopdev_release), and the label tells the ones made
+ * here from those a person made */
 #include "../source.h"
 #include "../aruu_paths.h"
 #include "../filesystem.h"
@@ -54,7 +55,8 @@ loopdev_attach(const char *file, const char *want, int *readonly, char *dev, siz
     weprintf("%s:", file);
     return -1;
   }
-  /* the kernel opens the file itself, and would refuse to write one that cannot be written without saying why */
+  /* the kernel opens the file itself, and would refuse to write one that cannot be written without
+   * saying why */
   if (!*readonly) {
     if ((fd = open(full, O_RDWR)) >= 0)
       close(fd);

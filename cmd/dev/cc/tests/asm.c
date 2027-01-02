@@ -84,7 +84,7 @@ wrapped:
 }
 
 static int counter;
-int                     shared_counter;
+int        shared_counter;
 static struct {
   int a, b[4];
 } grouped;

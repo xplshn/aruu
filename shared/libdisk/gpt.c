@@ -201,7 +201,9 @@ gpt_read(struct BlockDev *dev, struct GptHeader *hdr, struct GptPartition *parts
 
   /* parts holds GPT_ENTRIES of this layout, and both numbers are whatever the disk says */
   if (hdr->num_parts > GPT_ENTRIES || hdr->part_size != sizeof(*parts)) {
-    weprintf("gpt: a table of %u entries of %u bytes is not handled\n", hdr->num_parts, hdr->part_size);
+    weprintf(
+        "gpt: a table of %u entries of %u bytes is not handled\n", hdr->num_parts, hdr->part_size
+    );
     return -1;
   }
 

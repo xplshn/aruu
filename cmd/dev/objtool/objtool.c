@@ -26,9 +26,12 @@
 
 /* sections of code that must not be instrumented, and how the names of the
  * functions instrumentation calls begin */
-static const char *const uninstrumented[] = {".noinstr.text", ".entry.text", ".cpuidle.text"};
+static const char *const uninstrumented[]  = {".noinstr.text", ".entry.text", ".cpuidle.text"};
 static const char *const instrumentation[] = {
-    "__sanitizer_cov_", "__tsan_", "__msan_", "ftrace_likely_update",
+    "__sanitizer_cov_",
+    "__tsan_",
+    "__msan_",
+    "ftrace_likely_update",
 };
 
 /* a jump label is where the jump is, where it goes and its key, the last a
@@ -105,8 +108,14 @@ erase(struct Object *o, struct ElfSection *sec, uint64_t at, int length)
 /* a section of entries with relocations, or null when the object has it
  * already */
 static struct ElfSection *
-new_table(struct Object *o, const char *name, size_t count, size_t entry, uint64_t flags,
-          struct ElfSection **relocs)
+new_table(
+    struct Object      *o,
+    const char         *name,
+    size_t              count,
+    size_t              entry,
+    uint64_t            flags,
+    struct ElfSection **relocs
+)
 {
   struct ElfSection *s;
 
@@ -160,8 +169,9 @@ to_return_thunk(const struct Object *o, const struct Site *s)
 
 /* a table of the addresses of the sites that wants is true of */
 static void
-list_sites(struct Object *o, const char *name,
-           int (*wants)(const struct Object *, const struct Site *))
+list_sites(
+    struct Object *o, const char *name, int (*wants)(const struct Object *, const struct Site *)
+)
 {
   struct ElfSection *table, *relocs;
   size_t             count = 0, at = 0;
@@ -244,7 +254,7 @@ static void
 noinstr(struct Object *o)
 {
   for (size_t i = 0; i < o->nsites; ++i) {
-    const struct Site *s = &o->sites[i];
+    const struct Site *s  = &o->sites[i];
     size_t             in = 0, called = 0;
 
     while (in < LEN(uninstrumented) && strcmp(s->sec->name, uninstrumented[in]))
@@ -285,7 +295,7 @@ jump_labels(struct Object *o)
       *to = r;
   }
   for (size_t i = 0; i < entries; ++i) {
-    const struct ElfSymbol *s = NULL;
+    const struct ElfSymbol *s  = NULL;
     uint64_t                at = 0;
     int                     length;
 
@@ -297,8 +307,13 @@ jump_labels(struct Object *o)
     if ((length = o->arch->jump(s->sec->data + at, s->sec->size - at)))
       erase(o, s->sec, at, length);
     else if (!o->arch->idle(s->sec->data + at, s->sec->size - at))
-      eprintf("%s: %s: %s+%#llx: a jump label that is no jump\n", argv0, e->path, s->sec->name,
-              (unsigned long long)at);
+      eprintf(
+          "%s: %s: %s+%#llx: a jump label that is no jump\n",
+          argv0,
+          e->path,
+          s->sec->name,
+          (unsigned long long)at
+      );
   }
   free(code);
   free(key);
@@ -337,9 +352,12 @@ static const struct {
 static void
 usage(void)
 {
-  eprintf("usage: %s [%snoinstr,jump_label] [--static-call] [--retpoline] [--rethunk]\n"
-          "       [--module] [--dry-run] [checks that change nothing] object\n",
-          argv0, HACKS);
+  eprintf(
+      "usage: %s [%snoinstr,jump_label] [--static-call] [--retpoline] [--rethunk]\n"
+      "       [--module] [--dry-run] [checks that change nothing] object\n",
+      argv0,
+      HACKS
+  );
 }
 
 static size_t
@@ -398,10 +416,10 @@ ask_hacks(const char *list, int *asked)
 int
 main(int argc, char *argv[])
 {
-  static const struct Arch *const arches[] = {&arch_x64, &arch_aarch64, &arch_riscv64};
+  static const struct Arch *const arches[]            = {&arch_x64, &arch_aarch64, &arch_riscv64};
   int                             asked[LEN(actions)] = {0};
-  const char                     *path = NULL;
-  struct Object                   o = {0};
+  const char                     *path                = NULL;
+  struct Object                   o                   = {0};
 
   argv0 = argv[0];
   for (int i = 1; i < argc; ++i) {

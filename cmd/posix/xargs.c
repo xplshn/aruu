@@ -211,8 +211,8 @@ prompt(void)
   return ret;
 }
 
-// moves the arguments read, cmd[fixed..end), to where joinstr stands among the fixed ones, and gives the new end. they
-// stay at the end when it stands nowhere
+// moves the arguments read, cmd[fixed..end), to where joinstr stands among the fixed ones, and
+// gives the new end. they stay at the end when it stands nowhere
 static int
 join(int fixed, int end)
 {
@@ -405,10 +405,8 @@ main(int argc, char *argv[])
       arglen = strlen(arg);
       if (argsz + arglen >= argmaxsz || i >= NARGS - 1) {
         if (xflag || arglen >= argmaxsz || leftover)
-          eprintf(
-              "insufficient argument "
-              "space\n"
-          );
+          eprintf("insufficient argument "
+                  "space\n");
         leftover = 1;
         break;
       }

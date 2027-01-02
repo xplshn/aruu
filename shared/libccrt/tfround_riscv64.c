@@ -1,4 +1,5 @@
-/* tfround_riscv64.c: the rounding mode is frm. ties away from zero, which quad.h has not, round to even */
+/* tfround_riscv64.c: the rounding mode is frm. ties away from zero, which quad.h has not, round to
+ * even */
 #include "quad.h"
 #include "tfround.h"
 

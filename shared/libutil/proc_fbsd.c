@@ -7,7 +7,8 @@
 #include <sys/sysctl.h>
 #include <sys/stat.h>
 
-/* the kernel user.h is under freebsd/ where the libc has a header of that name (the fat libc does), and is sys/ on a system without the prefix */
+/* the kernel user.h is under freebsd/ where the libc has a header of that name (the fat libc does),
+ * and is sys/ on a system without the prefix */
 #if defined __has_include
 #if __has_include(<freebsd/sys/user.h>)
 #include <freebsd/sys/user.h>
@@ -27,7 +28,7 @@
 static int
 kern_proc(int what, pid_t pid, void *buf, size_t *size)
 {
-  int    mib[4] = { CTL_KERN, KERN_PROC, what, (int)pid };
+  int    mib[4] = {CTL_KERN, KERN_PROC, what, (int)pid};
   size_t n      = what == KERN_PROC_PROC ? 3 : 4;
 
   return sysctl(mib, (u_int)n, buf, size, NULL, 0);
@@ -197,7 +198,7 @@ int
 proc_cwd(pid_t pid, char *buf, size_t n)
 {
   struct kinfo_file f;
-  int               mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_CWD, (int)pid };
+  int               mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_CWD, (int)pid};
   size_t            size   = sizeof(f);
 
   if (sysctl(mib, 4, &f, &size, NULL, 0) < 0 || n == 0)
@@ -225,7 +226,7 @@ proc_ttyname(unsigned major, unsigned minor, char *buf, size_t n)
 ssize_t
 proc_selfexe(char *buf, size_t n)
 {
-  int    mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1 };
+  int    mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1};
   size_t size   = n;
 
   if (sysctl(mib, 4, buf, &size, NULL, 0) < 0 || size == 0)

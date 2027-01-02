@@ -80,7 +80,8 @@ main(int argc, char *argv[])
     putword(stdout, u.version);
   if (mflag)
     putword(stdout, u.machine);
-  // asked for by config.guess on a bsd. uname(3) names the machine alone, which is the processor on the ones built here
+  // asked for by config.guess on a bsd. uname(3) names the machine alone, which is the processor on
+  // the ones built here
   if (pflag)
     putword(stdout, u.machine);
   // the kernel is asked, so one program says the right name on each it runs on

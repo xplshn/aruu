@@ -44,8 +44,8 @@ touch(const char *file)
 static time_t
 parsetime(const char *str)
 {
-  time_t     now;
-  struct tm *cur, t = {0};
+  time_t      now;
+  struct tm  *cur, t = {0};
   const char *format = NULL, *end;
 
   if ((now = time(NULL)) == -1)
@@ -85,7 +85,8 @@ parsetime(const char *str)
   return mktime(&t);
 }
 
-// the operand of -d: yyyy-mm-ddThh:mm:ss[.frac][Z], where a space may stand for the T and a comma for the period
+// the operand of -d: yyyy-mm-ddThh:mm:ss[.frac][Z], where a space may stand for the T and a comma
+// for the period
 static struct timespec
 parsedate(const char *str)
 {
@@ -94,7 +95,8 @@ parsedate(const char *str)
   long            unit = 1000000000L;
   const char     *p;
 
-  if (!(p = strptime(str, "%Y-%m-%d", &t)) || (*p != 'T' && *p != ' ') || !(p = strptime(p + 1, "%H:%M:%S", &t)))
+  if (!(p = strptime(str, "%Y-%m-%d", &t)) || (*p != 'T' && *p != ' ')
+      || !(p = strptime(p + 1, "%H:%M:%S", &t)))
     eprintf("invalid date %s\n", str);
   if (*p == '.' || *p == ',') {
     if (!isdigit((unsigned char)*++p))

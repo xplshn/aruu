@@ -10,7 +10,7 @@
 /* no layout needs this many passes unless it cannot settle */
 #define PASSES_MAX 1000
 
-struct Section        *sections, *current;
+struct Section         *sections, *current;
 static struct Section **tail = &sections;
 static struct Section  *previous;
 static struct Vector   *stack;
@@ -297,8 +297,8 @@ jumps_to(const struct Symbol *s, const struct Section *sec, const struct Frag *f
 
   if (settled(s, sec, from))
     return arch->settles(x);
-  return arch->binds_globals && elf && !x->suffix && s->frag && s->section == sec && s->binding == BIND_GLOBAL
-         && !s->common;
+  return arch->binds_globals && elf && !x->suffix && s->frag && s->section == sec
+         && s->binding == BIND_GLOBAL && !s->common;
 }
 
 static void
@@ -516,7 +516,8 @@ apply(struct Section *s, struct Frag *f, const struct Fixup *x)
   if (!v.add) {
     uint8_t scratch[CODE_MAX];
 
-    if (use.field ? !arch->patch(s->data ? s->data + at : scratch, num, &use) : !fits(num, use.size, use.pcrel)) {
+    if (use.field ? !arch->patch(s->data ? s->data + at : scratch, num, &use)
+                  : !fits(num, use.size, use.pcrel)) {
       as_error_at(x->loc, "value out of range");
       return;
     }
@@ -528,8 +529,14 @@ apply(struct Section *s, struct Frag *f, const struct Fixup *x)
     as_error_at(x->loc, "no relocation of this width");
     return;
   }
-  relocate(s, at, v.add, num + use.skew - (use.pcrel ? use.end : 0), type,
-           use.pcrel ? use.end - use.size : 0);
+  relocate(
+      s,
+      at,
+      v.add,
+      num + use.skew - (use.pcrel ? use.end : 0),
+      type,
+      use.pcrel ? use.end - use.size : 0
+  );
 }
 
 static void
@@ -576,8 +583,7 @@ check(const struct Section *s, const struct Frag *f)
       break;
     case FRAG_FILL:
     case FRAG_LEB:
-      if (!expr_value(f->expr, &v, 1) || v.add || v.sub
-          || (f->kind == FRAG_FILL && v.num < 0))
+      if (!expr_value(f->expr, &v, 1) || v.add || v.sub || (f->kind == FRAG_FILL && v.num < 0))
         as_error_at(f->loc, "a number is needed here");
       break;
     default:

@@ -252,7 +252,7 @@ plan_changes(
     const struct label_part *a = &before->label.part[i], *b = &now->label.part[i];
     const struct plan_part  *x = &before->attr[i], *y = &now->attr[i];
     int                      same = a->used && b->used && a->start == b->start && a->end == b->end
-                                    && strcmp(a->type, b->type) == 0;
+               && strcmp(a->type, b->type) == 0;
 
     plan_part_path(now->disk, i, dev, sizeof dev);
     if (a->used && !same) {
@@ -456,14 +456,15 @@ plan_load(struct plan *p, FILE *f, char *why, size_t n)
       else
         return bad(why, n, line);
       /* the table's geometry comes from the disk it is for */
-      if (!p->disk[0] || blockdev_open(&dev, p->disk, 0) < 0 || label_init(&p->label, &dev, kind) < 0)
+      if (!p->disk[0] || blockdev_open(&dev, p->disk, 0) < 0
+          || label_init(&p->label, &dev, kind) < 0)
         return bad(why, n, line);
       blockdev_close(&dev);
     } else if (strncmp(line, "part ", 5) == 0) {
       uint64_t start = 0, sectors = 0;
       char     type[8] = "8300", name[40] = "", fs[PLAN_FS] = "", mount[PLAN_MOUNT] = "",
-               label[PLAN_LABEL] = "";
-      int      format = 0, index = (int)strtol(line + 5, &word, 10);
+           label[PLAN_LABEL] = "";
+      int format = 0, index = (int)strtol(line + 5, &word, 10);
 
       if (p->label.kind == LABEL_NONE || index < 1 || index > p->label.slots)
         return bad(why, n, line);

@@ -66,9 +66,15 @@ static const struct SectionFlag {
   uint64_t    set, clear;
   int         contents; /* the section has bytes in the file */
 } sectionflags[] = {
-    {"alloc", SHF_ALLOC, 0, 0},     {"readonly", 0, SHF_WRITE, 0}, {"code", SHF_EXECINSTR, 0, 0},
-    {"merge", SHF_MERGE, 0, 0},     {"strings", SHF_STRINGS, 0, 0}, {"exclude", SHF_EXCLUDE, 0, 0},
-    {"contents", 0, 0, 1},          {"load", 0, 0, 1},       {"noload", 0, 0, 1},
+    {"alloc", SHF_ALLOC, 0, 0},
+    {"readonly", 0, SHF_WRITE, 0},
+    {"code", SHF_EXECINSTR, 0, 0},
+    {"merge", SHF_MERGE, 0, 0},
+    {"strings", SHF_STRINGS, 0, 0},
+    {"exclude", SHF_EXCLUDE, 0, 0},
+    {"contents", 0, 0, 1},
+    {"load", 0, 0, 1},
+    {"noload", 0, 0, 1},
 };
 
 /* sections that hold what only a debugger reads, and those that stripping
@@ -79,12 +85,14 @@ static const char *const kept[]      = {".gnu.warning"};
 static void
 usage(void)
 {
-  eprintf("usage: %s [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol]\n"
-          "       [--prefix-symbols=prefix] [--redefine-sym old=new]\n"
-          "       [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol]\n"
-          "       [--dump-section section=file]\n"
-          "       input [output]\n",
-          argv0);
+  eprintf(
+      "usage: %s [-gSw] [-O binary] [-j section] [-R section] [-N symbol] [-G symbol]\n"
+      "       [--prefix-symbols=prefix] [--redefine-sym old=new]\n"
+      "       [--set-section-flags section=flags] [--strip-unneeded-symbol=symbol]\n"
+      "       [--dump-section section=file]\n"
+      "       input [output]\n",
+      argv0
+  );
 }
 
 static void
@@ -191,7 +199,7 @@ set_flags(struct ElfSection *s, const char *list)
 {
   uint64_t flags = SHF_WRITE, said = SHF_WRITE;
   int      contents = 0;
-  char    *copy = estrdup(list);
+  char    *copy     = estrdup(list);
 
   for (size_t i = 0; i < LEN(sectionflags); ++i)
     said |= sectionflags[i].set;
@@ -260,8 +268,7 @@ symbols(struct Elf *e)
     /* in what will not be linked again nothing needs a name */
     if (has(&opt.strip_unneeded, s->name)
         && (e->type != ET_REL
-            || (!used[i] && s->type != STT_SECTION
-                && (s->bind == STB_LOCAL || elf_undefined(s)))))
+            || (!used[i] && s->type != STT_SECTION && (s->bind == STB_LOCAL || elf_undefined(s)))))
       s->drop = 1;
     if (opt.keep_global.n && s->bind != STB_LOCAL && !elf_undefined(s)
         && !has(&opt.keep_global, s->name))
@@ -287,7 +294,7 @@ static void
 dump(const struct Elf *e)
 {
   for (size_t k = 0; k < opt.dump.n; ++k) {
-    const struct ElfSection *s = NULL;
+    const struct ElfSection *s    = NULL;
     const char              *path = opt.dump.v[k].to;
     FILE                    *f;
 
@@ -330,8 +337,8 @@ load_address(const struct Elf *e, const struct ElfSection *s)
 static void
 write_binary(struct Elf *e, const char *path)
 {
-  struct Piece *v = ereallocarray(NULL, e->nsec ? e->nsec : 1, sizeof(*v));
-  size_t        n = 0;
+  struct Piece *v   = ereallocarray(NULL, e->nsec ? e->nsec : 1, sizeof(*v));
+  size_t        n   = 0;
   uint64_t      end = 0;
   FILE         *f;
 

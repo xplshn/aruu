@@ -11,18 +11,18 @@
 
 enum RegClass {
   REG_NONE,
-  REG_GEN,  /* x and w */
-  REG_FP,   /* b h s d q */
-  REG_VEC,  /* v with an arrangement, or one element of it */
+  REG_GEN, /* x and w */
+  REG_FP,  /* b h s d q */
+  REG_VEC, /* v with an arrangement, or one element of it */
 };
 
 struct Reg {
   enum RegClass class;
-  int           n;
-  int           size;  /* log2 of the bytes of one register or element */
-  int           sp;    /* 31 is the stack pointer, not the zero register */
-  int           q;     /* the vector is of 128 bits */
-  int           index; /* of an element, -1 of a whole vector */
+  int n;
+  int size;  /* log2 of the bytes of one register or element */
+  int sp;    /* 31 is the stack pointer, not the zero register */
+  int q;     /* the vector is of 128 bits */
+  int index; /* of an element, -1 of a whole vector */
 };
 
 /* an operand is text until the instruction says what it wants of it */
@@ -97,8 +97,14 @@ parse_reg(const char *s, struct Reg *r)
     const char *name;
     int         n, size, sp;
   } named[] = {
-      {"sp", ZR, 3, 1},  {"wsp", ZR, 2, 1}, {"xzr", ZR, 3, 0}, {"wzr", ZR, 2, 0},
-      {"lr", 30, 3, 0},  {"fp", 29, 3, 0},  {"ip0", 16, 3, 0}, {"ip1", 17, 3, 0},
+      {"sp", ZR, 3, 1},
+      {"wsp", ZR, 2, 1},
+      {"xzr", ZR, 3, 0},
+      {"wzr", ZR, 2, 0},
+      {"lr", 30, 3, 0},
+      {"fp", 29, 3, 0},
+      {"ip0", 16, 3, 0},
+      {"ip1", 17, 3, 0},
   };
   static const char fp[] = "bhsdq";
   const char       *p    = s + 1, *size;
@@ -189,20 +195,20 @@ static int
 value(const struct Ops *o, const char *s, int64_t *num, struct Expr **expr, int *mod)
 {
   static const char *const mods[] = {
-      [MOD_LO12] = "lo12",
-      [MOD_GOT] = "got",
-      [MOD_GOT_LO12] = "got_lo12",
-      [MOD_GOTTPREL] = "gottprel",
+      [MOD_LO12]          = "lo12",
+      [MOD_GOT]           = "got",
+      [MOD_GOT_LO12]      = "got_lo12",
+      [MOD_GOTTPREL]      = "gottprel",
       [MOD_GOTTPREL_LO12] = "gottprel_lo12",
-      [MOD_TPREL_HI12] = "tprel_hi12",
-      [MOD_TPREL_LO12] = "tprel_lo12",
+      [MOD_TPREL_HI12]    = "tprel_hi12",
+      [MOD_TPREL_LO12]    = "tprel_lo12",
       [MOD_TPREL_LO12_NC] = "tprel_lo12_nc",
-      [MOD_TLSDESC] = "tlsdesc",
-      [MOD_TLSDESC_LO12] = "tlsdesc_lo12",
+      [MOD_TLSDESC]       = "tlsdesc",
+      [MOD_TLSDESC_LO12]  = "tlsdesc_lo12",
   };
   struct Expr *e;
 
-  s = skip_space(*s == '#' ? s + 1 : s);
+  s     = skip_space(*s == '#' ? s + 1 : s);
   *mod  = MOD_NONE;
   *expr = NULL;
   *num  = 0;
@@ -249,7 +255,8 @@ constant(const struct Ops *o, int i, int64_t min, int64_t max, int64_t *num)
 static int
 is_immediate(const char *s)
 {
-  return *s == '#' || *s == ':' || *s == '-' || *s == '~' || *s == '(' || isdigit((unsigned char)*s);
+  return *s == '#' || *s == ':' || *s == '-' || *s == '~' || *s == '('
+         || isdigit((unsigned char)*s);
 }
 
 static void
@@ -284,7 +291,9 @@ target(const struct Ops *o, int i, struct Inst *in, int field)
 
 /* a shift or an extension written as an operand of its own: lsl #3, sxtw */
 static const char *const shifts[]  = {"lsl", "lsr", "asr", "ror"};
-static const char *const extends[] = {"uxtb", "uxth", "uxtw", "uxtx", "sxtb", "sxth", "sxtw", "sxtx"};
+static const char *const extends[] = {
+    "uxtb", "uxth", "uxtw", "uxtx", "sxtb", "sxth", "sxtw", "sxtx"
+};
 
 static int
 modifier(const struct Ops *o, int i, const char *const *names, int n, int64_t max, int64_t *amount)
@@ -316,8 +325,9 @@ modifier(const struct Ops *o, int i, const char *const *names, int n, int64_t ma
 static int
 condition(const char *s)
 {
-  static const char *const names[] = {"eq", "ne", "cs", "cc", "mi", "pl", "vs", "vc",
-                                      "hi", "ls", "ge", "lt", "gt", "le", "al", "nv"};
+  static const char *const names[] = {
+      "eq", "ne", "cs", "cc", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al", "nv"
+  };
 
   if (word_eq(s, "hs"))
     return 2;
@@ -369,17 +379,18 @@ bitmask(uint64_t v, int sf, uint32_t *out)
   return 0;
 }
 
-/* the instructions, a function for each shape of operands. base is the word with its fields empty */
+/* the instructions, a function for each shape of operands. base is the word with its fields empty
+ */
 
 /* rd, rn, operand: add, adds, sub, subs, and cmp and cmn with no rd */
 static int
 add_sub(struct Ops *o, struct Inst *in, uint32_t base, int rd_field, int first)
 {
-  int      sf = -1, setflags = base >> 29 & 1;
-  uint32_t rd = rd_field, rn, rm;
-  int      i  = first;
-  int64_t  v, amount = 0;
-  struct Reg r, dest = {0};
+  int        sf = -1, setflags = base >> 29 & 1;
+  uint32_t   rd = rd_field, rn, rm;
+  int        i  = first;
+  int64_t    v, amount = 0;
+  struct Reg r, dest   = {0};
 
   if (rd_field < 0) {
     if (i < o->n)
@@ -470,7 +481,7 @@ logical(struct Ops *o, struct Inst *in, uint32_t base, int rd_field, int rn_fiel
 {
   int      sf = -1, opc = base >> 29 & 3, negate = base >> 21 & 1;
   uint32_t rd = rd_field, rn = rn_field, rm, bits;
-  int      i  = first;
+  int      i = first;
   int64_t  v, amount = 0;
   int      shift = 0;
 
@@ -530,10 +541,10 @@ halfword(uint64_t v, int sf)
 static int
 mov_number(struct Ops *o, struct Inst *in)
 {
-  int      sf = -1, h;
-  uint32_t rd, bits;
-  int64_t  v;
-  uint64_t u, n;
+  int        sf = -1, h;
+  uint32_t   rd, bits;
+  int64_t    v;
+  uint64_t   u, n;
   struct Reg r;
 
   if (o->n < 2 || !parse_reg(o->v[0], &r))
@@ -548,13 +559,15 @@ mov_number(struct Ops *o, struct Inst *in)
   if (!r.sp && (h = halfword(u, sf)) >= 0) {
     if (!gpr(o, 0, AS_ZR, &sf, &rd))
       return 0;
-    in->word = 0x52800000 | (uint32_t)sf << 31 | (uint32_t)h << 21 | (uint32_t)(u >> 16 * h & 0xffff) << 5 | rd;
+    in->word = 0x52800000 | (uint32_t)sf << 31 | (uint32_t)h << 21
+               | (uint32_t)(u >> 16 * h & 0xffff) << 5 | rd;
     return 1;
   }
   if (!r.sp && (h = halfword(n, sf)) >= 0) {
     if (!gpr(o, 0, AS_ZR, &sf, &rd))
       return 0;
-    in->word = 0x12800000 | (uint32_t)sf << 31 | (uint32_t)h << 21 | (uint32_t)(n >> 16 * h & 0xffff) << 5 | rd;
+    in->word = 0x12800000 | (uint32_t)sf << 31 | (uint32_t)h << 21
+               | (uint32_t)(n >> 16 * h & 0xffff) << 5 | rd;
     return 1;
   }
   if (!bitmask(u, sf, &bits))
@@ -582,7 +595,8 @@ element_to_general(struct Ops *o, struct Inst *in, int sign)
     return bad(o, "a general register and an element are needed");
   if (sign ? s.size >= d.size : (s.size == 3) != (d.size == 3))
     return bad(o, "the element does not match the register");
-  in->word = (sign ? 0x0e002c00 : 0x0e003c00) | (uint32_t)(d.size == 3) << 30 | imm5(&s) | s.n << 5 | d.n;
+  in->word =
+      (sign ? 0x0e002c00 : 0x0e003c00) | (uint32_t)(d.size == 3) << 30 | imm5(&s) | s.n << 5 | d.n;
   return 1;
 }
 
@@ -591,7 +605,8 @@ to_element(struct Ops *o, struct Inst *in)
 {
   struct Reg d, s;
 
-  if (o->n != 2 || !parse_reg(o->v[0], &d) || d.class != REG_VEC || d.index < 0 || !parse_reg(o->v[1], &s))
+  if (o->n != 2 || !parse_reg(o->v[0], &d) || d.class != REG_VEC || d.index < 0
+      || !parse_reg(o->v[1], &s))
     return bad(o, "an element and what goes in it are needed");
   if (s.class == REG_GEN && !s.sp && (s.size == 3) == (d.size == 3)) {
     in->word = 0x4e001c00 | imm5(&d) | s.n << 5 | d.n;
@@ -631,7 +646,8 @@ mov(struct Ops *o, struct Inst *in, uint32_t base)
     return element_to_general(o, in, 0);
   if (d.class == REG_VEC && d.index >= 0)
     return to_element(o, in);
-  if (d.class == REG_VEC && s.class == REG_VEC && s.index < 0 && d.size == 0 && s.size == 0 && d.q == s.q) {
+  if (d.class == REG_VEC && s.class == REG_VEC && s.index < 0 && d.size == 0 && s.size == 0
+      && d.q == s.q) {
     in->word = 0x0ea01c00 | (uint32_t)d.q << 30 | s.n << 16 | s.n << 5 | d.n;
     return 1;
   }
@@ -687,9 +703,12 @@ negate(struct Ops *o, struct Inst *in, uint32_t base)
     return 0;
   /* mvn is a logical instruction, which may also rotate */
   if (o->n > 2
-      && (shift = modifier(o, 2, shifts, (base & 0x1f000000) == 0x0a000000 ? 4 : 3, sf ? 63 : 31, &amount)) < 0)
+      && (shift = modifier(
+              o, 2, shifts, (base & 0x1f000000) == 0x0a000000 ? 4 : 3, sf ? 63 : 31, &amount
+          )) < 0)
     return bad(o, "unknown shift");
-  in->word = base | (uint32_t)sf << 31 | (uint32_t)shift << 22 | rm << 16 | (uint32_t)amount << 10 | ZR << 5 | rd;
+  in->word = base | (uint32_t)sf << 31 | (uint32_t)shift << 22 | rm << 16 | (uint32_t)amount << 10
+             | ZR << 5 | rd;
   return 1;
 }
 
@@ -697,7 +716,7 @@ negate(struct Ops *o, struct Inst *in, uint32_t base)
 static int
 multiply(struct Ops *o, struct Inst *in, uint32_t base)
 {
-  int      sf = -1, narrow = -1;
+  int sf = -1, narrow = -1;
   /* smaddl and its kind are of two w registers into an x one */
   int      lengthens = (base & 0x00600000) == 0x00200000;
   uint32_t rd, rn, rm, ra = ZR;
@@ -713,7 +732,8 @@ multiply(struct Ops *o, struct Inst *in, uint32_t base)
     return 0;
   if (four && !gpr(o, 3, AS_ZR, &sf, &ra))
     return 0;
-  in->word = base | (uint32_t)(sf && !lengthens && !(base & 0x00400000)) << 31 | rm << 16 | ra << 10 | rn << 5 | rd;
+  in->word = base | (uint32_t)(sf && !lengthens && !(base & 0x00400000)) << 31 | rm << 16 | ra << 10
+             | rn << 5 | rd;
   return 1;
 }
 
@@ -746,7 +766,8 @@ bitfield(struct Ops *o, struct Inst *in, uint32_t base, enum Bits kind, int widt
   if ((kind == B_LSL || kind == B_LSR || kind == B_ASR || kind == B_ROR) && o->n == 3
       && !is_immediate(o->v[2])) {
     static const uint32_t variable[] = {
-        [B_LSL] = 0x1ac02000, [B_LSR] = 0x1ac02400, [B_ASR] = 0x1ac02800, [B_ROR] = 0x1ac02c00};
+        [B_LSL] = 0x1ac02000, [B_LSR] = 0x1ac02400, [B_ASR] = 0x1ac02800, [B_ROR] = 0x1ac02c00
+    };
 
     return three(o, in, variable[kind]);
   }
@@ -879,7 +900,8 @@ extr(struct Ops *o, struct Inst *in, uint32_t base)
   if (!gpr(o, 0, AS_ZR, &sf, &rd) || !gpr(o, 1, AS_ZR, &sf, &rn) || !gpr(o, 2, AS_ZR, &sf, &rm)
       || !constant(o, 3, 0, sf ? 63 : 31, &lsb))
     return 0;
-  in->word = base | (uint32_t)sf << 31 | (uint32_t)sf << 22 | rm << 16 | (uint32_t)lsb << 10 | rn << 5 | rd;
+  in->word = base | (uint32_t)sf << 31 | (uint32_t)sf << 22 | rm << 16 | (uint32_t)lsb << 10
+             | rn << 5 | rd;
   return 1;
 }
 
@@ -958,7 +980,8 @@ static int
 branch(struct Ops *o, struct Inst *in, uint32_t base)
 {
   in->word = base;
-  return o->n == 1 ? target(o, 0, in, base & 0x80000000 ? FIELD_CALL : FIELD_JUMP) : bad(o, "a target is needed");
+  return o->n == 1 ? target(o, 0, in, base & 0x80000000 ? FIELD_CALL : FIELD_JUMP)
+                   : bad(o, "a target is needed");
 }
 
 static int
@@ -1075,9 +1098,20 @@ barrier(struct Ops *o, struct Inst *in, uint32_t base)
   static const struct {
     const char *name;
     int         n;
-  } kinds[] = {{"sy", 15},    {"st", 14},    {"ld", 13},    {"ish", 11},   {"ishst", 10},
-               {"ishld", 9},  {"nsh", 7},    {"nshst", 6},  {"nshld", 5},  {"osh", 3},
-               {"oshst", 2},  {"oshld", 1}};
+  } kinds[] = {
+      {"sy", 15},
+      {"st", 14},
+      {"ld", 13},
+      {"ish", 11},
+      {"ishst", 10},
+      {"ishld", 9},
+      {"nsh", 7},
+      {"nshst", 6},
+      {"nshld", 5},
+      {"osh", 3},
+      {"oshst", 2},
+      {"oshld", 1}
+  };
   int64_t v = 15;
 
   if (o->n) {
@@ -1098,17 +1132,24 @@ barrier(struct Ops *o, struct Inst *in, uint32_t base)
 static int
 system_register(const char *s, uint32_t *out)
 {
-#define SYS(op0, op1, crn, crm, op2) ((op0) << 19 | (op1) << 16 | (crn) << 12 | (crm) << 8 | (op2) << 5)
+#define SYS(op0, op1, crn, crm, op2)                                                               \
+  ((op0) << 19 | (op1) << 16 | (crn) << 12 | (crm) << 8 | (op2) << 5)
   static const struct {
     const char *name;
     uint32_t    bits;
   } named[] = {
-      {"tpidr_el0", SYS(3, 3, 13, 0, 2)},  {"tpidrro_el0", SYS(3, 3, 13, 0, 3)},
-      {"fpcr", SYS(3, 3, 4, 4, 0)},        {"fpsr", SYS(3, 3, 4, 4, 1)},
-      {"nzcv", SYS(3, 3, 4, 2, 0)},        {"dczid_el0", SYS(3, 3, 0, 0, 7)},
-      {"ctr_el0", SYS(3, 3, 0, 0, 1)},     {"cntvct_el0", SYS(3, 3, 14, 0, 2)},
-      {"cntfrq_el0", SYS(3, 3, 14, 0, 0)}, {"midr_el1", SYS(3, 0, 0, 0, 0)},
-      {"mpidr_el1", SYS(3, 0, 0, 0, 5)},   {"id_aa64pfr0_el1", SYS(3, 0, 0, 4, 0)},
+      {"tpidr_el0", SYS(3, 3, 13, 0, 2)},
+      {"tpidrro_el0", SYS(3, 3, 13, 0, 3)},
+      {"fpcr", SYS(3, 3, 4, 4, 0)},
+      {"fpsr", SYS(3, 3, 4, 4, 1)},
+      {"nzcv", SYS(3, 3, 4, 2, 0)},
+      {"dczid_el0", SYS(3, 3, 0, 0, 7)},
+      {"ctr_el0", SYS(3, 3, 0, 0, 1)},
+      {"cntvct_el0", SYS(3, 3, 14, 0, 2)},
+      {"cntfrq_el0", SYS(3, 3, 14, 0, 0)},
+      {"midr_el1", SYS(3, 0, 0, 0, 0)},
+      {"mpidr_el1", SYS(3, 0, 0, 0, 5)},
+      {"id_aa64pfr0_el1", SYS(3, 0, 0, 4, 0)},
       {"id_aa64isar0_el1", SYS(3, 0, 0, 6, 0)},
       {"id_aa64isar1_el1", SYS(3, 0, 0, 6, 1)},
       {"id_aa64mmfr0_el1", SYS(3, 0, 0, 7, 0)},
@@ -1122,7 +1163,16 @@ system_register(const char *s, uint32_t *out)
       *out = named[i].bits;
       return 1;
     }
-  if (sscanf(s, "%*1[sS]%d_%d_%*1[cC]%d_%*1[cC]%d_%d%n", &part[0], &part[1], &part[2], &part[3], &part[4], &end) != 5
+  if (sscanf(
+          s,
+          "%*1[sS]%d_%d_%*1[cC]%d_%*1[cC]%d_%d%n",
+          &part[0],
+          &part[1],
+          &part[2],
+          &part[3],
+          &part[4],
+          &end
+      ) != 5
       || !end || s[end] || part[0] < 2)
     return 0;
   for (int i = 0; i < 5; ++i)
@@ -1156,9 +1206,14 @@ cache(struct Ops *o, struct Inst *in, uint32_t base)
     uint32_t    word;
     int         takes;
   } ops[] = {
-      {"zva", 0xd50b7420, 1},  {"cvau", 0xd50b7b20, 1}, {"civac", 0xd50b7e20, 1},
-      {"cvac", 0xd50b7a20, 1}, {"ivac", 0xd5087620, 1}, {"ivau", 0xd50b7520, 1},
-      {"iallu", 0xd508751f, 0},                         {"ialluis", 0xd508711f, 0},
+      {"zva", 0xd50b7420, 1},
+      {"cvau", 0xd50b7b20, 1},
+      {"civac", 0xd50b7e20, 1},
+      {"cvac", 0xd50b7a20, 1},
+      {"ivac", 0xd5087620, 1},
+      {"ivau", 0xd50b7520, 1},
+      {"iallu", 0xd508751f, 0},
+      {"ialluis", 0xd508711f, 0},
   };
   int      sf = 1;
   uint32_t rt = 0;
@@ -1279,14 +1334,16 @@ load_store_one(struct Ops *o, struct Inst *in, int vector, int size, int opc, in
   if (!parse_reg(o->v[0], &r))
     return bad(o, "a register is needed");
   rt   = r.n;
-  word = (uint32_t)(size & 3) << 30 | (uint32_t)vector << 26 | (uint32_t)(opc | (size >> 2) << 1) << 22;
+  word = (uint32_t)(size & 3) << 30 | (uint32_t)vector << 26
+         | (uint32_t)(opc | (size >> 2) << 1) << 22;
 
   /* ldr of a symbol reads it relative to here */
   if (o->n == 2 && *o->v[1] != '[') {
     static const uint32_t general[] = {[2] = 0x18000000, [3] = 0x58000000};
     static const uint32_t floats[]  = {[2] = 0x1c000000, [3] = 0x5c000000, [4] = 0x9c000000};
 
-    if (unscaled_only || !(opc == 1 || (opc == 2 && size == 2)) || size < 2 || (!vector && size > 3))
+    if (unscaled_only || !(opc == 1 || (opc == 2 && size == 2)) || size < 2
+        || (!vector && size > 3))
       return bad(o, "an address in [] is needed");
     in->word = (vector ? floats[size] : opc == 2 ? 0x98000000 : general[size]) | rt;
     return target(o, 1, in, FIELD_LOAD);
@@ -1353,7 +1410,7 @@ static int
 load_store_part(struct Ops *o, struct Inst *in, uint32_t base)
 {
   int        size = base & 3, sign = base >> 2 & 1, load = base >> 3 & 1, unscaled = base >> 4 & 1;
-  int        opc  = load;
+  int        opc = load;
   struct Reg r;
 
   if (o->n < 2 || !parse_reg(o->v[0], &r) || r.class != REG_GEN || r.sp)
@@ -1380,8 +1437,9 @@ load_store_pair(struct Ops *o, struct Inst *in, uint32_t base)
   struct Address a;
   int64_t        off;
 
-  if (o->n < 3 || !parse_reg(o->v[0], &r) || !parse_reg(o->v[1], &r2) || r.class != r2.class
-      || r.size != r2.size || r.sp || r2.sp || r.class == REG_VEC || (r.size < 2))
+  if (o->n < 3 || !parse_reg(o->v[0], &r) || !parse_reg(o->v[1], &r2)
+      || r.class != r2.class || r.size != r2.size || r.sp || r2.sp || r.class == REG_VEC
+      || (r.size < 2))
     return bad(o, "two registers of one kind and an address are needed");
   rt     = r.n;
   rt2    = r2.n;
@@ -1414,8 +1472,9 @@ load_store_pair(struct Ops *o, struct Inst *in, uint32_t base)
   }
   if (off & ((1 << size) - 1) || off >> size < -64 || off >> size > 63)
     return bad(o, "the offset is out of range");
-  in->word = 0x28000000 | opc << 30 | (uint32_t)vector << 26 | (uint32_t)mode << 23 | (uint32_t)load << 22
-             | (uint32_t)((off >> size) & 0x7f) << 15 | rt2 << 10 | a.rn << 5 | rt;
+  in->word = 0x28000000 | opc << 30 | (uint32_t)vector << 26 | (uint32_t)mode << 23
+             | (uint32_t)load << 22 | (uint32_t)((off >> size) & 0x7f) << 15 | rt2 << 10 | a.rn << 5
+             | rt;
   return 1;
 }
 
@@ -1493,8 +1552,8 @@ prefetch(struct Ops *o, struct Inst *in, uint32_t base)
 {
   static const char *const kinds[] = {"pld", "pli", "pst"}, *const levels[] = {"l1", "l2", "l3"},
                            *const when[] = {"keep", "strm"};
-  struct Address           a;
-  int                      op = -1;
+  struct Address                  a;
+  int                             op = -1;
 
   for (int i = 0; o->n == 2 && i < 18; ++i) {
     char name[16];
@@ -1503,7 +1562,8 @@ prefetch(struct Ops *o, struct Inst *in, uint32_t base)
     if (word_eq(o->v[0], name))
       op = i / 6 << 3 | i / 2 % 3 << 1 | i % 2;
   }
-  if (op < 0 || !memory(o, 1, &a) || a.indexed || a.expr || a.pre || a.off < 0 || a.off % 8 || a.off / 8 > 0xfff)
+  if (op < 0 || !memory(o, 1, &a) || a.indexed || a.expr || a.pre || a.off < 0 || a.off % 8
+      || a.off / 8 > 0xfff)
     return bad(o, "a kind of prefetch and an address are needed");
   in->word = base | (uint32_t)(a.off / 8) << 10 | a.rn << 5 | op;
   return 1;
@@ -1556,7 +1616,7 @@ fp_convert(struct Ops *o, struct Inst *in, uint32_t base)
     return 0;
   if (to == from || to < 1 || to > 3)
     return bad(o, "two different sizes of h, s and d are needed");
-  out = to == 2 ? 4 : to == 3 ? 5 : 7;
+  out      = to == 2 ? 4 : to == 3 ? 5 : 7;
   in->word = base | type | out << 15 | rn << 5 | rd;
   return 1;
 }
@@ -1757,7 +1817,8 @@ vector_two(struct Ops *o, struct Inst *in, uint32_t base, enum Lanes kind)
   struct Reg d, n;
   uint32_t   bits;
 
-  if (o->n < 2 || !vec(o, 0, &d) || !vec(o, 1, &n) || !same_shape(&d, &n) || !lanes(o, &d, kind, &bits))
+  if (o->n < 2 || !vec(o, 0, &d) || !vec(o, 1, &n) || !same_shape(&d, &n)
+      || !lanes(o, &d, kind, &bits))
     return bad(o, "two vectors of one arrangement are needed");
   in->word = base | bits | n.n << 5 | d.n;
   return 1;
@@ -1858,10 +1919,10 @@ enum VShift { V_RIGHT, V_LEFT, V_NARROW, V_LONG };
 static int
 vector_shift(struct Ops *o, struct Inst *in, uint32_t base, enum VShift kind)
 {
-  struct Reg d, n;
+  struct Reg        d, n;
   const struct Reg *small;
-  int64_t    shift = 0;
-  int        esize, q;
+  int64_t           shift = 0;
+  int               esize, q;
 
   if (o->n < 2 || !vec(o, 0, &d) || !vec(o, 1, &n))
     return bad(o, "two vectors are needed");
@@ -1874,12 +1935,18 @@ vector_shift(struct Ops *o, struct Inst *in, uint32_t base, enum VShift kind)
     return bad(o, "the arrangements do not match");
   /* sxtl and uxtl are a long shift by nothing */
   if (o->n > 2
-      && !constant(o, 2, kind == V_LEFT || kind == V_LONG ? 0 : 1,
-                   kind == V_LEFT || kind == V_LONG ? esize - 1 : esize, &shift))
+      && !constant(
+          o,
+          2,
+          kind == V_LEFT || kind == V_LONG ? 0 : 1,
+          kind == V_LEFT || kind == V_LONG ? esize - 1 : esize,
+          &shift
+      ))
     return 0;
   in->word = base | (uint32_t)q << 30
-             | (uint32_t)(kind == V_LEFT || kind == V_LONG ? esize + shift : 2 * esize - shift) << 16 | n.n << 5
-             | d.n;
+             | (uint32_t)(kind == V_LEFT || kind == V_LONG ? esize + shift : 2 * esize - shift)
+                   << 16
+             | n.n << 5 | d.n;
   return 1;
 }
 
@@ -1942,8 +2009,8 @@ vector_list(struct Ops *o, struct Inst *in, uint32_t base)
       *dash = 0;
       v[0]  = (char *)skip_space(v[0]);
       v[1]  = (char *)skip_space(v[1]);
-      if (!parse_reg(v[0], &first) || !parse_reg(v[1], &r) || first.class != REG_VEC || r.class != REG_VEC
-          || !same_shape(&first, &r))
+      if (!parse_reg(v[0], &first) || !parse_reg(v[1], &r) || first.class != REG_VEC
+          || r.class != REG_VEC || !same_shape(&first, &r))
         return bad(o, "a range of vectors is needed");
       list.n = ((r.n - first.n) & 31) + 1;
     } else {
@@ -1963,7 +2030,8 @@ vector_list(struct Ops *o, struct Inst *in, uint32_t base)
     return bad(o, "too many registers");
   if (!memory(o, 1, &a) || a.indexed || a.expr || a.off || a.pre)
     return bad(o, "[base] is needed");
-  word = (base & ~0x40000000) | (uint32_t)first.q << 30 | (uint32_t)first.size << 10 | a.rn << 5 | first.n;
+  word = (base & ~0x40000000) | (uint32_t)first.q << 30 | (uint32_t)first.size << 10 | a.rn << 5
+         | first.n;
   if (!replicate)
     word |= opcodes[list.n - 1] << 12;
   if (o->n == 3) {
@@ -2042,7 +2110,8 @@ shift_long(struct Ops *o, struct Inst *in, uint32_t base)
   return vector_shift(o, in, base, V_LONG);
 }
 
-/* mnemonics. where a name has a form of general registers and one of vectors, the first operand says */
+/* mnemonics. where a name has a form of general registers and one of vectors, the first operand
+ * says */
 
 typedef int (*Encode)(struct Ops *, struct Inst *, uint32_t);
 
@@ -2066,7 +2135,7 @@ op_logical(struct Ops *o, struct Inst *in, uint32_t base)
   if (o->n && is_reg(o->v[0], REG_VEC)) {
     /* and, orr, eor, bic and orn, told apart by the size field and u */
     int      opc = base >> 29 & 3, neg = base >> 21 & 1;
-    uint32_t v   = opc == 2 ? 0x2e201c00 : 0x0e201c00;
+    uint32_t v = opc == 2 ? 0x2e201c00 : 0x0e201c00;
 
     v |= (uint32_t)(opc == 1 ? 2 + neg : neg) << 22;
     if (opc == 3 || (opc == 2 && neg))

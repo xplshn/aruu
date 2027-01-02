@@ -237,7 +237,8 @@ do_mkfs(struct plan *p)
     fflush(stdout);
     if (plan_mkfs_argv(p, i, argv, 16, store, sizeof store) < 0)
       eprintf("no way to make a %s filesystem\n", p->attr[i].fs);
-    /* not every maker clears what another left before its own superblock. one that cannot open it says why itself */
+    /* not every maker clears what another left before its own superblock. one that cannot open it
+     * says why itself */
     {
       struct BlockDev part;
 

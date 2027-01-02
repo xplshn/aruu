@@ -37,7 +37,8 @@ get_uptime(long *uptime_secs)
   struct timespec now;
   size_t          len = sizeof(boot);
 
-  if (sysctlbyname("kern.boottime", &boot, &len, NULL, 0) < 0 || clock_gettime(CLOCK_REALTIME, &now) < 0)
+  if (sysctlbyname("kern.boottime", &boot, &len, NULL, 0) < 0
+      || clock_gettime(CLOCK_REALTIME, &now) < 0)
     return -1;
   *uptime_secs = now.tv_sec - boot.tv_sec;
   return 0;
@@ -70,7 +71,8 @@ get_meminfo(struct MemInfo *mi)
   memset(mi, 0, sizeof(*mi));
   page = sysconf(_SC_PAGESIZE);
   if (number("hw.physmem", &mi->total) < 0 || number("vm.stats.vm.v_free_count", &unused) < 0
-      || number("vm.stats.vm.v_inactive_count", &inactive) < 0 || number("vm.stats.vm.v_laundry_count", &laundry) < 0
+      || number("vm.stats.vm.v_inactive_count", &inactive) < 0
+      || number("vm.stats.vm.v_laundry_count", &laundry) < 0
       || number("vfs.bufspace", &mi->buffers) < 0)
     return -1;
   mi->free      = unused * page;

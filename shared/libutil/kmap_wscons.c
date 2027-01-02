@@ -122,7 +122,9 @@ kmap_load_console(const struct kmap *k)
   close(fd);
   if (rc == 0)
     kmap_report_left(
-        "the driver shifts these letters with caps lock, and the layout gives them no caps", k, caps_left
+        "the driver shifts these letters with caps lock, and the layout gives them no caps",
+        k,
+        caps_left
     );
   return rc;
 fail:

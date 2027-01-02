@@ -21,7 +21,7 @@ int
 main(int argc, char *argv[])
 {
   char  *opts = NULL;
-  size_t len  = 0, used = 0;
+  size_t len = 0, used = 0;
   int    i;
 
   ARGBEGIN

@@ -99,9 +99,7 @@ fdctx_init(int fd, struct fdctx *fdc)
   /* check if fd is seekable */
   cur  = lseek(fd, 0, SEEK_CUR);
   *fdc = (struct fdctx){
-      .fd     = fd,
-      .buflen = (cur != -1) ? READ_BUFLEN : 1,
-      .ep     = &fdc->buf[0], /* no data */
+      .fd = fd, .buflen = (cur != -1) ? READ_BUFLEN : 1, .ep = &fdc->buf[0], /* no data */
   };
 }
 
@@ -187,13 +185,13 @@ readcmd(int argc __unused, char **argv __unused)
   ssize_t         nread;
   int             sig;
   struct fdctx    fdctx;
-  int         eflag;
-  const char *edited; // what is left of a line of the editor
-  int         edited_end;
+  int             eflag;
+  const char     *edited; // what is left of a line of the editor
+  int             edited_end;
 
-  rflag   = 0;
-  prompt  = NULL;
-  timeout = -1;
+  rflag      = 0;
+  prompt     = NULL;
+  timeout    = -1;
   eflag      = 0;
   edited     = NULL;
   edited_end = 0;

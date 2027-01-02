@@ -263,7 +263,11 @@ node(const struct rule *r, const char *name, int adding)
 
     if (r->path[strlen(r->path) - 1] == '/')
       k = snprintf(
-          to, sizeof to, ARUU_PATH_DEV "/%s%s", r->path, strrchr(name, '/') ? strrchr(name, '/') + 1 : name
+          to,
+          sizeof to,
+          ARUU_PATH_DEV "/%s%s",
+          r->path,
+          strrchr(name, '/') ? strrchr(name, '/') + 1 : name
       );
     else
       k = snprintf(to, sizeof to, ARUU_PATH_DEV "/%s", r->path);
@@ -376,7 +380,7 @@ scan(const char *dir)
   if (!(d = opendir(dir)))
     return;
   while ((ent = readdir(d))) {
-    char         path[PATH_MAX], buf[EVENT_MAX], link[PATH_MAX], sub[PATH_MAX + sizeof "SUBSYSTEM="];
+    char path[PATH_MAX], buf[EVENT_MAX], link[PATH_MAX], sub[PATH_MAX + sizeof "SUBSYSTEM="];
     struct event e;
     ssize_t      n, k;
     int          fd;

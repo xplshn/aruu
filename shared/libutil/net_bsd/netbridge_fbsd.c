@@ -43,7 +43,7 @@ bridge_try_leave(const struct NetLink *l, void *arg)
 int
 net_bsd_bridge_set(const char *name, const char *master)
 {
-  struct bridge_leave b = { name, 0 };
+  struct bridge_leave b = {name, 0};
 
   if (master[0])
     return bridge_cmd(master, BRDGADD, name);

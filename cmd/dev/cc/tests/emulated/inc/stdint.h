@@ -1,5 +1,5 @@
-/* what the runtime of the compiler needs of it, from what the compiler predefines: there is no libc of the
- * target to include */
+/* what the runtime of the compiler needs of it, from what the compiler predefines: there is no libc
+ * of the target to include */
 typedef __INT8_TYPE__    int8_t;
 typedef __UINT8_TYPE__   uint8_t;
 typedef __INT16_TYPE__   int16_t;

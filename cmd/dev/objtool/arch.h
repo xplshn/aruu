@@ -25,8 +25,7 @@ struct Arch {
   int labels;
   /* whether the relocation at off of a section of code of size bytes is that
    * of a call or jump, and if so which */
-  int (*branch)(const unsigned char *code, uint64_t size, uint64_t off, uint32_t type,
-                struct Insn *);
+  int (*branch)(const unsigned char *code, uint64_t size, uint64_t off, uint32_t type, struct Insn *);
   /* the length of the jump at code, 0 when there is none */
   int (*jump)(const unsigned char *code, uint64_t left);
   /* whether what is at code already does nothing */

@@ -23,29 +23,29 @@
  * a dump is read as it arrives and handed to the caller's function, which returns 0 to go on,
  * 1 to stop, -1 for an error (errno set) */
 
-#define REQ_BODY  1024
-#define REPLY_MAX 32768
+#define REQ_BODY      1024
+#define REPLY_MAX     32768
 #define FRA_MAX_KNOWN FRA_MAX
 /* the link types of linux/if_arp.h, which clashes with net/if.h on some libcs */
-#define ARPHRD_ETHER       1
-#define ARPHRD_SLIP        256
-#define ARPHRD_PPP         512
-#define ARPHRD_TUNNEL      768
-#define ARPHRD_TUNNEL6     769
-#define ARPHRD_LOOPBACK    772
-#define ARPHRD_SIT         776
-#define ARPHRD_IPGRE       778
-#define ARPHRD_INFINIBAND  32
-#define ARPHRD_IEEE80211   801
+#define ARPHRD_ETHER              1
+#define ARPHRD_SLIP               256
+#define ARPHRD_PPP                512
+#define ARPHRD_TUNNEL             768
+#define ARPHRD_TUNNEL6            769
+#define ARPHRD_LOOPBACK           772
+#define ARPHRD_SIT                776
+#define ARPHRD_IPGRE              778
+#define ARPHRD_INFINIBAND         32
+#define ARPHRD_IEEE80211          801
 #define ARPHRD_IEEE80211_RADIOTAP 803
-#define ARPHRD_IEEE802154  804
-#define ARPHRD_VOID        0xFFFF
-#define ARPHRD_NONE        0xFFFE
+#define ARPHRD_IEEE802154         804
+#define ARPHRD_VOID               0xFFFF
+#define ARPHRD_NONE               0xFFFE
 #ifndef IFF_LOWER_UP
 #define IFF_LOWER_UP 0x10000
 #endif
-#define TABLE_MAIN    ((int)RT_TABLE_MAIN)
-#define TABLE_UNSPEC  ((int)RT_TABLE_UNSPEC)
+#define TABLE_MAIN   ((int)RT_TABLE_MAIN)
+#define TABLE_UNSPEC ((int)RT_TABLE_UNSPEC)
 
 struct request {
   struct nlmsghdr head;
@@ -129,7 +129,7 @@ attrs_parse(struct rtattr **tb, int max, struct rtattr *a, int len)
 static int
 exchange(struct request *r, message_fn fn, void *arg)
 {
-  struct sockaddr_nl peer = { .nl_family = AF_NETLINK };
+  struct sockaddr_nl peer = {.nl_family = AF_NETLINK};
   uint32_t           reply[REPLY_MAX / sizeof(uint32_t)];
   int                fd, rc = 0, done = 0, saved;
 
@@ -143,8 +143,8 @@ exchange(struct request *r, message_fn fn, void *arg)
     return -1;
   }
   while (!done) {
-    ssize_t           n = recv(fd, reply, sizeof reply, 0);
-    struct nlmsghdr  *h;
+    ssize_t          n = recv(fd, reply, sizeof reply, 0);
+    struct nlmsghdr *h;
 
     if (n < 0) {
       if (errno == EINTR)
@@ -221,8 +221,8 @@ name_of(int index, char *buf)
 
 /* links */
 
-/* tun and tap are not made over netlink: the clone device is opened and attached to the name, which makes the device
- * when there is none of it, and is told what to keep */
+/* tun and tap are not made over netlink: the clone device is opened and attached to the name, which
+ * makes the device when there is none of it, and is told what to keep */
 static int
 tun_set(const char *name, int tap, unsigned long request, unsigned long argument)
 {
@@ -278,12 +278,12 @@ net_link_add(const char *name, const char *kind, int link, int id)
     return tun_set(name, kind[1] == 'a', TUNSETPERSIST, 1);
   }
   request_init(&r, RTM_NEWLINK, NLM_F_ACK | NLM_F_CREATE | NLM_F_EXCL, sizeof(struct ifinfomsg));
-  if (attr_str(&r, IFLA_IFNAME, name) < 0 || (link && attr_u32(&r, IFLA_LINK, link) < 0) ||
-      (info = nest_begin(&r, IFLA_LINKINFO)) < 0 || attr_str(&r, IFLA_INFO_KIND, kind) < 0)
+  if (attr_str(&r, IFLA_IFNAME, name) < 0 || (link && attr_u32(&r, IFLA_LINK, link) < 0)
+      || (info = nest_begin(&r, IFLA_LINKINFO)) < 0 || attr_str(&r, IFLA_INFO_KIND, kind) < 0)
     return -1;
   if (vlan || vrf) {
-    if ((data = nest_begin(&r, IFLA_INFO_DATA)) < 0 ||
-        attr_u32(&r, vlan ? IFLA_VLAN_ID : IFLA_VRF_TABLE, id) < 0)
+    if ((data = nest_begin(&r, IFLA_INFO_DATA)) < 0
+        || attr_u32(&r, vlan ? IFLA_VLAN_ID : IFLA_VRF_TABLE, id) < 0)
       return -1;
     nest_end(&r, data);
   }
@@ -323,12 +323,17 @@ flags_from_kernel(unsigned int f)
   static const struct {
     unsigned int kernel, net;
   } map[] = {
-    { IFF_UP, NET_IF_UP },           { IFF_BROADCAST, NET_IF_BROADCAST },
-    { IFF_DEBUG, NET_IF_DEBUG },     { IFF_LOOPBACK, NET_IF_LOOPBACK },
-    { IFF_POINTOPOINT, NET_IF_POINTOPOINT }, { IFF_RUNNING, NET_IF_RUNNING },
-    { IFF_NOARP, NET_IF_NOARP },     { IFF_PROMISC, NET_IF_PROMISC },
-    { IFF_ALLMULTI, NET_IF_ALLMULTI }, { IFF_MULTICAST, NET_IF_MULTICAST },
-    { IFF_LOWER_UP, NET_IF_LOWER_UP },
+      {IFF_UP, NET_IF_UP},
+      {IFF_BROADCAST, NET_IF_BROADCAST},
+      {IFF_DEBUG, NET_IF_DEBUG},
+      {IFF_LOOPBACK, NET_IF_LOOPBACK},
+      {IFF_POINTOPOINT, NET_IF_POINTOPOINT},
+      {IFF_RUNNING, NET_IF_RUNNING},
+      {IFF_NOARP, NET_IF_NOARP},
+      {IFF_PROMISC, NET_IF_PROMISC},
+      {IFF_ALLMULTI, NET_IF_ALLMULTI},
+      {IFF_MULTICAST, NET_IF_MULTICAST},
+      {IFF_LOWER_UP, NET_IF_LOWER_UP},
   };
   unsigned int out = 0;
   size_t       i;
@@ -347,11 +352,20 @@ lltype_name(int type, char *out)
     int         type;
     const char *name;
   } names[] = {
-    { ARPHRD_ETHER, "ether" },    { ARPHRD_LOOPBACK, "loopback" }, { ARPHRD_NONE, "none" },
-    { ARPHRD_PPP, "ppp" },        { ARPHRD_TUNNEL, "ipip" },       { ARPHRD_TUNNEL6, "tunnel6" },
-    { ARPHRD_SIT, "sit" },        { ARPHRD_IPGRE, "gre" },         { ARPHRD_IEEE80211, "ieee802.11" },
-    { ARPHRD_IEEE80211_RADIOTAP, "ieee802.11/radiotap" }, { ARPHRD_VOID, "void" },
-    { ARPHRD_INFINIBAND, "infiniband" }, { ARPHRD_SLIP, "slip" }, { ARPHRD_IEEE802154, "ieee802.15.4" },
+      {ARPHRD_ETHER, "ether"},
+      {ARPHRD_LOOPBACK, "loopback"},
+      {ARPHRD_NONE, "none"},
+      {ARPHRD_PPP, "ppp"},
+      {ARPHRD_TUNNEL, "ipip"},
+      {ARPHRD_TUNNEL6, "tunnel6"},
+      {ARPHRD_SIT, "sit"},
+      {ARPHRD_IPGRE, "gre"},
+      {ARPHRD_IEEE80211, "ieee802.11"},
+      {ARPHRD_IEEE80211_RADIOTAP, "ieee802.11/radiotap"},
+      {ARPHRD_VOID, "void"},
+      {ARPHRD_INFINIBAND, "infiniband"},
+      {ARPHRD_SLIP, "slip"},
+      {ARPHRD_IEEE802154, "ieee802.15.4"},
   };
   size_t i;
 
@@ -384,7 +398,7 @@ link_message(const struct nlmsghdr *h, void *arg)
   l.index = m->ifi_index;
   l.flags = flags_from_kernel(m->ifi_flags);
   lltype_name(m->ifi_type, l.lltype);
-  l.link  = -1;
+  l.link = -1;
   if (tb[IFLA_IFNAME])
     strlcpy(l.name, RTA_DATA(tb[IFLA_IFNAME]), sizeof l.name);
   if (tb[IFLA_MTU])
@@ -419,7 +433,7 @@ int
 net_link_each(int (*fn)(const struct NetLink *, void *), void *arg)
 {
   struct request   r;
-  struct link_each e = { fn, arg };
+  struct link_each e = {fn, arg};
 
   request_init(&r, RTM_GETLINK, NLM_F_DUMP, sizeof(struct ifinfomsg));
   return exchange(&r, link_message, &e);
@@ -472,12 +486,12 @@ addr_message(const struct nlmsghdr *h, void *arg)
 int
 net_addr_each(int family, int (*fn)(const struct NetAddrEntry *, void *), void *arg)
 {
-  struct request   r;
-  struct addr_each e = { fn, arg };
+  struct request    r;
+  struct addr_each  e = {fn, arg};
   struct ifaddrmsg *m;
 
   request_init(&r, RTM_GETADDR, NLM_F_DUMP, sizeof(struct ifaddrmsg));
-  m            = NLMSG_DATA(&r.head);
+  m             = NLMSG_DATA(&r.head);
   m->ifa_family = family;
   return exchange(&r, addr_message, &e);
 }
@@ -485,7 +499,7 @@ net_addr_each(int family, int (*fn)(const struct NetAddrEntry *, void *), void *
 static int
 addr_scope(const struct NetAddr *a)
 {
-  static const unsigned char loop[16] = { [15] = 1 };
+  static const unsigned char loop[16] = {[15] = 1};
 
   if (a->family == AF_INET)
     return a->b[0] == 127 ? NET_SCOPE_HOST : NET_SCOPE_GLOBAL;
@@ -511,7 +525,7 @@ net_addr_change(enum NetChange op, const struct NetAddrEntry *e)
 {
   struct request    r;
   struct ifaddrmsg *m;
-  size_t            len = e->family == AF_INET ? 4 : 16;
+  size_t            len   = e->family == AF_INET ? 4 : 16;
   int               flags = NLM_F_ACK, prefix = e->prefix < 0 ? addr_bits(e->family) : e->prefix;
 
   if (e->family != AF_INET && e->family != AF_INET6) {
@@ -528,8 +542,8 @@ net_addr_change(enum NetChange op, const struct NetAddrEntry *e)
   m->ifa_prefixlen = prefix;
   m->ifa_scope     = e->scope >= 0 ? e->scope : addr_scope(&e->local);
   m->ifa_index     = e->index;
-  if (attr_put(&r, IFA_LOCAL, e->local.b, len) < 0 ||
-      attr_put(&r, IFA_ADDRESS, e->peer.family ? e->peer.b : e->local.b, len) < 0)
+  if (attr_put(&r, IFA_LOCAL, e->local.b, len) < 0
+      || attr_put(&r, IFA_ADDRESS, e->peer.family ? e->peer.b : e->local.b, len) < 0)
     return -1;
   if (e->brd.family && attr_put(&r, IFA_BROADCAST, e->brd.b, len) < 0)
     return -1;
@@ -612,7 +626,7 @@ int
 net_route_each(int family, int table, int (*fn)(const struct NetRouteSpec *, void *), void *arg)
 {
   struct request    r;
-  struct route_each e = { fn, arg, table };
+  struct route_each e = {fn, arg, table};
   struct rtmsg     *m;
 
   request_init(&r, RTM_GETROUTE, NLM_F_DUMP, sizeof *m);
@@ -645,7 +659,7 @@ int
 net_route_get(const struct NetAddr *to, struct NetRouteSpec *out)
 {
   struct request   r;
-  struct route_get g = { out, 0 };
+  struct route_get g = {out, 0};
   struct rtmsg    *m;
 
   request_init(&r, RTM_GETROUTE, NLM_F_ACK, sizeof *m);
@@ -669,7 +683,7 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *s)
   struct request r;
   struct rtmsg  *m;
   int            family = s->family ? s->family : s->dst.family ? s->dst.family : s->gw.family;
-  int            flags  = NLM_F_ACK, table = s->table > 0 ? s->table : TABLE_MAIN;
+  int            flags = NLM_F_ACK, table = s->table > 0 ? s->table : TABLE_MAIN;
   int            prefix = s->prefix < 0 ? addr_bits(family) : s->prefix, type = s->type;
   size_t         len = family == AF_INET ? 4 : 16;
 
@@ -690,11 +704,11 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *s)
   if (type < 0)
     type = RTN_UNICAST;
   request_init(&r, op == NET_CHANGE_DEL ? RTM_DELROUTE : RTM_NEWROUTE, flags, sizeof *m);
-  m              = NLMSG_DATA(&r.head);
-  m->rtm_family  = family;
-  m->rtm_dst_len = prefix;
-  m->rtm_table   = table < 256 ? table : TABLE_UNSPEC;
-  m->rtm_type    = type;
+  m               = NLMSG_DATA(&r.head);
+  m->rtm_family   = family;
+  m->rtm_dst_len  = prefix;
+  m->rtm_table    = table < 256 ? table : TABLE_UNSPEC;
+  m->rtm_type     = type;
   m->rtm_protocol = s->proto >= 0 ? s->proto : (op == NET_CHANGE_DEL ? RTPROT_UNSPEC : RTPROT_BOOT);
   if (s->scope >= 0)
     m->rtm_scope = s->scope;
@@ -702,7 +716,8 @@ net_route_change(enum NetChange op, const struct NetRouteSpec *s)
     m->rtm_scope = RT_SCOPE_NOWHERE;
   else if (type == RTN_LOCAL || type == RTN_NAT)
     m->rtm_scope = RT_SCOPE_HOST;
-  else if (type == RTN_BROADCAST || type == RTN_MULTICAST || type == RTN_ANYCAST || (!s->gw.family && s->dev[0]))
+  else if (type == RTN_BROADCAST || type == RTN_MULTICAST || type == RTN_ANYCAST
+           || (!s->gw.family && s->dev[0]))
     m->rtm_scope = RT_SCOPE_LINK;
   else
     m->rtm_scope = RT_SCOPE_UNIVERSE;
@@ -744,15 +759,19 @@ struct rule_each {
 static int
 rule_message(const struct nlmsghdr *h, void *arg)
 {
-  struct rule_each   *e = arg;
+  struct rule_each    *e = arg;
   struct fib_rule_hdr *m = NLMSG_DATA(h);
-  struct rtattr      *tb[FRA_MAX_KNOWN + 1];
-  struct NetRuleSpec  s;
+  struct rtattr       *tb[FRA_MAX_KNOWN + 1];
+  struct NetRuleSpec   s;
 
   if (h->nlmsg_type != RTM_NEWRULE)
     return 0;
-  attrs_parse(tb, FRA_MAX_KNOWN, (struct rtattr *)((char *)m + NLMSG_ALIGN(sizeof *m)),
-              NLMSG_PAYLOAD(h, sizeof *m));
+  attrs_parse(
+      tb,
+      FRA_MAX_KNOWN,
+      (struct rtattr *)((char *)m + NLMSG_ALIGN(sizeof *m)),
+      NLMSG_PAYLOAD(h, sizeof *m)
+  );
   memset(&s, 0, sizeof s);
   s.family   = m->family;
   s.from_len = m->src_len;
@@ -780,7 +799,7 @@ int
 net_rule_each(int family, int (*fn)(const struct NetRuleSpec *, void *), void *arg)
 {
   struct request       r;
-  struct rule_each     e = { fn, arg };
+  struct rule_each     e = {fn, arg};
   struct fib_rule_hdr *m;
 
   request_init(&r, RTM_GETRULE, NLM_F_DUMP, sizeof *m);
@@ -803,8 +822,8 @@ net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
   m         = NLMSG_DATA(&r.head);
   m->family = family;
   /* a rule taken away with no action said is found whatever it does */
-  m->action = s->type > 0 ? s->type : op == NET_CHANGE_DEL ? 0 : FR_ACT_TO_TBL;
-  m->tos    = s->tos > 0 ? s->tos : 0;
+  m->action  = s->type > 0 ? s->type : op == NET_CHANGE_DEL ? 0 : FR_ACT_TO_TBL;
+  m->tos     = s->tos > 0 ? s->tos : 0;
   m->src_len = s->from.family ? (s->from_len < 0 ? addr_bits(family) : s->from_len) : 0;
   m->dst_len = s->to.family ? (s->to_len < 0 ? addr_bits(family) : s->to_len) : 0;
   if (s->invert)
@@ -820,7 +839,8 @@ net_rule_change(enum NetChange op, const struct NetRuleSpec *s)
     return -1;
   if (s->priority > 0 && attr_u32(&r, FRA_PRIORITY, s->priority) < 0)
     return -1;
-  if (s->has_fwmark && (attr_u32(&r, FRA_FWMARK, s->fwmark) < 0 || attr_u32(&r, FRA_FWMASK, s->fwmask) < 0))
+  if (s->has_fwmark
+      && (attr_u32(&r, FRA_FWMARK, s->fwmark) < 0 || attr_u32(&r, FRA_FWMASK, s->fwmask) < 0))
     return -1;
   if (s->iif[0] && attr_str(&r, FRA_IIFNAME, s->iif) < 0)
     return -1;

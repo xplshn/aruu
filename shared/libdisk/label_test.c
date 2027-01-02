@@ -14,7 +14,8 @@
 
 #define IMAGE_MIB 64
 
-// an image has no sectors of its own, so the size of one is said: a disk has 512 or 4096, a disc 2048
+// an image has no sectors of its own, so the size of one is said: a disk has 512 or 4096, a disc
+// 2048
 static void
 roundtrip(const char *path, enum label_kind kind, size_t sector)
 {

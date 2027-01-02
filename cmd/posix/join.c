@@ -318,7 +318,7 @@ makespec(char *s)
 {
   struct spec *sp;
   int          fileno = 0;
-  size_t       fldno = 0;
+  size_t       fldno  = 0;
 
   if (!strcmp(s, "0")) { /* join field must be 0 and nothing else */
     fileno = 0;

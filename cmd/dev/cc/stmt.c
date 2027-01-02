@@ -307,7 +307,7 @@ statement(struct func *f, struct scope *s)
       funcjmp(f, b[0]);
       s              = mkscope(s);
       s->breaklabel  = b[1];
-      s->breakclean = s->cleanups;
+      s->breakclean  = s->cleanups;
       s->switchcases = &swtch;
       swtch.cleanups = s->cleanups;
       labelstmt(f, s);
@@ -347,7 +347,7 @@ statement(struct func *f, struct scope *s)
       s->continuelabel = b[0];
       s->continueclean = s->cleanups;
       s->breaklabel    = b[2];
-      s->breakclean = s->cleanups;
+      s->breakclean    = s->cleanups;
       labelstmt(f, s);
       s = leave(f, s);
       funcjmp(f, b[0]);
@@ -366,7 +366,7 @@ statement(struct func *f, struct scope *s)
       s->continuelabel = b[1];
       s->continueclean = s->cleanups;
       s->breaklabel    = b[2];
-      s->breakclean = s->cleanups;
+      s->breakclean    = s->cleanups;
       funclabel(f, b[0]);
       labelstmt(f, s);
       s = leave(f, s);
@@ -427,7 +427,7 @@ statement(struct func *f, struct scope *s)
       funclabel(f, b[1]);
       s                = mkscope(s);
       s->breaklabel    = b[3];
-      s->breakclean = s->cleanups;
+      s->breakclean    = s->cleanups;
       s->continuelabel = b[2];
       s->continueclean = s->cleanups;
       labelstmt(f, s);
@@ -485,12 +485,16 @@ statement(struct func *f, struct scope *s)
           v = funckeep(f, t->base, v);
       } else {
         v = NULL;
-        /* not of the language, but every compiler takes the return of a call that returns nothing */
+        /* not of the language, but every compiler takes the return of a call that returns nothing
+         */
         if (tok.kind != TSEMICOLON) {
           e = expr(s);
           if (e->type != &typevoid)
             error(&tok.loc, "a function that returns nothing returns a value");
-          ppextension(&tok.loc, "returning an expression from a function that returns nothing is not in ISO C");
+          ppextension(
+              &tok.loc,
+              "returning an expression from a function that returns nothing is not in ISO C"
+          );
           funcexpr(f, e);
           delexpr(e);
         }

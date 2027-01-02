@@ -166,11 +166,11 @@ source_next(int *sep)
       break;
     pop();
   }
-  p         = top->p;
-  loc.file  = top->name;
-  loc.line  = top->line;
-  n         = 0;
-  quote     = 0;
+  p        = top->p;
+  loc.file = top->name;
+  loc.line = top->line;
+  n        = 0;
+  quote    = 0;
   if (sep)
     *sep = '\n';
 

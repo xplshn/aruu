@@ -8,18 +8,20 @@
 #include <string.h>
 #include <unistd.h>
 
-/* the command that made each output, by its hash, so a step whose command changed runs again as it does
- * under ninja. a line is "hash output", added as each step ends, so a build that stops keeps what it did.
- * a step about to run first gets the line "- output", a mark that it is running. the mark is on disk before
- * the step writes anything, so a step interrupted by a signal or a power cut is never taken as built. an
- * output with no line is judged by its times alone, as trees made before the marks are */
+/* the command that made each output, by its hash, so a step whose command changed runs again as it
+ * does under ninja. a line is "hash output", added as each step ends, so a build that stops keeps
+ * what it did. a step about to run first gets the line "- output", a mark that it is running. the
+ * mark is on disk before the step writes anything, so a step interrupted by a signal or a power cut
+ * is never taken as built. an output with no line is judged by its times alone, as trees made
+ * before the marks are */
 #define CMD_RUNNING "-"
 
 static struct KvStore hashes;
 static FILE          *added;
 static int            loaded;
 
-/* the entries of a directory are on disk: a file made in it can be found after a power cut only then */
+/* the entries of a directory are on disk: a file made in it can be found after a power cut only
+ * then */
 static void
 dir_sync(const char *dir)
 {
@@ -34,7 +36,8 @@ dir_sync(const char *dir)
   close(fd);
 }
 
-/* the log opened for appending, with the directories that hold it synced once, when it is first opened */
+/* the log opened for appending, with the directories that hold it synced once, when it is first
+ * opened */
 static int
 log_open(void)
 {
@@ -81,18 +84,19 @@ cmd_hash(const struct Inst *inst, char *out, size_t outsz)
 static void
 load(void)
 {
-  char   *line = NULL, *out;
-  size_t  cap  = 0;
-  int     lines = 0, i, bad;
-  FILE   *f;
+  char  *line  = NULL, *out;
+  size_t cap   = 0;
+  int    lines = 0, i, bad;
+  FILE  *f;
 
   loaded = 1;
   if (!(f = fopen(NINQU_CMDS_FILE, "r")))
     return;
-  /* a line is "hash\toutput": 16 hex digits, then the output as the rest of the line, however long it is */
+  /* a line is "hash\toutput": 16 hex digits, then the output as the rest of the line, however long
+   * it is */
   while (getline(&line, &cap, f) > 0) {
     if (line[0] == '-' && line[1] == '\t') {
-      out = line + 2;
+      out                     = line + 2;
       out[strcspn(out, "\n")] = '\0';
       if (out[0]) {
         kv_set_raw(&hashes, out, CMD_RUNNING);
@@ -102,8 +106,8 @@ load(void)
     }
     if (strspn(line, "0123456789abcdef") != 16 || line[16] != '\t')
       continue;
-    line[16] = '\0';
-    out      = line + 17;
+    line[16]                = '\0';
+    out                     = line + 17;
     out[strcspn(out, "\n")] = '\0';
     if (!out[0])
       continue;
@@ -112,8 +116,9 @@ load(void)
   }
   free(line);
   fclose(f);
-  /* lines a later one replaced are dropped once they outnumber the rest. the rewrite goes to a file of its own,
-   * synced, and replaces the log by a rename, so a power cut leaves the old log or the new one whole */
+  /* lines a later one replaced are dropped once they outnumber the rest. the rewrite goes to a file
+   * of its own, synced, and replaces the log by a rename, so a power cut leaves the old log or the
+   * new one whole */
   if (lines <= 2 * hashes.n || !(f = fopen(NINQU_CMDS_TMP, "w")))
     return;
   for (i = 0; i < hashes.n; i++)
@@ -143,9 +148,9 @@ cmd_changed(const struct Inst *inst)
   return strcmp(then, now) != 0;
 }
 
-/* a step about to run is marked as running. the mark reaches the file here and is made durable by cmd_sync
- * before the step starts. a mark that cannot be written stops the build: a step run without its mark could
- * be taken as built after an interrupt */
+/* a step about to run is marked as running. the mark reaches the file here and is made durable by
+ * cmd_sync before the step starts. a mark that cannot be written stops the build: a step run
+ * without its mark could be taken as built after an interrupt */
 static int marks_unsynced;
 
 void
@@ -193,10 +198,11 @@ cmd_record(const struct Inst *inst)
     weprintf("write %s:", NINQU_CMDS_FILE);
 }
 
-/* a restat step that left its output as it was keeps, for that output, the newest time of its inputs when
- * the step ran and the output's own time then. the step is judged by that input time while the output is
- * still as it was, and whatever builds from the output still sees the real time, as ninja's log does. a
- * line is "inmax outmtime\tout"; a line with an empty record drops the output's record */
+/* a restat step that left its output as it was keeps, for that output, the newest time of its
+ * inputs when the step ran and the output's own time then. the step is judged by that input time
+ * while the output is still as it was, and whatever builds from the output still sees the real
+ * time, as ninja's log does. a line is "inmax outmtime\tout"; a line with an empty record drops the
+ * output's record */
 static struct KvStore restats;
 static FILE          *restats_added;
 static int            restats_loaded;

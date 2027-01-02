@@ -16,7 +16,6 @@
 #include <dirent.h>
 #include <time.h>
 
-
 int
 parsecmdline(pid_t pid, char *buf, size_t siz)
 {
@@ -268,4 +267,3 @@ proc_selfexe(char *buf, size_t n)
 {
   return readlink(ARUU_LINUX_PATH_PROC "/self/exe", buf, n);
 }
-

@@ -17,7 +17,7 @@
 enum incclass { INCQUOTE, INCUSER, INCSYSTEM, INCCOMPILER, INCLIBC, INCAFTER };
 
 struct incdir {
-  const char   *path;
+  const char *path;
   enum incclass class;
 };
 
@@ -62,7 +62,7 @@ static struct array incdirs, files, deps, onces, targets, forced, prefixmaps;
  * attribute, and the C libraries take every one away from a compiler that says none */
 static const char *gnuc = "4.7";
 /* what __STDC_HOSTED__ is */
-static const char *hosted = "1";
+static const char  *hosted = "1";
 static struct ppbuf predefs, cmdline;
 static const char  *mainfile = "<stdin>";
 
@@ -70,7 +70,7 @@ static enum depmode depmode;
 static bool         depsystem = true, depphony, nostdinc, noos, nomarkers, dumpmacros;
 static const char  *depfile;
 
-#define MAXDEPTH         200
+#define MAXDEPTH 200
 
 static void
 addtext(struct ppbuf *b, const char *s)
@@ -107,7 +107,8 @@ dropsystemuser(void)
     if (d[i].class != INCUSER || stat(d[i].path, &a) != 0)
       continue;
     for (j = i + 1; j < n; ++j)
-      if (d[j].class >= INCSYSTEM && stat(d[j].path, &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino)
+      if (d[j].class >= INCSYSTEM && stat(d[j].path, &b) == 0 && a.st_dev == b.st_dev
+          && a.st_ino == b.st_ino)
         break;
     if (j == n)
       continue;
@@ -143,8 +144,16 @@ setstd(const char *s)
     const char *name;
     int         version;
   } stds[] = {
-      {"89", 0},       {"90", 0},       {"99", 199901}, {"9x", 199901}, {"11", 201112},
-      {"1x", 201112},  {"17", 201710},  {"18", 201710}, {"23", 202311}, {"2x", 202311},
+      {"89", 0},
+      {"90", 0},
+      {"99", 199901},
+      {"9x", 199901},
+      {"11", 201112},
+      {"1x", 201112},
+      {"17", 201710},
+      {"18", 201710},
+      {"23", 202311},
+      {"2x", 202311},
   };
   size_t i;
 
@@ -170,27 +179,30 @@ int
 ppoption(int argc, char **argv)
 {
   static const struct {
-    const char   *name;
+    const char *name;
     enum incclass class;
   } dirs[] = {
-      {"-I", INCUSER}, {"-internal-isystem", INCLIBC}, {"-isystem", INCSYSTEM},
-      {"-iquote", INCQUOTE}, {"-idirafter", INCAFTER}
+      {"-I", INCUSER},
+      {"-internal-isystem", INCLIBC},
+      {"-isystem", INCSYSTEM},
+      {"-iquote", INCQUOTE},
+      {"-idirafter", INCAFTER}
   };
   const char *a = argv[0], *arg;
   size_t      i, len;
   int         used;
 
   /* the value of an option is attached to it or is the next word */
-#define VALUE(n)                                \
-  do {                                          \
-    used = 1;                                   \
-    arg  = a + (n);                             \
-    if (!*arg) {                                \
-      if (argc < 2)                             \
-        fatal("%s wants an argument", a);       \
-      arg  = argv[1];                           \
-      used = 2;                                 \
-    }                                           \
+#define VALUE(n)                                                                                   \
+  do {                                                                                             \
+    used = 1;                                                                                      \
+    arg  = a + (n);                                                                                \
+    if (!*arg) {                                                                                   \
+      if (argc < 2)                                                                                \
+        fatal("%s wants an argument", a);                                                          \
+      arg  = argv[1];                                                                              \
+      used = 2;                                                                                    \
+    }                                                                                              \
   } while (0)
 
   if (a[0] != '-')
@@ -267,20 +279,22 @@ ppoption(int argc, char **argv)
     shortwchar = true;
   } else if (strcmp(a, "-dM") == 0) {
     dumpmacros = true;
-  } else if ((strncmp(a, "-fmacro-prefix-map=", 19) == 0 || strncmp(a, "-ffile-prefix-map=", 18) == 0)
+  } else if ((strncmp(a, "-fmacro-prefix-map=", 19) == 0
+              || strncmp(a, "-ffile-prefix-map=", 18) == 0)
              && strchr(strchr(a, '=') + 1, '=')) {
-    /* -ffile-prefix-map maps __FILE__ and the paths of debug info, and -g writes none of the latter */
+    /* -ffile-prefix-map maps __FILE__ and the paths of debug info, and -g writes none of the latter
+     */
     a = strchr(a, '=') + 1;
     arrayaddbuf(&prefixmaps, &a, sizeof(a));
-  } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0
-             || strcmp(a, "-fno-pic") == 0 || strcmp(a, "-fno-PIC") == 0) {
+  } else if (strcmp(a, "-fno-pie") == 0 || strcmp(a, "-fno-PIE") == 0 || strcmp(a, "-fno-pic") == 0
+             || strcmp(a, "-fno-PIC") == 0) {
     /* nothing moves what is linked */
     direct    = true;
     fixedaddr = true;
     pieflag   = false;
     piclevel  = 0;
-  } else if (strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0
-             || strcmp(a, "-fpic") == 0 || strcmp(a, "-fPIC") == 0) {
+  } else if (strcmp(a, "-fpie") == 0 || strcmp(a, "-fPIE") == 0 || strcmp(a, "-fpic") == 0
+             || strcmp(a, "-fPIC") == 0) {
     /* a name this unit does not define may be in a shared object, which is
      * reached through the got */
     direct    = false;
@@ -653,9 +667,12 @@ ppopen(const char *input)
   addtext(&predefs, targobjmacros);
   if (!typechar.u.arith.issigned)
     predefine("__CHAR_UNSIGNED__", "1");
-  predefine("__WCHAR_TYPE__", targ->typewchar == &typeint    ? "int"
-                              : targ->typewchar == &typeuint ? "unsigned int"
-                                                             : "unsigned short");
+  predefine(
+      "__WCHAR_TYPE__",
+      targ->typewchar == &typeint    ? "int"
+      : targ->typewchar == &typeuint ? "unsigned int"
+                                     : "unsigned short"
+  );
   predefine("__SIZEOF_WCHAR_T__", shortwchar ? "2" : "4");
   if (piclevel) {
     predefine("__PIC__", piclevel == 2 ? "2" : "1");
@@ -740,7 +757,7 @@ ppwrite(FILE *f)
   size_t      line = 1;
   /* where the last token would end if it stood in the source */
   struct location end = {0};
-  bool        bol = true, marked = false;
+  bool            bol = true, marked = false;
 
   for (; tok.kind != TEOF; next()) {
     if (tok.kind == TNEWLINE) {
@@ -767,13 +784,14 @@ ppwrite(FILE *f)
     if (!bol && tok.bol && tok.kind == THASH)
       fputc('\n', f), ++line, bol = true;
     /* tokens which touch in their source may touch in the output */
-    if (!bol && (tok.space
-                 || (glued(prev, s) && !tok.touch
-                     && !(tok.loc.file == end.file && tok.loc.line == end.line
-                          && tok.loc.col == end.col))))
+    if (!bol
+        && (tok.space
+            || (glued(prev, s) && !tok.touch
+                && !(tok.loc.file == end.file && tok.loc.line == end.line && tok.loc.col == end.col)
+            )))
       fputc(' ', f);
     fputs(s, f);
-    end      = tok.loc;
+    end = tok.loc;
     end.col += strlen(s);
     prev = s;
     bol  = false;

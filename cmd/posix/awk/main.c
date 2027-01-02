@@ -211,10 +211,8 @@ main(int argc, char *argv[])
           maxpfile += 20;
           pfile = (char **)realloc(pfile, maxpfile * sizeof(*pfile));
           if (pfile == NULL)
-            FATAL(
-                "error allocating space for -f "
-                "options"
-            );
+            FATAL("error allocating space for -f "
+                  "options");
         }
         pfile[npfile++] = fn;
         break;
@@ -266,7 +264,8 @@ main(int argc, char *argv[])
   if (!safe)
     envinit(environ);
   yyparse();
-  /* LC_NUMERIC stays C: posix would set it here, but other awks and most users expect the C radix */
+  /* LC_NUMERIC stays C: posix would set it here, but other awks and most users expect the C radix
+   */
   if (fs)
     *FS = qstring(fs, '\0');
   DPRINTF("errorflag=%d\n", errorflag);

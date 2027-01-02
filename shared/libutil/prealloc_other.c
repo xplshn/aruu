@@ -6,8 +6,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* a system with no call to reserve space has it written: each block is read and put back (zeros past the end), so
- * the disk holds it and what was there stays. not atomic, which the call it stands for is */
+/* a system with no call to reserve space has it written: each block is read and put back (zeros
+ * past the end), so the disk holds it and what was there stays. not atomic, which the call it
+ * stands for is */
 int
 prealloc(int fd, off_t off, off_t len)
 {

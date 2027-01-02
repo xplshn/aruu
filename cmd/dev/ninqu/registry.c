@@ -37,8 +37,9 @@ enum RuleField { FIELD_NAME, FIELD_OUT, FIELD_PRODUCES };
 /* the text every text field starts with: shared, so text_set never frees it */
 const char no_text[] = "";
 
-/* a field of a rule, group, meta, template, pool, map or step holds a copy of its text, sized to it, so a value
- * is never cut short. the old copy is freed after the new one is made, so s may be the field's own text */
+/* a field of a rule, group, meta, template, pool, map or step holds a copy of its text, sized to
+ * it, so a value is never cut short. the old copy is freed after the new one is made, so s may be
+ * the field's own text */
 void
 text_set(const char **dst, const char *s)
 {
@@ -115,7 +116,7 @@ index_get(const struct Index *x, const char *key, enum RuleField which)
     return -1;
   s = index_slot(x, key);
   for (k = 0; s->key && k < s->nrules; k++) {
-    const char *now = which == FIELD_OUT       ? rules[s->rules[k]].out
+    const char *now = which == FIELD_OUT        ? rules[s->rules[k]].out
                       : which == FIELD_PRODUCES ? rules[s->rules[k]].produces
                                                 : key;
     if (strcmp(now, key) == 0 && (best < 0 || s->rules[k] < best))
@@ -140,7 +141,7 @@ rule_find_output(const char *path)
   int k;
 
   for (k = 0; k < ntmpl_out; k++) {
-    int r = tmpl_out[k];
+    int   r = tmpl_out[k];
     char *exp;
     int   ok;
     if ((best >= 0 && r >= best) || !strchr(rules[r].out, '$'))
@@ -161,7 +162,8 @@ rule_find_produces(const char *name)
   return i < 0 ? NULL : &rules[i];
 }
 
-/* (out) and (produces) may be set again: the last one is the rule's, as the manifest has always said */
+/* (out) and (produces) may be set again: the last one is the rule's, as the manifest has always
+ * said */
 void
 rule_set_out(struct Rule *r, const char *s)
 {
@@ -189,7 +191,8 @@ rule_set_produces(struct Rule *r, const char *s)
 struct Pool *pools;
 int          npools, poolscap;
 
-/* every rule of a pool says its depth and ninja takes one line for it, so two answers are an error */
+/* every rule of a pool says its depth and ninja takes one line for it, so two answers are an error
+ */
 int
 pool_use(const char *name, int depth)
 {
@@ -225,7 +228,8 @@ rule_new(const char *name)
   r = &rules[nrules++];
   memset(r, 0, sizeof *r);
   text_set(&r->name, name);
-  r->out = r->workdir = r->produces = r->description = r->depfile = r->member_of = r->member_alias = no_text;
+  r->out = r->workdir = r->produces = r->description = r->depfile = r->member_of = r->member_alias =
+      no_text;
   index_add(&rule_by_name, name, (int)(r - rules));
   return r;
 }

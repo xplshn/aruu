@@ -43,9 +43,10 @@
  */
 #ifndef MAGIC_PATH_DEFAULT
 #define MAGIC_PATH_DEFAULT                                                                         \
-  ARUU_PATH_USR ARUU_PATH_SHARE "/misc/magic:" ARUU_PATH_USR ARUU_PATH_SHARE "/file/misc/magic:"  \
-  ARUU_PATH_USR "/local" ARUU_PATH_SHARE "/misc/magic:" ARUU_PATH_SHARE "/misc/magic:"            \
-  ARUU_PATH_SHARE "/file/magic"
+  ARUU_PATH_USR ARUU_PATH_SHARE "/misc/magic:" ARUU_PATH_USR ARUU_PATH_SHARE                       \
+                                "/file/misc/magic:" ARUU_PATH_USR "/local" ARUU_PATH_SHARE         \
+                                "/misc/magic:" ARUU_PATH_SHARE "/misc/magic:" ARUU_PATH_SHARE      \
+                                "/file/magic"
 #endif
 
 struct Magic;

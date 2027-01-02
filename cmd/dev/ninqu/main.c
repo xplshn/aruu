@@ -12,13 +12,15 @@ usage(void)
   eprintf(
       "usage: %s [-jN] [-f manifest] [-C dir] [-Dvar=val]... [-S] [-F] [-G ninja] "
       "[target|meta.target ...]\n"
-      "       %s [-f manifest] [-C dir] [-Dvar=val]... query (features|groups|metas|rules|graph|outputs|commands) [arg]\n",
+      "       %s [-f manifest] [-C dir] [-Dvar=val]... query "
+      "(features|groups|metas|rules|graph|outputs|commands) [arg]\n",
       argv0,
       argv0
   );
 }
 
-/* whether a group has a rule that makes a file: the groups of what is run (clean, test) have none */
+/* whether a group has a rule that makes a file: the groups of what is run (clean, test) have none
+ */
 static int
 makes_files(const char *group)
 {
@@ -34,13 +36,14 @@ makes_files(const char *group)
   return 0;
 }
 
-/* a query reads the manifest and makes only what is missing, so asking about a build changes nothing of it */
+/* a query reads the manifest and makes only what is missing, so asking about a build changes
+ * nothing of it */
 int pure_query;
 
-/* a generated file describes every group that makes files, and the default one, as well as what was asked for.
- * the backend keeps one log for every set of targets and drops the entries of outputs its file does not describe:
- * with all of them there, building one set leaves the log of the others whole, and outputs two sets share are not
- * built again by each in turn */
+/* a generated file describes every group that makes files, and the default one, as well as what was
+ * asked for. the backend keeps one log for every set of targets and drops the entries of outputs
+ * its file does not describe: with all of them there, building one set leaves the log of the others
+ * whole, and outputs two sets share are not built again by each in turn */
 static void
 describe_all(void)
 {
@@ -67,8 +70,8 @@ main(int argc, char *argv[])
   int            i;
   struct StrList wanted = {0};
 
-  /* the options, then "query SUB [ARG]" or the targets: a query reads the rules as a build with the same
-   * options would */
+  /* the options, then "query SUB [ARG]" or the targets: a query reads the rules as a build with the
+   * same options would */
   ARGBEGIN
   {
     case 'j':
@@ -118,8 +121,8 @@ main(int argc, char *argv[])
   load_file(manifest);
   resolve_all_bareword_deps();
 
-  /* what a build of arg (the default group without one) makes, its gates applied: a file a rule makes no
-   * more, as one of a feature turned off, is not among them */
+  /* what a build of arg (the default group without one) makes, its gates applied: a file a rule
+   * makes no more, as one of a feature turned off, is not among them */
   if (query_mode && (strcmp(query_sub, "outputs") == 0 || strcmp(query_sub, "commands") == 0)) {
     if (query_arg)
       resolve_wanted(query_arg);
@@ -159,8 +162,8 @@ main(int argc, char *argv[])
     return failed_any ? 1 : 0;
   }
 
-  /* backend=internal forces executor. otherwise generate file and exec backend binary. auto is what the
-   * build chose (NINQU_AUTO) */
+  /* backend=internal forces executor. otherwise generate file and exec backend binary. auto is what
+   * the build chose (NINQU_AUTO) */
   backend = kv_get_or("BACKEND", NINQU_AUTO);
   if (strcmp(backend, "auto") == 0)
     backend = NINQU_AUTO;

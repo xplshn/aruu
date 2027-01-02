@@ -8,7 +8,11 @@ const struct Machine *
 machine_find(int elf)
 {
   static const struct Machine *const all[] = {
-      &machine_x64, &machine_x86, &machine_arm, &machine_aarch64, &machine_riscv64,
+      &machine_x64,
+      &machine_x86,
+      &machine_arm,
+      &machine_aarch64,
+      &machine_riscv64,
   };
 
   for (size_t i = 0; i < LEN(all); ++i)

@@ -6,7 +6,8 @@
  * directives.c handles the statements that start with a dot
  * section.c holds the code and data, lays them out and settles symbols
  * elf.c and macho.c write the object
- * arch/ turns one instruction into bytes and says what a symbol needs, a directory for each machine */
+ * arch/ turns one instruction into bytes and says what a symbol needs, a directory for each machine
+ */
 
 #ifndef AS_H
 #define AS_H
@@ -32,16 +33,16 @@ void as_warning(const char *, ...);
 int  as_errors(void);
 
 /* source.c */
-void        source_file(const char *path);
-void        source_text(char *text, const char *name, int line);
+void source_file(const char *path);
+void source_text(char *text, const char *name, int line);
 /* the next statement without its comments, NULL at the end. sep gets what
  * ended it, a newline or a semicolon */
-char       *source_next(int *sep);
+char *source_next(int *sep);
 /* leaves the innermost macro expansion */
-void        source_exit(void);
-struct Loc  source_loc(void);
-void        source_include_dir(const char *);
-char       *source_find(const char *);
+void       source_exit(void);
+struct Loc source_loc(void);
+void       source_include_dir(const char *);
+char      *source_find(const char *);
 /* runs one statement */
 void statement(char *);
 
@@ -130,23 +131,23 @@ extern struct Symbol *symbols; /* in the order they appeared */
 struct Symbol *symbol_get(const struct Name *);
 struct Symbol *symbol_find(const struct Name *);
 /* the name of the source, kept apart from the symbols that can be named */
-void           symbol_file(const struct Name *);
+void symbol_file(const struct Name *);
 /* a label at the current position that no source can name */
 struct Symbol *symbol_here(void);
 void           symbol_set(struct Symbol *, struct Expr *);
 /* makes the symbol stand for the register the text names, or 0 */
-int            symbol_alias(struct Symbol *, const char *);
+int symbol_alias(struct Symbol *, const char *);
 /* the symbol a numbered local label defines, or 1b and 1f refer to */
 struct Symbol *symbol_numbered(long, int which);
 #define NUMBERED_DEFINE 0
 #define NUMBERED_BEFORE (-1)
 #define NUMBERED_AFTER  1
 
-int          is_name_start(int);
-int          is_name_char(int);
+int is_name_start(int);
+int is_name_char(int);
 /* reads a name, quoted or not, NULL if there is none */
 const struct Name *read_name(const char **);
-const char  *skip_space(const char *);
+const char        *skip_space(const char *);
 /* NULL after saying why */
 struct Expr *expr_read(const char **);
 struct Expr *expr_new(enum ExprOp, struct Expr *, struct Expr *);
@@ -174,7 +175,7 @@ int expr_absolute(const char **, int64_t *);
 #define SEC_STRINGS 0x20u
 #define SEC_TLS     0x400u
 /* a section the linker keeps though nothing names it */
-#define SEC_RETAIN  0x200000u
+#define SEC_RETAIN 0x200000u
 
 #define SEC_PROGBITS      1
 #define SEC_NOTE          7
@@ -185,16 +186,16 @@ int expr_absolute(const char **, int64_t *);
 
 /* a place whose bytes a symbol decides */
 struct Fixup {
-  uint32_t     at; /* in the fragment */
-  uint8_t      size;
-  uint8_t      pcrel; /* relative to the end of the instruction */
-  uint8_t      end;   /* from the field to that end */
-  uint8_t      branch;
-  uint8_t      zero; /* four bytes that are zero extended */
-  uint8_t      suffix; /* the modifier written with the symbol, numbered by the arch */
-  uint8_t      relax; // a load through the got that a linker may rewrite, 2 when it has a rex prefix
-  uint8_t      field; /* 0 for bytes of size, or bits of an instruction that the arch fills */
-  uint8_t      skew; /* bytes the addend counts beside what is written */
+  uint32_t at; /* in the fragment */
+  uint8_t  size;
+  uint8_t  pcrel; /* relative to the end of the instruction */
+  uint8_t  end;   /* from the field to that end */
+  uint8_t  branch;
+  uint8_t  zero;   /* four bytes that are zero extended */
+  uint8_t  suffix; /* the modifier written with the symbol, numbered by the arch */
+  uint8_t  relax;  // a load through the got that a linker may rewrite, 2 when it has a rex prefix
+  uint8_t  field;  /* 0 for bytes of size, or bits of an instruction that the arch fills */
+  uint8_t  skew;   /* bytes the addend counts beside what is written */
   struct Expr *expr;
   struct Loc   loc;
 };
@@ -240,7 +241,7 @@ struct Reloc {
   uint64_t       at;
   struct Symbol *sym;
   int64_t        addend;
-  int            type; /* what the arch calls it, the elf number */
+  int            type;  /* what the arch calls it, the elf number */
   int            trail; /* bytes of the instruction after the field */
 };
 
@@ -253,8 +254,8 @@ struct Section {
   uint8_t           *data; /* NULL if it occupies no file */
   struct Reloc      *reloc;
   size_t             nreloc, reloccap;
-  int                atoms;  /* named labels so far */
-  struct Symbol      sym; /* stands for the section in relocations */
+  int                atoms; /* named labels so far */
+  struct Symbol      sym;   /* stands for the section in relocations */
   uint32_t           index;
   struct Section    *next;
 };
@@ -262,12 +263,12 @@ struct Section {
 extern struct Section *sections, *current;
 
 /* the flags and type a name implies are taken where the caller passes -1 */
-struct Section *section_get(const char *name, const char *segment, int flags, int type,
-                            uint32_t entsize);
-void            section_switch(struct Section *);
-void            section_previous(void);
-void            section_push(struct Section *);
-void            section_pop(void);
+struct Section      *
+section_get(const char *name, const char *segment, int flags, int type, uint32_t entsize);
+void section_switch(struct Section *);
+void section_previous(void);
+void section_push(struct Section *);
+void section_pop(void);
 
 /* room for n bytes at the current position */
 uint8_t     *emit(size_t n);

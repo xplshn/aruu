@@ -25,10 +25,17 @@ reloc32(const struct Fixup *f)
 {
   /* what each suffix asks for, all of four bytes */
   static const int suffixes[] = {
-      [SYM_TPOFF] = R_386_TLS_LE_32,       [SYM_GOTTPOFF] = R_386_TLS_IE_32, [SYM_PLT] = R_386_PLT32,
-      [SYM_GOTOFF] = R_386_GOTOFF,         [SYM_NTPOFF] = R_386_TLS_LE,      [SYM_INDNTPOFF] = R_386_TLS_IE,
-      [SYM_GOTNTPOFF] = R_386_TLS_GOTIE,   [SYM_DTPOFF] = R_386_TLS_LDO_32,  [SYM_TLSGD] = R_386_TLS_GD,
-      [SYM_TLSLDM] = R_386_TLS_LDM,        [SYM_GOTPC] = R_386_GOTPC,
+      [SYM_TPOFF]     = R_386_TLS_LE_32,
+      [SYM_GOTTPOFF]  = R_386_TLS_IE_32,
+      [SYM_PLT]       = R_386_PLT32,
+      [SYM_GOTOFF]    = R_386_GOTOFF,
+      [SYM_NTPOFF]    = R_386_TLS_LE,
+      [SYM_INDNTPOFF] = R_386_TLS_IE,
+      [SYM_GOTNTPOFF] = R_386_TLS_GOTIE,
+      [SYM_DTPOFF]    = R_386_TLS_LDO_32,
+      [SYM_TLSGD]     = R_386_TLS_GD,
+      [SYM_TLSLDM]    = R_386_TLS_LDM,
+      [SYM_GOTPC]     = R_386_GOTPC,
   };
 
   if (f->suffix) {
@@ -115,18 +122,16 @@ tls_reloc(int type)
 {
   /* the numbers of i386 mean other things */
   if (elf32)
-    return (type >= R_386_TLS_IE && type <= R_386_TLS_LDM) || type == R_386_TLS_LDO_32 || type == R_386_TLS_IE_32
-           || type == R_386_TLS_LE_32;
-  return type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF || type == R_TLSGD || type == R_TLSLD
-         || type == R_DTPOFF32 || type == R_DTPOFF64;
+    return (type >= R_386_TLS_IE && type <= R_386_TLS_LDM) || type == R_386_TLS_LDO_32
+           || type == R_386_TLS_IE_32 || type == R_386_TLS_LE_32;
+  return type == R_TPOFF32 || type == R_TPOFF64 || type == R_GOTTPOFF || type == R_TLSGD
+         || type == R_TLSLD || type == R_DTPOFF32 || type == R_DTPOFF64;
 }
 
 static int
 width(int type)
 {
-  return type == R_386_8 || type == R_386_PC8     ? 1
-         : type == R_386_16 || type == R_386_PC16 ? 2
-                                                  : 4;
+  return type == R_386_8 || type == R_386_PC8 ? 1 : type == R_386_16 || type == R_386_PC16 ? 2 : 4;
 }
 
 /* the got and the plt are per symbol, the others only need an address */
@@ -135,8 +140,8 @@ sectionable(int type)
 {
   if (elf32)
     return type != R_386_PLT32 && type != R_386_GOT32 && type != R_386_GOT32X && !tls_reloc(type);
-  return type != R_PLT32 && type != R_GOTPCREL && type != R_GOTPCRELX && type != R_REX_GOTPCRELX && type != R_TLVP
-         && !tls_reloc(type);
+  return type != R_PLT32 && type != R_GOTPCREL && type != R_GOTPCRELX && type != R_REX_GOTPCRELX
+         && type != R_TLVP && !tls_reloc(type);
 }
 
 /* a suffix that changes the relocation asks for the linker */
@@ -210,12 +215,12 @@ const struct Arch x64_arch = {
     .hash_comment  = 1,
     .binds_globals = 1,
     .settles       = settles,
-    .parse       = x64_parse,
-    .encode      = x64_encode,
-    .relaxable   = relaxable,
-    .reloc       = reloc,
-    .tls_reloc   = tls_reloc,
-    .width       = width,
-    .sectionable = sectionable,
-    .nops        = nops,
+    .parse         = x64_parse,
+    .encode        = x64_encode,
+    .relaxable     = relaxable,
+    .reloc         = reloc,
+    .tls_reloc     = tls_reloc,
+    .width         = width,
+    .sectionable   = sectionable,
+    .nops          = nops,
 };

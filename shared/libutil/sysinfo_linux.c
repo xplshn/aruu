@@ -1,4 +1,5 @@
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
+/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn,
+ * another libc ignores this */
 #define _PMUSL_NO_WARN
 
 #include "../source.h"

@@ -17,7 +17,8 @@ usage(void)
   eprintf("usage: %s [-dp] -a | device\n", argv0);
 }
 
-/* the source of a line, a path or LABEL= or UUID=, and paging started on it. 0, or 1 with what failed said */
+/* the source of a line, a path or LABEL= or UUID=, and paging started on it. 0, or 1 with what
+ * failed said */
 static int
 on(const char *source, int flags)
 {
@@ -42,13 +43,13 @@ on(const char *source, int flags)
 int
 main(int argc, char *argv[])
 {
-  int           i;
-  int           ret   = 0;
-  int           flags = 0;
-  int           all   = 0;
+  int               i;
+  int               ret   = 0;
+  int               flags = 0;
+  int               all   = 0;
   struct FsTabEntry me;
-  FILE         *fp;
-  int           r;
+  FILE             *fp;
+  int               r;
 
   ARGBEGIN
   {

@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
-/* what every kernel does the same: the space of a filesystem is statvfs, a table of mounts is freed one way, and the two
- * numbers of a device are the macros of the system, or the split of the first unixes when it has none */
+/* what every kernel does the same: the space of a filesystem is statvfs, a table of mounts is freed
+ * one way, and the two numbers of a device are the macros of the system, or the split of the first
+ * unixes when it has none */
 #include "../source.h"
 #include "../filesystem.h"
 #include "../util.h"

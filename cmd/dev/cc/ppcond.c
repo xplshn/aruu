@@ -21,9 +21,24 @@ static const struct {
   enum tokenkind op;
   int            prec;
 } binops[] = {
-    {TLOR, 1},  {TLAND, 2}, {TBOR, 3},     {TXOR, 4},  {TBAND, 5}, {TEQL, 6},
-    {TNEQ, 6},  {TLESS, 7}, {TGREATER, 7}, {TLEQ, 7},  {TGEQ, 7},  {TSHL, 8},
-    {TSHR, 8},  {TADD, 9},  {TSUB, 9},     {TMUL, 10}, {TDIV, 10}, {TMOD, 10},
+    {TLOR, 1},
+    {TLAND, 2},
+    {TBOR, 3},
+    {TXOR, 4},
+    {TBAND, 5},
+    {TEQL, 6},
+    {TNEQ, 6},
+    {TLESS, 7},
+    {TGREATER, 7},
+    {TLEQ, 7},
+    {TGEQ, 7},
+    {TSHL, 8},
+    {TSHR, 8},
+    {TADD, 9},
+    {TSUB, 9},
+    {TMUL, 10},
+    {TDIV, 10},
+    {TMOD, 10},
 };
 
 static struct value_ ternary(struct cursor *, bool);
@@ -79,7 +94,7 @@ character(struct cursor *c, const char *s)
 static struct value_
 unary(struct cursor *c, bool live)
 {
-  struct value_ r = {0};
+  struct value_  r = {0};
   enum tokenkind k;
 
   if (c->t == c->end)
@@ -152,7 +167,7 @@ binary(struct cursor *c, int min, bool live)
     rlive = live && !(op == TLAND && !a.v) && !(op == TLOR && a.v);
     b     = binary(c, binops[i].prec + 1, rlive);
     u     = a.u || b.u;
-    x     = a.v, y = b.v;
+    x = a.v, y = b.v;
     if ((op == TDIV || op == TMOD) && !b.v) {
       if (live)
         error(c->loc, "division by zero in #if");
@@ -235,7 +250,7 @@ ternary(struct cursor *c, bool live)
   if (peekop(c) != TCOLON)
     error(c->loc, "missing ':' in #if");
   ++c->t;
-  d = ternary(c, live && !a.v);
+  d   = ternary(c, live && !a.v);
   a   = a.v ? b : d;
   a.u = b.u || d.u;
   return a;

@@ -33,7 +33,8 @@ static const struct Layout {
   const char *gap;   /* between the value of a symbol and its name */
 } layouts[] = {
     {" Offset     Info    Type                Sym. Value  Symbol's Name", 8, "   "},
-    {"    Offset             Info             Type               Symbol's Value  Symbol's Name", 16,
+    {"    Offset             Info             Type               Symbol's Value  Symbol's Name",
+     16,
      " "},
 };
 
@@ -47,16 +48,26 @@ entry(const struct Elf *e, const struct ElfSection *s, const struct Machine *mac
   char     name[48];
 
   type(machine, r.type, name, sizeof(name));
-  printf("%0*llx  %0*llx ", l->width, (unsigned long long)r.off, l->width,
-         (unsigned long long)info);
+  printf(
+      "%0*llx  %0*llx ", l->width, (unsigned long long)r.off, l->width, (unsigned long long)info
+  );
   if (r.sym && table && (table->type == SHT_SYMTAB || table->type == SHT_DYNSYM)) {
     struct ElfSymbol m = elf_symbol_in(e, table, r.sym);
 
-    printf("%-22s %0*llx%s%s", name, l->width, (unsigned long long)m.value, l->gap,
-           m.type == STT_SECTION && m.sec ? m.sec->name : m.name);
+    printf(
+        "%-22s %0*llx%s%s",
+        name,
+        l->width,
+        (unsigned long long)m.value,
+        l->gap,
+        m.type == STT_SECTION && m.sec ? m.sec->name : m.name
+    );
     if (s->type == SHT_RELA)
-      printf(" %c %llx", r.addend < 0 ? '-' : '+',
-             (unsigned long long)(r.addend < 0 ? -(uint64_t)r.addend : (uint64_t)r.addend));
+      printf(
+          " %c %llx",
+          r.addend < 0 ? '-' : '+',
+          (unsigned long long)(r.addend < 0 ? -(uint64_t)r.addend : (uint64_t)r.addend)
+      );
   } else if (s->type == SHT_RELA) {
     printf("%-34s%llx", name, (unsigned long long)r.addend);
   } else {
@@ -78,8 +89,12 @@ relocations(const char *path)
     if (!elf_is_reloc(s))
       continue;
     found = 1;
-    printf("\nRelocation section '%s' at offset 0x%llx contains %zu entries:\n", s->name,
-           (unsigned long long)s->off, elf_nrelocs(e, s));
+    printf(
+        "\nRelocation section '%s' at offset 0x%llx contains %zu entries:\n",
+        s->name,
+        (unsigned long long)s->off,
+        elf_nrelocs(e, s)
+    );
     printf("%s%s\n", layouts[e->wide].heading, s->type == SHT_RELA ? " + Addend" : "");
     for (size_t k = 0; k < elf_nrelocs(e, s); ++k)
       entry(e, s, machine, k);
@@ -98,14 +113,15 @@ main(int argc, char *argv[])
 {
   int relocs = 0;
 
-  ARGBEGIN {
-  case 'r':
-    relocs = 1;
-    break;
-  case 'W':
-    break;
-  default:
-    usage();
+  ARGBEGIN
+  {
+    case 'r':
+      relocs = 1;
+      break;
+    case 'W':
+      break;
+    default:
+      usage();
   }
   ARGEND
 

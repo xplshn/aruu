@@ -1,6 +1,7 @@
 /* see LICENSE file for copyright and license details */
 
-/* the intrinsics come from clang's own header, so only clang takes this path: aruu's cc defines the compiler version macros too */
+/* the intrinsics come from clang's own header, so only clang takes this path: aruu's cc defines the
+ * compiler version macros too */
 #if defined(__x86_64__) && defined(__clang__)
 #define BLAKE3_X86_SIMD 1
 #else
@@ -4145,11 +4146,11 @@ compress_chunks_parallel(
     uint8_t       *out
 )
 {
-  /* zeroed so that the array passed on is never read as indeterminate, which the inlined hash_many cannot
-   * prove it is not */
+  /* zeroed so that the array passed on is never read as indeterminate, which the inlined hash_many
+   * cannot prove it is not */
   const uint8_t *chunks_array[MAX_SIMD_DEGREE] = {NULL};
   size_t         input_position                = 0;
-  size_t         chunks_array_len = 0;
+  size_t         chunks_array_len              = 0;
 
   assert(0 < input_len);
   assert(input_len <= MAX_SIMD_DEGREE * BLAKE3_CHUNK_LEN);

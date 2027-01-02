@@ -65,8 +65,9 @@ string(const char *s)
 }
 
 static uint32_t
-symbol_entry(const char *name, int bind, int type, int vis, uint32_t shndx, uint64_t value,
-             uint64_t size)
+symbol_entry(
+    const char *name, int bind, int type, int vis, uint32_t shndx, uint64_t value, uint64_t size
+)
 {
   uint32_t at = string(name);
 
@@ -382,7 +383,7 @@ entry_point(void)
 static void
 file_header(uint64_t shoff, uint32_t shstrndx)
 {
-  uint8_t *p    = image.v;
+  uint8_t *p     = image.v;
   size_t   phnum = opt.relocatable ? 0 : nsegment, ehsize = wide ? 64 : 52;
 
   memcpy(p, "\177ELF", 4);
@@ -557,7 +558,7 @@ output_write(void)
   }
   shstrtab = nheaders;
   header(".shstrtab", SHT_STRTAB);
-  strtab.n = 0;
+  strtab.n                  = 0;
   reserve(&strtab, 0, 1)[0] = '\0';
   for (size_t i = 0; i < nheaders; ++i)
     headers[i].name_at = string(headers[i].name);

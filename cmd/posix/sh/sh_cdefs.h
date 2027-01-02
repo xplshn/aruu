@@ -14,7 +14,6 @@
 #ifndef SH_CDEFS_H
 #define SH_CDEFS_H
 
-
 #ifndef __printf0like
 #define __printf0like(n, m) __attribute__((__format__(__printf__, n, m)))
 #endif

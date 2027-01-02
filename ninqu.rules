@@ -1006,30 +1006,12 @@
     fi
   "))
 
-; formatting, with the tools that keep their upstream's own style left alone
+; formatting of every tracked source. what git does not track is generated, and a generator owns its layout
 (rule FMT
   (in fmt)
   (phony)
   (shell "
-    printf '  FMT cmd and shared (skipping dir tools)\n'
-    find cmd shared -type f \( -name '*.c' -o -name '*.h' \) \
-      ! -path 'cmd/posix/awk/*' \
-      ! -path 'cmd/posix/sh/*' \
-      ! -path 'cmd/posix/make/*' \
-      ! -path 'cmd/extra/yap/*' \
-      ! -path 'cmd/extra/fsck.fat/*' \
-      ! -path 'cmd/extra/fsck.ext4/*' \
-  ! -path 'cmd/posix/bc.c' \
-  -print | xargs -r clang-format -i
-  "))
-
-(rule FMT_ALL
-  (in fmt-all)
-  (phony)
-  (shell "
-  printf ' FMT cmd and shared (including dir tools)\n'
-  find cmd shared -type f \( -name '*.c' -o -name '*.h' \) -print \
-  | xargs -r clang-format -i
+  git ls-files -z 'cmd/*.[ch]' 'shared/*.[ch]' | xargs -0 clang-format -i
   "))
 
 ; box: one executable containing every enabled tool, dispatched through a table. a single-file tool just gets

@@ -43,8 +43,9 @@ find(const struct Archive *a, const char *arg)
   return i;
 }
 
-/* the member a file replaces: one that was in the archive before this command. a member this command added has no
- * header yet, so two files of one base name, such as arch/emit.o and isa/emit.o, both go in */
+/* the member a file replaces: one that was in the archive before this command. a member this
+ * command added has no header yet, so two files of one base name, such as arch/emit.o and
+ * isa/emit.o, both go in */
 static size_t
 find_old(const struct Archive *a, const char *arg)
 {
@@ -112,8 +113,14 @@ describe(const struct Member *m)
     if (!(mode & 0400 >> i))
       bits[i] = '-';
   strftime(when, sizeof(when), "%b %e %H:%M %Y", gmtime(&t));
-  printf("%s %llu/%llu %6llu %s ", bits, (unsigned long long)ar_decimal(h->uid, sizeof(h->uid)),
-         (unsigned long long)ar_decimal(h->gid, sizeof(h->gid)), (unsigned long long)m->size, when);
+  printf(
+      "%s %llu/%llu %6llu %s ",
+      bits,
+      (unsigned long long)ar_decimal(h->uid, sizeof(h->uid)),
+      (unsigned long long)ar_decimal(h->gid, sizeof(h->gid)),
+      (unsigned long long)m->size,
+      when
+  );
 }
 
 static void

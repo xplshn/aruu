@@ -1,5 +1,5 @@
-/* wide_int128.c: the 128 bit product and division of a machine with no assembly of its own for them. neither is written
- * with the operator it implements, which a compiler turns into the call */
+/* wide_int128.c: the 128 bit product and division of a machine with no assembly of its own for
+ * them. neither is written with the operator it implements, which a compiler turns into the call */
 #include <stdint.h>
 
 typedef unsigned __int128 u128;

@@ -471,7 +471,6 @@ net_set_name(const char *name, const char *newname)
   return 0;
 }
 
-
 int
 net_get_hwaddr(int fd, const char *name, unsigned char *mac, size_t n)
 {

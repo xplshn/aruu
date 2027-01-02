@@ -871,7 +871,8 @@ evalcommand(union node *cmd, int flags, struct backcmd *backcmd)
   exitstatus       = 0;
   /* add one slot at the beginning for tryexec() */
   appendarglist(&arglist, nullstr);
-  /* with no command word the assignments are made one by one, so that each sees the ones before it */
+  /* with no command word the assignments are made one by one, so that each sees the ones before it
+   */
   for (argp = cmd->ncmd.args; argp && isassignment(argp->narg.text); argp = argp->narg.next)
     ;
   assignonly = argp == NULL;

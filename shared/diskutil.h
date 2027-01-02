@@ -38,13 +38,14 @@ struct BlockDevInfo {
   struct BlockDevInfo *next;
 };
 
-int  blockdev_open(struct BlockDev *dev, const char *path, int writable);
-int  blockdev_read(struct BlockDev *dev, uint64_t sector, void *buf, size_t sector_count);
-int  blockdev_write(struct BlockDev *dev, uint64_t sector, const void *buf, size_t sector_count);
-/* len bytes from the start of sector, whatever the size of one. a table is 512 bytes and a sector may be 4096, so
- * one sector read into what holds the table would write past it. the rest of the last sector is written as zeros */
-int blockdev_read_bytes(struct BlockDev *dev, uint64_t sector, void *buf, size_t len);
-int blockdev_write_bytes(struct BlockDev *dev, uint64_t sector, const void *buf, size_t len);
+int blockdev_open(struct BlockDev *dev, const char *path, int writable);
+int blockdev_read(struct BlockDev *dev, uint64_t sector, void *buf, size_t sector_count);
+int blockdev_write(struct BlockDev *dev, uint64_t sector, const void *buf, size_t sector_count);
+/* len bytes from the start of sector, whatever the size of one. a table is 512 bytes and a sector
+ * may be 4096, so one sector read into what holds the table would write past it. the rest of the
+ * last sector is written as zeros */
+int  blockdev_read_bytes(struct BlockDev *dev, uint64_t sector, void *buf, size_t len);
+int  blockdev_write_bytes(struct BlockDev *dev, uint64_t sector, const void *buf, size_t len);
 void blockdev_close(struct BlockDev *dev);
 
 int blockdev_detect_fs(
@@ -58,11 +59,12 @@ int blockdev_detect_fs(
 );
 
 struct BlockDevInfo *blockdev_get_list(void);
-/* a source of the fstab as a path (LABEL= and UUID= looked for on the disks, anything else as it is; null when none has it), and
- * the type of the filesystem on a device as its name, in buf (null when it has none the probe knows) */
+/* a source of the fstab as a path (LABEL= and UUID= looked for on the disks, anything else as it
+ * is; null when none has it), and the type of the filesystem on a device as its name, in buf (null
+ * when it has none the probe knows) */
 const char *blockdev_resolve_source(const char *src, char *buf, size_t bufsz);
 const char *blockdev_fs_type(const char *devpath, char *buf, size_t bufsz);
-void                 blockdev_free_list(struct BlockDevInfo *list);
+void        blockdev_free_list(struct BlockDevInfo *list);
 
 /* a backend per kernel: the size of a device, rereading a table written
  * to it, and the list of disks. blockdev_probe_list opens the names most
@@ -72,21 +74,23 @@ void                 blockdev_sys_size(struct BlockDev *dev);
 void                 blockdev_sys_reread(struct BlockDev *dev);
 struct BlockDevInfo *blockdev_probe_list(void);
 
-/* what a tool that writes a disk asks of its system, a file each (blockclaim, blockconfine, blockgeom), the
- * answer of a system with none being no flag, no confinement, no device.
+/* what a tool that writes a disk asks of its system, a file each (blockclaim, blockconfine,
+ * blockgeom), the answer of a system with none being no flag, no confinement, no device.
  * claim_flags: what open(2) takes to claim a device the kernel may hold mounted, OR-ed in.
- * check_flags: the same for the checker of dev, which takes no claim on one that is only mounted read-only.
- * confine: the tool limited to what a disk tool needs, where the system can.
- * geometry: st, a device of this system, sized into dev, with where it starts and the geometry it
- * says; 0 when st is no device here. dry says nothing is written, so a mounted one stays allowed */
+ * check_flags: the same for the checker of dev, which takes no claim on one that is only mounted
+ * read-only. confine: the tool limited to what a disk tool needs, where the system can. geometry:
+ * st, a device of this system, sized into dev, with where it starts and the geometry it says; 0
+ * when st is no device here. dry says nothing is written, so a mounted one stays allowed */
 struct BlockGeom {
-  uint64_t start; /* bytes from the start of the disk */
+  uint64_t start;    /* bytes from the start of the disk */
   unsigned spt, hds; /* sectors per track and heads, 0 when unknown */
 };
 int  blockdev_claim_flags(void);
 int  blockdev_check_flags(const char *dev);
 void blockdev_confine(void);
-int  blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom);
+int  blockdev_geometry(
+     const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom
+ );
 
 /* mounting, by backend too. the flags are these whatever a kernel calls
  * them, and data is the filesystem's own options, NULL for none. a flag the

@@ -118,10 +118,10 @@ daddr_t              n_blks;
 daddr_t              n_files;
 struct ext2fs_dinode zino;
 
-static int  checkfilesys(const char *, char *, long, int);
+static int           checkfilesys(const char *, char *, long, int);
 static noreturn void usage(void);
-int         unresolved; /* a repair was refused */
-int         fatalpending; /* a fault was said and no repair has said yes since */
+int                  unresolved;   /* a repair was refused */
+int                  fatalpending; /* a fault was said and no repair has said yes since */
 
 // ?man fsck.ext4: check and repair an ext file system, on a block device or an image file
 // ?man synopsis: [-fnpy] filesystem
@@ -178,8 +178,9 @@ main(int argc, char *argv[])
   ARGEND
   if (argc != 1)
     usage();
-  /* a check that may not write is the default: what repairs asks to (-p for what is safe, -y for all) */
-  nflag = !(preen || yflag);
+  /* a check that may not write is the default: what repairs asks to (-p for what is safe, -y for
+   * all) */
+  nflag  = !(preen || yflag);
   result = checkfilesys(argv[0], NULL, 0, 0);
   return fshut(stdout, "<stdout>") ? FSCK_EXIT_CHECK_FAILED : result;
 }
@@ -305,7 +306,7 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
     sblock.e2fs.e2fs_lastfsck = t;
     sbdirty();
   }
-  left     = unresolved || fatalpending;
+  left = unresolved || fatalpending;
   ckfini(!left);
   modified = fsmodified;
   free(blockmap);
@@ -316,7 +317,8 @@ checkfilesys(const char *filesys, char *mntpt, long auxdata, int child)
   if (modified && rerun)
     printf("\n***** PLEASE RERUN FSCK *****\n");
   /* as fsck(8) says: what was repaired, and what is left, both when both */
-  return (modified ? FSCK_EXIT_CORRECTED : FSCK_EXIT_OK) | (left ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK);
+  return (modified ? FSCK_EXIT_CORRECTED : FSCK_EXIT_OK)
+         | (left ? FSCK_EXIT_UNRESOLVED : FSCK_EXIT_OK);
 }
 
 static void

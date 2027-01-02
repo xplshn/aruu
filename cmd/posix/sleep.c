@@ -18,7 +18,7 @@ int
 main(int argc, char *argv[])
 {
   struct timespec ts;
-  double seconds;
+  double          seconds;
 
   ARGBEGIN
   {

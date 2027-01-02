@@ -292,7 +292,7 @@ checkinode(ino_t inumber, struct inodesc *idesc)
   typemap[inumber] = E2IFTODT(mode);
   badblk = dupblk  = 0;
   idesc->id_number = inumber;
-  ea = xattr_inode(inumber, dp);
+  ea               = xattr_inode(inumber, dp);
   (void)ckinode(dp, idesc);
   idesc->id_entryno = (idesc->id_entryno + ea) * btodb(sblock.e2fs_bsize);
   if (inonblock(dp) != (uint32_t)idesc->id_entryno) {

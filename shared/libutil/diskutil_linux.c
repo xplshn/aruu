@@ -1,9 +1,11 @@
 /* see LICENSE file for copyright and license details */
 
-/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn, another libc ignores this */
+/* this file is for one kernel and calls what that kernel alone has: pmusl is told not to warn,
+ * another libc ignores this */
 #define _PMUSL_NO_WARN
 
-/* mount and umount2 are linux's own calls, which pmusl declares for the gnu extensions alone, as cmd/linux does */
+/* mount and umount2 are linux's own calls, which pmusl declares for the gnu extensions alone, as
+ * cmd/linux does */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -24,7 +26,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "aruu_paths.h"
-
 
 void
 blockdev_sys_size(struct BlockDev *dev)
@@ -231,20 +232,20 @@ static const struct {
   int           bit;
   unsigned long ms;
 } mountflags[] = {
-    {BLOCKDEV_RDONLY,     MS_RDONLY     },
-    {BLOCKDEV_NOSUID,     MS_NOSUID     },
-    {BLOCKDEV_NODEV,      MS_NODEV      },
-    {BLOCKDEV_NOEXEC,     MS_NOEXEC     },
-    {BLOCKDEV_NOATIME,    MS_NOATIME    },
-    {BLOCKDEV_SYNC,       MS_SYNCHRONOUS},
-    {BLOCKDEV_DIRSYNC,    MS_DIRSYNC    },
-    {BLOCKDEV_NODIRATIME, MS_NODIRATIME },
-    {BLOCKDEV_MANDLOCK,   MS_MANDLOCK   },
-    {BLOCKDEV_RELATIME,   MS_RELATIME   },
-    {BLOCKDEV_REMOUNT,    MS_REMOUNT    },
-    {BLOCKDEV_BIND,       MS_BIND       },
-    {BLOCKDEV_MOVE,       MS_MOVE       },
-    {BLOCKDEV_REC,        MS_REC        },
+    {BLOCKDEV_RDONLY, MS_RDONLY},
+    {BLOCKDEV_NOSUID, MS_NOSUID},
+    {BLOCKDEV_NODEV, MS_NODEV},
+    {BLOCKDEV_NOEXEC, MS_NOEXEC},
+    {BLOCKDEV_NOATIME, MS_NOATIME},
+    {BLOCKDEV_SYNC, MS_SYNCHRONOUS},
+    {BLOCKDEV_DIRSYNC, MS_DIRSYNC},
+    {BLOCKDEV_NODIRATIME, MS_NODIRATIME},
+    {BLOCKDEV_MANDLOCK, MS_MANDLOCK},
+    {BLOCKDEV_RELATIME, MS_RELATIME},
+    {BLOCKDEV_REMOUNT, MS_REMOUNT},
+    {BLOCKDEV_BIND, MS_BIND},
+    {BLOCKDEV_MOVE, MS_MOVE},
+    {BLOCKDEV_REC, MS_REC},
 };
 
 int

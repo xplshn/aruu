@@ -42,7 +42,7 @@ unsigned char *ar_read_file(const char *path, uint64_t *size);
 uint64_t       ar_decimal(const char *field, size_t n);
 void           ar_insert(struct Archive *, size_t at, struct Member);
 /* reads the archive at path, returns 0 when there is none */
-int  ar_load(struct Archive *, const char *path);
+int ar_load(struct Archive *, const char *path);
 /* the bytes of a member of a thin archive, from its file */
 void ar_fill(struct Member *);
 /* written aside and moved over the old one, with a symbol index when indexed */

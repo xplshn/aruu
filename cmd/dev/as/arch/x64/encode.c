@@ -33,9 +33,9 @@ putn(struct Buf *b, uint64_t v, int n)
 static void
 fixup(struct Buf *b, struct Expr *e, int size, struct Fixup f)
 {
-  f.at                          = b->n;
-  f.size                        = size;
-  f.expr                        = e;
+  f.at   = b->n;
+  f.size = size;
+  f.expr = e;
   if (f.suffix == SYM_GOTPC)
     f.skew = b->n;
   b->code->fix[b->code->nfix++] = f;
@@ -62,14 +62,15 @@ reg_of(const struct Inst *in, int class)
 
 /* vex and evex say what the legacy prefixes, rex and the escape bytes say */
 static int
-vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operand *r,
-              const struct Operand *m)
+vector_prefix(
+    const struct Inst *in, struct Buf *b, int rex, const struct Operand *r, const struct Operand *m
+)
 {
   uint32_t flags = in->form->flags;
   int      pp    = flags & F_P66 ? 1 : flags & F_PF3 ? 2 : flags & F_PF2 ? 3 : 0;
   int      map   = flags & F_3A ? 3 : flags & F_38 ? 2 : 1;
   int      vvvv  = reg_of(in, O_V) | reg_of(in, O_VR);
-  int      wide  = !!(flags & F_L1), w = !!(rex & 8), high = 0;
+  int      wide = !!(flags & F_L1), w = !!(rex & 8), high = 0;
 
   for (int i = 0; i < in->nops; ++i) {
     const struct Operand *o = &in->opr[i];
@@ -113,13 +114,15 @@ vector_prefix(const struct Inst *in, struct Buf *b, int rex, const struct Operan
 static int
 in_reg_field(int class)
 {
-  return class == O_R || class == O_X || class == O_MM || class == O_K || class == O_R32 || class == O_R64;
+  return class == O_R || class == O_X || class == O_MM || class == O_K || class == O_R32
+         || class == O_R64;
 }
 
 static int
 in_rm_field(int class)
 {
-  return (class >= O_M && class <= O_RM64) || class == O_XM || class == O_XR || class == O_MMM || class == O_KM || class == O_KR || class == O_G32 || class == O_G64 || class == O_STAR;
+  return (class >= O_M && class <= O_RM64) || class == O_XM || class == O_XR || class == O_MMM
+         || class == O_KM || class == O_KR || class == O_G32 || class == O_G64 || class == O_STAR;
 }
 
 /* the operands that go in modrm.reg and modrm.rm, -1 for none */
@@ -151,11 +154,17 @@ address_size(const struct Inst *in, const struct Operand *o)
 
 /* modrm of 16 bit addresses, which pairs bx or bp with si or di */
 static void
-modrm16(struct Buf *b, int reg, const struct Operand *o, int known, int64_t disp,
-        struct Fixup f)
+modrm16(struct Buf *b, int reg, const struct Operand *o, int known, int64_t disp, struct Fixup f)
 {
   static const int8_t pairs[][2] = {
-      {3, 6}, {3, 7}, {5, 6}, {5, 7}, {6, REG_NONE}, {7, REG_NONE}, {5, REG_NONE}, {3, REG_NONE},
+      {3, 6},
+      {3, 7},
+      {5, 6},
+      {5, 7},
+      {6, REG_NONE},
+      {7, REG_NONE},
+      {5, REG_NONE},
+      {3, REG_NONE},
   };
   int rm, mod;
 
@@ -186,7 +195,8 @@ modrm16(struct Buf *b, int reg, const struct Operand *o, int known, int64_t disp
     value(b, o->expr, 2, f);
 }
 
-// the loads, tests, arithmetic, calls and jumps through the got that a linker may rewrite to use the address itself
+// the loads, tests, arithmetic, calls and jumps through the got that a linker may rewrite to use
+// the address itself
 static int
 relaxes(const struct Form *f, int opcode)
 {
@@ -202,7 +212,7 @@ relaxes(const struct Form *f, int opcode)
 static void
 modrm(const struct Inst *in, struct Buf *b, int reg, const struct Operand *o, int scale)
 {
-  struct Fixup f = {0};
+  struct Fixup f     = {0};
   int64_t      disp  = 0;
   int          known = 1, mod, sib, ss;
 
@@ -315,14 +325,17 @@ x64_encode(const struct Inst *in, int longform, struct Code *code)
   if (mem && mem->segment)
     put(&b, mem->segment);
   /* a branch on the counter names its width as an address does */
-  if ((mem && address_size(in, mem) != in->mode / 8) || (f->flags & F_CNT && f->ext != in->mode / 8))
+  if ((mem && address_size(in, mem) != in->mode / 8)
+      || (f->flags & F_CNT && f->ext != in->mode / 8))
     put(&b, 0x67);
   /* in the order gas writes them: segment, then the size of operands, then lock and rep */
   for (int i = 0; i < in->nprefix; ++i)
     if (!locks_or_repeats(in->prefix[i]))
       put(&b, in->prefix[i]);
   /* the prefix picks the size of operands that the code does not have */
-  size66 = !vector && ((in->size == (in->mode == 16 ? 4 : 2) && !(f->flags & F_NO66)) || (f->flags & F_P66));
+  size66 =
+      !vector
+      && ((in->size == (in->mode == 16 ? 4 : 2) && !(f->flags & F_NO66)) || (f->flags & F_P66));
   if (size66)
     put(&b, 0x66);
   for (int i = 0; i < in->nprefix; ++i)

@@ -25,24 +25,24 @@ usage(void)
   eprintf("usage: %s file ...\n", argv0);
 }
 
-#define GET(S, p, s)                                                                             \
-  do {                                                                                           \
-    S h;                                                                                         \
-    memcpy(&h, p, sizeof(h));                                                                    \
-    (s)->name = h.sh_name, (s)->type = h.sh_type, (s)->flags = h.sh_flags;                       \
-    (s)->addr = h.sh_addr, (s)->off = h.sh_offset, (s)->size = h.sh_size;                        \
-    (s)->link = h.sh_link, (s)->info = h.sh_info, (s)->align = h.sh_addralign;                   \
-    (s)->entsize = h.sh_entsize;                                                                 \
+#define GET(S, p, s)                                                                               \
+  do {                                                                                             \
+    S h;                                                                                           \
+    memcpy(&h, p, sizeof(h));                                                                      \
+    (s)->name = h.sh_name, (s)->type = h.sh_type, (s)->flags = h.sh_flags;                         \
+    (s)->addr = h.sh_addr, (s)->off = h.sh_offset, (s)->size = h.sh_size;                          \
+    (s)->link = h.sh_link, (s)->info = h.sh_info, (s)->align = h.sh_addralign;                     \
+    (s)->entsize = h.sh_entsize;                                                                   \
   } while (0)
 
-#define PUT(S, p, s)                                                                             \
-  do {                                                                                           \
-    S h;                                                                                         \
-    h.sh_name = (s)->name, h.sh_type = (s)->type, h.sh_flags = (s)->flags;                       \
-    h.sh_addr = (s)->addr, h.sh_offset = (s)->off, h.sh_size = (s)->size;                        \
-    h.sh_link = (s)->link, h.sh_info = (s)->info, h.sh_addralign = (s)->align;                   \
-    h.sh_entsize = (s)->entsize;                                                                 \
-    memcpy(p, &h, sizeof(h));                                                                    \
+#define PUT(S, p, s)                                                                               \
+  do {                                                                                             \
+    S h;                                                                                           \
+    h.sh_name = (s)->name, h.sh_type = (s)->type, h.sh_flags = (s)->flags;                         \
+    h.sh_addr = (s)->addr, h.sh_offset = (s)->off, h.sh_size = (s)->size;                          \
+    h.sh_link = (s)->link, h.sh_info = (s)->info, h.sh_addralign = (s)->align;                     \
+    h.sh_entsize = (s)->entsize;                                                                   \
+    memcpy(p, &h, sizeof(h));                                                                      \
   } while (0)
 
 static int
@@ -124,12 +124,13 @@ strip(const char *path, unsigned char *in, size_t size, unsigned char **result)
   }
 
   /* section 0, the loaded ones, and the names */
-  map   = ecalloc((size_t)nsec, sizeof(*map));
-  kept  = 1;
+  map  = ecalloc((size_t)nsec, sizeof(*map));
+  kept = 1;
   for (i = 1; i < nsec; i++) {
     if (!(s[i].flags & SHF_ALLOC) && i != strx)
       continue;
-    if (s[i].name >= s[strx].size || (s[i].type != SHT_NOBITS && !inside(s[i].off, s[i].size, size))) {
+    if (s[i].name >= s[strx].size
+        || (s[i].type != SHT_NOBITS && !inside(s[i].off, s[i].size, size))) {
       free(map);
       goto bad_sections;
     }
@@ -187,7 +188,8 @@ strip(const char *path, unsigned char *in, size_t size, unsigned char **result)
     PUT(Elf32_Shdr, out + at + (uint64_t)map[strx] * shent, &str);
 
   if (wide) {
-    eh.e64.e_shoff = at, eh.e64.e_shnum = (Elf64_Half)kept, eh.e64.e_shstrndx = (Elf64_Half)map[strx];
+    eh.e64.e_shoff = at, eh.e64.e_shnum = (Elf64_Half)kept,
+    eh.e64.e_shstrndx = (Elf64_Half)map[strx];
     memcpy(out, &eh, sizeof(eh.e64));
   } else {
     eh.e32.e_shoff = (Elf32_Off)at, eh.e32.e_shnum = (Elf32_Half)kept;

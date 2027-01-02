@@ -204,10 +204,8 @@ program(Node **a, int n) /* execute an awk program */
     if (isexit(x))
       return (True);
     if (isjump(x))
-      FATAL(
-          "illegal break, continue, next or nextfile from "
-          "BEGIN"
-      );
+      FATAL("illegal break, continue, next or nextfile from "
+            "BEGIN");
     tempfree(x);
   }
   if (a[1] || a[2])
@@ -223,10 +221,8 @@ ex:
   if (a[2]) { /* END */
     x = execute(a[2]);
     if (isbreak(x) || isnext(x) || iscont(x))
-      FATAL(
-          "illegal break, continue, next or nextfile from "
-          "END"
-      );
+      FATAL("illegal break, continue, next or nextfile from "
+            "END");
     tempfree(x);
   }
 ex1:
@@ -644,10 +640,8 @@ u8_isutf(const char *s)
     ret = 2; /* 110xxxxx 10xxxxxx */
   } else if (n >= 3 && ((c >> 4) & 0xF) == 0xE && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80) {
     ret = 3; /* 1110xxxx 10xxxxxx 10xxxxxx */
-  } else if (
-      n >= 4 && ((c >> 3) & 0x1F) == 0x1E && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80
-      && (s[3] & 0xC0) == 0x80
-  ) {
+  } else if (n >= 4 && ((c >> 3) & 0x1F) == 0x1E && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80
+             && (s[3] & 0xC0) == 0x80) {
     ret = 4; /* 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx */
   } else {
     ret = 0;
@@ -678,10 +672,8 @@ u8_rune(int *rune, const char *s)
     *rune = ((c & 0xF) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);
     /* 1110xxxx 10xxxxxx 10xxxxxx */
     ret = 3;
-  } else if (
-      n >= 4 && ((c >> 3) & 0x1F) == 0x1E && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80
-      && (s[3] & 0xC0) == 0x80
-  ) {
+  } else if (n >= 4 && ((c >> 3) & 0x1F) == 0x1E && (s[1] & 0xC0) == 0x80 && (s[2] & 0xC0) == 0x80
+             && (s[3] & 0xC0) == 0x80) {
     *rune = ((c & 0x7) << 18) | ((s[1] & 0x3F) << 12) | ((s[2] & 0x3F) << 6) | (s[3] & 0x3F);
     /* 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx */
     ret = 4;

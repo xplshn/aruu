@@ -88,10 +88,10 @@ size_t msg_count(
     char *buf, size_t size, long count, const char *one, const char *many, const char *const *values
 );
 
-/* a reason or a word written elsewhere in english, as a failure's is, in the locale: found among the
- * messages of d (NULL for none) and the errno strings by its english, exact or with the values the
- * english names. lines, reasons joined by "; " and "what: why" are read side by side. text itself when
- * nothing of it reads so, else the message, or buf with it put together */
+/* a reason or a word written elsewhere in english, as a failure's is, in the locale: found among
+ * the messages of d (NULL for none) and the errno strings by its english, exact or with the values
+ * the english names. lines, reasons joined by "; " and "what: why" are read side by side. text
+ * itself when nothing of it reads so, else the message, or buf with it put together */
 const char *msg_reason(char *buf, size_t size, struct msg_domain *d, const char *text);
 
 /* a plain number (digits, a point, a sign, anything after them) as the locale writes it: 12,345.5

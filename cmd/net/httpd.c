@@ -225,11 +225,9 @@ handle_connection(void)
       return;
     }
 
-    printf(
-        "HTTP/1.1 200 OK\r\n"
-        "Content-Type: text/html; charset=UTF-8\r\n"
-        "Connection: close\r\n\r\n"
-    );
+    printf("HTTP/1.1 200 OK\r\n"
+           "Content-Type: text/html; charset=UTF-8\r\n"
+           "Connection: close\r\n\r\n");
     printf("<html><head><title>Index of %s</title></head><body>\n", path);
     printf("<h3>Index of %s</h3><hr><pre>\n", path);
 

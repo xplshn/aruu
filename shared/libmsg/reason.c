@@ -8,7 +8,7 @@
 #include "../msg.h"
 #include "errno_msg.h"
 
-#define REASON_PART 512
+#define REASON_PART  512
 #define REASON_DEPTH 8
 
 /* one value of a template in the text: why when a colon goes before it, a reason itself */
@@ -65,14 +65,14 @@ reads_as(const char *en, const char *text, size_t len, struct span *at, size_t *
   }
 }
 
-/* the message of d the len bytes of text read as, the one with the most words of its own: its place,
- * or -1 */
+/* the message of d the len bytes of text read as, the one with the most words of its own: its
+ * place, or -1 */
 static int
 best(struct msg_domain *d, const char *text, size_t len, struct span *at)
 {
   struct span try[MSG_VALUES];
-  size_t literal, most = 0;
-  int    found = -1, i;
+  size_t      literal, most = 0;
+  int         found = -1, i;
 
   for (i = 0; d && i < d->n; i++) {
     memset(try, 0, sizeof try);
@@ -85,18 +85,19 @@ best(struct msg_domain *d, const char *text, size_t len, struct span *at)
   return found;
 }
 
-/* text of len bytes into buf in the locale. false when nothing of it is known, buf then as it came */
+/* text of len bytes into buf in the locale. false when nothing of it is known, buf then as it came
+ */
 static bool
 worded(char *buf, size_t size, struct msg_domain *d, const char *text, size_t len, int depth)
 {
-  char        values[MSG_VALUES][REASON_PART], head[REASON_PART], tail[REASON_PART];
+  char                     values[MSG_VALUES][REASON_PART], head[REASON_PART], tail[REASON_PART];
   static const char *const seps[] = {"\n", "; ", ": "};
-  const char *put[MSG_VALUES], *cut, *sep;
-  struct span at[MSG_VALUES];
-  struct msg_domain *in = d;
-  size_t      skip;
-  bool        one, other;
-  int         i, k;
+  const char              *put[MSG_VALUES], *cut, *sep;
+  struct span              at[MSG_VALUES];
+  struct msg_domain       *in = d;
+  size_t                   skip;
+  bool                     one, other;
+  int                      i, k;
 
   if ((i = best(in, text, len, at)) < 0)
     i = best(in = &msg_errno, text, len, at);

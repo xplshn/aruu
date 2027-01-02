@@ -173,8 +173,8 @@ setjobctl(int on)
   if (on == jobctl || rootshell == 0)
     return;
   if (on) {
-    /* a shell that is init has no terminal until it takes the console, and takes it only to control jobs: a script
-     * run as init leaves it to what it starts */
+    /* a shell that is init has no terminal until it takes the console, and takes it only to control
+     * jobs: a script run as init leaves it to what it starts */
     if (rootpid == 1)
       (void)takectty(STDIN_FILENO, 0);
     if (ttyfd != -1)
@@ -1220,10 +1220,8 @@ dowait(int mode, struct job *job)
   INTON;
   if (!thisjob || thisjob->state == 0)
     ;
-  else if (
-      (!rootshell || !iflag || thisjob == job) && thisjob->foreground
-      && thisjob->state != JOBSTOPPED
-  ) {
+  else if ((!rootshell || !iflag || thisjob == job) && thisjob->foreground
+           && thisjob->state != JOBSTOPPED) {
     sig      = 0;
     coredump = 0;
     for (sp = thisjob->ps; sp < thisjob->ps + thisjob->nprocs; sp++)

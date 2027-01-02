@@ -428,9 +428,8 @@ show(const struct procinfo *p, void *arg)
     if (i == nchosen - 1)
       at += (size_t)snprintf(line + at, sizeof line - at, "%s%s", i ? " " : "", cell);
     else
-      at += (size_t)snprintf(
-          line + at, sizeof line - at, "%s%*s", i ? " " : "", chosen[i]->width, cell
-      );
+      at += (size_t
+      )snprintf(line + at, sizeof line - at, "%s%*s", i ? " " : "", chosen[i]->width, cell);
     if (at >= sizeof line)
       at = sizeof line - 1;
   }
@@ -457,8 +456,8 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char          *name;
-  int            i;
+  char *name;
+  int   i;
 
   ARGBEGIN
   {
@@ -579,9 +578,8 @@ main(int argc, char *argv[])
       if (i == nchosen - 1)
         at += (size_t)snprintf(head + at, sizeof head - at, "%s%s", i ? " " : "", headers[i]);
       else
-        at += (size_t)snprintf(
-            head + at, sizeof head - at, "%s%*s", i ? " " : "", chosen[i]->width, headers[i]
-        );
+        at += (size_t
+        )snprintf(head + at, sizeof head - at, "%s%*s", i ? " " : "", chosen[i]->width, headers[i]);
       if (at >= sizeof head)
         at = sizeof head - 1;
     }

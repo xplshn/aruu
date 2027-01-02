@@ -184,8 +184,8 @@ struct MagicLine {
   regex_t         *rx;    /* compiled lazily on first use */
   union MagicValue value;
   char             desc[MG_DESCLEN];
-  const char      *mime;   /* never NULL once loaded: in the file, or in the text source's table */
-  struct MagicDb  *db;     /* the database and the record's number in it, which key its regexes */
+  const char      *mime; /* never NULL once loaded: in the file, or in the text source's table */
+  struct MagicDb  *db;   /* the database and the record's number in it, which key its regexes */
   uint32_t         index;
 };
 
@@ -203,8 +203,8 @@ struct MagicRx {
 
 /* the mime types of a text source, each kept once; a compiled file names them in place */
 struct MimeTab {
-  char  **s;
-  size_t  n, cap;
+  char **s;
+  size_t n, cap;
 };
 
 /* one loaded database: set 0 holds the tests, set 1 the named tests. a
@@ -222,12 +222,12 @@ struct MagicDb {
   struct MagicRx      *rx; /* by record number, allocated when the first regex is compiled */
   /* by record number, for a mapped file: a record read twice is kept decoded,
    * so one file costs few records and many files decode each at most twice */
-  struct MagicLine   **kept;
-  uint8_t             *seen;
-  uint16_t            *cont; /* the continuation count plus one, 0 until read */
-  struct MagicName    *names; /* the named tests of set 1, in record order */
-  size_t               nnames;
-  struct MagicDb      *next;
+  struct MagicLine **kept;
+  uint8_t           *seen;
+  uint16_t          *cont;  /* the continuation count plus one, 0 until read */
+  struct MagicName  *names; /* the named tests of set 1, in record order */
+  size_t             nnames;
+  struct MagicDb    *next;
 };
 
 /* records first..first+n-1 of a set, decoded when a match reads them. the
@@ -235,10 +235,10 @@ struct MagicDb {
  * match holds at once never share one, and a match never holds a set decoded */
 #define MG_WINDOW 32
 struct MagicCursor {
-  struct MagicDb   *db;
-  size_t            set, first, n;
-  size_t            tag[MG_WINDOW]; /* the record number a slot holds, plus one */
-  struct MagicLine  win[MG_WINDOW];
+  struct MagicDb  *db;
+  size_t           set, first, n;
+  size_t           tag[MG_WINDOW]; /* the record number a slot holds, plus one */
+  struct MagicLine win[MG_WINDOW];
 };
 
 /* a top level test and its continuations, and how far into a file they
@@ -318,23 +318,23 @@ void   mg_index_free(struct MagicIndex *);
 size_t mg_index_pick(const struct MagicIndex *, const char *, size_t **, long long *);
 size_t mg_index_probe(struct MagicRun *, unsigned char *, size_t, size_t, size_t *);
 /* mgload.c */
-int      mg_load(struct Magic *, const char *);
+int mg_load(struct Magic *, const char *);
 
-/* the posix locale for the length of a pass: mg_locale_enter returns what mg_locale_leave puts back. where the
-   system has no locale per thread (mglocale_nbsd.c) the process locale is the one used, which is posix until a
-   program sets another */
-locale_t mg_locale_enter(struct Magic *);
-void     mg_locale_leave(struct Magic *, locale_t);
-void     mg_free(struct MagicDb *);
+/* the posix locale for the length of a pass: mg_locale_enter returns what mg_locale_leave puts
+   back. where the system has no locale per thread (mglocale_nbsd.c) the process locale is the one
+   used, which is posix until a program sets another */
+locale_t            mg_locale_enter(struct Magic *);
+void                mg_locale_leave(struct Magic *, locale_t);
+void                mg_free(struct MagicDb *);
 struct MagicCursor *mg_open(struct MagicDb *, size_t, size_t, size_t);
-struct MagicLine *mg_at(struct MagicCursor *, size_t);
-int                mg_cont(struct MagicCursor *, size_t);
-int                mg_type(struct MagicCursor *, size_t);
-void              mg_close(struct MagicCursor *);
-int               mg_rx_keep(const struct MagicLine *);
-int      mg_isstring(int);
-size_t   mg_typesize(int);
-uint64_t mg_signextend(const struct MagicLine *, uint64_t);
+struct MagicLine   *mg_at(struct MagicCursor *, size_t);
+int                 mg_cont(struct MagicCursor *, size_t);
+int                 mg_type(struct MagicCursor *, size_t);
+void                mg_close(struct MagicCursor *);
+int                 mg_rx_keep(const struct MagicLine *);
+int                 mg_isstring(int);
+size_t              mg_typesize(int);
+uint64_t            mg_signextend(const struct MagicLine *, uint64_t);
 
 /* mgmatch.c */
 int    mg_softmagic(struct MagicRun *, const struct MagicBuf *, int, int);

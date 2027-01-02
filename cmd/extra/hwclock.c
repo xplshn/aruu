@@ -38,7 +38,7 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  struct timeval tv = {0};
+  struct timeval tv  = {0};
   char          *dev = NULL;
   time_t         t;
   int            rflag = 0;

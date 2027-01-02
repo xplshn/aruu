@@ -22,7 +22,8 @@ usage(void)
   eprintf("usage: %s [-dqtu] [-p directory] [--tmpdir[=directory]] [template]\n", argv0);
 }
 
-/* fills the run of n at at with random letters until a file, or a directory, of that name is made */
+/* fills the run of n at at with random letters until a file, or a directory, of that name is made
+ */
 static int
 create(char *path, size_t at, size_t n, int isdir)
 {
@@ -57,8 +58,8 @@ create(char *path, size_t at, size_t n, int isdir)
 int
 main(int argc, char *argv[])
 {
-  int         dflag = 0, pflag = 0, qflag = 0, tflag = 0, uflag = 0;
-  char       *template = "tmp.XXXXXXXXXX", *pdir = NULL, *env, path[PATH_MAX];
+  int dflag = 0, pflag = 0, qflag = 0, tflag = 0, uflag = 0;
+  char *template = "tmp.XXXXXXXXXX", *pdir = NULL, *env, path[PATH_MAX];
   const char *dir, *x, *base;
   size_t      len, at, n;
 

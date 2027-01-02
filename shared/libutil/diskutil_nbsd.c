@@ -37,23 +37,25 @@ blockdev_get_list(void)
 /* the filesystem type this backend mounts, and the argument structure it takes */
 #define NBSD_FS_FFS "ffs"
 
-/* the flags mount(2) takes here, one for one. MNT_UPDATE is a remount: NetBSD replaces the updatable flags with the
- * ones given, so a remount is given the whole state of the mount, as mount.c builds it */
+/* the flags mount(2) takes here, one for one. MNT_UPDATE is a remount: NetBSD replaces the
+ * updatable flags with the ones given, so a remount is given the whole state of the mount, as
+ * mount.c builds it */
 static const struct {
   int bit;
   int mnt;
 } mountflags[] = {
-    {BLOCKDEV_RDONLY,  MNT_RDONLY     },
-    {BLOCKDEV_NOSUID,  MNT_NOSUID     },
-    {BLOCKDEV_NODEV,   MNT_NODEV      },
-    {BLOCKDEV_NOEXEC,  MNT_NOEXEC     },
-    {BLOCKDEV_NOATIME, MNT_NOATIME    },
-    {BLOCKDEV_SYNC,    MNT_SYNCHRONOUS},
-    {BLOCKDEV_REMOUNT, MNT_UPDATE     },
+    {BLOCKDEV_RDONLY, MNT_RDONLY},
+    {BLOCKDEV_NOSUID, MNT_NOSUID},
+    {BLOCKDEV_NODEV, MNT_NODEV},
+    {BLOCKDEV_NOEXEC, MNT_NOEXEC},
+    {BLOCKDEV_NOATIME, MNT_NOATIME},
+    {BLOCKDEV_SYNC, MNT_SYNCHRONOUS},
+    {BLOCKDEV_REMOUNT, MNT_UPDATE},
 };
 
-/* only ffs is mounted: the other types take argument structures this backend does not have, and a bind takes its
- * own, so each of those is EINVAL and nothing is done. NetBSD takes no filesystem options as text, so data is too */
+/* only ffs is mounted: the other types take argument structures this backend does not have, and a
+ * bind takes its own, so each of those is EINVAL and nothing is done. NetBSD takes no filesystem
+ * options as text, so data is too */
 int
 blockdev_mount(const char *dev, const char *dir, const char *fstype, int flags, const char *data)
 {

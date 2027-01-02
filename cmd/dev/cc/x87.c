@@ -99,9 +99,9 @@ compare(struct func *f, const char *set, struct value *under, struct value *top)
 {
   static const char *const head = "fldt %1\n\tfldt %2\n\tfucomip %%st(1), %%st\n\t"
                                   "fstp %%st(0)\n\t";
-  struct value *byte = funcslot(f, 4, 4);
-  size_t        n    = strlen(head) + strlen(set) + 1;
-  char         *tmpl = xmalloc(n);
+  struct value            *byte = funcslot(f, 4, 4);
+  size_t                   n    = strlen(head) + strlen(set) + 1;
+  char                    *tmpl = xmalloc(n);
 
   snprintf(tmpl, n, "%s%s", head, set);
   funcasmops(f, tmpl, "cc", (struct value *[]){byte, under, top}, 3);
@@ -200,9 +200,7 @@ x87convert(struct func *f, struct type *dst, struct type *src, struct value *v)
     /* read as signed, one with its top bit set comes out 2^64 short */
     big = power(f, funcinst(f, ISHR, 'l', v, mkintconst(63)), FLOAT_2P64);
     r   = slot(f);
-    funcasmops(
-        f, "fildll %1\n\tfadds %2\n\tfstpt %0", "", (struct value *[]){r, tmp, big}, 3
-    );
+    funcasmops(f, "fildll %1\n\tfadds %2\n\tfstpt %0", "", (struct value *[]){r, tmp, big}, 3);
     return r;
   }
   if (dst->kind == TYPEBOOL)
@@ -216,16 +214,12 @@ x87convert(struct func *f, struct type *dst, struct type *src, struct value *v)
         (struct value *[]){tmp, v},
         2
     );
-    return funcinst(
-        f, dst->size == 4 ? ILOADS : ILOADD, dst->size == 4 ? 's' : 'd', tmp, NULL
-    );
+    return funcinst(f, dst->size == 4 ? ILOADS : ILOADD, dst->size == 4 ? 's' : 'd', tmp, NULL);
   }
   if (dst->u.arith.issigned || dst->size < 8)
     return funcconvert(f, dst, &typellong, tointeger(f, v));
   /* from 2^63 up it is converted that much lower and the top bit put back */
-  big = funcinst(
-      f, IEXTUW, 'l', x87binary(f, TGEQ, v, x87constant(f, 0x1p63L)), NULL
-  );
+  big = funcinst(f, IEXTUW, 'l', x87binary(f, TGEQ, v, x87constant(f, 0x1p63L)), NULL);
   tmp = slot(f);
   funcasmops(
       f,

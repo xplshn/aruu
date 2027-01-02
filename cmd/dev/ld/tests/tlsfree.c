@@ -34,8 +34,9 @@ sum(void)
 void
 _start(void)
 {
-  const struct Segment *s = (const void *)(__ehdr_start + *(const unsigned long *)(__ehdr_start + PHOFF));
-  unsigned              n = *(const unsigned short *)(__ehdr_start + PHNUM);
+  const struct Segment *s =
+      (const void *)(__ehdr_start + *(const unsigned long *)(__ehdr_start + PHOFF));
+  unsigned n = *(const unsigned short *)(__ehdr_start + PHNUM);
 
   for (unsigned i = 0; i < n; ++i)
     if (s[i].type == PT_TLS_)

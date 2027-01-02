@@ -84,7 +84,12 @@ net_mask_prefix(const unsigned char mask[4])
 }
 
 int
-net_drop_lease(const char *name, const unsigned char client[4], const unsigned char mask[4], const unsigned char router[4])
+net_drop_lease(
+    const char         *name,
+    const unsigned char client[4],
+    const unsigned char mask[4],
+    const unsigned char router[4]
+)
 {
   static const unsigned char none[4];
   struct NetAddrEntry        e;
@@ -94,7 +99,7 @@ net_drop_lease(const char *name, const unsigned char client[4], const unsigned c
   memset(&r, 0, sizeof r);
   r.family = r.gw.family = r.dst.family = AF_INET;
   r.metric = r.mtu = r.proto = -1;
-  r.type = 1;
+  r.type                     = 1;
   memcpy(r.gw.b, router, 4);
   strlcpy(r.dev, name, sizeof r.dev);
   /* a system that took the route along with something else has none to remove */
@@ -102,9 +107,9 @@ net_drop_lease(const char *name, const unsigned char client[4], const unsigned c
     rc = -1;
   memset(&e, 0, sizeof e);
   e.family = e.local.family = AF_INET;
-  e.index  = if_nametoindex(name);
-  e.prefix = net_mask_prefix(mask);
-  e.scope  = -1;
+  e.index                   = if_nametoindex(name);
+  e.prefix                  = net_mask_prefix(mask);
+  e.scope                   = -1;
   memcpy(e.local.b, client, 4);
   if (!e.index || net_addr_change(NET_CHANGE_DEL, &e) < 0)
     rc = -1;

@@ -167,7 +167,8 @@ map_new(const char *name)
 #define KV_DEPTH_MAX 32
 static int depth;
 
-/* the first ':' of a reference that is not inside one nested in it, so $(MAP:$(a_$(B:c))) splits once */
+/* the first ':' of a reference that is not inside one nested in it, so $(MAP:$(a_$(B:c))) splits
+ * once */
 static char *
 top_colon(char *name)
 {
@@ -210,8 +211,8 @@ kv_expand(const char *s)
       close = find_dollar_close(inner);
 
       if (close) {
-        char  *name = estrndup(inner, (size_t)(close - inner));
-        char  *colon;
+        char *name = estrndup(inner, (size_t)(close - inner));
+        char *colon;
 
         colon = top_colon(name);
         if (colon) {
@@ -219,10 +220,10 @@ kv_expand(const char *s)
           char       *keypart;
           struct Map *m;
           size_t      mnl = (size_t)(colon - name);
-          mapname      = estrndup(name, mnl);
-          m            = map_find(mapname);
+          mapname         = estrndup(name, mnl);
+          m               = map_find(mapname);
           free(mapname);
-          keypart      = kv_expand(colon + 1);
+          keypart = kv_expand(colon + 1);
           if (m) {
             char *raw = kv_get_raw(&m->entries, keypart);
             if (raw)

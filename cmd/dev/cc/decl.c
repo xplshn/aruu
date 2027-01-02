@@ -77,8 +77,8 @@ enum funcspec {
 /* a member as it was written: the layout waits for the closing brace, since
  * an attribute after it may pack the whole */
 struct field {
-  struct qualtype    type;
-  char              *name;
+  struct qualtype type;
+  char           *name;
   /* of _Alignas and of the aligned attribute */
   int                specalign, aligned;
   unsigned long long width;
@@ -149,8 +149,8 @@ storageclass(enum storageclass *sc)
   }
   if (!sc)
     error(&tok.loc, "storage class not allowed in this declaration");
-  /* what each one that is there already may stand with. auto goes with static where the type is inferred,
-   * which the declaration checks */
+  /* what each one that is there already may stand with. auto goes with static where the type is
+   * inferred, which the declaration checks */
   allowed = (enum storageclass) ~SCNONE;
   if (*sc & SCTYPEDEF)
     allowed = SCNONE;
@@ -226,11 +226,10 @@ funcspec(enum funcspec *fs)
   return 1;
 }
 
-static void            structdecl(struct scope *, struct structbuilder *);
-static void            addmember(struct structbuilder *, const struct field *);
-static struct qualtype declspecs(
-    struct scope *, enum storageclass *, enum funcspec *, int *, struct attr *
-);
+static void structdecl(struct scope *, struct structbuilder *);
+static void addmember(struct structbuilder *, const struct field *);
+static struct qualtype
+declspecs(struct scope *, enum storageclass *, enum funcspec *, int *, struct attr *);
 
 /* the integer of a width, for the mode attribute and packed enums */
 static struct type *
@@ -520,8 +519,7 @@ tagspec(struct scope *s, struct attr *declattr)
       if (a.kind & ATTRPACKED && !t->base) {
         /* the smallest integer that holds every value */
         for (i = 1; i < 8; i *= 2) {
-          if (min ? min <= 1ull << (i * 8 - 1) && max < 1ull << (i * 8 - 1)
-                  : max < 1ull << i * 8)
+          if (min ? min <= 1ull << (i * 8 - 1) && max < 1ull << (i * 8 - 1) : max < 1ull << i * 8)
             break;
         }
         t->base = inttype(i, min != 0, &a.loc);
@@ -565,9 +563,7 @@ tagspec(struct scope *s, struct attr *declattr)
 
 /* 6.7 declarations */
 static struct qualtype
-declspecs(
-    struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align, struct attr *a
-)
+declspecs(struct scope *s, enum storageclass *sc, enum funcspec *fs, int *align, struct attr *a)
 {
   struct type       *t, *other;
   struct decl       *d;
@@ -575,11 +571,11 @@ declspecs(
   enum typespec      ts = SPECNONE;
   enum typequal      tq = QUALNONE;
   enum tokenkind     op;
-  int                ntypes = 0;
+  int                ntypes    = 0;
   int                typealign = 0;
   unsigned long long i, bits;
   struct expr       *typeofexpr = NULL;
-  struct attr        none = {0};
+  struct attr        none       = {0};
 
   t = NULL;
   if (sc)
@@ -980,10 +976,12 @@ declaratortypes(
           }
           if (tok.kind == TRPAREN)
             break;
-          if (tok.kind >= TIDENT && !istypename(s, tokenstr(tok.kind)) && (kr || t->u.func.nparam == 0)) {
-            /* 6.7.5.3p3 an identifier list: the types come from the declaration list of a definition */
-            kr = true;
-            d  = mkdecl(tokenstr(tok.kind), DECLOBJECT, NULL, QUALNONE, LINKNONE);
+          if (tok.kind >= TIDENT && !istypename(s, tokenstr(tok.kind))
+              && (kr || t->u.func.nparam == 0)) {
+            /* 6.7.5.3p3 an identifier list: the types come from the declaration list of a
+             * definition */
+            kr               = true;
+            d                = mkdecl(tokenstr(tok.kind), DECLOBJECT, NULL, QUALNONE, LINKNONE);
             d->u.obj.storage = SDAUTO;
             next();
           } else {
@@ -1154,7 +1152,8 @@ declarator(
                   "array length must be "
                   "non-negative"
               );
-            if (!constfits(e) || (base.type->size && e->u.constant.u > ULLONG_MAX / base.type->size))
+            if (!constfits(e)
+                || (base.type->size && e->u.constant.u > ULLONG_MAX / base.type->size))
               error(
                   &tok.loc,
                   "array length "
@@ -1204,9 +1203,7 @@ parameter(struct scope *s)
         "storage-class specifier"
     );
   t = declarator(s, t, &name, &a, NULL, true);
-  attrallow(
-      &a, ATTRMODE | ATTRVECTOR | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter"
-  );
+  attrallow(&a, ATTRMODE | ATTRVECTOR | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter");
   applytype(&t, &a);
   t.type           = typeadjust(t.type, &t.qual);
   d                = mkdecl(name, DECLOBJECT, t.type, t.qual, LINKNONE);
@@ -1214,13 +1211,13 @@ parameter(struct scope *s)
   return d;
 }
 
-/* the declaration list of a definition whose parameters are an identifier list (6.9.1p6): each name takes its
- * type here, promoted as an argument is, since the call passes it so (6.9.1p7). a name that is not declared,
- * declared twice or not a parameter is an error */
+/* the declaration list of a definition whose parameters are an identifier list (6.9.1p6): each name
+ * takes its type here, promoted as an argument is, since the call passes it so (6.9.1p7). a name
+ * that is not declared, declared twice or not a parameter is an error */
 static void
 krdecls(struct scope *s, struct type *t)
 {
-  struct qualtype qt, base;
+  struct qualtype   qt, base;
   enum storageclass sc;
   struct attr       a;
   struct decl      *d;
@@ -1250,9 +1247,9 @@ krdecls(struct scope *s, struct type *t)
           &a, ATTRMODE | ATTRVECTOR | ATTRALIGNED | ATTRNORETURN | ATTRUSED, "on a parameter"
       );
       applytype(&qt, &a);
-      qt.type      = typeadjust(qt.type, &qt.qual);
-      d->type      = typepromote(qt.type, -1u);
-      d->qual      = qt.qual;
+      qt.type        = typeadjust(qt.type, &qt.qual);
+      d->type        = typepromote(qt.type, -1u);
+      d->qual        = qt.qual;
       d->u.obj.align = d->type->align;
       if (!consume(TCOMMA))
         break;
@@ -1275,8 +1272,8 @@ addmember(struct structbuilder *b, const struct field *f)
   unsigned long long width = f->width;
   int                limit = b->limit;
   /* a limit of one byte packs bit-fields too */
-  bool               pack  = b->pack || f->packed || limit == 1;
-  struct type   *t = b->type;
+  bool           pack = b->pack || f->packed || limit == 1;
+  struct type   *t    = b->type;
   struct member *m;
   size_t         end;
 
@@ -1446,9 +1443,12 @@ structdecl(struct scope *s, struct structbuilder *b)
           "least one member"
       );
     attrallow(&specattr, ATTRPACKED | ATTRALIGNED, "on a member");
-    f = (struct field){.type = base, .specalign = align, .width = -1,
-                       .aligned = specattr.align, .packed = specattr.kind & ATTRPACKED,
-                       .loc = tok.loc};
+    f                                               = (struct field){.type      = base,
+                                                                     .specalign = align,
+                                                                     .width     = -1,
+                                                                     .aligned   = specattr.align,
+                                                                     .packed    = specattr.kind & ATTRPACKED,
+                                                                     .loc       = tok.loc};
     *(struct field *)arrayadd(&b->fields, sizeof f) = f;
     next();
     return;
@@ -1460,7 +1460,7 @@ structdecl(struct scope *s, struct structbuilder *b)
     } else {
       mt = declarator(s, base, &name, &a, NULL, false);
     }
-    f = (struct field){.specalign = align, .name = name, .loc = tok.loc};
+    f     = (struct field){.specalign = align, .name = name, .loc = tok.loc};
     width = -1;
     if (consume(TCOLON)) {
       width = intconstexpr(s, false);
@@ -1468,13 +1468,14 @@ structdecl(struct scope *s, struct structbuilder *b)
     }
     attrallow(
         &a,
-        ATTRPACKED | ATTRALIGNED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRUSED, "on a member"
+        ATTRPACKED | ATTRALIGNED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRUSED,
+        "on a member"
     );
     applytype(&mt, &a);
-    f.type    = mt;
-    f.width   = width;
-    f.aligned = a.align;
-    f.packed  = a.kind & ATTRPACKED;
+    f.type                                          = mt;
+    f.width                                         = width;
+    f.aligned                                       = a.align;
+    f.packed                                        = a.kind & ATTRPACKED;
     *(struct field *)arrayadd(&b->fields, sizeof f) = f;
     if (tok.kind == TSEMICOLON)
       break;
@@ -1630,7 +1631,8 @@ defineobj(struct decl *d, struct init *init, bool hasinit, struct func *f)
   d->defined = true;
 }
 
-/* the initializer of a constexpr object is constant, and a scalar one is its value wherever it is named */
+/* the initializer of a constexpr object is constant, and a scalar one is its value wherever it is
+ * named */
 static void
 constexprinit(struct decl *d, struct init *init)
 {
@@ -1781,7 +1783,8 @@ decl(struct scope *s, struct func *f)
               name
           );
         attrallow(
-            &a, ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRTRANSPARENT,
+            &a,
+            ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRTRANSPARENT,
             "on a typedef"
         );
         transparent(t, a.kind);
@@ -1849,8 +1852,8 @@ decl(struct scope *s, struct func *f)
           attrallow(
               &a,
               ATTRALIGNED | ATTRPACKED | ATTRMODE | ATTRVECTOR | ATTRNORETURN | ATTRSECTION
-                  | ATTRWEAK
-                  | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED | ATTRRETAIN,
+                  | ATTRWEAK | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED
+                  | ATTRRETAIN,
               "on a static object"
           );
           symbolattrs(d, &a);
@@ -1880,9 +1883,7 @@ decl(struct scope *s, struct func *f)
           if (autoinit) {
             if (d->u.obj.storage != SDAUTO)
               autoinit = eval(autoinit);
-            init = mkinit(
-                0, d->type->size, (struct bitfield){0}, exprassign(autoinit, d->type)
-            );
+            init = mkinit(0, d->type->size, (struct bitfield){0}, exprassign(autoinit, d->type));
           } else {
             /* the initializer may name the address of what it initializes, in
              * code that is emitted as it is read */
@@ -1929,8 +1930,8 @@ decl(struct scope *s, struct func *f)
         attrallow(
             &a,
             ATTRALIGNED | ATTRNORETURN | ATTRSECTION | ATTRCONSTRUCTOR | ATTRDESTRUCTOR | ATTRWEAK
-                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED | ATTRRETAIN | ATTRGNUINLINE
-                | ATTRALWAYSINLINE | ATTRNOINLINE | ATTRNOGUARD,
+                | ATTRHIDDEN | ATTRVISDEFAULT | ATTRPROTECTED | ATTRALIAS | ATTRUSED | ATTRRETAIN
+                | ATTRGNUINLINE | ATTRALWAYSINLINE | ATTRNOINLINE | ATTRNOGUARD,
             "on a function"
         );
         d        = declcommon(s, kind, name, asmname, t, tq, sc, prior);
@@ -1965,7 +1966,8 @@ decl(struct scope *s, struct func *f)
           f = mkfunc(d, name, t, s);
           /* nothing else can be linked in its place */
           final = !(d->attrs & ATTRWEAK)
-                  && (d->linkage == LINKINTERN || direct || pieflag || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
+                  && (d->linkage == LINKINTERN || direct || pieflag
+                      || d->attrs & (ATTRHIDDEN | ATTRPROTECTED));
           if (peek(TRBRACE))
             d->u.func.isempty = t->base == &typevoid && final;
           else
@@ -2013,7 +2015,8 @@ symbolattrs(struct decl *d, const struct attr *a)
    * or protected one is in this program, so is reached directly */
   if (direct && d->linkage == LINKEXTERN && a->kind & ATTRWEAK)
     valueextern(d->value, true);
-  else if (d->linkage == LINKEXTERN && d->attrs & (ATTRHIDDEN | ATTRPROTECTED) && !(d->attrs & ATTRWEAK))
+  else if (d->linkage == LINKEXTERN && d->attrs & (ATTRHIDDEN | ATTRPROTECTED)
+           && !(d->attrs & ATTRWEAK))
     valueextern(d->value, false);
 }
 

@@ -259,8 +259,7 @@ dircheck(struct inodesc *idesc, struct ext2fs_direct *dp)
     if (dp->e2d_type != 0)
       return (1);
   size = EXT2FS_DIRSIZ(dp->e2d_namlen);
-  if (
-      reclen < size || idesc->id_filesize < size /* ||
+  if (reclen < size || idesc->id_filesize < size /* ||
                        dp->e2d_namlen > EXT2FS_MAXNAMLEN */
   )
     return (0);

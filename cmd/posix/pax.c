@@ -804,10 +804,8 @@ readexthdr(struct bufio *f, struct header *h, off_t len)
   while (len > 0) {
     end = memchr(rec, '\n', len);
     if (!end)
-      fatal(
-          "invalid extended header: record is missing "
-          "newline"
-      );
+      fatal("invalid extended header: record is missing "
+            "newline");
     *end   = '\0';
     reclen = decnum(rec, (size_t)(end - rec), &key);
     if (*key != ' ' || reclen != (unsigned long long)(end - rec + 1))
@@ -1055,10 +1053,8 @@ again:
     for (c = cmds; c < cmds + LEN(cmds); ++c) {
       if (l >= c->magiclen && memcmp(b, c->magic, c->magiclen) == 0) {
         if (lseek(f->fd, 0, SEEK_SET) != 0)
-          fatal(
-              "compression detection requires "
-              "seekable input"
-          );
+          fatal("compression detection requires "
+                "seekable input");
         algo = c->algo;
         goto again;
       }
@@ -1792,10 +1788,8 @@ parseopts(char *s)
       *s++ = '\0';
     if (strcmp(key, "linkdata") == 0) {
       if (val)
-        fatal(
-            "option 'linkdata' must not have a "
-            "value"
-        );
+        fatal("option 'linkdata' must not have a "
+              "value");
       opt.linkdata = 1;
     } else if (strcmp(key, "times") == 0) {
       if (val)

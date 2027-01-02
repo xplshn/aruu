@@ -170,10 +170,11 @@ main(int argc, char *argv[])
   if ((aflag && sflag) || (dflag && sflag))
     usage();
 
-  /* the bsd form may be a unit alone, as K, which is one of it. a value that cannot be read is said and left */
+  /* the bsd form may be a unit alone, as K, which is one of it. a value that cannot be read is said
+   * and left */
   bsize = getenv("BLOCKSIZE");
   if (bsize && *bsize) {
-    char number[32];
+    char  number[32];
     off_t n;
 
     snprintf(number, sizeof(number), "%s%s", isdigit((unsigned char)*bsize) ? "" : "1", bsize);

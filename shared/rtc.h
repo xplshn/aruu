@@ -4,8 +4,8 @@
 
 #include <time.h>
 
-/* a backend per kernel: the clock of the machine, which is kept in utc. dev is the node asked for, null for the one of
- * the kernel. 0, or -1 with errno */
+/* a backend per kernel: the clock of the machine, which is kept in utc. dev is the node asked for,
+ * null for the one of the kernel. 0, or -1 with errno */
 int rtc_read(const char *dev, struct tm *utc);
 /* the system time written to it */
 int rtc_store(const char *dev);

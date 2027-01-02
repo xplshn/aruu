@@ -53,8 +53,8 @@ int  fshut(FILE *, const char *);
 
 noreturn void enprintf(int, const char *, ...);
 noreturn void eprintf(const char *, ...);
-void weprintf(const char *, ...);
-void xvprintf(const char *, va_list);
+void          weprintf(const char *, ...);
+void          xvprintf(const char *, va_list);
 
 int confirm(const char *, ...);
 
@@ -122,9 +122,9 @@ int         ttytostr(int, int, char *, size_t);
 const char *ttyconsole(void);
 const char *ttyconsterm(void);
 /* every earlier session loses the line named. 0, or -1 with errno */
-int         ttyhangup(const char *);
+int ttyhangup(const char *);
 /* the terminal on fd becomes the one of the session, from another session when steal is 1 */
-int         takectty(int, int);
+int takectty(int, int);
 
 /* getopt starts over on a new argument list, the way each system's libc
  * is told to: a getopt_<os>.c per system */

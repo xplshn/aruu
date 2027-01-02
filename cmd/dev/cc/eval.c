@@ -8,9 +8,9 @@ enum { F = 1 << 8, S = 2 << 8 };
 
 /* two constants under an arithmetic operator, in the precision the target
  * computes it in */
-#define FLOATS(o)                                                              \
-  (expr->type->size == 8 ? (double)l->u.constant.f o(double) r->u.constant.f    \
-                         : l->u.constant.f o r->u.constant.f)
+#define FLOATS(o)                                                                                  \
+  (expr->type->size == 8 ? (double)l->u.constant.f o(double) r->u.constant.f                       \
+                         : l->u.constant.f o       r->u.constant.f)
 
 static struct wide
 wide(unsigned long long u, unsigned long long hi)
@@ -48,7 +48,7 @@ wideshr(struct wide a, unsigned n, bool issigned)
   unsigned long long fill = issigned && a.hi >> 63 ? -1ull : 0;
 
   if (n >= 64) {
-    a  = wide(a.hi, fill);
+    a = wide(a.hi, fill);
     n -= 64;
   }
   return n ? wide(a.u >> n | a.hi << (64 - n), a.hi >> n | fill << (64 - n)) : a;
@@ -86,7 +86,7 @@ widedivide(struct wide n, struct wide d, struct wide *rem)
   for (i = 127; i >= 0; --i) {
     carry = r.hi >> 63;
     r     = wideshl(r, 1);
-    r.u  |= wideshr(n, i, false).u & 1;
+    r.u |= wideshr(n, i, false).u & 1;
     if (carry || !wideless(r, d, false)) {
       r = wideadd(r, wideneg(d));
       q = wideadd(q, wideshl(wide(1, 0), i));
@@ -105,8 +105,8 @@ widefloat(struct wide a, bool issigned, unsigned long long size)
 
   if (issigned && a.hi >> 63)
     return -widefloat(wideneg(a), false, size);
-  /* a float or a double is rounded once more from here: 64 bits of the value, the lowest of which says that
-   * more was lost, round as the whole number does */
+  /* a float or a double is rounded once more from here: 64 bits of the value, the lowest of which
+   * says that more was lost, round as the whole number does */
   if (size < sizeof(long double)) {
     for (; a.hi; a = wideshr(a, 1, false), ++n)
       lost |= a.u & 1;
@@ -229,16 +229,23 @@ quadcast(struct expr *expr, struct expr *l)
     } else {
       bool issigned = from->prop & PROPINT && from->u.arith.issigned;
 
-      v.lo = l->u.constant.u;
-      v.hi = from->kind == TYPEINT128 ? l->u.constant.w.hi : issigned && l->u.constant.i < 0 ? -1ull : 0;
+      v.lo               = l->u.constant.u;
+      v.hi               = from->kind == TYPEINT128          ? l->u.constant.w.hi
+                           : issigned && l->u.constant.i < 0 ? -1ull
+                                                             : 0;
       expr->u.constant.q = __quad_fromint(v, issigned, &env);
     }
   } else if (t->prop & PROPFLOAT) {
     expr->u.constant.f = quadtolong(l->u.constant.q, floatformat(t));
   } else {
-    v = __quad_toint(l->u.constant.q, t->kind == TYPEINT128 ? 128 : t->u.arith.width, t->u.arith.issigned, &env);
+    v = __quad_toint(
+        l->u.constant.q, t->kind == TYPEINT128 ? 128 : t->u.arith.width, t->u.arith.issigned, &env
+    );
     if (env.flags & QUADINVALID)
-      error(&tok.loc, "a floating constant cannot be represented in the integer type it is converted to");
+      error(
+          &tok.loc,
+          "a floating constant cannot be represented in the integer type it is converted to"
+      );
     expr->u.constant.w.u  = v.lo;
     expr->u.constant.w.hi = v.hi;
   }
@@ -301,7 +308,7 @@ unary(struct expr *expr, enum tokenkind op, struct expr *l)
       break;
     case TSUB | F:
       if (l->type->kind == TYPEFLOAT128) {
-        expr->u.constant.q     = l->u.constant.q;
+        expr->u.constant.q = l->u.constant.q;
         expr->u.constant.q.hi ^= 1ull << 63;
       } else {
         expr->u.constant.f = -l->u.constant.f;
@@ -585,9 +592,8 @@ eval(struct expr *expr)
         break;
       l = eval(expr->base);
       if (l->kind == EXPRCONST) {
-        expr->kind = EXPRCONST;
-        expr->u.constant.u
-            = bitop(expr->u.builtin.kind, l->type->size * 8, l->u.constant.u);
+        expr->kind         = EXPRCONST;
+        expr->u.constant.u = bitop(expr->u.builtin.kind, l->type->size * 8, l->u.constant.u);
       }
       break;
     case EXPRIDENT:
@@ -692,7 +698,8 @@ eval(struct expr *expr)
         } else {
           expr->u.constant = l->u.constant;
           if (t->kind == TYPEINT128 && l->type->kind != TYPEINT128) {
-            bool negative = l->type->prop & PROPINT && l->type->u.arith.issigned && l->u.constant.i < 0;
+            bool negative =
+                l->type->prop & PROPINT && l->type->u.arith.issigned && l->u.constant.i < 0;
 
             expr->u.constant.w.hi = negative ? -1ull : 0;
           }
@@ -729,10 +736,8 @@ eval(struct expr *expr)
             break;
           if (l->kind == EXPRCONST) {
             binary(expr, expr->op, l, r);
-          } else if (
-              l->kind == EXPRBINARY && !(expr->type->prop & PROPFLOAT) && l->op == TADD
-              && l->u.binary.r->kind == EXPRCONST
-          ) {
+          } else if (l->kind == EXPRBINARY && !(expr->type->prop & PROPFLOAT) && l->op == TADD
+                     && l->u.binary.r->kind == EXPRCONST) {
             /* (p + C1) C2 -> p + (C1 C2), also of an address kept in an
              * integer */
             binary(expr->u.binary.r, expr->op, l->u.binary.r, r);

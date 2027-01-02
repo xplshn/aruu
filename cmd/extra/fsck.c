@@ -27,7 +27,8 @@ usage(void)
   exit(USAGE);
 }
 
-/* the checker of a type is fsck.TYPE, but for the ones that one program checks, or that it names its own way */
+/* the checker of a type is fsck.TYPE, but for the ones that one program checks, or that it names
+ * its own way */
 static const struct {
   const char *type, *helper;
 } helpers[] = {
@@ -38,8 +39,8 @@ static const struct {
     {"msdosfs", "fsck_msdosfs"},
 };
 
-/* the mount of dir, or with no dir the one of the block device dev, where a kernel gives its files the number of the
- * device; the last one of the table being the one seen, or NULL */
+/* the mount of dir, or with no dir the one of the block device dev, where a kernel gives its files
+ * the number of the device; the last one of the table being the one seen, or NULL */
 static const struct FilesystemMount *
 mounted_at(const struct FilesystemMount *mounts, size_t n, const char *dir, const char *dev)
 {
@@ -48,13 +49,14 @@ mounted_at(const struct FilesystemMount *mounts, size_t n, const char *dir, cons
   if (!dir && (stat(dev, &node) || !S_ISBLK(node.st_mode)))
     return NULL;
   while (n--)
-    if (dir ? !strcmp(mounts[n].path, dir) : !stat(mounts[n].path, &at) && at.st_dev == node.st_rdev)
+    if (dir ? !strcmp(mounts[n].path, dir)
+            : !stat(mounts[n].path, &at) && at.st_dev == node.st_rdev)
       return &mounts[n];
   return NULL;
 }
 
-/* after a check of what is mounted read-only the kernel is made to see it as the check left it. the status r, with the
- * bit that asks for a reboot where only one shows the kernel a repair */
+/* after a check of what is mounted read-only the kernel is made to see it as the check left it. the
+ * status r, with the bit that asks for a reboot where only one shows the kernel a repair */
 static int
 reread(const struct FilesystemMount *at, int r)
 {
@@ -74,15 +76,20 @@ reread(const struct FilesystemMount *at, int r)
   return r;
 }
 
-/* one file system: its source resolved as mount does, its type from the fstab or from what is on the device, and the checker
- * of that type run on it. a type with no checker fails: a check was asked for, and a file system left unchecked would
- * look checked. the passes of -A never reach one with passno 0. dir is the directory the fstab gives it, or NULL: the
- * node the kernel mounted there is the one to check it by, since another name of the same partition may not be opened to
+/* one file system: its source resolved as mount does, its type from the fstab or from what is on
+ * the device, and the checker of that type run on it. a type with no checker fails: a check was
+ * asked for, and a file system left unchecked would look checked. the passes of -A never reach one
+ * with passno 0. dir is the directory the fstab gives it, or NULL: the node the kernel mounted
+ * there is the one to check it by, since another name of the same partition may not be opened to
  * write while the kernel holds this one */
 static int
 check_mounted(
-    const char *source, const char *type, const char *mode, const char *dir,
-    const struct FilesystemMount *mounts, size_t nmounts
+    const char                   *source,
+    const char                   *type,
+    const char                   *mode,
+    const char                   *dir,
+    const struct FilesystemMount *mounts,
+    size_t                        nmounts
 )
 {
   const struct FilesystemMount *at = NULL;
@@ -123,7 +130,7 @@ check_mounted(
     args[n++] = (char *)mode;
   args[n++] = (char *)dev;
   args[n]   = NULL;
-  r = wexecvp(helper, args);
+  r         = wexecvp(helper, args);
   /* what a checker says is its own status; a failure to run it or its end by a signal is not one */
   if (r < 0 || r == 126 || r == 127)
     return FAILED;
@@ -138,7 +145,8 @@ check(const char *source, const char *type, const char *mode, const char *dir)
   size_t                  n      = 0;
   int                     r;
 
-  /* with no table the checker claims the device, which refuses a mounted one: the check is safe without it */
+  /* with no table the checker claims the device, which refuses a mounted one: the check is safe
+   * without it */
   if (fs_get_mounts(&mounts, &n) < 0)
     weprintf("the mounts:");
   r = check_mounted(source, type, mode, dir, mounts, n);
@@ -187,9 +195,9 @@ check_dir(const char *dir, const char *type, const char *mode)
 int
 main(int argc, char *argv[])
 {
-  const char *mode = NULL, *type = NULL;
-  int         all = 0, noroot = 0, pass, rc = 0, r;
-  FILE       *fp;
+  const char       *mode = NULL, *type = NULL;
+  int               all = 0, noroot = 0, pass, rc = 0, r;
+  FILE             *fp;
   struct FsTabEntry me;
 
   ARGBEGIN
@@ -241,7 +249,8 @@ main(int argc, char *argv[])
     }
     memset(&me, 0, sizeof(me));
     while ((r = fstab_next(fp, &me)) == 1) {
-      if (me.passno != pass || fstab_has(me.opts, FSTAB_OPT_NOAUTO) || (noroot && !strcmp(me.dir, "/"))) {
+      if (me.passno != pass || fstab_has(me.opts, FSTAB_OPT_NOAUTO)
+          || (noroot && !strcmp(me.dir, "/"))) {
         fstab_free(&me);
         continue;
       }

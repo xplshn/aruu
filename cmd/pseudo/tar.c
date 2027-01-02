@@ -306,8 +306,8 @@ comp(int fd, const char *tool, const char *flags)
   return fds[1];
 }
 
-/* the tool the archive in a file was compressed with, by its first bytes, NULL when none of these is there. a pipe
- * cannot be looked into without taking what is read */
+/* the tool the archive in a file was compressed with, by its first bytes, NULL when none of these
+ * is there. a pipe cannot be looked into without taking what is read */
 static const char *
 filter_of(int fd)
 {
@@ -316,11 +316,14 @@ filter_of(int fd)
     size_t      len;
     const char *tool;
   } known[] = {
-    { "\x1f\x8b", 2, "gzip" },
-    { "\x1f\x9d", 2, "compress" },
-    { "BZh", 3, "bzip2" },
-    { "\xfd" "7zXZ\0", 6, "xz" },
-    { "\x28\xb5\x2f\xfd", 4, "zstd" },
+      {"\x1f\x8b", 2, "gzip"},
+      {"\x1f\x9d", 2, "compress"},
+      {"BZh", 3, "bzip2"},
+      {"\xfd"
+       "7zXZ\0",
+       6,
+       "xz"},
+      {"\x28\xb5\x2f\xfd", 4, "zstd"},
   };
   char        head[6];
   struct stat st;
@@ -613,10 +616,10 @@ unarchive(char *fname, ssize_t l, char b[BLKSIZ])
       case CHARDEV:
       case BLOCKDEV:
 #if FEATURE_MKNOD
-        mode = NUMBER(h, mode);
+        mode  = NUMBER(h, mode);
         major = NUMBER(h, major);
         minor = NUMBER(h, minor);
-        type = (h->type == CHARDEV) ? S_IFCHR : S_IFBLK;
+        type  = (h->type == CHARDEV) ? S_IFCHR : S_IFBLK;
         if (mknod(fname, type | mode, fs_makedev(major, minor)) < 0)
           eprintf("mknod %s:", fname);
 #else
@@ -831,7 +834,8 @@ xt(int argc, char *argv[], int mode)
       safe_puts(fname);
   }
 
-  /* what follows the end of the archive is read too, or a decompressor on the other side of a pipe is killed writing it */
+  /* what follows the end of the archive is read too, or a decompressor on the other side of a pipe
+   * is killed writing it */
   while (eread(tarfd, b, BLKSIZ) > 0)
     ;
 

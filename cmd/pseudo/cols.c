@@ -23,7 +23,7 @@ int
 main(int argc, char *argv[])
 {
   FILE          *fp;
-  int ncols;
+  int            ncols;
   struct linebuf b     = EMPTY_LINEBUF;
   size_t         chars = 65, maxlen = 0, i, j, k, len, cols, rows;
   int            cflag = 0, ret = 0;

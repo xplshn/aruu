@@ -408,13 +408,11 @@ create_temp_file(const char *orig_path, char **temp_path)
 static void
 usage(void)
 {
-  eprintf(
-      "usage: sed [-nrE] script [file ...]\n"
-      "       sed [-nrE] -e script [-e script] ... [-f scriptfile] "
-      "... [file ...]\n"
-      "       sed [-nrE] [-e script] ... -f scriptfile [-f "
-      "scriptfile] ... [file ...]\n"
-  );
+  eprintf("usage: sed [-nrE] script [file ...]\n"
+          "       sed [-nrE] -e script [-e script] ... [-f scriptfile] "
+          "... [file ...]\n"
+          "       sed [-nrE] [-e script] ... -f scriptfile [-f "
+          "scriptfile] ... [file ...]\n");
 }
 
 /* differences from POSIX
@@ -968,10 +966,8 @@ get_s_arg(Cmd *c, char *s)
   if (!*p) { /* no third delimiter */
     /* FIXME: same backslash counting as aci_append() */
     if (p[-1] != '\\')
-      leprintf(
-          "missing third delimiter or "
-          "<backslash><newline>"
-      );
+      leprintf("missing third delimiter or "
+               "<backslash><newline>");
     p[-1]         = '\n';
     gflags.s_cont = 1;
   } else {
@@ -984,10 +980,8 @@ get_s_arg(Cmd *c, char *s)
     if (esc) {
       esc = 0;
       if (isdigit(*p) && c->u.s.re && (size_t)(*p - '0') > c->u.s.re->re_nsub)
-        leprintf(
-            "back reference number greater than "
-            "number of groups"
-        );
+        leprintf("back reference number greater than "
+                 "number of groups");
     } else if (*p == '\\') {
       esc = 1;
     }
@@ -1619,14 +1613,12 @@ cmd_s(Cmd *c)
                * using lastre, otherwise we
                * checked when building */
               if (!c->u.s.re && (size_t)(*p - '0') > re->re_nsub)
-                leprintf(
-                    "back "
-                    "reference "
-                    "number "
-                    "greater than "
-                    "number of "
-                    "groups"
-                );
+                leprintf("back "
+                         "reference "
+                         "number "
+                         "greater than "
+                         "number of "
+                         "groups");
               rm = &pmatch[*p - '0'];
               strnacat(&genbuf, s + rm->rm_so, rm->rm_eo - rm->rm_so);
             } else { /* character after backslash

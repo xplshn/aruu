@@ -124,7 +124,7 @@ d_octa(const char *p, int width)
   while (*p) {
     uint64_t    half[2] = {0, 0};
     uint32_t    limb[4] = {0};
-    unsigned    base = 10, d;
+    unsigned    base    = 10, d;
     const char *q;
 
     if (p[0] == '0' && (p[1] | 32) == 'x') {
@@ -279,7 +279,7 @@ d_space(const char *p, int unused)
 static void
 d_fill(const char *p, int unused)
 {
-  struct Expr *e = expr_read(&p);
+  struct Expr *e    = expr_read(&p);
   int64_t      size = 1, value = 0;
 
   UNUSED(unused);
@@ -330,8 +330,8 @@ d_align(const char *p, int power)
   emit_align(n, value, has, max);
 }
 
-/* .prefalign log2, end, fill: the alignment clang would like the function up to end to have. it is a wish,
- * so it is given whole, without working out that a short function could do with less */
+/* .prefalign log2, end, fill: the alignment clang would like the function up to end to have. it is
+ * a wish, so it is given whole, without working out that a short function could do with less */
 static void
 d_prefalign(const char *p, int unused)
 {
@@ -584,9 +584,12 @@ section_of(const char *p)
     const char *name;
     int         type;
   } types[] = {
-      {"progbits", SEC_PROGBITS},     {"nobits", SEC_NOBITS},
-      {"note", SEC_NOTE},             {"init_array", SEC_INIT_ARRAY},
-      {"fini_array", SEC_FINI_ARRAY}, {"preinit_array", SEC_PREINIT_ARRAY},
+      {"progbits", SEC_PROGBITS},
+      {"nobits", SEC_NOBITS},
+      {"note", SEC_NOTE},
+      {"init_array", SEC_INIT_ARRAY},
+      {"fini_array", SEC_FINI_ARRAY},
+      {"preinit_array", SEC_PREINIT_ARRAY},
   };
   char   *name;
   int     flags = -1, type = -1;
@@ -605,9 +608,10 @@ section_of(const char *p)
     flags = 0;
     for (size_t i = 0; i < n; ++i) {
       static const char     known[] = "awxMSTR";
-      static const uint32_t bits[]  = {SEC_ALLOC,   SEC_WRITE, SEC_EXEC,  SEC_MERGE,
-                                       SEC_STRINGS, SEC_TLS,   SEC_RETAIN};
-      const char           *k       = strchr(known, letters[i]);
+      static const uint32_t bits[]  = {
+          SEC_ALLOC, SEC_WRITE, SEC_EXEC, SEC_MERGE, SEC_STRINGS, SEC_TLS, SEC_RETAIN
+      };
+      const char *k = strchr(known, letters[i]);
 
       if (k) {
         flags |= bits[k - known];
@@ -657,16 +661,19 @@ d_section(const char *p, int push)
 static struct Section *
 plain(int which)
 {
-  static const char *const elf[] = {".text", ".data", ".bss", ".rodata"};
+  static const char *const elf[]      = {".text", ".data", ".bss", ".rodata"};
   static const char *const macho[][2] = {
-      {"__text", "__TEXT"}, {"__data", "__DATA"}, {"__bss", "__DATA"}, {"__const", "__TEXT"}};
-  static const int flags[] = {SEC_ALLOC | SEC_EXEC, SEC_ALLOC | SEC_WRITE, SEC_ALLOC | SEC_WRITE,
-                              SEC_ALLOC};
+      {"__text", "__TEXT"}, {"__data", "__DATA"}, {"__bss", "__DATA"}, {"__const", "__TEXT"}
+  };
+  static const int flags[] = {
+      SEC_ALLOC | SEC_EXEC, SEC_ALLOC | SEC_WRITE, SEC_ALLOC | SEC_WRITE, SEC_ALLOC
+  };
 
   if (!apple)
     return section_get(elf[which], NULL, -1, -1, 0);
-  return section_get(macho[which][0], macho[which][1], flags[which],
-                     which == 2 ? SEC_NOBITS : SEC_PROGBITS, 0);
+  return section_get(
+      macho[which][0], macho[which][1], flags[which], which == 2 ? SEC_NOBITS : SEC_PROGBITS, 0
+  );
 }
 
 static void
@@ -774,13 +781,12 @@ d_code(const char *p, int bits)
 static void
 d_base64(const char *p, int unused)
 {
-  static const char set[] =
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  static const char set[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
   UNUSED(unused);
   do {
     size_t      n;
-    char       *s = string(&p, &n);
+    char       *s    = string(&p, &n);
     uint32_t    bits = 0;
     int         have = 0;
     const char *k;

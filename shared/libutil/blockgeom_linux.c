@@ -6,7 +6,9 @@
 #include <sys/stat.h>
 
 int
-blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom)
+blockdev_geometry(
+    const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom
+)
 {
   struct hd_geometry geo;
 

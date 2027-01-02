@@ -5,21 +5,61 @@
  * fxor the fetch operations, cadd the compound assignment */
 
 #define OPS(T, N)                                                                                  \
-	T ld##N(_Atomic T *p) { return *p; }                                                       \
-	void st##N(_Atomic T *p, T v) { *p = v; }                                                  \
-	T xchg##N(_Atomic T *p, T v) { return __atomic_exchange_n(p, v, 5); }                     \
-	int cas##N(_Atomic T *p, T *e, T d) { return __atomic_compare_exchange_n(p, e, d, 0, 5, 5); } \
-	T fadd##N(_Atomic T *p, T v) { return __atomic_fetch_add(p, v, 5); }                      \
-	T fsub##N(_Atomic T *p, T v) { return __atomic_fetch_sub(p, v, 5); }                      \
-	T fand##N(_Atomic T *p, T v) { return __atomic_fetch_and(p, v, 5); }                      \
-	T for##N(_Atomic T *p, T v) { return __atomic_fetch_or(p, v, 5); }                        \
-	T fxor##N(_Atomic T *p, T v) { return __atomic_fetch_xor(p, v, 5); }                      \
-	T cadd##N(_Atomic T *p, T v) { *p += v; return *p; }
+  T ld##N(_Atomic T *p)                                                                            \
+  {                                                                                                \
+    return *p;                                                                                     \
+  }                                                                                                \
+  void st##N(_Atomic T *p, T v)                                                                    \
+  {                                                                                                \
+    *p = v;                                                                                        \
+  }                                                                                                \
+  T xchg##N(_Atomic T *p, T v)                                                                     \
+  {                                                                                                \
+    return __atomic_exchange_n(p, v, 5);                                                           \
+  }                                                                                                \
+  int cas##N(_Atomic T *p, T *e, T d)                                                              \
+  {                                                                                                \
+    return __atomic_compare_exchange_n(p, e, d, 0, 5, 5);                                          \
+  }                                                                                                \
+  T fadd##N(_Atomic T *p, T v)                                                                     \
+  {                                                                                                \
+    return __atomic_fetch_add(p, v, 5);                                                            \
+  }                                                                                                \
+  T fsub##N(_Atomic T *p, T v)                                                                     \
+  {                                                                                                \
+    return __atomic_fetch_sub(p, v, 5);                                                            \
+  }                                                                                                \
+  T fand##N(_Atomic T *p, T v)                                                                     \
+  {                                                                                                \
+    return __atomic_fetch_and(p, v, 5);                                                            \
+  }                                                                                                \
+  T for##N(_Atomic T *p, T v)                                                                      \
+  {                                                                                                \
+    return __atomic_fetch_or(p, v, 5);                                                             \
+  }                                                                                                \
+  T fxor##N(_Atomic T *p, T v)                                                                     \
+  {                                                                                                \
+    return __atomic_fetch_xor(p, v, 5);                                                            \
+  }                                                                                                \
+  T cadd##N(_Atomic T *p, T v)                                                                     \
+  {                                                                                                \
+    *p += v;                                                                                       \
+    return *p;                                                                                     \
+  }
 
 OPS(signed char, 1)
 OPS(short, 2)
 OPS(int, 4)
 OPS(long, 8)
 
-int *ldp(_Atomic(int *) *p) { return *p; }
-int *addp(_Atomic(int *) *p, long n) { *p += n; return *p; }
+int *
+ldp(_Atomic(int *) *p)
+{
+  return *p;
+}
+int *
+addp(_Atomic(int *) *p, long n)
+{
+  *p += n;
+  return *p;
+}

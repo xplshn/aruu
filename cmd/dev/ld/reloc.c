@@ -63,8 +63,8 @@ entry_size(void)
 static struct InSec *
 reloc_section(const char *name)
 {
-  struct InSec *s = internal_section(name, arch->wordsize == 8 ? SHT_RELA : SHT_REL, SHF_ALLOC,
-                                     arch->wordsize);
+  struct InSec *s =
+      internal_section(name, arch->wordsize == 8 ? SHT_RELA : SHT_REL, SHF_ALLOC, arch->wordsize);
 
   s->entsize = entry_size();
   return s;
@@ -184,7 +184,9 @@ untold(int kind)
     case R_GOTTP_OFF:
     case R_TLSGD:
     case R_TLSLD:
-      return arch->tpoff ? NULL : "is thread local, which a shared object is not given on this machine yet";
+      return arch->tpoff
+                 ? NULL
+                 : "is thread local, which a shared object is not given on this machine yet";
     default:
       return NULL;
   }
@@ -219,8 +221,12 @@ relocs_relative(void)
       continue;
     if (opt.pie && !opt.dynamic) {
       if (here && (sym->script || (sym->sec && !sym->sec->discarded)))
-        error("%s: %s is held as an address, which a position independent program does not adjust yet",
-              w->in->obj->name, *sym->name ? sym->name : w->in->name);
+        error(
+            "%s: %s is held as an address, which a position independent program does not adjust "
+            "yet",
+            w->in->obj->name,
+            *sym->name ? sym->name : w->in->name
+        );
       continue;
     }
     if (!here && sym->kind != SYM_SHARED && sym->binding != STB_WEAK)
@@ -305,8 +311,12 @@ relocs_scan(void)
           if (bound_at_load(sym) && (kind == R_PC || kind == R_PAGE_PC || kind == R_GOT_REL)) {
             if (kind != R_PC || sym->type == STT_OBJECT
                 || (arch->stub_call && s->rel[k].type != arch->stub_call))
-              error("%s: %s is bound when loaded, and not reached through the got, compile with -fPIC",
-                    o->name, sym->name);
+              error(
+                  "%s: %s is bound when loaded, and not reached through the got, compile with "
+                  "-fPIC",
+                  o->name,
+                  sym->name
+              );
             else
               need_stub(sym);
           }
@@ -530,7 +540,8 @@ upper_part(const struct InSec *s, uint64_t at, uint64_t *v)
     const struct Rel *r    = &s->rel[k];
     int               kind = arch->kind(r->type);
 
-    if (r->offset != at || (kind != R_PC && kind != R_GOT_PC && kind != R_GOTTP_PC && kind != R_TLSGD))
+    if (r->offset != at
+        || (kind != R_PC && kind != R_GOT_PC && kind != R_GOTTP_PC && kind != R_TLSGD))
       continue;
     *v = value_of(kind, s->obj->sym[r->sym], r->addend, layout_address(s) + at, 1);
     return 1;
@@ -556,7 +567,7 @@ relocate_section(struct InSec *s, uint8_t *at)
     const struct Rel *r    = &s->rel[k];
     struct Symbol    *sym  = s->obj->sym[r->sym];
     int               kind = arch->kind(r->type);
-    uint64_t          p    = layout_address(s) + r->offset, v = 0;
+    uint64_t          p = layout_address(s) + r->offset, v = 0;
     uint32_t          type = r->type;
 
     if (kind == R_SKIP || kind == R_UNKNOWN)
@@ -568,7 +579,8 @@ relocate_section(struct InSec *s, uint8_t *at)
       undefined(sym, s);
       continue;
     }
-    if (!opt.shared && (kind == R_TLSDESC_PAGE || kind == R_TLSDESC_LOW || kind == R_TLSDESC_CALL)) {
+    if (!opt.shared
+        && (kind == R_TLSDESC_PAGE || kind == R_TLSDESC_LOW || kind == R_TLSDESC_CALL)) {
       type = arch->relax_desc(at + r->offset, type, !bound_at_load(sym));
       kind = arch->kind(type);
       if (kind == R_SKIP)
@@ -580,8 +592,12 @@ relocate_section(struct InSec *s, uint8_t *at)
                   : 0;
 
       if (!n)
-        error("%s: %s+0x%llx: a tls sequence that cannot be relaxed", s->obj->name, s->name,
-              (unsigned long long)r->offset);
+        error(
+            "%s: %s+0x%llx: a tls sequence that cannot be relaxed",
+            s->obj->name,
+            s->name,
+            (unsigned long long)r->offset
+        );
       else
         k += n - 1;
       continue;
@@ -598,8 +614,15 @@ relocate_section(struct InSec *s, uint8_t *at)
       v = value_of(kind, sym, r->addend, p, alloc);
     }
     if (!arch->put(at + r->offset, type, v))
-      error("%s: %s+0x%llx: %s is out of reach (relocation type %u, value 0x%llx)", s->obj->name, s->name,
-            (unsigned long long)r->offset, sym->name, type, (unsigned long long)v);
+      error(
+          "%s: %s+0x%llx: %s is out of reach (relocation type %u, value 0x%llx)",
+          s->obj->name,
+          s->name,
+          (unsigned long long)r->offset,
+          sym->name,
+          type,
+          (unsigned long long)v
+      );
   }
 }
 
@@ -690,8 +713,12 @@ fill_stubs(void)
     return;
   plt.sec->data = ecalloc(plt.sec->size, 1);
   for (size_t i = 0; i < plt.n; ++i)
-    arch->iplt(plt.sec->data + i * arch->iplt_size, stub_address(plt.v[i]), got_slot(plt.v[i]),
-               opt.shared || opt.pie ? got_address() : 0);
+    arch->iplt(
+        plt.sec->data + i * arch->iplt_size,
+        stub_address(plt.v[i]),
+        got_slot(plt.v[i]),
+        opt.shared || opt.pie ? got_address() : 0
+    );
 }
 
 void
@@ -708,8 +735,12 @@ synthetic_fill(void)
       const struct Symbol *s = gottp.v[i];
 
       /* a relocation without an addend of its own finds it here */
-      word(got.sec->data + (got.n + i) * ws,
-           bound_at_load(s) ? 0 : asked_of_loader(s) ? dtp(s) : (uint64_t)tp(s, 0));
+      word(
+          got.sec->data + (got.n + i) * ws,
+          bound_at_load(s)     ? 0
+          : asked_of_loader(s) ? dtp(s)
+                               : (uint64_t)tp(s, 0)
+      );
     }
     for (size_t i = 0; i < tlsgd.n; ++i) {
       const struct Symbol *s    = tlsgd.v[i];
@@ -736,8 +767,12 @@ synthetic_fill(void)
     uint64_t resolver = symbol_address(iplt.v[i], 0);
     uint8_t *r        = rela_iplt->data + i * entry_size();
 
-    arch->iplt(iplt.sec->data + i * arch->iplt_size,
-               layout_address(iplt.sec) + i * arch->iplt_size, slot_at, 0);
+    arch->iplt(
+        iplt.sec->data + i * arch->iplt_size,
+        layout_address(iplt.sec) + i * arch->iplt_size,
+        slot_at,
+        0
+    );
     reloc_entry(r, slot_at, 0, arch->irelative, resolver);
     if (ws != 8)
       word(igot->data + i * ws, resolver);
@@ -754,7 +789,7 @@ allocate_common(void)
 
     if (s->kind != SYM_COMMON)
       continue;
-    in       = internal_section("COMMON", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, s->align ? s->align : 1);
+    in = internal_section("COMMON", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, s->align ? s->align : 1);
     in->size = s->size;
     s->sec   = in;
     s->value = 0;
@@ -805,13 +840,13 @@ pool_add(struct Pool *p, const uint8_t *data, size_t len)
       return p->slot[i].from - 1;
   at = (p->size + p->like->align - 1) / p->like->align * p->like->align;
   if (at + len > p->cap) {
-    p->cap       = 2 * (at + len) + 256;
+    p->cap  = 2 * (at + len) + 256;
     p->data = erealloc(p->data, p->cap);
   }
   memset(p->data + p->size, 0, at - p->size);
   memcpy(p->data + at, data, len);
-  p->size = at + len;
-  p->slot[i]   = (struct Piece){at + 1, len};
+  p->size    = at + len;
+  p->slot[i] = (struct Piece){at + 1, len};
   ++p->n;
   return at;
 }
@@ -905,7 +940,7 @@ void
 merge_properties(void)
 {
   uint32_t      want = !arch ? 0 : arch->machine == EM_AARCH64 ? 0xc0000000 : 0xc0000002;
-  uint32_t      all  = ~0u, seen = 0;
+  uint32_t      all = ~0u, seen = 0;
   struct InSec *note;
   uint8_t      *d;
   unsigned      ws;

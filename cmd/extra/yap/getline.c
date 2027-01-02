@@ -379,8 +379,8 @@ do_clean(void)
   saved = 0;
 }
 
-/* 1 when a read of fd would not wait, 0 when it would, -1 when that is not known: a count of bytes is not asked for, since
- * only whether there are any is used */
+/* 1 when a read of fd would not wait, 0 when it would, -1 when that is not known: a count of bytes
+ * is not asked for, since only whether there are any is used */
 static int
 input_waiting(int fd)
 {
@@ -416,17 +416,16 @@ getch(void)
     flags = fcntl(0, F_GETFL, 0);
     if (flags != -1 && fcntl(0, F_SETFL, flags | O_NONBLOCK) != -1) {
       bytes_read = 0;
-      while (!ENDseen &&
-			       ((bytes_read = read(0, &c, 1)) == 0
+      while (!ENDseen
+             && ((bytes_read = read(0, &c, 1)) == 0
 #ifdef EWOULDBLOCK
-			        || (bytes_read < 0 && errno == EWOULDBLOCK)
+                 || (bytes_read < 0 && errno == EWOULDBLOCK)
 #endif
 #ifdef EAGAIN
-			        || (bytes_read < 0 && errno == EAGAIN)
+                 || (bytes_read < 0 && errno == EAGAIN)
 #endif
-			            ) &&
-			       (nopipe ||
-			        (fstat(stdf, &buf) >= 0 && buf.st_size > 0))) {
+             )
+             && (nopipe || (fstat(stdf, &buf) >= 0 && buf.st_size > 0))) {
         /*
          * do some read ahead, after making sure there
          * is input and the user did not type a command
@@ -447,8 +446,8 @@ getch(void)
     }
   }
   if ((bytes_ready = input_waiting(0)) >= 0 && stdf >= 0) {
-    while (!ENDseen && bytes_ready == 0
-           && (nopipe || (fstat(stdf, &buf) >= 0 && buf.st_size > 0))) {
+    while (!ENDseen && bytes_ready == 0 && (nopipe || (fstat(stdf, &buf) >= 0 && buf.st_size > 0))
+    ) {
       if (interrupt)
         return -1;
       new_block();

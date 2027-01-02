@@ -20,7 +20,7 @@ module_load(const char *file, const char *params)
 {
   struct stat st;
   char       *buf = NULL;
-  ssize_t     n   = 0, r = 0;
+  ssize_t     n = 0, r = 0;
   int         fd, e, ret = -1;
 
   if ((fd = open(file, O_RDONLY)) < 0)

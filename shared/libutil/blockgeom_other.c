@@ -3,7 +3,9 @@
 
 /* no device this system can size and place: the caller takes only files */
 int
-blockdev_geometry(const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom)
+blockdev_geometry(
+    const struct stat *st, const char *path, int dry, struct BlockDev *dev, struct BlockGeom *geom
+)
 {
   (void)st;
   (void)path;

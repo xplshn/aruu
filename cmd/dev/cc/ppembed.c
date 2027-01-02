@@ -23,7 +23,8 @@ named(const struct token *t, const char *name)
   size_t      n = strlen(name);
 
   return !strcmp(s, name)
-         || (strlen(s) == n + 4 && !strncmp(s, "__", 2) && !strncmp(s + 2, name, n) && !strcmp(s + 2 + n, "__"));
+         || (strlen(s) == n + 4 && !strncmp(s, "__", 2) && !strncmp(s + 2, name, n)
+             && !strcmp(s + 2 + n, "__"));
 }
 
 /* the tokens between the parentheses that start at t[0], and how many are used up, or 0 */
@@ -54,7 +55,7 @@ static bool
 parameters(const struct token *t, size_t n, struct embed *e, const struct location *loc)
 {
   struct array tokens = {0}, expanded = {0}, *into;
-  size_t       i = 0, used;
+  size_t       i       = 0, used;
   bool         limited = false;
 
   *e = (struct embed){.limit = UINT64_MAX};
@@ -155,13 +156,13 @@ expand(const char *path, struct embed *e, const struct token *at)
 void
 ppembed(const struct token *at)
 {
-  struct array       line = {0}, expanded = {0};
-  struct token      *t;
-  struct embed       e;
-  struct location    loc = at->loc;
-  char              *name, *path;
-  size_t             n, used = 0;
-  bool               angled = false, system = false;
+  struct array    line = {0}, expanded = {0};
+  struct token   *t;
+  struct embed    e;
+  struct location loc = at->loc;
+  char           *name, *path;
+  size_t          n, used = 0;
+  bool            angled = false, system = false;
 
   if (ppstd < 202311L)
     ppextension(&loc, "#embed came with C23");
@@ -199,7 +200,7 @@ pphasembed(const struct token *t, size_t n, const struct location *loc)
   struct array expanded = {0};
   struct embed e;
   char        *name, *path;
-  size_t       used = 0;
+  size_t       used   = 0;
   bool         angled = false, system = false;
   FILE        *f;
   int          found = 0;

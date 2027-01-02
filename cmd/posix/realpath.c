@@ -29,7 +29,8 @@ resolve(const char *path, int missing_ok, char *buf)
     return 0;
   if (!missing_ok || errno != ENOENT)
     return -1;
-  if (strlcpy(dir, path, sizeof dir) >= sizeof dir || strlcpy(name, path, sizeof name) >= sizeof name) {
+  if (strlcpy(dir, path, sizeof dir) >= sizeof dir
+      || strlcpy(name, path, sizeof name) >= sizeof name) {
     errno = ENAMETOOLONG;
     return -1;
   }

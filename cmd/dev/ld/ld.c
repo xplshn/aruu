@@ -18,7 +18,7 @@ static size_t       nscripts, nversion_scripts, ndynamic_lists;
 static struct {
   const char *name;
   int         library, whole, statically;
-}     *inputs;
+}            *inputs;
 static size_t ninputs;
 
 static struct {
@@ -68,9 +68,9 @@ fatal(const char *fmt, ...)
 static void
 input(const char *name, int library)
 {
-  inputs          = ereallocarray(inputs, ninputs + 1, sizeof(*inputs));
-  inputs[ninputs].name    = name;
-  inputs[ninputs].library = library;
+  inputs                     = ereallocarray(inputs, ninputs + 1, sizeof(*inputs));
+  inputs[ninputs].name       = name;
+  inputs[ninputs].library    = library;
   inputs[ninputs].statically = opt.static_libs;
   inputs[ninputs++].whole    = opt.whole_archive;
 }
@@ -93,12 +93,14 @@ runpath(const char *dir)
 static void
 usage(void)
 {
-  fputs("usage: ld [-r] [-static] [-o file] [-e entry] [-T script] [-L dir] [-l library]\n"
-        "          [-shared -Bsymbolic] [-soname name] [--version-script file]\n"
-        "          [-m emulation] [-Ttext addr] [-Map file] [-s] [-S] [--gc-sections]\n"
-        "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value]\n"
-        "          [--force-group-allocation] [--discard-none] file...\n",
-        stderr);
+  fputs(
+      "usage: ld [-r] [-static] [-o file] [-e entry] [-T script] [-L dir] [-l library]\n"
+      "          [-shared -Bsymbolic] [-soname name] [--version-script file]\n"
+      "          [-m emulation] [-Ttext addr] [-Map file] [-s] [-S] [--gc-sections]\n"
+      "          [--emit-relocs] [--build-id] [--whole-archive] [--defsym name=value]\n"
+      "          [--force-group-allocation] [--discard-none] file...\n",
+      stderr
+  );
   exit(1);
 }
 
@@ -107,9 +109,12 @@ static const struct {
   int         machine;
   uint64_t    base;
 } emulations[] = {
-    {"elf_x86_64", EM_X86_64, 0x400000},   {"elf_i386", EM_386, 0x08048000},
-    {"aarch64linux", EM_AARCH64, 0x400000}, {"aarch64elf", EM_AARCH64, 0x400000},
-    {"elf64lriscv", EM_RISCV, 0x10000},    {"armelf_linux_eabi", EM_ARM, 0x10000},
+    {"elf_x86_64", EM_X86_64, 0x400000},
+    {"elf_i386", EM_386, 0x08048000},
+    {"aarch64linux", EM_AARCH64, 0x400000},
+    {"aarch64elf", EM_AARCH64, 0x400000},
+    {"elf64lriscv", EM_RISCV, 0x10000},
+    {"armelf_linux_eabi", EM_ARM, 0x10000},
     {"armelf", EM_ARM, 0x10000},
 };
 
@@ -202,17 +207,45 @@ ignored(char ***argv)
 {
   static const char *const plain[] = {
       "nostdlib",
-      "as-needed",     "no-as-needed",   "start-group", "end-group",       "(",
-      ")",             "warn-common",    "fatal-warnings", "no-warn-rwx-segments",
-      "no-ld-generated-unwind-info",     "eh-frame-hdr", "no-eh-frame-hdr", "g",
-      "nostdlib",      "X",              "x",           "d",               "dc",
-      "dp",            "relax",          "no-relax",    "add-needed",
+      "as-needed",
+      "no-as-needed",
+      "start-group",
+      "end-group",
+      "(",
+      ")",
+      "warn-common",
+      "fatal-warnings",
+      "no-warn-rwx-segments",
+      "no-ld-generated-unwind-info",
+      "eh-frame-hdr",
+      "no-eh-frame-hdr",
+      "g",
+      "nostdlib",
+      "X",
+      "x",
+      "d",
+      "dc",
+      "dp",
+      "relax",
+      "no-relax",
+      "add-needed",
       "EL",
-      "no-add-needed", "enable-new-dtags", "warn-shared-textrel", "be8",   "no-warn-mismatch",
-      "O1",            "O2",             "O0",          "sort-common",     "no-gc-sections-keep",
+      "no-add-needed",
+      "enable-new-dtags",
+      "warn-shared-textrel",
+      "be8",
+      "no-warn-mismatch",
+      "O1",
+      "O2",
+      "O0",
+      "sort-common",
+      "no-gc-sections-keep",
   };
   static const char *const valued[] = {
-      "plugin", "plugin-opt", "rpath-link", "orphan-handling",
+      "plugin",
+      "plugin-opt",
+      "rpath-link",
+      "orphan-handling",
       "sysroot",
       "sort-section",
   };
@@ -283,12 +316,12 @@ arguments(char **argv)
     } else if ((v = value(&argv, "soname")) || (v = value(&argv, "h"))) {
       opt.soname = v;
     } else if ((v = value(&argv, "hash-style"))) {
-      opt.hash_style = !strcmp(v, "sysv")   ? HASH_SYSV
+      opt.hash_style = !strcmp(v, "sysv")  ? HASH_SYSV
                        : !strcmp(v, "gnu") ? HASH_GNU
                                            : HASH_SYSV | HASH_GNU;
     } else if ((v = value(&argv, "version-script"))) {
-      version_scripts = ereallocarray(version_scripts, nversion_scripts + 1,
-                                      sizeof(*version_scripts));
+      version_scripts =
+          ereallocarray(version_scripts, nversion_scripts + 1, sizeof(*version_scripts));
       version_scripts[nversion_scripts++] = v;
     } else if ((v = value(&argv, "dynamic-list"))) {
       dynamic_lists = ereallocarray(dynamic_lists, ndynamic_lists + 1, sizeof(*dynamic_lists));
@@ -335,12 +368,12 @@ arguments(char **argv)
     } else if ((v = value(&argv, "entry"))) {
       opt.entry = v;
     } else if ((v = value(&argv, "library-path")) || (v = value(&argv, "L"))) {
-      opt.libdir = ereallocarray(opt.libdir, opt.nlibdir + 1, sizeof(*opt.libdir));
+      opt.libdir                = ereallocarray(opt.libdir, opt.nlibdir + 1, sizeof(*opt.libdir));
       opt.libdir[opt.nlibdir++] = v;
     } else if ((v = value(&argv, "library")) || (v = value(&argv, "l"))) {
       input(v, 1);
     } else if ((v = value(&argv, "script"))) {
-      scripts = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
+      scripts             = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
       scripts[nscripts++] = v;
     } else if ((v = value(&argv, "Map"))) {
       opt.map = v;
@@ -363,7 +396,7 @@ arguments(char **argv)
     } else if ((v = value(&argv, "Tbss"))) {
       place(".bss", number(v));
     } else if ((v = value(&argv, "T"))) {
-      scripts = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
+      scripts             = ereallocarray(scripts, nscripts + 1, sizeof(*scripts));
       scripts[nscripts++] = v;
     } else if ((v = value(&argv, "m"))) {
       emulation(v);
@@ -436,7 +469,7 @@ default_layout(void)
   if (!script.has_sections && !opt.relocatable)
     script_parse("the built in script", script_default());
   for (size_t i = 0; i < nplaced; ++i) {
-    struct Expr *e = ecalloc(1, sizeof(*e));
+    struct Expr *e     = ecalloc(1, sizeof(*e));
     int          found = 0;
 
     e->op  = E_NUM;
@@ -577,8 +610,8 @@ int
 main(int argc, char *argv[])
 {
   (void)argc;
-  static char  name[] = "ld";
-  struct Words words  = {0};
+  static char    name[] = "ld";
+  struct Words   words  = {0};
   struct Symbol *d;
 
   argv0 = name;
@@ -614,7 +647,7 @@ main(int argc, char *argv[])
   dynamic_names();
   relocs_gc();
   merge_sections();
-  d          = symbol_find("_DYNAMIC");
+  d           = symbol_find("_DYNAMIC");
   opt.dynamic = opt.shared || (opt.pie && (nneeded || opt.interp || (d && d->ref)));
   if (opt.shared && !opt.no_undefined)
     dynamic_leave();

@@ -58,7 +58,7 @@ lookup(char *name)
   tp->nvars = 0;
   tp->vars  = NULL;
 #endif
-  htab[h]      = tp;
+  htab[h] = tp;
 
   return tp;
 }

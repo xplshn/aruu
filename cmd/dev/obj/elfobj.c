@@ -11,10 +11,33 @@
 
 /* the two classes differ in the width of words and, for symbols, in the
  * order of the fields. these give the place and width of each */
-enum { EH_TYPE, EH_MACHINE, EH_ENTRY, EH_PHOFF, EH_SHOFF, EH_FLAGS, EH_PHENTSIZE, EH_PHNUM,
-       EH_SHENTSIZE, EH_SHNUM, EH_SHSTRNDX, EH_SIZE };
-enum { SH_NAME, SH_TYPE, SH_FLAGS, SH_ADDR, SH_OFFSET, SH_SIZE_, SH_LINK, SH_INFO, SH_ALIGN,
-       SH_ENTSIZE, SH_SIZE };
+enum {
+  EH_TYPE,
+  EH_MACHINE,
+  EH_ENTRY,
+  EH_PHOFF,
+  EH_SHOFF,
+  EH_FLAGS,
+  EH_PHENTSIZE,
+  EH_PHNUM,
+  EH_SHENTSIZE,
+  EH_SHNUM,
+  EH_SHSTRNDX,
+  EH_SIZE
+};
+enum {
+  SH_NAME,
+  SH_TYPE,
+  SH_FLAGS,
+  SH_ADDR,
+  SH_OFFSET,
+  SH_SIZE_,
+  SH_LINK,
+  SH_INFO,
+  SH_ALIGN,
+  SH_ENTSIZE,
+  SH_SIZE
+};
 enum { ST_NAME, ST_VALUE, ST_SIZE_, ST_INFO, ST_OTHER, ST_SHNDX, ST_SIZE };
 enum { PH_TYPE, PH_FLAGS, PH_OFFSET, PH_VADDR, PH_PADDR, PH_FILESZ, PH_MEMSZ, PH_ALIGN, PH_SIZE };
 
@@ -23,16 +46,36 @@ struct Field {
 };
 
 static const struct Field ehfields[2][EH_SIZE + 1] = {
-    {{16, 2}, {18, 2}, {24, 4}, {28, 4}, {32, 4}, {36, 4}, {42, 2}, {44, 2}, {46, 2}, {48, 2},
-     {50, 2}, {52, 0}},
-    {{16, 2}, {18, 2}, {24, 8}, {32, 8}, {40, 8}, {48, 4}, {54, 2}, {56, 2}, {58, 2}, {60, 2},
-     {62, 2}, {64, 0}},
+    {{16, 2},
+     {18, 2},
+     {24, 4},
+     {28, 4},
+     {32, 4},
+     {36, 4},
+     {42, 2},
+     {44, 2},
+     {46, 2},
+     {48, 2},
+     {50, 2},
+     {52, 0}},
+    {{16, 2},
+     {18, 2},
+     {24, 8},
+     {32, 8},
+     {40, 8},
+     {48, 4},
+     {54, 2},
+     {56, 2},
+     {58, 2},
+     {60, 2},
+     {62, 2},
+     {64, 0}},
 };
 static const struct Field shfields[2][SH_SIZE + 1] = {
-    {{0, 4}, {4, 4}, {8, 4}, {12, 4}, {16, 4}, {20, 4}, {24, 4}, {28, 4}, {32, 4}, {36, 4},
-     {40, 0}},
-    {{0, 4}, {4, 4}, {8, 8}, {16, 8}, {24, 8}, {32, 8}, {40, 4}, {44, 4}, {48, 8}, {56, 8},
-     {64, 0}},
+    {{0, 4}, {4, 4}, {8, 4}, {12, 4}, {16, 4}, {20, 4}, {24, 4}, {28, 4}, {32, 4}, {36, 4}, {40, 0}
+    },
+    {{0, 4}, {4, 4}, {8, 8}, {16, 8}, {24, 8}, {32, 8}, {40, 4}, {44, 4}, {48, 8}, {56, 8}, {64, 0}
+    },
 };
 static const struct Field stfields[2][ST_SIZE + 1] = {
     {{0, 4}, {4, 4}, {8, 4}, {12, 1}, {13, 1}, {14, 2}, {16, 0}},
@@ -122,9 +165,9 @@ slurp(const char *path, size_t *size)
 struct ElfSymbol
 elf_symbol_in(const struct Elf *e, const struct ElfSection *tab, size_t i)
 {
-  const struct Field *f     = stfields[e->wide];
-  size_t              entry = f[ST_SIZE].at;
-  struct ElfSymbol    s     = {0};
+  const struct Field  *f     = stfields[e->wide];
+  size_t               entry = f[ST_SIZE].at;
+  struct ElfSymbol     s     = {0};
   const unsigned char *p;
   unsigned             info;
 
@@ -286,35 +329,41 @@ elf_section(const struct Elf *e, const char *name)
 }
 
 struct ElfSection *
-elf_add_section(struct Elf *e, const char *name, uint32_t type, uint64_t flags, uint64_t size,
-                uint64_t align, uint64_t entsize)
+elf_add_section(
+    struct Elf *e,
+    const char *name,
+    uint32_t    type,
+    uint64_t    flags,
+    uint64_t    size,
+    uint64_t    align,
+    uint64_t    entsize
+)
 {
   struct ElfSection *s = ecalloc(1, sizeof(*s));
 
-  s->name    = estrdup(name);
-  s->type    = type;
-  s->flags   = flags;
-  s->size    = size;
-  s->align   = align;
-  s->entsize = entsize;
-  s->data    = ecalloc(1, size ? size : 1);
-  s->index   = e->nsec;
-  e->sec     = ereallocarray(e->sec, e->nsec + 1, sizeof(*e->sec));
+  s->name           = estrdup(name);
+  s->type           = type;
+  s->flags          = flags;
+  s->size           = size;
+  s->align          = align;
+  s->entsize        = entsize;
+  s->data           = ecalloc(1, size ? size : 1);
+  s->index          = e->nsec;
+  e->sec            = ereallocarray(e->sec, e->nsec + 1, sizeof(*e->sec));
   e->sec[e->nsec++] = s;
   return s;
 }
 
 struct ElfSymbol *
-elf_add_symbol(struct Elf *e, const char *name, struct ElfSection *sec, uint8_t bind,
-               uint8_t type)
+elf_add_symbol(struct Elf *e, const char *name, struct ElfSection *sec, uint8_t bind, uint8_t type)
 {
   struct ElfSymbol *s = ecalloc(1, sizeof(*s));
 
-  s->name = estrdup(name);
-  s->sec  = sec;
-  s->bind = bind;
-  s->type = type;
-  e->sym  = ereallocarray(e->sym, e->nsym + 1, sizeof(*e->sym));
+  s->name           = estrdup(name);
+  s->sec            = sec;
+  s->bind           = bind;
+  s->type           = type;
+  e->sym            = ereallocarray(e->sym, e->nsym + 1, sizeof(*e->sym));
   e->sym[e->nsym++] = s;
   return s;
 }
@@ -344,10 +393,10 @@ elf_nrelocs(const struct Elf *e, const struct ElfSection *s)
 struct ElfReloc
 elf_reloc(const struct Elf *e, const struct ElfSection *s, size_t i)
 {
-  const unsigned char *p = s->data + i * relocsize(e, s);
-  int                  w = e->wide ? 8 : 4;
+  const unsigned char *p    = s->data + i * relocsize(e, s);
+  int                  w    = e->wide ? 8 : 4;
   uint64_t             info = elf_get(p + w, w);
-  struct ElfReloc      r = {0};
+  struct ElfReloc      r    = {0};
 
   r.off  = elf_get(p, w);
   r.sym  = e->wide ? info >> 32 : info >> 8;
@@ -387,10 +436,10 @@ elf_add_relocs(struct Elf *e, struct ElfSection *target)
   struct ElfSection *s;
 
   snprintf(name, n, ".rela%s", target->name);
-  s       = elf_add_section(e, name, SHT_RELA, SHF_INFO_LINK, 0, e->wide ? 8 : 4, 0);
+  s          = elf_add_section(e, name, SHT_RELA, SHF_INFO_LINK, 0, e->wide ? 8 : 4, 0);
   s->entsize = relocsize(e, s);
-  s->link = e->symtab->index;
-  s->info = target->index;
+  s->link    = e->symtab->index;
+  s->info    = target->index;
   free(name);
   return s;
 }
@@ -470,7 +519,7 @@ write_symbols(struct Elf *e, struct Strings *names)
   const struct Field *f     = stfields[e->wide];
   int                 entry = f[ST_SIZE].at;
   struct ElfSection  *tab   = e->symtab;
-  uint32_t            n = 1, locals;
+  uint32_t            n     = 1, locals;
   unsigned char      *data;
 
   if (!tab || tab->drop)
@@ -518,8 +567,13 @@ write_symbols(struct Elf *e, struct Strings *names)
         if (!r.sym)
           continue;
         if (r.sym >= e->nsym || !e->sym[r.sym]->index)
-          eprintf("%s: %s: %s needs the symbol %s, which is to be removed\n", argv0, e->path,
-                  s->name, r.sym < e->nsym ? e->sym[r.sym]->name : "?");
+          eprintf(
+              "%s: %s: %s needs the symbol %s, which is to be removed\n",
+              argv0,
+              e->path,
+              s->name,
+              r.sym < e->nsym ? e->sym[r.sym]->name : "?"
+          );
         r.sym = e->sym[r.sym]->index;
         elf_set_reloc(e, s, k, r);
       }
@@ -537,7 +591,7 @@ static void
 write_groups(struct Elf *e)
 {
   for (size_t i = 1; i < e->nsec; ++i) {
-    struct ElfSection *s = e->sec[i];
+    struct ElfSection *s   = e->sec[i];
     size_t             out = 4;
 
     if (s->drop || s->type != SHT_GROUP)
@@ -612,7 +666,7 @@ elf_pack(struct Elf *e, size_t *packed)
       loaded = e->seg[i].off + e->seg[i].filesz;
   off = loaded > (uint64_t)ehsize ? loaded : (uint64_t)ehsize;
   for (size_t i = 1; i < e->nsec; ++i) {
-    struct ElfSection *s = e->sec[i];
+    struct ElfSection *s      = e->sec[i];
     int                placed = e->nseg && (s->flags & SHF_ALLOC);
 
     if (s->drop || placed)
@@ -657,8 +711,7 @@ elf_pack(struct Elf *e, size_t *packed)
     put(p, &sh[SH_OFFSET], s->off);
     put(p, &sh[SH_SIZE_], s->size);
     put(p, &sh[SH_LINK], s->link && s->link < e->nsec ? e->sec[s->link]->index : s->link);
-    put(p, &sh[SH_INFO],
-        elf_is_reloc(s) && s->info < e->nsec ? e->sec[s->info]->index : s->info);
+    put(p, &sh[SH_INFO], elf_is_reloc(s) && s->info < e->nsec ? e->sec[s->info]->index : s->info);
     put(p, &sh[SH_ALIGN], s->align);
     put(p, &sh[SH_ENTSIZE], s->entsize);
   }

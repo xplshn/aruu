@@ -43,8 +43,8 @@ enum {
   MOD_TLS_GD_HI,
 };
 
-#define NOP  0x00000013
-#define JAL  0x6f
+#define NOP   0x00000013
+#define JAL   0x6f
 #define AUIPC 0x17
 
 /* whether .option pic is on */

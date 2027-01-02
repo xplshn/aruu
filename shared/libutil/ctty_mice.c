@@ -5,8 +5,8 @@
 
 #include "../util.h"
 
-/* MICE has no ioctl: the terminal of the session is taken by the function of the libc, which does not take it
- * from another session, so steal is not asked */
+/* MICE has no ioctl: the terminal of the session is taken by the function of the libc, which does
+ * not take it from another session, so steal is not asked */
 int
 takectty(int fd, int steal)
 {

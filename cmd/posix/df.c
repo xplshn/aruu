@@ -136,10 +136,8 @@ main(int argc, char *argv[])
   ARGEND;
 
   if (hflag)
-    printf(
-        "Filesystem         Size       Used      "
-        "Avail Capacity   Mounted on\n"
-    );
+    printf("Filesystem         Size       Used      "
+           "Avail Capacity   Mounted on\n");
   else
     printf(
         "Filesystem  %ld-blocks      Used     "

@@ -1044,7 +1044,7 @@ append(int num)
   }
 }
 
-static void delete (int from, int to)
+static void delete(int from, int to)
 {
   int lto, lfrom;
 

@@ -29,10 +29,8 @@ parsefile(const char *fname)
     return NULL;
   }
   if (!S_ISREG(st.st_mode)) {
-    weprintf(
-        "for safety uudecode operates only on regular files "
-        "and /dev/stdout\n"
-    );
+    weprintf("for safety uudecode operates only on regular files "
+             "and /dev/stdout\n");
     return NULL;
   }
 tropen:
@@ -52,10 +50,8 @@ parseheader(FILE *fp, const char *s, char **header, mode_t *mode, char **fname)
   if (bufs[0] == '\0' || feof(fp))
     eprintf("empty or nil header string\n");
   if (!(p = strchr(bufs, '\n')))
-    eprintf(
-        "header string too long or non-newline terminated "
-        "file\n"
-    );
+    eprintf("header string too long or non-newline terminated "
+            "file\n");
   p = bufs;
   if (!(q = strchr(p, ' ')))
     eprintf("malformed mode string in header, expected ' '\n");

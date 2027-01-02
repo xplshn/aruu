@@ -119,8 +119,11 @@ operand(struct scope *s, struct asmstmt *a, bool output)
   op->out = strpbrk(mods, "=+") != NULL;
   op->in  = !output || strchr(mods, '+');
   if (output != op->out)
-    error(&tok.loc, output ? "an output constraint begins with '=' or '+'"
-                           : "an input constraint has no '=' or '+'");
+    error(
+        &tok.loc,
+        output ? "an output constraint begins with '=' or '+'"
+               : "an input constraint has no '=' or '+'"
+    );
   if (output && !op->expr->lvalue && !op->expr->decayed)
     error(&tok.loc, "an output operand is not an object that can be written");
 
@@ -159,7 +162,8 @@ operand(struct scope *s, struct asmstmt *a, bool output)
     }
   }
   /* a register does not hold two words of 32 bits: what may stay in memory does */
-  if (!op->imm && targ->ilp32 && op->expr->type->size > 4 && !strchr(p, 'A') && strpbrk(p, ANYMEM "g"))
+  if (!op->imm && targ->ilp32 && op->expr->type->size > 4 && !strchr(p, 'A')
+      && strpbrk(p, ANYMEM "g"))
     p = "m";
   if (*p == '@') {
     op->flag = true;
@@ -202,8 +206,7 @@ operand(struct scope *s, struct asmstmt *a, bool output)
 
 /* the template with names and labels as the numbers qbe counts by. a
  * statement with no operand list is taken as it is written */
-static char *
-template(const char *s, struct asmstmt *a, char **labels, bool basic)
+static char *template(const char *s, struct asmstmt *a, char **labels, bool basic)
 {
   struct array out = {0};
   char         num[32];
@@ -263,7 +266,7 @@ asmstmt(struct func *f, struct scope *s)
 {
   struct asmstmt a       = {0};
   struct array   clobber = {0}, spec = {0};
-  char         **labels  = NULL, *tmpl, num[32];
+  char         **labels = NULL, *tmpl, num[32];
   size_t         i;
   int            section;
 
@@ -291,9 +294,9 @@ asmstmt(struct func *f, struct scope *s)
           add(&clobber, string("a clobber"));
           break;
         case 4:
-          labels             = xreallocarray(labels, a.nlabel + 1, sizeof(*labels));
-          a.label            = xreallocarray(a.label, a.nlabel + 1, sizeof(*a.label));
-          labels[a.nlabel]   = expect(TIDENT, "as a label of 'asm goto'");
+          labels            = xreallocarray(labels, a.nlabel + 1, sizeof(*labels));
+          a.label           = xreallocarray(a.label, a.nlabel + 1, sizeof(*a.label));
+          labels[a.nlabel]  = expect(TIDENT, "as a label of 'asm goto'");
           a.label[a.nlabel] = funcgotoblock(f, s->cleanups, scopelabel(s, labels[a.nlabel]));
           a.nlabel++;
           break;

@@ -254,7 +254,7 @@ static void
 push(int type, ...)
 {
   int           line = 0, len = 0, pos = 0;
-  FILE         *fp = NULL;
+  FILE         *fp  = NULL;
   char         *buf = NULL, *s, *fname = NULL;
   va_list       va;
   struct input *ip;
@@ -650,8 +650,7 @@ repeat:
   }
 
   /* -include is POSIX 2024's, sinclude is gmake's */
-  if (
-      (!strncmp(input->buf, "-include", 8) && isblank(input->buf[8]))
+  if ((!strncmp(input->buf, "-include", 8) && isblank(input->buf[8]))
 #if FEATURE_MAKE_GMAKE
       || (!strncmp(input->buf, "sinclude", 8) && isblank(input->buf[8]))
 #endif
@@ -776,7 +775,8 @@ itemchar(int c)
 #endif
 }
 
-// the value is expanded for tp: an automatic variable in it, as $@ in LINK, is the target of the rule using it
+// the value is expanded for tp: an automatic variable in it, as $@ in LINK, is the target of the
+// rule using it
 static char *
 expandmacro(char *name, Target *tp)
 {
@@ -1021,8 +1021,8 @@ output(char *cmd)
 static void
 shellref(int delim, Target *tp)
 {
-  char  text[MAXTOKEN], *cmd, *out;
-  int   c, depth = 0, n = 0, open = delim == ')' ? '(' : '{';
+  char text[MAXTOKEN], *cmd, *out;
+  int  c, depth = 0, n = 0, open = delim == ')' ? '(' : '{';
 
   while ((c = nextc()) != EOF && (c != delim || depth > 0)) {
     depth += (c == open) - (c == delim);
@@ -1130,10 +1130,8 @@ expansion(Target *tp)
           break;
         }
         if (c == delim)
-          error(
-              "invalid replacement pattern in "
-              "expansion"
-          );
+          error("invalid replacement pattern in "
+                "expansion");
 #if FEATURE_MAKE_GMAKE
         if (c == '$') {
           repli = rawref(repl, repli, MAXREPL);
@@ -1520,9 +1518,9 @@ pushvars(Target *tp)
   int i;
 
   for (i = 0; i < tp->nvars; i++) {
-    struct tvar *v   = &tp->vars[i];
-    Macro       *mp  = lookup(v->name);
-    char        *new = NULL;
+    struct tvar *v  = &tp->vars[i];
+    Macro       *mp = lookup(v->name);
+    char *new       = NULL;
 
     // a target that needs itself is already in force
     if (v->saved)
@@ -1561,8 +1559,8 @@ popvars(Target *tp)
 #endif
 
 #if FEATURE_MAKE_GMAKE
-// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern rule of the other makes
-// there is none here, so it says nothing, and one with commands is refused
+// a "%" line with no commands, as the "%:: RCS/%,v" of automake, switches off a built in pattern
+// rule of the other makes there is none here, so it says nothing, and one with commands is refused
 static int
 patternrule(char *targets[], int ntargets)
 {

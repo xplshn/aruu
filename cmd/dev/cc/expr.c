@@ -90,7 +90,7 @@ mkconstexpr(struct type *t, unsigned long long n)
 {
   struct expr *e;
 
-  e               = mkexpr(EXPRCONST, t, NULL);
+  e                  = mkexpr(EXPRCONST, t, NULL);
   e->u.constant.w.u  = n;
   e->u.constant.w.hi = 0;
 
@@ -246,12 +246,15 @@ pointerqualcheck(const struct type *to, const struct type *from)
   bool          arrays = a->kind == TYPEARRAY && b->kind == TYPEARRAY;
 
   if (a != &typevoid && b != &typevoid
-      && !(arrays ? typearraysagree(a, b, &gained, &had) : typecompatible(a, b)) && !(ppgnu && signonly(a, b)))
+      && !(arrays ? typearraysagree(a, b, &gained, &had) : typecompatible(a, b))
+      && !(ppgnu && signonly(a, b)))
     error(&tok.loc, "base types of pointer assignment must be compatible or void");
   if ((had & gained) != had)
     warnat(&tok.loc, "assignment to pointer discards qualifiers");
   else if (arrays && had != gained && ppstd < 202311L)
-    ppextension(&tok.loc, "pointers to arrays that differ in qualifiers are incompatible before C23");
+    ppextension(
+        &tok.loc, "pointers to arrays that differ in qualifiers are incompatible before C23"
+    );
 }
 
 struct expr *
@@ -1115,7 +1118,7 @@ mkcomplex(struct expr *re, struct expr *im)
 {
   struct expr *e;
 
-  e = mkexpr(EXPRBUILTIN, typecommonreal(re->type, -1, &typefloatcomplex, -1), re);
+  e                 = mkexpr(EXPRBUILTIN, typecommonreal(re->type, -1, &typefloatcomplex, -1), re);
   e->u.builtin.kind = BUILTINCOMPLEX;
   e->u.builtin.val  = im;
   return e;
@@ -1325,7 +1328,7 @@ designator(struct scope *s, struct type *t, unsigned long long *offset)
         }
         if (!(i->type->prop & PROPINT))
           error(&tok.loc, "an index is an integer");
-        i   = mkbinaryexpr(
+        i = mkbinaryexpr(
             &tok.loc, TMUL, exprassign(i, &typeulong), mkconstexpr(&typeulong, t->size)
         );
         var = var ? mkbinaryexpr(&tok.loc, TADD, var, i) : i;
@@ -1368,8 +1371,8 @@ atomicptrarg(struct scope *s, const char *msg)
   return ptr;
 }
 
-/* every access is sequentially consistent, so the n memory orders of an __atomic call are read and dropped. a __sync
- * call takes none, and ignores whatever follows its operands */
+/* every access is sequentially consistent, so the n memory orders of an __atomic call are read and
+ * dropped. a __sync call takes none, and ignores whatever follows its operands */
 static void
 atomicorders(struct scope *s, int n, bool sync)
 {
@@ -1384,8 +1387,8 @@ atomicorders(struct scope *s, int n, bool sync)
   }
 }
 
-/* the object of ptr as the unsigned integer of its size, which is how the forms that take their values by pointer move
- * one, a struct as well */
+/* the object of ptr as the unsigned integer of its size, which is how the forms that take their
+ * values by pointer move one, a struct as well */
 static struct expr *
 atomicwords(struct expr *ptr)
 {
@@ -1467,7 +1470,9 @@ signbitexpr(struct expr *v)
   struct expr *p, *bits;
   unsigned     size = v->type->size;
 
-  word = size == 4 ? &typeuint : size == 8 || v->type->kind == TYPEFLOAT128 ? &typeullong : &typeushort;
+  word = size == 4                                    ? &typeuint
+         : size == 8 || v->type->kind == TYPEFLOAT128 ? &typeullong
+                                                      : &typeushort;
   p    = exprconvert(mkunaryexpr(TBAND, v), mkpointertype(word, QUALNONE));
   if (size > 8)
     p = mkbinaryexpr(&tok.loc, TADD, p, mkconstexpr(&typeint, word == &typeullong ? 1 : 4));
@@ -1481,10 +1486,10 @@ static struct expr *
 quietcompare(struct location *loc, enum builtinkind kind, struct expr *a, struct expr *b)
 {
   static const enum tokenkind op[] = {
-      [BUILTINISGREATER - BUILTINISGREATER] = TGREATER,
+      [BUILTINISGREATER - BUILTINISGREATER]      = TGREATER,
       [BUILTINISGREATEREQUAL - BUILTINISGREATER] = TGEQ,
-      [BUILTINISLESS - BUILTINISGREATER] = TLESS,
-      [BUILTINISLESSEQUAL - BUILTINISGREATER] = TLEQ,
+      [BUILTINISLESS - BUILTINISGREATER]         = TLESS,
+      [BUILTINISLESSEQUAL - BUILTINISGREATER]    = TLEQ,
   };
   struct expr *x, *y, *e;
 
@@ -1499,19 +1504,18 @@ quietcompare(struct location *loc, enum builtinkind kind, struct expr *a, struct
   else
     e = mkbinaryexpr(loc, op[kind - BUILTINISGREATER], x, y);
   /* the ordered comparisons of __float128 raise on a quiet nan, so none is made on one */
-  if (kind != BUILTINISUNORDERED && typecommonreal(a->type, -1, b->type, -1)->kind == TYPEFLOAT128) {
-    struct expr *ordered
-        = mkbinaryexpr(loc, TLAND, mkbinaryexpr(loc, TEQL, x, x), mkbinaryexpr(loc, TEQL, y, y));
+  if (kind != BUILTINISUNORDERED
+      && typecommonreal(a->type, -1, b->type, -1)->kind == TYPEFLOAT128) {
+    struct expr *ordered =
+        mkbinaryexpr(loc, TLAND, mkbinaryexpr(loc, TEQL, x, x), mkbinaryexpr(loc, TEQL, y, y));
 
     e = mkbinaryexpr(loc, TLAND, ordered, e);
   }
   return mkcomma(mkassignexpr(x, a), mkcomma(mkassignexpr(y, b), e));
 }
 
-static struct expr *fetchthen(
-    struct expr *, struct expr *, struct expr *, enum builtinkind, struct expr *, enum tokenkind, struct expr *,
-    struct type *
-);
+static struct expr *
+fetchthen(struct expr *, struct expr *, struct expr *, enum builtinkind, struct expr *, enum tokenkind, struct expr *, struct type *);
 
 /* a vector is subscripted through a pointer to its first lane. an rvalue is first kept in a
  * temporary, so that it has an address to read the lanes from */
@@ -1546,8 +1550,8 @@ lane(struct expr *p, struct expr *i)
   return mkunaryexpr(TMUL, mkbinaryexpr(&tok.loc, TADD, p, i));
 }
 
-/* a pointer to the lanes of the value, which is kept once in an object of its own, and what has to be
- * done before it is read */
+/* a pointer to the lanes of the value, which is kept once in an object of its own, and what has to
+ * be done before it is read */
 static struct expr *
 keptlanes(struct scope *s, struct expr *v, struct expr **before)
 {
@@ -1557,17 +1561,18 @@ keptlanes(struct scope *s, struct expr *v, struct expr **before)
   return p;
 }
 
-/* __builtin_shuffle: lane i of the result is the one that lane i of the mask names, of the first vector or,
- * counting past it, of the second. written as a literal of the lanes, which every machine runs */
+/* __builtin_shuffle: lane i of the result is the one that lane i of the mask names, of the first
+ * vector or, counting past it, of the second. written as a literal of the lanes, which every
+ * machine runs */
 static struct expr *
 shuffleexpr(struct scope *s, struct expr *first, struct expr *second, struct expr *mask)
 {
-  struct type        *t = first->type, *el = t->base;
-  unsigned long long  i, n = t->u.vec.lanes, among = second ? 2 * n : n;
-  struct expr        *pa, *pb = NULL, *pm, *before[3] = {NULL}, *lit, *value;
-  struct init       **tail;
-  struct decl        *d;
-  int                 k;
+  struct type       *t = first->type, *el = t->base;
+  unsigned long long i, n = t->u.vec.lanes, among = second ? 2 * n : n;
+  struct expr       *pa, *pb = NULL, *pm, *before[3] = {NULL}, *lit, *value;
+  struct init      **tail;
+  struct decl       *d;
+  int                k;
 
   pa = keptlanes(s, first, &before[0]);
   pm = keptlanes(s, mask, &before[1]);
@@ -1582,16 +1587,20 @@ shuffleexpr(struct scope *s, struct expr *first, struct expr *second, struct exp
   tail                 = &lit->u.compound.init;
 
 /* the lane named by the mask, as often as it is read */
-#define NAMED                                                                     \
-  mkbinaryexpr(                                                                   \
-      &tok.loc, TBAND, exprconvert(lane(pm, mkconstexpr(&typeint, i)), &typeint), \
-      mkconstexpr(&typeint, among - 1)                                            \
+#define NAMED                                                                                      \
+  mkbinaryexpr(                                                                                    \
+      &tok.loc,                                                                                    \
+      TBAND,                                                                                       \
+      exprconvert(lane(pm, mkconstexpr(&typeint, i)), &typeint),                                   \
+      mkconstexpr(&typeint, among - 1)                                                             \
   )
   for (i = 0; i < n; ++i) {
     value = lane(pa, NAMED);
     if (second)
       value = choose(
-          el, mkbinaryexpr(&tok.loc, TLESS, NAMED, mkconstexpr(&typeint, n)), value,
+          el,
+          mkbinaryexpr(&tok.loc, TLESS, NAMED, mkconstexpr(&typeint, n)),
+          value,
           lane(pb, mkbinaryexpr(&tok.loc, TSUB, NAMED, mkconstexpr(&typeint, n)))
       );
     *tail = mkinit(i * el->size, (i + 1) * el->size, (struct bitfield){0}, value);
@@ -1610,17 +1619,15 @@ shuffleexpr(struct scope *s, struct expr *first, struct expr *second, struct exp
 static struct expr *
 pmovmskbexpr(struct location *loc, struct expr *v)
 {
-  struct expr *tmp = tempexpr(v->type), *acc = NULL, *lane, *bit;
+  struct expr       *tmp = tempexpr(v->type), *acc = NULL, *lane, *bit;
   unsigned long long i;
 
   for (i = 0; i < v->type->u.vec.lanes; i++) {
-    lane = mkunaryexpr(
-        TMUL, mkbinaryexpr(loc, TADD, vectorelems(tmp), mkconstexpr(&typeulong, i))
-    );
-    bit = mkbinaryexpr(loc, TSHR, exprconvert(lane, &typeuint), mkconstexpr(&typeint, 7));
-    bit = mkbinaryexpr(loc, TBAND, bit, mkconstexpr(&typeuint, 1));
-    bit = mkbinaryexpr(loc, TSHL, bit, mkconstexpr(&typeint, i));
-    acc = acc ? mkbinaryexpr(loc, TBOR, acc, bit) : bit;
+    lane = mkunaryexpr(TMUL, mkbinaryexpr(loc, TADD, vectorelems(tmp), mkconstexpr(&typeulong, i)));
+    bit  = mkbinaryexpr(loc, TSHR, exprconvert(lane, &typeuint), mkconstexpr(&typeint, 7));
+    bit  = mkbinaryexpr(loc, TBAND, bit, mkconstexpr(&typeuint, 1));
+    bit  = mkbinaryexpr(loc, TSHL, bit, mkconstexpr(&typeint, i));
+    acc  = acc ? mkbinaryexpr(loc, TBOR, acc, bit) : bit;
   }
   return exprconvert(mkcomma(mkassignexpr(tmp, v), acc), &typeint);
 }
@@ -1641,10 +1648,10 @@ overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, 
   b = exprpromote(b);
   if (a->type->size <= 4 && b->type->size <= 4) {
     w = op == TMUL && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeullong
-                                                                             : &typellong;
+                                                                               : &typellong;
   } else {
     w = op != TSUB && !a->type->u.arith.issigned && !b->type->u.arith.issigned ? &typeuint128
-                                                                             : &typeint128;
+                                                                               : &typeint128;
   }
   x      = tempexpr(w);
   e      = mkassignexpr(x, mkbinaryexpr(&tok.loc, op, exprconvert(a, w), exprconvert(b, w)));
@@ -1661,9 +1668,7 @@ overflowexpr(enum tokenkind op, struct expr *a, struct expr *b, struct type *r, 
         &tok.loc,
         TBOR,
         lost,
-        mkbinaryexpr(
-            &tok.loc, TLESS, exprconvert(x, &typellong), mkconstexpr(&typellong, 0)
-        )
+        mkbinaryexpr(&tok.loc, TLESS, exprconvert(x, &typellong), mkconstexpr(&typellong, 0))
     );
   }
   return mkcomma(e, mkcomma(stored, exprconvert(lost, &typebool)));
@@ -1702,10 +1707,10 @@ plain(const struct expr *e)
 static struct expr *
 membuiltin(struct scope *s, enum builtinkind kind)
 {
-  int                copy = kind == BUILTINMEMCPY;
-  struct decl       *d    = libbuiltin(copy ? "__builtin_memcpy" : "__builtin_memset");
-  struct type       *ptr  = mkpointertype(&typevoid, QUALNONE);
-  struct expr       *dst, *src, *len, *n, *e, *callee;
+  int          copy = kind == BUILTINMEMCPY;
+  struct decl *d    = libbuiltin(copy ? "__builtin_memcpy" : "__builtin_memset");
+  struct type *ptr  = mkpointertype(&typevoid, QUALNONE);
+  struct expr *dst, *src, *len, *n, *e, *callee;
 
   dst = exprassign(assignexpr(s), ptr);
   expect(TCOMMA, "after the destination");
@@ -1715,20 +1720,20 @@ membuiltin(struct scope *s, enum builtinkind kind)
   n   = eval(len);
   if (n->kind == EXPRCONST && n->u.constant.u <= INLINEMEM
       && (copy || (src = eval(src))->kind == EXPRCONST)) {
-    e                  = mkexpr(EXPRBUILTIN, ptr, dst);
-    e->u.builtin.kind  = kind;
-    e->u.builtin.val   = src;
-    e->u.builtin.val2  = n;
+    e                 = mkexpr(EXPRBUILTIN, ptr, dst);
+    e->u.builtin.kind = kind;
+    e->u.builtin.val  = src;
+    e->u.builtin.val2 = n;
     return e;
   }
-  callee          = mkexpr(EXPRIDENT, d->type, NULL);
+  callee               = mkexpr(EXPRIDENT, d->type, NULL);
   callee->u.ident.decl = d;
-  e               = mkexpr(EXPRCALL, d->type->base, decay(callee));
-  dst->next       = src;
-  src->next       = n;
-  n->next         = NULL;
-  e->u.call.args  = dst;
-  e->u.call.nargs = 3;
+  e                    = mkexpr(EXPRCALL, d->type->base, decay(callee));
+  dst->next            = src;
+  src->next            = n;
+  n->next              = NULL;
+  e->u.call.args       = dst;
+  e->u.call.nargs      = 3;
   return e;
 }
 
@@ -1770,8 +1775,8 @@ floatconst(struct type *t, long double d)
   return e;
 }
 
-/* a temporary or a constant once more. a temporary is its node, which is never freed, and a constant is
- * freed with the tree it is in, so each place has its own */
+/* a temporary or a constant once more. a temporary is its node, which is never freed, and a
+ * constant is freed with the tree it is in, so each place has its own */
 static struct expr *
 again(struct expr *x)
 {
@@ -1791,14 +1796,15 @@ compare(enum tokenkind op, struct expr *x, long double d)
   return mkbinaryexpr(&tok.loc, op, again(x), floatconst(x->type, d));
 }
 
-/* the builtins that say what kind of number val is, in its own type and by comparisons that are quiet on a
- * nan, so that asking raises nothing. answer is the five results of __builtin_fpclassify */
+/* the builtins that say what kind of number val is, in its own type and by comparisons that are
+ * quiet on a nan, so that asking raises nothing. answer is the five results of __builtin_fpclassify
+ */
 static struct expr *
 classifyexpr(enum builtinkind kind, struct expr *val, struct expr **answer)
 {
   struct location *loc = &tok.loc;
   struct expr     *x, *set = NULL, *e;
-  struct type     *t = val->type;
+  struct type     *t   = val->type;
   long double      inf = strtold("inf", NULL), least;
 
   if (!(t->prop & PROPFLOAT))
@@ -1818,7 +1824,7 @@ classifyexpr(enum builtinkind kind, struct expr *val, struct expr **answer)
 #define ISINF  mkbinaryexpr(loc, TLOR, compare(TEQL, x, inf), compare(TEQL, x, -inf))
 #define FINITE mkbinaryexpr(loc, TEQL, ISINF, mkconstexpr(&typeint, 0))
 /* asked only of what is not a nan */
-#define LARGE  mkbinaryexpr(loc, TLOR, compare(TGEQ, x, least), compare(TLEQ, x, -least))
+#define LARGE mkbinaryexpr(loc, TLOR, compare(TGEQ, x, least), compare(TLEQ, x, -least))
   switch (kind) {
     case BUILTINISNAN:
       e = mkbinaryexpr(loc, TNEQ, again(x), again(x));
@@ -1918,14 +1924,15 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
     case BUILTINATOMICNANDFETCH: {
       static const enum tokenkind ops[] = {TADD, TSUB, TBAND, TBOR, TXOR, TBAND};
       bool                        c11   = kind == BUILTINC11FETCHADD || kind == BUILTINC11FETCHSUB;
-      bool                        after = kind >= BUILTINATOMICADDFETCH && kind <= BUILTINATOMICNANDFETCH;
-      struct expr                *by;
+      bool         after = kind >= BUILTINATOMICADDFETCH && kind <= BUILTINATOMICNANDFETCH;
+      struct expr *by;
 
       if (c11)
         kind = BUILTINATOMICFETCHADD + (kind - BUILTINC11FETCHADD);
       ptr     = atomicptrarg(s, "first argument to atomic fetch builtin");
       pointee = ptr->type->base;
-      /* a pointer is worked on as the integer of its address: in bytes, but for c11, which steps by objects */
+      /* a pointer is worked on as the integer of its address: in bytes, but for c11, which steps by
+       * objects */
       t = pointee->kind == TYPEPOINTER ? pointee : NULL;
       if (t) {
         ptr     = exprconvert(ptr, mkpointertype(&typeulong, QUALNONE));
@@ -1933,13 +1940,15 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       }
       val = exprassign(assignexpr(s), pointee);
       if (t && c11)
-        val = exprassign(mkbinaryexpr(&tok.loc, TMUL, val, mkconstexpr(&typeulong, t->base->size)), pointee);
+        val = exprassign(
+            mkbinaryexpr(&tok.loc, TMUL, val, mkconstexpr(&typeulong, t->base->size)), pointee
+        );
       atomicorders(s, 1, sync);
       if (after) {
         which = kind - BUILTINATOMICADDFETCH;
         by    = tempexpr(pointee);
         val   = mkassignexpr(by, val);
-        e     = fetchthen(val, val, ptr, BUILTINATOMICFETCHADD + which, by, ops[which], by, pointee);
+        e = fetchthen(val, val, ptr, BUILTINATOMICFETCHADD + which, by, ops[which], by, pointee);
       } else {
         e = atomicnode(kind, ptr, val, pointee);
       }
@@ -1981,7 +1990,9 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       ptr = atomicptrarg(s, "first argument to __atomic_test_and_set");
       ptr = exprconvert(ptr, mkpointertype(&typeuchar, QUALNONE));
       delexpr(assignexpr(s)); /* memorder */
-      e = exprconvert(atomicnode(BUILTINATOMICEXCHANGE, ptr, mkconstexpr(&typeuchar, 1), &typeuchar), &typebool);
+      e = exprconvert(
+          atomicnode(BUILTINATOMICEXCHANGE, ptr, mkconstexpr(&typeuchar, 1), &typeuchar), &typebool
+      );
       break;
     case BUILTINATOMICCLEAR:
       ptr = atomicptrarg(s, "first argument to __atomic_clear");
@@ -2006,7 +2017,7 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       val = exprassign(assignexpr(s), pointee);
       atomicorders(s, 0, sync);
       /* the old one stays a value: it has no address until it is lowered */
-      e                 = atomicnode(kind, ptr, val, kind == BUILTINSYNCBOOLCAS ? &typebool : pointee);
+      e = atomicnode(kind, ptr, val, kind == BUILTINSYNCBOOLCAS ? &typebool : pointee);
       e->u.builtin.val2 = old;
       break;
     }
@@ -2065,7 +2076,7 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
 
       op  = kind == BUILTINADDOVERFLOW || kind == BUILTINADDOVERFLOWP   ? TADD
             : kind == BUILTINSUBOVERFLOW || kind == BUILTINSUBOVERFLOWP ? TSUB
-                                                                       : TMUL;
+                                                                        : TMUL;
       val = assignexpr(s);
       expect(TCOMMA, "after first operand");
       val2 = assignexpr(s);
@@ -2147,7 +2158,8 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       e   = classifyexpr(kind, val, NULL);
       break;
     case BUILTINFPCLASSIFY: {
-      /* what it gives for a nan, an infinity, a normal number, a subnormal one and zero, and then the value */
+      /* what it gives for a nan, an infinity, a normal number, a subnormal one and zero, and then
+       * the value */
       struct expr *answer[5];
 
       for (which = 0; which < 5; ++which) {
@@ -2172,8 +2184,12 @@ builtinfunc(struct scope *s, enum builtinkind kind, struct type *operand, bool s
       if (val->type->kind != TYPEVECTOR || (val2 && val2->type->size != val->type->size))
         error(&tok.loc, "__builtin_shuffle wants one vector or two of the same type, and a mask");
       if (mask->type->kind != TYPEVECTOR || !(mask->type->base->prop & PROPINT)
-          || mask->type->u.vec.lanes != val->type->u.vec.lanes || mask->type->size != val->type->size)
-        error(&tok.loc, "the mask of __builtin_shuffle is a vector of integers with the lanes of the others");
+          || mask->type->u.vec.lanes != val->type->u.vec.lanes
+          || mask->type->size != val->type->size)
+        error(
+            &tok.loc,
+            "the mask of __builtin_shuffle is a vector of integers with the lanes of the others"
+        );
       e = shuffleexpr(s, val, val2, mask);
       break;
     }
@@ -2422,14 +2438,14 @@ static struct expr *
 postfixexpr(struct scope *s, struct expr *r)
 {
   const struct stringlit *lit;
-  struct expr       *e, *arr, *idx, *tmp, **end, *folded;
-  struct type       *t;
-  struct decl       *p;
-  struct member     *m;
-  unsigned long long offset;
-  enum typequal      tq;
-  enum tokenkind     op;
-  bool               lvalue;
+  struct expr            *e, *arr, *idx, *tmp, **end, *folded;
+  struct type            *t;
+  struct decl            *p;
+  struct member          *m;
+  unsigned long long      offset;
+  enum typequal           tq;
+  enum tokenkind          op;
+  bool                    lvalue;
 
   if (!r)
     r = primaryexpr(s);
@@ -2463,7 +2479,9 @@ postfixexpr(struct scope *s, struct expr *r)
         next();
         if (r->kind == EXPRIDENT && r->u.ident.decl->kind == DECLBUILTIN) {
           e = builtinfunc(
-              s, r->u.ident.decl->u.builtin, r->u.ident.decl->type,
+              s,
+              r->u.ident.decl->u.builtin,
+              r->u.ident.decl->type,
               strncmp(r->u.ident.decl->name, "__sync_", 7) == 0
           );
           expect(TRPAREN, "after builtin parameters");
@@ -2503,8 +2521,7 @@ postfixexpr(struct scope *s, struct expr *r)
         if (p && !t->u.func.isvararg)
           error(&tok.loc, "not enough arguments for function call");
         /* the length of a literal is known, and a constant may need it */
-        if (e->u.call.nargs == 1 && isfunc(r, "strlen")
-            && (lit = literal(e->u.call.args)))
+        if (e->u.call.nargs == 1 && isfunc(r, "strlen") && (lit = literal(e->u.call.args)))
           e = mkconstexpr(t->base, strnlen(lit->data, lit->size));
         else if ((folded = foldcompare(e)))
           e = folded;
@@ -2569,8 +2586,8 @@ postfixexpr(struct scope *s, struct expr *r)
 
 static struct expr *castexpr(struct scope *);
 
-/* __real__ and __imag__ name a part of a complex number, an object when the number is one. a real number is its own
- * real part and has a zero imaginary one */
+/* __real__ and __imag__ name a part of a complex number, an object when the number is one. a real
+ * number is its own real part and has a zero imaginary one */
 static struct expr *
 mkpartexpr(enum tokenkind op, struct expr *e)
 {
@@ -2582,8 +2599,9 @@ mkpartexpr(enum tokenkind op, struct expr *e)
       error(&tok.loc, "operand of '%s' must have arithmetic type", tokenstr(op));
     return op == T__REAL__ ? e : mkcomma(e, exprconvert(mkconstexpr(&typeint, 0), t));
   }
-  /* a complex value is held by its address, so one that is no object has parts too. the address and what it points at
-   * are made here, as mkunaryexpr folds *&e into e and gives e the type of the part */
+  /* a complex value is held by its address, so one that is no object has parts too. the address and
+   * what it points at are made here, as mkunaryexpr folds *&e into e and gives e the type of the
+   * part */
   p     = mkexpr(EXPRUNARY, mkpointertype(t->base, e->qual), e);
   p->op = TBAND;
   if (op == T__IMAG__)
@@ -2621,8 +2639,8 @@ unaryexpr(struct scope *s)
       next();
       if (!s->func)
         error(&tok.loc, "the address of a label outside a function");
-      d = funclabeladdr(s->func, scopelabel(s, expect(TIDENT, "after '&&'")));
-      e = mkexpr(EXPRIDENT, d->type, NULL);
+      d               = funclabeladdr(s->func, scopelabel(s, expect(TIDENT, "after '&&'")));
+      e               = mkexpr(EXPRIDENT, d->type, NULL);
       e->lvalue       = true;
       e->u.ident.decl = d;
       return mkunaryexpr(TBAND, e);
@@ -2746,7 +2764,8 @@ unaryexpr(struct scope *s)
          */
         align = t->align;
         /* an object may be declared stricter than its type, which its own alignment says */
-        if (e && e->kind == EXPRIDENT && e->u.ident.decl->kind == DECLOBJECT && e->u.ident.decl->u.obj.align > align)
+        if (e && e->kind == EXPRIDENT && e->u.ident.decl->kind == DECLOBJECT
+            && e->u.ident.decl->u.obj.align > align)
           align = e->u.ident.decl->u.obj.align;
         e = mkconstexpr(typesize, op == TSIZEOF ? t->size : (uint64_t)align);
       }
@@ -2999,8 +3018,9 @@ intconstexpr(struct scope *s, bool allowneg)
   return e->u.constant.u;
 }
 
-/* the value of a case label of a switch on t. the words of an __int128 are compared by themselves (funcswitch), so
- * its labels are those a 64 bit word says whole: the range of long long, or of unsigned long long for an unsigned t */
+/* the value of a case label of a switch on t. the words of an __int128 are compared by themselves
+ * (funcswitch), so its labels are those a 64 bit word says whole: the range of long long, or of
+ * unsigned long long for an unsigned t */
 unsigned long long
 caseconstexpr(struct scope *s, struct type *t)
 {
@@ -3012,8 +3032,7 @@ caseconstexpr(struct scope *s, struct type *t)
     return converted(intconstexpr(s, true), t);
   e        = integerconstant(s);
   negative = constnegative(e);
-  if (!constfits(e) ||
-      (t->u.arith.issigned ? negative != (e->u.constant.u >> 63 != 0) : negative))
+  if (!constfits(e) || (t->u.arith.issigned ? negative != (e->u.constant.u >> 63 != 0) : negative))
     error(&tok.loc, "a case of an __int128 switch beyond 64 bits is not supported");
   return e->u.constant.u;
 }
@@ -3033,8 +3052,14 @@ mkassignexpr(struct expr *l, struct expr *r)
  * with by applied again */
 static struct expr *
 fetchthen(
-    struct expr *first, struct expr *last, struct expr *ptr, enum builtinkind kind, struct expr *val,
-    enum tokenkind op, struct expr *by, struct type *t
+    struct expr     *first,
+    struct expr     *last,
+    struct expr     *ptr,
+    enum builtinkind kind,
+    struct expr     *val,
+    enum tokenkind   op,
+    struct expr     *by,
+    struct type     *t
 )
 {
   struct expr *old, *fetch, *now;
@@ -3058,9 +3083,9 @@ fetchthen(
 static struct expr *
 atomicassign(struct expr *l, enum tokenkind op, struct expr *r)
 {
-  struct expr      *ti, *tv, *first, *last;
-  enum builtinkind  kind = 0;
-  bool              ptr = l->type->kind == TYPEPOINTER;
+  struct expr     *ti, *tv, *first, *last;
+  enum builtinkind kind = 0;
+  bool             ptr  = l->type->kind == TYPEPOINTER;
 
   switch (op) {
     case TADD:
@@ -3168,7 +3193,7 @@ assignexpr(struct scope *s)
   }
   tmp = tempexpr(mkpointertype(l->type, l->qual));
   e   = mkassignexpr(tmp, mkunaryexpr(TBAND, l));
-  l           = mkunaryexpr(TMUL, tmp);
+  l   = mkunaryexpr(TMUL, tmp);
   if (bit) {
     bit->base = l;
     l         = bit;

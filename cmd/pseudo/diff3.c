@@ -24,19 +24,20 @@ enum action {
   MARK_SAME, /* old and yours between markers, mine having what yours has */
 };
 
-/* by the option: the action where only yours changed, where both made the same change, and where they disagree */
+/* by the option: the action where only yours changed, where both made the same change, and where
+ * they disagree */
 struct apply {
   enum action yours;
   enum action same;
   enum action overlap;
 };
 
-static const struct apply apply_all       = { TAKE, MARK_SAME, MARK_OLD }; /* -A, and -m alone */
-static const struct apply apply_easy      = { TAKE, KEEP, KEEP };          /* -3 */
-static const struct apply apply_changes   = { TAKE, KEEP, TAKE };          /* -e */
-static const struct apply apply_marked    = { TAKE, KEEP, MARK };          /* -E */
-static const struct apply apply_overlaps  = { KEEP, KEEP, TAKE };          /* -x */
-static const struct apply apply_conflicts = { KEEP, KEEP, MARK };          /* -X */
+static const struct apply apply_all       = {TAKE, MARK_SAME, MARK_OLD}; /* -A, and -m alone */
+static const struct apply apply_easy      = {TAKE, KEEP, KEEP};          /* -3 */
+static const struct apply apply_changes   = {TAKE, KEEP, TAKE};          /* -e */
+static const struct apply apply_marked    = {TAKE, KEEP, MARK};          /* -E */
+static const struct apply apply_overlaps  = {KEEP, KEEP, TAKE};          /* -x */
+static const struct apply apply_conflicts = {KEEP, KEEP, MARK};          /* -X */
 
 static struct linebuf file[3];
 static const char    *label[3];
@@ -65,23 +66,24 @@ same_lines(int a, struct diffrange ra, int b, struct diffrange rb)
   return 1;
 }
 
-/* joins the changes mine and yours each made to old. changes that overlap or touch, of either side, are one hunk, and
- * the side that made none there has the lines of old, moved by what its changes before added */
+/* joins the changes mine and yours each made to old. changes that overlap or touch, of either side,
+ * are one hunk, and the side that made none there has the lines of old, moved by what its changes
+ * before added */
 static size_t
 merge_hunks(const struct diffhunks *mine, const struct diffhunks *yours, struct hunk3 **out)
 {
-  const struct diffhunks *side[2] = { mine, yours };
-  static const int        of[2]   = { MINE, YOURS };
+  const struct diffhunks *side[2] = {mine, yours};
+  static const int        of[2]   = {MINE, YOURS};
   struct hunk3           *h       = ecalloc(mine->n + yours->n + 1, sizeof(*h));
-  size_t                  next[2] = { 0, 0 }, first[2], lo, hi, n = 0;
-  ptrdiff_t               moved[2] = { 0, 0 };
+  size_t                  next[2] = {0, 0}, first[2], lo, hi, n = 0;
+  ptrdiff_t               moved[2] = {0, 0};
   int                     s, grew;
 
   while (next[0] < mine->n || next[1] < yours->n) {
-    s = next[0] < mine->n &&
-                (next[1] >= yours->n || mine->v[next[0]].old.from <= yours->v[next[1]].old.from)
-            ? 0
-            : 1;
+    s  = next[0] < mine->n
+                && (next[1] >= yours->n || mine->v[next[0]].old.from <= yours->v[next[1]].old.from)
+             ? 0
+             : 1;
     lo = hi = side[s]->v[next[s]].old.from;
     memcpy(first, next, sizeof(first));
     do {
@@ -150,8 +152,8 @@ put_lines(int f, size_t from, size_t to)
 static void
 format_normal(const struct hunk3 *h, size_t n)
 {
-  static const char *tag[] = { "1", "2", "3", "" };
-  static const int   in_turn[] = { MINE, OLD, YOURS }, old_last[] = { MINE, YOURS, OLD };
+  static const char *tag[]     = {"1", "2", "3", ""};
+  static const int   in_turn[] = {MINE, OLD, YOURS}, old_last[] = {MINE, YOURS, OLD};
   const int         *order;
   size_t             i, k;
   int                j, f, silent;
@@ -214,7 +216,8 @@ is_dot(const struct line *l)
   return l->data[0] == '.' && l->len == 1 + (size_t)has_newline(l);
 }
 
-/* the lines of a text in an ed script, a lone dot written twice so that it does not end the input */
+/* the lines of a text in an ed script, a lone dot written twice so that it does not end the input
+ */
 static void
 put_input(int f, size_t from, size_t to)
 {

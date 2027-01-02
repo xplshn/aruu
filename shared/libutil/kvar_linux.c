@@ -12,13 +12,15 @@
 #include <string.h>
 #include <unistd.h>
 
-/* the tree is a directory: the dots of the name are its slashes. a name that climbs out of it is refused */
+/* the tree is a directory: the dots of the name are its slashes. a name that climbs out of it is
+ * refused */
 static int
 var_path(const char *name, char *path, size_t size)
 {
   size_t i;
 
-  if (strstr(name, "..") || strlcpy(path, ARUU_LINUX_PATH_PROC_SYS "/", size) >= size || strlcat(path, name, size) >= size) {
+  if (strstr(name, "..") || strlcpy(path, ARUU_LINUX_PATH_PROC_SYS "/", size) >= size
+      || strlcat(path, name, size) >= size) {
     errno = EINVAL;
     return -1;
   }

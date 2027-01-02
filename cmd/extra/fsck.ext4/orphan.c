@@ -43,10 +43,12 @@ cut(struct ext2fs_dinode *dp, uint64_t ndb)
   }
 }
 
-/* the list is read whole first, then the inodes are changed from the last to the first, each written before the
- * next: a changed inode no longer has the link to the one after it (a deleted one has the time of deletion, a
- * truncated one has none), so a run that stops anywhere leaves a list that still reaches every inode not changed
- * yet, and ends at one that is: a deleted inode with a time of deletion between the last write of the file system and now is one that was changed */
+/* the list is read whole first, then the inodes are changed from the last to the first, each
+ * written before the next: a changed inode no longer has the link to the one after it (a deleted
+ * one has the time of deletion, a truncated one has none), so a run that stops anywhere leaves a
+ * list that still reaches every inode not changed yet, and ends at one that is: a deleted inode
+ * with a time of deletion between the last write of the file system and now is one that was changed
+ */
 void
 orphans(void)
 {
@@ -81,7 +83,8 @@ orphans(void)
     seen[ino] = 1;
     list[n++] = ino;
     next      = fs2h32(dp->e2di_dtime);
-    if (dp->e2di_nlink == 0 && next > maxino && next >= fs2h32(raw->e2fs_wtime) && next <= (uint64_t)now)
+    if (dp->e2di_nlink == 0 && next > maxino && next >= fs2h32(raw->e2fs_wtime)
+        && next <= (uint64_t)now)
       next = 0;
   }
   for (i = n; i-- > 0;) {

@@ -53,7 +53,7 @@ struct input {
   enum filetype filetype;
   bool          lib;
   /* what "-Wl," passes to the linker, which keeps its place among the files */
-  bool          option;
+  bool option;
 };
 
 static struct {
@@ -198,23 +198,35 @@ machineflag(const char *flag)
 
 /* the flags that ask for instructions of x86 beyond those every one has, and the macros that
  * say they may be used. the code cc itself emits does not change with them */
-static const char *const *x86feature(const char *flag) {
-  static const char *const sse[]    = {"__SSE__", NULL};
-  static const char *const sse2[]   = {"__SSE__", "__SSE2__", NULL};
-  static const char *const sse3[]   = {"__SSE3__", NULL};
-  static const char *const ssse3[]  = {"__SSE3__", "__SSSE3__", NULL};
-  static const char *const sse41[]  = {"__SSE3__", "__SSSE3__", "__SSE4_1__", NULL};
-  static const char *const sse42[]  = {"__SSE3__",   "__SSSE3__",  "__SSE4_1__",
-                                       "__SSE4_2__", "__POPCNT__", NULL};
+static const char *const *
+x86feature(const char *flag)
+{
+  static const char *const sse[]   = {"__SSE__", NULL};
+  static const char *const sse2[]  = {"__SSE__", "__SSE2__", NULL};
+  static const char *const sse3[]  = {"__SSE3__", NULL};
+  static const char *const ssse3[] = {"__SSE3__", "__SSSE3__", NULL};
+  static const char *const sse41[] = {"__SSE3__", "__SSSE3__", "__SSE4_1__", NULL};
+  static const char *const sse42[] = {
+      "__SSE3__", "__SSSE3__", "__SSE4_1__", "__SSE4_2__", "__POPCNT__", NULL
+  };
   static const char *const popcnt[] = {"__POPCNT__", NULL};
   static const char *const aes[]    = {"__AES__", NULL};
   static const char *const pclmul[] = {"__PCLMUL__", NULL};
   static const struct {
     const char        *flag;
     const char *const *macros;
-  } flags[] = {{"-msse", sse},       {"-msse2", sse2},     {"-msse3", sse3},   {"-mssse3", ssse3},
-               {"-msse4.1", sse41},  {"-msse4.2", sse42},  {"-msse4", sse42},  {"-mpopcnt", popcnt},
-               {"-maes", aes},       {"-mpclmul", pclmul}};
+  } flags[] = {
+      {"-msse", sse},
+      {"-msse2", sse2},
+      {"-msse3", sse3},
+      {"-mssse3", ssse3},
+      {"-msse4.1", sse41},
+      {"-msse4.2", sse42},
+      {"-msse4", sse42},
+      {"-mpopcnt", popcnt},
+      {"-maes", aes},
+      {"-mpclmul", pclmul}
+  };
   size_t i;
 
   for (i = 0; i < countof(flags); ++i) {
@@ -243,7 +255,8 @@ usage(const char *fmt, ...)
       stderr,
       "usage: %s [-c|-S|-E] [-D name[=value]] [-U name] [-I dir] "
       "[-isystem dir] [-iquote dir] [-idirafter dir] [-std=standard] "
-      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l library] [-static] [-shared] [-pie] [-rdynamic] [-pthread] [-P] [-s] "
+      "[-include file] [-nostdinc] [-nostdlibinc] [-M|-MM|-MD|-MMD] [-MF file] [-L dir] [-l "
+      "library] [-static] [-shared] [-pie] [-rdynamic] [-pthread] [-P] [-s] "
 
       "[-g] [-o output] input...\n",
       argv0
@@ -284,9 +297,9 @@ withext(const char *name, const char *ext)
   char       *result;
   size_t      len;
 
-  slash = strrchr(name, '/');
-  dot   = strrchr(slash ? slash : name, '.');
-  len   = dot ? (size_t)(dot - name) : strlen(name);
+  slash  = strrchr(name, '/');
+  dot    = strrchr(slash ? slash : name, '.');
+  len    = dot ? (size_t)(dot - name) : strlen(name);
   result = xmalloc(len + strlen(ext) + 2);
   memcpy(result, name, len);
   result[len] = '.';
@@ -674,17 +687,17 @@ main(int argc, char *argv[])
   const char   *machine;
   bool          guard = false, nofp = false, rounding = false, syntaxonly = false;
   /* the last of the flags of position independent code */
-  const char   *picflag = NULL;
-  bool          dumpmachine = false;
-  const char   *narrow = NULL;
+  const char *picflag     = NULL;
+  bool        dumpmachine = false;
+  const char *narrow      = NULL;
   /* how registers are used on i386, as qbe takes it with -m */
-  const char   *regparm = NULL, *regstruct = NULL;
-  char         *regflag = NULL;
-  const char   *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
-  struct array  inputs = {0}, features = {0}, *cmd;
+  const char        *regparm = NULL, *regstruct = NULL;
+  char              *regflag  = NULL;
+  const char        *guardreg = "fs", *guardsym = NULL, *guardoff = "40";
+  struct array       inputs = {0}, features = {0}, *cmd;
   const char *const *macros;
   const char        *featureflag = NULL;
-  bool          nostdinc = false;
+  bool               nostdinc    = false;
   /* the headers of the compiler stay, those of this system go */
   bool          nostdlibinc = false;
   char         *name;
@@ -731,8 +744,8 @@ main(int argc, char *argv[])
   } else if (hasprefix(target, "riscv64-")) {
     arch    = "riscv64";
     qbearch = "rv64";
-  } else if (hasprefix(target, "i386-") || hasprefix(target, "i486-")
-             || hasprefix(target, "i586-") || hasprefix(target, "i686-")) {
+  } else if (hasprefix(target, "i386-") || hasprefix(target, "i486-") || hasprefix(target, "i586-")
+             || hasprefix(target, "i686-")) {
     arch    = "i386";
     qbearch = "i386_sysv";
   } else {
@@ -813,18 +826,14 @@ main(int argc, char *argv[])
     } else if (strcmp(arg, "-emit-qbe") == 0) {
       if (last > COMPILE)
         last = COMPILE;
-    } else if (
-        strcmp(arg, "-idirafter") == 0 || strcmp(arg, "-isystem") == 0
-        || strcmp(arg, "-iquote") == 0 || strcmp(arg, "-include") == 0
-    ) {
+    } else if (strcmp(arg, "-idirafter") == 0 || strcmp(arg, "-isystem") == 0
+               || strcmp(arg, "-iquote") == 0 || strcmp(arg, "-include") == 0) {
       if (!--argc)
         usage(NULL);
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
-    } else if (
-        strncmp(arg, "-idirafter", 10) == 0 || strncmp(arg, "-isystem", 8) == 0
-        || strncmp(arg, "-iquote", 7) == 0 || strncmp(arg, "-include", 8) == 0
-    ) {
+    } else if (strncmp(arg, "-idirafter", 10) == 0 || strncmp(arg, "-isystem", 8) == 0
+               || strncmp(arg, "-iquote", 7) == 0 || strncmp(arg, "-include", 8) == 0) {
       /* with what it names joined to it */
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
     } else if (strcmp(arg, "-M") == 0 || strcmp(arg, "-MM") == 0) {
@@ -847,10 +856,10 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[PREPROCESS].cmd, *++argv);
     } else if (strncmp(arg, "-Wp,-MD,", 8) == 0 || strncmp(arg, "-Wp,-MMD,", 9) == 0) {
       /* the preprocessor form of -MD names its file, as the kernel writes it */
-      end           = strchr(arg + 4, ',');
-      *end          = '\0';
-      deps.also     = arg + 4;
-      deps.file     = end + 1;
+      end       = strchr(arg + 4, ',');
+      *end      = '\0';
+      deps.also = arg + 4;
+      deps.file = end + 1;
       arrayaddptr(&stages[PREPROCESS].cmd, "-MF");
       arrayaddptr(&stages[PREPROCESS].cmd, end + 1);
     } else if (strncmp(arg, "-fgnuc-version=", 15) == 0 || strcmp(arg, "-funsigned-char") == 0
@@ -869,8 +878,8 @@ main(int argc, char *argv[])
       regstruct = "reg-struct-return";
     } else if (strcmp(arg, "-fpcc-struct-return") == 0) {
       regstruct = NULL;
-    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0 || strncmp(arg, "-ffile-prefix-map=", 18) == 0
-               || strcmp(arg, "-dM") == 0) {
+    } else if (strncmp(arg, "-fmacro-prefix-map=", 19) == 0
+               || strncmp(arg, "-ffile-prefix-map=", 18) == 0 || strcmp(arg, "-dM") == 0) {
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       if (arg[1] == 'f')
         arrayaddptr(&stages[COMPILE].cmd, arg);
@@ -896,7 +905,8 @@ main(int argc, char *argv[])
       picflag = arg;
     } else if (strcmp(arg, "-ftrivial-auto-var-init=zero") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
-    } else if (strcmp(arg, "-fvisibility=hidden") == 0 || strcmp(arg, "-fvisibility=default") == 0) {
+    } else if (strcmp(arg, "-fvisibility=hidden") == 0
+               || strcmp(arg, "-fvisibility=default") == 0) {
       /* the compiler decides what is hidden, so the flag goes to it and to nothing else */
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-fstack-protector") == 0
@@ -927,8 +937,9 @@ main(int argc, char *argv[])
       arrayaddptr(&stages[CODEGEN].cmd, (char *)machine);
     } else if (strcmp(arg, "-fms-extensions") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
-    } else if (strncmp(arg, "-std=", 5) == 0 || strcmp(arg, "-ansi") == 0 || strcmp(arg, "-pedantic") == 0
-               || strcmp(arg, "-Wpedantic") == 0 || strcmp(arg, "-pedantic-errors") == 0) {
+    } else if (strncmp(arg, "-std=", 5) == 0 || strcmp(arg, "-ansi") == 0
+               || strcmp(arg, "-pedantic") == 0 || strcmp(arg, "-Wpedantic") == 0
+               || strcmp(arg, "-pedantic-errors") == 0) {
       /* the language asked for is read by both, and a preprocessed file only by the compiler */
       arrayaddptr(&stages[PREPROCESS].cmd, arg);
       arrayaddptr(&stages[COMPILE].cmd, arg);
@@ -936,7 +947,8 @@ main(int argc, char *argv[])
                || strcmp(arg, "-fdata-sections") == 0 || strcmp(arg, "-fno-data-sections") == 0) {
       arrayaddptr(&stages[COMPILE].cmd, arg);
     } else if (strcmp(arg, "-ffp-contract=off") == 0 || strcmp(arg, "-ffp-contract=on") == 0
-               || strcmp(arg, "-ffp-contract=fast") == 0 || strcmp(arg, "-ffp-contract=fast-honor-pragmas") == 0) {
+               || strcmp(arg, "-ffp-contract=fast") == 0
+               || strcmp(arg, "-ffp-contract=fast-honor-pragmas") == 0) {
       /* no multiply and add are contracted here, which every one of these allows */
     } else if (strcmp(arg, "-pthread") == 0) {
       flags.pthread = true;
@@ -1027,10 +1039,9 @@ main(int argc, char *argv[])
                 arrayaddptr(cmd, arg);
                 continue;
               }
-              input  = arrayadd(&inputs, sizeof(*input));
-              *input = (struct input){
-                  .name = arg, .filetype = OBJ, .stages = 1 << LINK, .option = true
-              };
+              input = arrayadd(&inputs, sizeof(*input));
+              *input =
+                  (struct input){.name = arg, .filetype = OBJ, .stages = 1 << LINK, .option = true};
             }
           }
           break;
@@ -1190,9 +1201,7 @@ main(int argc, char *argv[])
   }
   /* everything after the name of the preprocessor */
   arrayaddbuf(
-      &ppargs,
-      (char **)stages[PREPROCESS].cmd.val + 1,
-      stages[PREPROCESS].cmd.len - sizeof(char *)
+      &ppargs, (char **)stages[PREPROCESS].cmd.val + 1, stages[PREPROCESS].cmd.len - sizeof(char *)
   );
   for (i = 0; i < countof(stages); ++i)
     stages[i].cmdbase = stages[i].cmd.len;
@@ -1205,10 +1214,8 @@ main(int argc, char *argv[])
       if (last >= ASSEMBLE)
         usage("cannot write object to stdout");
     } else if (last != LINK && files > 1) {
-      usage(
-          "cannot specify -o with multiple input files "
-          "without linking"
-      );
+      usage("cannot specify -o with multiple input files "
+            "without linking");
     }
   }
   /* checking is compiling with the output thrown away */
@@ -1220,10 +1227,8 @@ main(int argc, char *argv[])
   {
     if (input->filetype == NONE && !input->lib && !input->option) {
       if (last != PREPROCESS)
-        usage(
-            "reading from standard input requires "
-            "-x"
-        );
+        usage("reading from standard input requires "
+              "-x");
       input->filetype = C;
       input->stages   = 1 << PREPROCESS;
     }

@@ -101,7 +101,7 @@ uleb(uint8_t *at, uint64_t v)
 static uint64_t
 uleb_value(const uint8_t *at)
 {
-  uint64_t v = 0;
+  uint64_t v     = 0;
   int      shift = 0;
 
   do {
@@ -144,14 +144,20 @@ put(uint8_t *at, uint32_t type, uint64_t v)
       lo12_i(at + 4, v);
       return hi20(at, v);
     case V_BRANCH:
-      patch(at, 0xfe000f80,
-            bit(v, 12, 31) | (uint32_t)(v >> 5 & 0x3f) << 25 | (uint32_t)(v >> 1 & 0xf) << 8
-                | bit(v, 11, 7));
+      patch(
+          at,
+          0xfe000f80,
+          bit(v, 12, 31) | (uint32_t)(v >> 5 & 0x3f) << 25 | (uint32_t)(v >> 1 & 0xf) << 8
+              | bit(v, 11, 7)
+      );
       return fits_signed(v, 13);
     case V_JAL:
-      patch(at, 0xfffff000,
-            bit(v, 20, 31) | (uint32_t)(v >> 1 & 0x3ff) << 21 | bit(v, 11, 20)
-                | (uint32_t)(v >> 12 & 0xff) << 12);
+      patch(
+          at,
+          0xfffff000,
+          bit(v, 20, 31) | (uint32_t)(v >> 1 & 0x3ff) << 21 | bit(v, 11, 20)
+              | (uint32_t)(v >> 12 & 0xff) << 12
+      );
       return fits_signed(v, 21);
     case V_RVC_BRANCH:
       wr(at,
@@ -241,19 +247,19 @@ tp_offset(uint64_t off, uint64_t size, uint64_t align)
 }
 
 const struct Arch arch_riscv64 = {
-    .machine   = EM_RISCV,
-    .wordsize  = 8,
-    .irelative = V_IRELATIVE,
-    .relative = V_RELATIVE,
-    .absolute = {V_64},
-    .dtpmod = V_TLS_DTPMOD64,
-    .dtpoff = V_TLS_DTPREL64,
-    .tpoff = V_TLS_TPREL64,
+    .machine    = EM_RISCV,
+    .wordsize   = 8,
+    .irelative  = V_IRELATIVE,
+    .relative   = V_RELATIVE,
+    .absolute   = {V_64},
+    .dtpmod     = V_TLS_DTPMOD64,
+    .dtpoff     = V_TLS_DTPREL64,
+    .tpoff      = V_TLS_TPREL64,
     .dtv_offset = 0x800,
-    .tls_pc = 1,
-    .iplt_size = 16,
-    .kind      = kind,
-    .put       = put,
-    .iplt      = iplt,
-    .tp_offset = tp_offset,
+    .tls_pc     = 1,
+    .iplt_size  = 16,
+    .kind       = kind,
+    .put        = put,
+    .iplt       = iplt,
+    .tp_offset  = tp_offset,
 };

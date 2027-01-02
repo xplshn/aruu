@@ -24,7 +24,6 @@
 #include <time.h>
 #include <unistd.h>
 
-
 #define d_status d_type
 
 /* output format options */
@@ -75,7 +74,6 @@
 #define D_SKIPPED2  6
 #define D_ERROR     7
 
-
 #define FUNCTION_CONTEXT_SIZE 55
 
 #ifndef roundup
@@ -124,15 +122,15 @@ static struct Algorithm algorithms[] = {
 /* the columns between tab stops, as expand and the side by side output count them */
 #define TABSIZE 8
 
-int               lflag, Nflag, Pflag, rflag, sflag, Tflag, cflag;
-int               diff_format, diff_context, diff_algorithm, status;
-int               diff_algorithm_set;
-int               width = 130;
-char             *start, *ifdefname, *diffargs, *label[2];
-char             *ignore_pats, *most_recent_pat;
-struct stat       stb1, stb2;
-struct Excludes  *excludes_list;
-regex_t           ignore_re, most_recent_re;
+int              lflag, Nflag, Pflag, rflag, sflag, Tflag, cflag;
+int              diff_format, diff_context, diff_algorithm, status;
+int              diff_algorithm_set;
+int              width = 130;
+char            *start, *ifdefname, *diffargs, *label[2];
+char            *ignore_pats, *most_recent_pat;
+struct stat      stb1, stb2;
+struct Excludes *excludes_list;
+regex_t          ignore_re, most_recent_re;
 
 enum Readhash { RH_BINARY, RH_OK, RH_EOF };
 
@@ -810,7 +808,6 @@ clow2low(int c)
   return c;
 }
 
-
 void
 diffdir(char *p1, char *p2, int flags)
 {
@@ -879,9 +876,7 @@ diffdir(char *p1, char *p2, int flags)
     dent1 = dp1 != edp1 ? *dp1 : NULL;
     dent2 = dp2 != edp2 ? *dp2 : NULL;
 
-    pos = dent1 == NULL   ? 1
-          : dent2 == NULL ? -1
-                          : strcmp(dent1->d_name, dent2->d_name);
+    pos = dent1 == NULL ? 1 : dent2 == NULL ? -1 : strcmp(dent1->d_name, dent2->d_name);
     if (pos == 0) {
       diffit(dent1, path1, dirlen1, path2, dirlen2, flags);
       dp1++;
@@ -919,14 +914,7 @@ closem:
 }
 
 static void
-diffit(
-    struct dirent *dp,
-    char          *path1,
-    size_t         plen1,
-    char          *path2,
-    size_t         plen2,
-    int            flags
-)
+diffit(struct dirent *dp, char *path1, size_t plen1, char *path2, size_t plen2, int flags)
 {
   flags |= D_HEADER;
   strlcpy(path1 + plen1, dp->d_name, PATH_MAX - plen1);
@@ -1098,8 +1086,7 @@ diffreg(char *file1, char *file2, int flags, int capsicum)
   }
 
   if (diff_format == D_BRIEF && ignore_pats == NULL
-      && (flags & (D_FOLDBLANKS | D_IGNOREBLANKS | D_IGNORECASE | D_SKIPBLANKLINES))
-             == 0) {
+      && (flags & (D_FOLDBLANKS | D_IGNOREBLANKS | D_IGNORECASE | D_SKIPBLANKLINES)) == 0) {
     rval = D_DIFFER;
     status |= 1;
     goto closem;
@@ -1107,10 +1094,8 @@ diffreg(char *file1, char *file2, int flags, int capsicum)
   if ((flags & D_FORCEASCII) != 0) {
     prepare(0, f1, stb1.st_size, flags);
     prepare(1, f2, stb2.st_size, flags);
-  } else if (
-      !asciifile(f1) || !asciifile(f2) || !prepare(0, f1, stb1.st_size, flags)
-      || !prepare(1, f2, stb2.st_size, flags)
-  ) {
+  } else if (!asciifile(f1) || !asciifile(f2) || !prepare(0, f1, stb1.st_size, flags)
+             || !prepare(1, f2, stb2.st_size, flags)) {
     rval = D_BINARY;
     status |= 1;
     goto closem;
@@ -1726,10 +1711,8 @@ proceed:
     if (anychange == 0) {
       print_header(file1, file2);
       anychange = 1;
-    } else if (
-        a > context_vec_ptr->b + (2 * diff_context) + 1
-        && c > context_vec_ptr->d + (2 * diff_context) + 1
-    ) {
+    } else if (a > context_vec_ptr->b + (2 * diff_context) + 1
+               && c > context_vec_ptr->d + (2 * diff_context) + 1) {
       if (diff_format == D_CONTEXT)
         dump_context_vec(f1, f2, *pflags);
       else
@@ -1853,10 +1836,8 @@ fetch(long *f, int a, int b, FILE *lb, int ch, int oldfile, int flags)
         if (diff_format == D_EDIT || diff_format == D_REVERSE || diff_format == D_NREVERSE)
           weprintf("No newline at end of file\n");
         else
-          printf(
-              "\n\\ No newline at end of "
-              "file\n"
-          );
+          printf("\n\\ No newline at end of "
+                 "file\n");
         return col;
       }
       if (c == '\t') {
@@ -1978,9 +1959,8 @@ match_function(const long *f, int pos, FILE *fp)
       strlcpy(lastbuf, buf, sizeof(lastbuf));
       lastmatchline = pos;
       return lastbuf;
-    } else if (
-        isalpha(buf[0]) || buf[0] == '_' || buf[0] == '$' || buf[0] == '-' || buf[0] == '+'
-    ) {
+    } else if (isalpha(buf[0]) || buf[0] == '_' || buf[0] == '$' || buf[0] == '-'
+               || buf[0] == '+') {
       if (begins_with(buf, "private:")) {
         if (!state)
           state = " (private)";

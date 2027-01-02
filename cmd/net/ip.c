@@ -1,8 +1,8 @@
 /* see LICENSE file for copyright and license details */
 
-/* ip: links, addresses, routes and rules, in busybox's syntax and output (which are iproute2's, less
- * what busybox leaves out). the system is asked through net.h, so the same text works where the
- * backend is rtnetlink or a routing socket */
+/* ip: links, addresses, routes and rules, in busybox's syntax and output (which are iproute2's,
+ * less what busybox leaves out). the system is asked through net.h, so the same text works where
+ * the backend is rtnetlink or a routing socket */
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -17,8 +17,8 @@
 #include "wlan.h"
 
 /* -4, -6, -0 (link) or -f: what to show. AF_UNSPEC is every family a command takes */
-static int  want_family = AF_UNSPEC;
-static int  oneline;
+static int want_family = AF_UNSPEC;
+static int oneline;
 /* what follows a line's first part: a newline, or a backslash when each thing is one line */
 static char sl = '\n';
 
@@ -26,7 +26,8 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-4 | -6 | -0 | -f inet|inet6|link] [-o] address | route | link | rule [args...]\n",
+      "usage: %s [-4 | -6 | -0 | -f inet|inet6|link] [-o] address | route | link | rule "
+      "[args...]\n",
       argv0
   );
 }
@@ -89,21 +90,43 @@ struct name {
 };
 
 static const struct name scopes[] = {
-  { NET_SCOPE_GLOBAL, "global" }, { NET_SCOPE_SITE, "site" }, { NET_SCOPE_LINK, "link" },
-  { NET_SCOPE_HOST, "host" },     { NET_SCOPE_NOWHERE, "nowhere" }, { 0, NULL },
+    {NET_SCOPE_GLOBAL, "global"},
+    {NET_SCOPE_SITE, "site"},
+    {NET_SCOPE_LINK, "link"},
+    {NET_SCOPE_HOST, "host"},
+    {NET_SCOPE_NOWHERE, "nowhere"},
+    {0, NULL},
 };
 static const struct name tables[] = {
-  { 255, "local" }, { 254, "main" }, { 253, "default" }, { 0, "unspec" }, { 0, NULL },
+    {255, "local"},
+    {254, "main"},
+    {253, "default"},
+    {0, "unspec"},
+    {0, NULL},
 };
 static const struct name protos[] = {
-  { 0, "unspec" }, { 1, "redirect" }, { 2, "kernel" }, { 3, "boot" },
-  { 4, "static" }, { 9, "ra" },       { 16, "dhcp" },  { 0, NULL },
+    {0, "unspec"},
+    {1, "redirect"},
+    {2, "kernel"},
+    {3, "boot"},
+    {4, "static"},
+    {9, "ra"},
+    {16, "dhcp"},
+    {0, NULL},
 };
 /* the kernel's route types: unicast is 1 */
 static const struct name types[] = {
-  { 1, "unicast" },   { 2, "local" },       { 3, "broadcast" }, { 4, "anycast" },
-  { 5, "multicast" }, { 6, "blackhole" },   { 7, "unreachable" }, { 8, "prohibit" },
-  { 9, "throw" },     { 10, "nat" },        { 0, NULL },
+    {1, "unicast"},
+    {2, "local"},
+    {3, "broadcast"},
+    {4, "anycast"},
+    {5, "multicast"},
+    {6, "blackhole"},
+    {7, "unreachable"},
+    {8, "prohibit"},
+    {9, "throw"},
+    {10, "nat"},
+    {0, NULL},
 };
 
 static const char *
@@ -175,7 +198,7 @@ link_keep(const struct NetLink *l, void *arg)
 {
   struct links *ls = arg;
 
-  ls->v = ereallocarray(ls->v, ls->n + 1, sizeof *ls->v);
+  ls->v          = ereallocarray(ls->v, ls->n + 1, sizeof *ls->v);
   ls->v[ls->n++] = *l;
   return 0;
 }
@@ -205,8 +228,9 @@ link_by_index(const struct links *ls, int index)
 static const char *
 state_name(int s)
 {
-  static const char *const names[] = { "UNKNOWN", "NOTPRESENT", "DOWN", "LOWERLAYERDOWN",
-                                       "TESTING", "DORMANT",    "UP" };
+  static const char *const names[] = {
+      "UNKNOWN", "NOTPRESENT", "DOWN", "LOWERLAYERDOWN", "TESTING", "DORMANT", "UP"
+  };
 
   return s >= 0 && s < (int)(sizeof names / sizeof *names) ? names[s] : "UNKNOWN";
 }
@@ -218,10 +242,13 @@ print_link_flags(unsigned int flags, int master_down)
     unsigned int bit;
     const char  *name;
   } shown[] = {
-    { NET_IF_LOOPBACK, "LOOPBACK" }, { NET_IF_BROADCAST, "BROADCAST" },
-    { NET_IF_POINTOPOINT, "POINTOPOINT" }, { NET_IF_MULTICAST, "MULTICAST" },
-    { NET_IF_NOARP, "NOARP" },       { NET_IF_UP, "UP" },
-    { NET_IF_LOWER_UP, "LOWER_UP" },
+      {NET_IF_LOOPBACK, "LOOPBACK"},
+      {NET_IF_BROADCAST, "BROADCAST"},
+      {NET_IF_POINTOPOINT, "POINTOPOINT"},
+      {NET_IF_MULTICAST, "MULTICAST"},
+      {NET_IF_NOARP, "NOARP"},
+      {NET_IF_UP, "UP"},
+      {NET_IF_LOWER_UP, "LOWER_UP"},
   };
   const char *sep = "";
   size_t      i;
@@ -251,7 +278,7 @@ print_mac(const unsigned char *m)
 static void
 print_link(const struct NetLink *l, const struct links *ls)
 {
-  const struct NetLink *under = l->link > 0 ? link_by_index(ls, l->link) : NULL;
+  const struct NetLink *under  = l->link > 0 ? link_by_index(ls, l->link) : NULL;
   const struct NetLink *master = l->master ? link_by_index(ls, l->master) : NULL;
 
   printf("%d: %s", l->index, l->name);
@@ -316,9 +343,24 @@ parse_mac(const char *str, unsigned char mac[6])
 static void
 link_set(char **argv)
 {
-  static const char *const keys[] = { "up",   "down",      "arp",     "multicast", "allmulticast",
-                                      "promisc", "mtu",    "name",    "qlen",      "txqueuelen",
-                                      "address", "master", "nomaster", "dev",      "netns", NULL };
+  static const char *const keys[] = {
+      "up",
+      "down",
+      "arp",
+      "multicast",
+      "allmulticast",
+      "promisc",
+      "mtu",
+      "name",
+      "qlen",
+      "txqueuelen",
+      "address",
+      "master",
+      "nomaster",
+      "dev",
+      "netns",
+      NULL
+  };
   const char *dev = NULL;
   int         i;
 
@@ -462,10 +504,10 @@ link_del(char **argv)
 static int
 do_link(char **argv)
 {
-  static const char *const cmds[] = { "show", "list", "lst", "set", "add", "delete", "del", NULL };
-  struct links ls;
-  int          c = argv[0] ? word(argv[0], cmds) : 0, only = 0;
-  size_t       i;
+  static const char *const cmds[] = {"show", "list", "lst", "set", "add", "delete", "del", NULL};
+  struct links             ls;
+  int                      c = argv[0] ? word(argv[0], cmds) : 0, only = 0;
+  size_t                   i;
 
   if (argv[0] && c < 0)
     c = -2;
@@ -528,7 +570,7 @@ addr_keep(const struct NetAddrEntry *a, void *arg)
 {
   struct addrs *as = arg;
 
-  as->v = ereallocarray(as->v, as->n + 1, sizeof *as->v);
+  as->v          = ereallocarray(as->v, as->n + 1, sizeof *as->v);
   as->v[as->n++] = *a;
   return 0;
 }
@@ -560,7 +602,7 @@ addr_selected(const struct NetAddrEntry *a, const struct addr_filter *f, const s
 static void
 print_addr(const struct NetAddrEntry *a, const struct links *ls)
 {
-  const struct NetLink *l = link_by_index(ls, a->index);
+  const struct NetLink *l     = link_by_index(ls, a->index);
   unsigned int          flags = a->flags;
   char                  buf[INET6_ADDRSTRLEN], scope[16];
 
@@ -612,7 +654,7 @@ print_addr(const struct NetAddrEntry *a, const struct links *ls)
 static void
 addr_filter_parse(char **argv, struct addr_filter *f)
 {
-  static const char *const keys[] = { "to", "scope", "up", "label", "dev", NULL };
+  static const char *const keys[] = {"to", "scope", "up", "label", "dev", NULL};
   int                      i;
 
   memset(f, 0, sizeof *f);
@@ -659,7 +701,7 @@ addr_show(char **argv, int flush)
 {
   struct addr_filter f;
   struct links       ls;
-  struct addrs       as = { NULL, 0 };
+  struct addrs       as = {NULL, 0};
   size_t             i, j;
 
   addr_filter_parse(argv, &f);
@@ -672,8 +714,8 @@ addr_show(char **argv, int flush)
 #if FEATURE_IP_ADDR_FLUSH
     for (j = 0; j < as.n; j++) {
       /* removing a primary address takes its secondaries with it: those are already gone */
-      if (addr_selected(&as.v[j], &f, &ls) && net_addr_change(NET_CHANGE_DEL, &as.v[j]) < 0 &&
-          errno != EADDRNOTAVAIL)
+      if (addr_selected(&as.v[j], &f, &ls) && net_addr_change(NET_CHANGE_DEL, &as.v[j]) < 0
+          && errno != EADDRNOTAVAIL)
         eprintf("ip addr flush:");
     }
 #else
@@ -697,7 +739,8 @@ addr_show(char **argv, int flush)
       shown = 1;
       print_addr(&as.v[j], &ls);
     }
-    if (!shown && !oneline && !f.pfx.family && !f.label && !f.scope_given && want_family == AF_UNSPEC)
+    if (!shown && !oneline && !f.pfx.family && !f.label && !f.scope_given
+        && want_family == AF_UNSPEC)
       print_link(&ls.v[i], &ls);
   }
   free(as.v);
@@ -708,8 +751,9 @@ addr_show(char **argv, int flush)
 static void
 addr_modify(enum NetChange op, char **argv)
 {
-  static const char *const keys[] = { "peer",  "remote",  "broadcast", "brd",   "label",
-                                      "scope", "dev",     "local",     "noprefixroute", NULL };
+  static const char *const keys[] = {
+      "peer", "remote", "broadcast", "brd", "label", "scope", "dev", "local", "noprefixroute", NULL
+  };
   struct NetAddrEntry e;
   int                 i, have_local = 0;
 
@@ -777,8 +821,9 @@ addr_modify(enum NetChange op, char **argv)
 static int
 do_addr(char **argv)
 {
-  static const char *const cmds[] = { "show", "list", "lst", "add", "change", "chg", "replace",
-                                      "delete", "del", "flush", NULL };
+  static const char *const cmds[] = {
+      "show", "list", "lst", "add", "change", "chg", "replace", "delete", "del", "flush", NULL
+  };
   int c = argv[0] ? word(argv[0], cmds) : 0;
 
   if (argv[0] && c < 0)
@@ -845,7 +890,7 @@ print_route(const struct NetRouteSpec *r, int table_filtered)
 }
 
 struct route_filter {
-  int            table;     /* -1 every table */
+  int            table; /* -1 every table */
   struct NetAddr root, match;
   int            root_len, match_len;
   int            dev_index;
@@ -863,11 +908,13 @@ route_wanted(const struct NetRouteSpec *r, const struct route_filter *f)
   if (f->dev && strcmp(f->dev, r->dev))
     return 0;
   /* root P: routes inside P; match P: routes that P holds */
-  if (f->root.family && (r->family != f->root.family || r->prefix < f->root_len ||
-                         !addr_in(&r->dst, &f->root, f->root_len)))
+  if (f->root.family
+      && (r->family != f->root.family || r->prefix < f->root_len
+          || !addr_in(&r->dst, &f->root, f->root_len)))
     return 0;
-  if (f->match.family && (r->family != f->match.family || r->prefix > f->match_len ||
-                          !addr_in(&f->match, &r->dst, r->prefix)))
+  if (f->match.family
+      && (r->family != f->match.family || r->prefix > f->match_len
+          || !addr_in(&f->match, &r->dst, r->prefix)))
     return 0;
   return 1;
 }
@@ -908,11 +955,25 @@ prefix_arg(const char *s, struct NetAddr *a, int *len)
 static void
 route_list(char **argv, int flush)
 {
-  static const char *const keys[] = { "protocol", "dev", "oif", "via", "table", "scope", "from",
-                                      "to", "all", "root", "match", "exact", "main", NULL };
+  static const char *const keys[] = {
+      "protocol",
+      "dev",
+      "oif",
+      "via",
+      "table",
+      "scope",
+      "from",
+      "to",
+      "all",
+      "root",
+      "match",
+      "exact",
+      "main",
+      NULL
+  };
   struct route_filter f;
-  struct route_walk  w;
-  int                i, family = want_family;
+  struct route_walk   w;
+  int                 i, family = want_family;
 
   memset(&f, 0, sizeof f);
   f.table = 254;
@@ -981,21 +1042,46 @@ route_list(char **argv, int flush)
 static void
 route_modify(enum NetChange op, char **argv)
 {
-  static const char *const keys[] = { "src", "via", "mtu", "advmss", "scope", "protocol", "table",
-                                      "dev", "oif", "to", "metric", "onlink", "proto", NULL };
+  static const char *const keys[] = {
+      "src",
+      "via",
+      "mtu",
+      "advmss",
+      "scope",
+      "protocol",
+      "table",
+      "dev",
+      "oif",
+      "to",
+      "metric",
+      "onlink",
+      "proto",
+      NULL
+  };
   struct NetRouteSpec r;
   int                 i, have_dst = 0;
 
   memset(&r, 0, sizeof r);
   r.metric = r.table = r.scope = r.proto = r.type = r.mtu = -1;
-  r.prefix = -1;
+  r.prefix                                                = -1;
   for (i = 0; argv[i]; i++) {
     int k = word(argv[i], keys);
 
     if (k < 0 && !have_dst) {
-      int t = word(argv[i], (const char *const[]){ "unicast", "local", "broadcast", "anycast",
-                                                  "multicast", "blackhole", "unreachable",
-                                                  "prohibit", "throw", "nat", NULL });
+      int t = word(
+          argv[i],
+          (const char *const[]){"unicast",
+                                "local",
+                                "broadcast",
+                                "anycast",
+                                "multicast",
+                                "blackhole",
+                                "unreachable",
+                                "prohibit",
+                                "throw",
+                                "nat",
+                                NULL}
+      );
 
       if (t >= 0 && argv[i + 1]) {
         r.type = t + 1;
@@ -1076,8 +1162,8 @@ route_get(char **argv)
   if (!argv[0])
     usage();
   for (i = 0; argv[i]; i++) {
-    if (!strcmp(argv[i], "from") || !strcmp(argv[i], "iif") || !strcmp(argv[i], "oif") ||
-        !strcmp(argv[i], "tos"))
+    if (!strcmp(argv[i], "from") || !strcmp(argv[i], "iif") || !strcmp(argv[i], "oif")
+        || !strcmp(argv[i], "tos"))
       eprintf("ip route get: \"%s\" is not supported\n", argv[i]);
   }
   if (net_addr_parse(argv[0], &to) < 0)
@@ -1090,9 +1176,21 @@ route_get(char **argv)
 static int
 do_route(char **argv)
 {
-  static const char *const cmds[] = { "list",   "show",  "flush",  "get",     "add",
-                                      "append", "change", "chg",   "delete",  "replace",
-                                      "test",   "prepend", NULL };
+  static const char *const cmds[] = {
+      "list",
+      "show",
+      "flush",
+      "get",
+      "add",
+      "append",
+      "change",
+      "chg",
+      "delete",
+      "replace",
+      "test",
+      "prepend",
+      NULL
+  };
   int c = argv[0] ? word(argv[0], cmds) : 0;
 
   if (!argv[0])
@@ -1197,9 +1295,26 @@ rule_visit(const struct NetRuleSpec *s, void *arg)
 static void
 rule_modify(enum NetChange op, char **argv)
 {
-  static const char *const keys[] = { "from", "to", "preference", "order", "priority", "tos",
-                                      "fwmark", "table", "lookup", "dev", "iif", "oif", "not",
-                                      "prohibit", "reject", "unreachable", "blackhole", NULL };
+  static const char *const keys[] = {
+      "from",
+      "to",
+      "preference",
+      "order",
+      "priority",
+      "tos",
+      "fwmark",
+      "table",
+      "lookup",
+      "dev",
+      "iif",
+      "oif",
+      "not",
+      "prohibit",
+      "reject",
+      "unreachable",
+      "blackhole",
+      NULL
+  };
   struct NetRuleSpec s;
   int                i;
 
@@ -1279,8 +1394,8 @@ rule_modify(enum NetChange op, char **argv)
 static int
 do_rule(char **argv)
 {
-  static const char *const cmds[] = { "list", "show", "add", "delete", "del", NULL };
-  int c = argv[0] ? word(argv[0], cmds) : 0;
+  static const char *const cmds[] = {"list", "show", "add", "delete", "del", NULL};
+  int                      c      = argv[0] ? word(argv[0], cmds) : 0;
 
   if (argv[0] && c < 0)
     usage();
@@ -1346,7 +1461,7 @@ do_rule(char **argv)
 int
 main(int argc, char *argv[])
 {
-  static const char *const objects[] = { "address", "route", "r", "link", "rule", NULL };
+  static const char *const objects[] = {"address", "route", "r", "link", "rule", NULL};
 
   ARGBEGIN
   {

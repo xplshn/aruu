@@ -64,10 +64,10 @@ static int  showdirs;
 static int gflag = 0;
 static int oflag = 0;
 
-static int Cflag     = 0;
+static int Cflag = 0;
 /* the bytes of a block of -s and of the total, 1024 with -k */
 static unsigned blockunit = 512;
-static int termwidth = 80;
+static int      termwidth = 80;
 
 #if FEATURE_LS_COLOR
 #define COLOR_DIR  "\033[1;34m"
@@ -102,11 +102,11 @@ mkent(struct entry *ent, char *path, int dostat, int follow)
     ret = 1;
     return -1;
   }
-  ent->mode  = st.st_mode;
-  ent->nlink = st.st_nlink;
-  ent->uid   = st.st_uid;
-  ent->gid   = st.st_gid;
-  ent->size  = st.st_size;
+  ent->mode   = st.st_mode;
+  ent->nlink  = st.st_nlink;
+  ent->uid    = st.st_uid;
+  ent->gid    = st.st_gid;
+  ent->size   = st.st_size;
   ent->blocks = st.st_blocks;
   if (cflag)
     ent->t = st.st_ctim;
@@ -340,8 +340,7 @@ output(const struct entry *ent)
   struct passwd *pw;
   struct tm     *tm;
   ssize_t        len;
-  char          *fmt, buf[BUFSIZ], pwname[LOGIN_NAME_ROOM], grname[LOGIN_NAME_ROOM],
-      mode[] = "----------";
+  char *fmt, buf[BUFSIZ], pwname[LOGIN_NAME_ROOM], grname[LOGIN_NAME_ROOM], mode[] = "----------";
 
   printprefix(ent);
   if (!lflag) {
@@ -617,9 +616,8 @@ main(int argc, char *argv[])
   if (isatty(STDOUT_FILENO))
     Cflag = 1;
   else
-
 #if FEATURE_LS_COLOR
-  if ((val = getenv("CLICOLOR_FORCE"))) {
+      if ((val = getenv("CLICOLOR_FORCE"))) {
     if (*val && strcmp(val, "0") != 0)
       color_mode = COLOR_ALWAYS;
     else
@@ -638,8 +636,8 @@ main(int argc, char *argv[])
   {
     // ?man -1: List one file per line.
     case '1':
-      Cflag    = 0;
-      lflag    = 0;
+      Cflag = 0;
+      lflag = 0;
       break;
     // ?man -A: List all entries except dot and dot dot.
     case 'A':
@@ -656,8 +654,8 @@ main(int argc, char *argv[])
       break;
     // ?man -C: List entries in columns sorted vertically.
     case 'C':
-      Cflag    = 1;
-      lflag    = 0;
+      Cflag = 1;
+      lflag = 0;
       break;
     // ?man -d: List directory entries instead of their contents.
     case 'd':
@@ -680,9 +678,9 @@ main(int argc, char *argv[])
 #endif
     // ?man -g: List in long format without owner name.
     case 'g':
-      gflag    = 1;
-      lflag    = 1;
-      Cflag    = 0;
+      gflag = 1;
+      lflag = 1;
+      Cflag = 0;
       break;
     // ?man -H: Follow symlinks on the command line.
     case 'H':
@@ -702,20 +700,20 @@ main(int argc, char *argv[])
       break;
     // ?man -l: Use a long listing format.
     case 'l':
-      lflag    = 1;
-      Cflag    = 0;
+      lflag = 1;
+      Cflag = 0;
       break;
     // ?man -n: List numeric uids and gids.
     case 'n':
-      lflag    = 1;
-      nflag    = 1;
-      Cflag    = 0;
+      lflag = 1;
+      nflag = 1;
+      Cflag = 0;
       break;
     // ?man -o: List in long format without group name.
     case 'o':
-      oflag    = 1;
-      lflag    = 1;
-      Cflag    = 0;
+      oflag = 1;
+      lflag = 1;
+      Cflag = 0;
       break;
     // ?man -p: Append slash indicator to directories.
     case 'p':

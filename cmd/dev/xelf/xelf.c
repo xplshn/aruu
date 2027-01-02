@@ -553,7 +553,8 @@ notes_of(const struct elf *e, const struct rec *r, int n, size_t *len)
   return buf;
 }
 
-/* whether the file has nothing in [at, end): no section and no segment but the ones that hold the headers, and zeros */
+/* whether the file has nothing in [at, end): no section and no segment but the ones that hold the
+ * headers, and zeros */
 static int
 unused(const struct elf *e, uint64_t at, uint64_t end)
 {
@@ -567,13 +568,15 @@ unused(const struct elf *e, uint64_t at, uint64_t end)
   for (i = 0; i < n; i++) {
     struct sh s = sh_read(e, e->b + shoff(e) + (size_t)i * ent);
 
-    if (s.type != SHT_NULL && s.type != SHT_NOBITS && s.size && s.offset < end && s.offset + s.size > at)
+    if (s.type != SHT_NULL && s.type != SHT_NOBITS && s.size && s.offset < end
+        && s.offset + s.size > at)
       return 0;
   }
   for (i = 0; i < phnum(e); i++) {
     struct ph p = ph_read(e, i);
 
-    if (p.type != PT_LOAD && p.type != PT_PHDR && p.filesz && p.offset < end && p.offset + p.filesz > at)
+    if (p.type != PT_LOAD && p.type != PT_PHDR && p.filesz && p.offset < end
+        && p.offset + p.filesz > at)
       return 0;
   }
   while (at < end)
@@ -582,8 +585,8 @@ unused(const struct elf *e, uint64_t at, uint64_t end)
   return 1;
 }
 
-/* the load of entry i ends at end or past it. the first one may end at the table, and grows over the padding after it
- * unless another segment is there in the file or in memory */
+/* the load of entry i ends at end or past it. the first one may end at the table, and grows over
+ * the padding after it unless another segment is there in the file or in memory */
 static int
 load_reaches(struct elf *e, int i, uint64_t end)
 {
@@ -605,8 +608,9 @@ load_reaches(struct elf *e, int i, uint64_t end)
   return 1;
 }
 
-/* the entry of the program header table the note segment takes, made if there is room, or -1. an unused one first, then
- * PT_PHDR where no loader is named (nothing reads it there), then room after the table */
+/* the entry of the program header table the note segment takes, made if there is room, or -1. an
+ * unused one first, then PT_PHDR where no loader is named (nothing reads it there), then room after
+ * the table */
 static int
 spare_entry(struct elf *e)
 {
@@ -627,7 +631,8 @@ spare_entry(struct elf *e)
   }
   if (phdr >= 0 && !interp)
     return phdr;
-  if (first < 0 || end > PAGE_MIN || !unused(e, end - phentsize(e), end) || !load_reaches(e, first, end))
+  if (first < 0 || end > PAGE_MIN || !unused(e, end - phentsize(e), end)
+      || !load_reaches(e, first, end))
     return -1;
   put(e, e->b + (e->wide ? 56 : 44), n + 1, 2);
   if (phdr >= 0) {
@@ -639,8 +644,9 @@ spare_entry(struct elf *e)
   return n;
 }
 
-/* a note segment of the program whose notes, without ours, can go along with the records to a new place: they are read
- * where they are by nothing but what walks the table. -1 when there is none with the padding of the records */
+/* a note segment of the program whose notes, without ours, can go along with the records to a new
+ * place: they are read where they are by nothing but what walks the table. -1 when there is none
+ * with the padding of the records */
 static int
 shared_entry(const struct elf *e)
 {
@@ -696,7 +702,11 @@ add(struct elf *e, const char *path, const struct rec *recs, int nrecs)
   if (i < 0) {
     i = shared_entry(e);
     if (i < 0)
-      eprintf("%s: no entry of the program header table is free and there is no room for one in the first page\n", path);
+      eprintf(
+          "%s: no entry of the program header table is free and there is no room for one in the "
+          "first page\n",
+          path
+      );
     keep_notes(e, i, &notes, &len);
   }
   off     = (e->n + 3) & ~(size_t)3;
@@ -762,9 +772,7 @@ check_note(struct elf *e, size_t at, uint32_t type, size_t desc, size_t len, voi
 static void
 usage(void)
 {
-  eprintf(
-      "usage: %s add bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0
-  );
+  eprintf("usage: %s add bin manifest [icon ...] | dump bin | rm bin | check bin\n", argv0);
 }
 
 // ?man xelf: records inside an executable

@@ -114,10 +114,10 @@ byaddress(const void *a, const void *b)
 static void
 list(const char *path)
 {
-  struct Elf        *e = elf_read(path);
-  struct ElfSymbol **v = ereallocarray(NULL, e->nsym ? e->nsym : 1, sizeof(*v));
+  struct Elf        *e     = elf_read(path);
+  struct ElfSymbol **v     = ereallocarray(NULL, e->nsym ? e->nsym : 1, sizeof(*v));
   int                width = e->wide ? 16 : 8;
-  size_t             n = 0;
+  size_t             n     = 0;
 
   for (size_t i = 1; i < e->nsym; ++i) {
     e->sym[i]->index = i;
@@ -169,31 +169,32 @@ main(int argc, char *argv[])
       if (strcmp(argv[i], longs[k].name) == 0)
         argv[i] = longs[k].letter;
 
-  ARGBEGIN {
-  case 'a':
-    all = 1;
-    break;
-  case 'g':
-    externals = 1;
-    break;
-  case 'u':
-    undefined_only = 1;
-    break;
-  case 'U':
-    defined_only = 1;
-    break;
-  case 'S':
-    sizes = 1;
-    break;
-  case 'n':
-  case 'v':
-    order = BY_ADDRESS;
-    break;
-  case 'p':
-    order = AS_FOUND;
-    break;
-  default:
-    usage();
+  ARGBEGIN
+  {
+    case 'a':
+      all = 1;
+      break;
+    case 'g':
+      externals = 1;
+      break;
+    case 'u':
+      undefined_only = 1;
+      break;
+    case 'U':
+      defined_only = 1;
+      break;
+    case 'S':
+      sizes = 1;
+      break;
+    case 'n':
+    case 'v':
+      order = BY_ADDRESS;
+      break;
+    case 'p':
+      order = AS_FOUND;
+      break;
+    default:
+      usage();
   }
   ARGEND
 

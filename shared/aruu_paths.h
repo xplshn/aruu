@@ -71,21 +71,21 @@
 #endif
 
 /* where the system partition of a firmware that boots from one is mounted */
-#define ARUU_PATH_ESP        ARUU_PATH_BOOT "/efi"
-#define ARUU_PATH_FSTAB      ARUU_PATH_ETC "/fstab"
-#define ARUU_PATH_RESOLV     ARUU_PATH_ETC "/resolv.conf"
-#define ARUU_PATH_CRONTAB    ARUU_PATH_ETC "/crontab"
-#define ARUU_PATH_CROND_PID  ARUU_PATH_VAR "/run/crond.pid"
-#define ARUU_PATH_MDEV_CONF  ARUU_PATH_ETC "/mdev.conf"
+#define ARUU_PATH_ESP           ARUU_PATH_BOOT "/efi"
+#define ARUU_PATH_FSTAB         ARUU_PATH_ETC "/fstab"
+#define ARUU_PATH_RESOLV        ARUU_PATH_ETC "/resolv.conf"
+#define ARUU_PATH_CRONTAB       ARUU_PATH_ETC "/crontab"
+#define ARUU_PATH_CROND_PID     ARUU_PATH_VAR "/run/crond.pid"
+#define ARUU_PATH_MDEV_CONF     ARUU_PATH_ETC "/mdev.conf"
 #define ARUU_PATH_MODPROBE_CONF ARUU_PATH_ETC "/modprobe.conf"
-#define ARUU_PATH_MODPROBE_D ARUU_PATH_ETC "/modprobe.d"
-#define ARUU_PATH_PROFILE    ARUU_PATH_ETC "/profile"
-#define ARUU_PATH_SUID_PROFILE ARUU_PATH_ETC "/suid_profile"
-#define ARUU_PATH_NOLOGIN    ARUU_PATH_ETC "/nologin.txt"
-#define ARUU_PATH_SKEL       ARUU_PATH_ETC "/skel"
-#define ARUU_PATH_DEVTTY0    ARUU_PATH_DEV "/tty0"
-#define ARUU_PATH_DEVTUN     ARUU_PATH_DEV "/net/tun"
-#define ARUU_PATH_DEVBPF     ARUU_PATH_DEV "/bpf"
+#define ARUU_PATH_MODPROBE_D    ARUU_PATH_ETC "/modprobe.d"
+#define ARUU_PATH_PROFILE       ARUU_PATH_ETC "/profile"
+#define ARUU_PATH_SUID_PROFILE  ARUU_PATH_ETC "/suid_profile"
+#define ARUU_PATH_NOLOGIN       ARUU_PATH_ETC "/nologin.txt"
+#define ARUU_PATH_SKEL          ARUU_PATH_ETC "/skel"
+#define ARUU_PATH_DEVTTY0       ARUU_PATH_DEV "/tty0"
+#define ARUU_PATH_DEVTUN        ARUU_PATH_DEV "/net/tun"
+#define ARUU_PATH_DEVBPF        ARUU_PATH_DEV "/bpf"
 
 /* where the homes of people are */
 #ifndef ARUU_PATH_HOME
@@ -96,21 +96,21 @@
 #define ARUU_PATH_USR_SBIN "/usr/sbin"
 #endif
 
-#define ARUU_PATH_PASSWD     ARUU_PATH_ETC "/passwd"
-#define ARUU_PATH_ISSUE      ARUU_PATH_ETC "/issue"
-#define ARUU_PATH_SHADOW     ARUU_PATH_ETC "/shadow"
+#define ARUU_PATH_PASSWD        ARUU_PATH_ETC "/passwd"
+#define ARUU_PATH_ISSUE         ARUU_PATH_ETC "/issue"
+#define ARUU_PATH_SHADOW        ARUU_PATH_ETC "/shadow"
 #define ARUU_PATH_MASTER_PASSWD ARUU_PATH_ETC "/master.passwd"
-#define ARUU_PATH_GROUP      ARUU_PATH_ETC "/group"
-#define ARUU_PATH_DEVNULL    ARUU_PATH_DEV "/null"
-#define ARUU_PATH_DEVURANDOM ARUU_PATH_DEV "/urandom"
-#define ARUU_PATH_DEVRANDOM  ARUU_PATH_DEV "/random"
-#define ARUU_PATH_DEVTTY     ARUU_PATH_DEV "/tty"
-#define ARUU_PATH_DEVCONSOLE ARUU_PATH_DEV "/console"
-#define ARUU_PATH_UTMP       ARUU_PATH_RUN "/utmp"
-#define ARUU_PATH_WTMP       ARUU_PATH_VAR "/log/wtmp"
-#define ARUU_PATH_BTMP       ARUU_PATH_VAR "/log/btmp"
-#define ARUU_PATH_LASTLOG    ARUU_PATH_VAR "/log/lastlog"
-#define ARUU_PATH_BSHELL     ARUU_PATH_BIN "/sh"
+#define ARUU_PATH_GROUP         ARUU_PATH_ETC "/group"
+#define ARUU_PATH_DEVNULL       ARUU_PATH_DEV "/null"
+#define ARUU_PATH_DEVURANDOM    ARUU_PATH_DEV "/urandom"
+#define ARUU_PATH_DEVRANDOM     ARUU_PATH_DEV "/random"
+#define ARUU_PATH_DEVTTY        ARUU_PATH_DEV "/tty"
+#define ARUU_PATH_DEVCONSOLE    ARUU_PATH_DEV "/console"
+#define ARUU_PATH_UTMP          ARUU_PATH_RUN "/utmp"
+#define ARUU_PATH_WTMP          ARUU_PATH_VAR "/log/wtmp"
+#define ARUU_PATH_BTMP          ARUU_PATH_VAR "/log/btmp"
+#define ARUU_PATH_LASTLOG       ARUU_PATH_VAR "/log/lastlog"
+#define ARUU_PATH_BSHELL        ARUU_PATH_BIN "/sh"
 
 #ifndef ARUU_PATH_STDPATH
 #define ARUU_PATH_STDPATH ARUU_PATH_BIN ":" ARUU_PATH_USR_BIN
@@ -158,6 +158,5 @@
 #ifndef ARUU_FBSD_PATH_MD
 #define ARUU_FBSD_PATH_MD ARUU_PATH_DEV "/md"
 #endif
-
 
 #endif

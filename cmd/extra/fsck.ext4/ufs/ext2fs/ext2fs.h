@@ -530,7 +530,7 @@ void e2fs_sb_bswap(struct ext2fs *, struct ext2fs *);
 #define ext2_blkoff(fs, loc)     /* calculates (loc % fs->e2fs_bsize) */ ((loc) & (fs)->e2fs_qbmask)
 #define ext2_lblktosize(fs, blk) /* calculates (blk * fs->e2fs_bsize) */                           \
   ((blk) << (fs)->e2fs_bshift)
-#define ext2_lblkno(fs, loc) /* calculates (loc / fs->e2fs_bsize) */ ((loc) >> (fs)->e2fs_bshift)
+#define ext2_lblkno(fs, loc)      /* calculates (loc / fs->e2fs_bsize) */ ((loc) >> (fs)->e2fs_bshift)
 #define ext2_blkroundup(fs, size) /* calculates roundup(size, fs->e2fs_bsize) */                   \
   (((size) + (fs)->e2fs_qbmask) & (fs)->e2fs_bmask)
 #define ext2_fragroundup(fs, size) /* calculates roundup(size, fs->e2fs_bsize) */                  \

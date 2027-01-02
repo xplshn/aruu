@@ -6,9 +6,9 @@
 #include <sys/wait.h>
 #include <time.h>
 
-/* what a step took last time, in ms, by output: the log of ninja, which is where most builds are made,
- * then ninqu's own, which a run of the internal executor writes. a line of ninja's is "start end mtime
- * output hash", one of ninqu's "ms output" */
+/* what a step took last time, in ms, by output: the log of ninja, which is where most builds are
+ * made, then ninqu's own, which a run of the internal executor writes. a line of ninja's is "start
+ * end mtime output hash", one of ninqu's "ms output" */
 static void
 times_load(struct KvStore *t)
 {
@@ -17,8 +17,9 @@ times_load(struct KvStore *t)
   ssize_t len;
   FILE   *f = fopen(NINJA_LOG_FILE, "r");
 
-  /* getline, not a fixed buffer: a long output path would otherwise be cut and read as two records. the
-   * output is the field after the third tab, which the width of a sscanf conversion must not cut */
+  /* getline, not a fixed buffer: a long output path would otherwise be cut and read as two records.
+   * the output is the field after the third tab, which the width of a sscanf conversion must not
+   * cut */
   while (f && (len = getline(&line, &cap, f)) > 0) {
     long  start, end;
     int   n = 0;
@@ -27,8 +28,8 @@ times_load(struct KvStore *t)
 
     if (line[0] == '#' || sscanf(line, "%ld\t%ld\t%*d\t%n", &start, &end, &n) != 2 || n == 0)
       continue;
-    out = line + n;
-    end_of_out = out + strcspn(out, "\t\n");
+    out         = line + n;
+    end_of_out  = out + strcspn(out, "\t\n");
     *end_of_out = '\0';
     snprintf(ms, sizeof ms, "%ld", end > start ? end - start : 1);
     kv_set_raw(t, out, ms);
@@ -44,7 +45,7 @@ times_load(struct KvStore *t)
 
     if (sscanf(line, "%ld\t%n", &ms, &n) != 1 || n == 0)
       continue;
-    out = line + n;
+    out                     = line + n;
     out[strcspn(out, "\n")] = '\0';
     snprintf(buf, sizeof buf, "%ld", ms);
     kv_set_raw(t, out, buf);
@@ -107,9 +108,9 @@ finish(struct Sched *s, int u)
       s->ready[s->nready++] = s->dependents[u][j];
 }
 
-/* a step that did not build leaves what it makes unbuilt: its dependents are marked, and each marked step
- * finishes without running when it comes up, so it marks its own dependents in turn. nothing is made from a
- * file that is not there */
+/* a step that did not build leaves what it makes unbuilt: its dependents are marked, and each
+ * marked step finishes without running when it comes up, so it marks its own dependents in turn.
+ * nothing is made from a file that is not there */
 static void
 block_dependents(struct Sched *s, int u)
 {
@@ -120,17 +121,17 @@ block_dependents(struct Sched *s, int u)
 }
 
 /* cp is the weight of the longest chain from each step to the end of the build, and critical says
- * whether the step is on a longest chain of the whole graph (ties are all critical). one pass each way
- * over the edges, in the order the steps unblock one another. a step in a cycle keeps its own weight
- * and is not critical */
+ * whether the step is on a longest chain of the whole graph (ties are all critical). one pass each
+ * way over the edges, in the order the steps unblock one another. a step in a cycle keeps its own
+ * weight and is not critical */
 static void
 chains(const struct Sched *s, const struct KvStore *times, long *cp, char *critical)
 {
-  long *w     = emalloc((size_t)ninsts * sizeof *w);
-  long *est   = ecalloc((size_t)ninsts, sizeof *est);
-  int  *indeg = emalloc((size_t)ninsts * sizeof *indeg);
-  int  *order = emalloc((size_t)ninsts * sizeof *order);
-  int   n = 0, i, j;
+  long *w       = emalloc((size_t)ninsts * sizeof *w);
+  long *est     = ecalloc((size_t)ninsts, sizeof *est);
+  int  *indeg   = emalloc((size_t)ninsts * sizeof *indeg);
+  int  *order   = emalloc((size_t)ninsts * sizeof *order);
+  int   n       = 0, i, j;
   long  longest = 0;
 
   for (i = 0; i < ninsts; i++) {
@@ -175,13 +176,15 @@ struct Run {
   int64_t         before, inmax;
 };
 
-/* the steps are started in windows: a window is the next few ready steps by critical chain, each marked as
- * running, then one fsync makes every mark durable before the first of them starts. a marked step that does
- * not start before the build stops is stale anyway, so its mark only makes the next run judge it stale */
+/* the steps are started in windows: a window is the next few ready steps by critical chain, each
+ * marked as running, then one fsync makes every mark durable before the first of them starts. a
+ * marked step that does not start before the build stops is stale anyway, so its mark only makes
+ * the next run judge it stale */
 #define PREP_PER_JOB 2
 
-/* the ready steps are a heap on the critical chain while run_ready runs: the top is the step that starts
- * first, and a step that becomes ready is sifted up from the end, so a build never scans every ready step */
+/* the ready steps are a heap on the critical chain while run_ready runs: the top is the step that
+ * starts first, and a step that becomes ready is sifted up from the end, so a build never scans
+ * every ready step */
 static int
 ready_before(int a, int b, const long *cp)
 {
@@ -224,8 +227,8 @@ heap_up(struct Sched *s, int k, const long *cp)
 }
 
 /* finish a step and sift the steps it made ready into the heap */
-// the times alone miss an output written within the clock tick of what was built from it. one left as it was, as a
-// restat step does, marks nothing
+// the times alone miss an output written within the clock tick of what was built from it. one left
+// as it was, as a restat step does, marks nothing
 static void
 mark_readers(struct Sched *s, int u, int64_t before)
 {
@@ -264,7 +267,8 @@ best_prepared(const int *prep, int nprep, const long *cp, const int *used)
 
     if (inst->pool && used[inst->pool] >= pools[inst->pool - 1].depth)
       continue;
-    if (best < 0 || cp[prep[i]] > cp[prep[best]] || (cp[prep[i]] == cp[prep[best]] && prep[i] < prep[best]))
+    if (best < 0 || cp[prep[i]] > cp[prep[best]]
+        || (cp[prep[i]] == cp[prep[best]] && prep[i] < prep[best]))
       best = i;
   }
   return best;
@@ -272,8 +276,8 @@ best_prepared(const int *prep, int nprep, const long *cp, const int *used)
 
 /* of the steps that are ready, the one with the longest chain after it starts first, as long as its
  * pool has room, so the chain that decides the wall time is never left for last. a step that is not
- * on the critical path starts nicer, so when steps outnumber cores the chain gets them. a failure is
- * reported and does not stop the others, so one broken file does not block the rest */
+ * on the critical path starts nicer, so when steps outnumber cores the chain gets them. a failure
+ * is reported and does not stop the others, so one broken file does not block the rest */
 static void
 run_ready(struct Sched *s)
 {
@@ -304,8 +308,10 @@ run_ready(struct Sched *s)
         s->ready[0] = s->ready[--s->nready];
         heap_down(s, 0, cp);
         if (s->blocked[u]) {
-          weprintf("%s not built: a step it needs failed\n",
-                   insts[u].out[0] ? insts[u].out : rules[insts[u].rule_idx].name);
+          weprintf(
+              "%s not built: a step it needs failed\n",
+              insts[u].out[0] ? insts[u].out : rules[insts[u].rule_idx].name
+          );
           block_dependents(s, u);
           finish_ready(s, u, cp);
           continue;
@@ -332,8 +338,8 @@ run_ready(struct Sched *s)
       clock_gettime(CLOCK_MONOTONIC, &run[nrun].t0);
       run[nrun].before = mtime_of(inst->out);
       run[nrun].inmax  = newest_input(inst);
-      run[nrun].pid = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
-      run[nrun].idx = u;
+      run[nrun].pid    = inst->cmd.is_pipe ? spawn_pipe(inst) : spawn_inst(inst, &inst->cmd.argv);
+      run[nrun].idx    = u;
       nrun++;
       used[inst->pool]++;
     } else if (nrun > 0) {
@@ -391,8 +397,8 @@ run_ready(struct Sched *s)
   free(run);
 }
 
-/* kahn topo sort. a summary prints one ready level at a time and runs nothing, a build runs the steps
- * as they become ready (run_ready) */
+/* kahn topo sort. a summary prints one ready level at a time and runs nothing, a build runs the
+ * steps as they become ready (run_ready) */
 void
 schedule_and_run(void)
 {

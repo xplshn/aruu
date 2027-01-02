@@ -232,10 +232,8 @@ read_chunked(struct Stream *s, int out_fd)
     for (;;) {
       c = stream_getc(s);
       if (c == EOF)
-        eprintf(
-            "unexpected end of file reading chunk "
-            "size\n"
-        );
+        eprintf("unexpected end of file reading chunk "
+                "size\n");
       if (c == '\n') {
         line[line_len] = '\0';
         break;
@@ -256,10 +254,8 @@ read_chunked(struct Stream *s, int out_fd)
     while (remaining > 0) {
       n = stream_read(s, chunk_buf, MIN(remaining, (long long)sizeof(chunk_buf)));
       if (n == 0)
-        eprintf(
-            "unexpected end of file in chunk "
-            "data\n"
-        );
+        eprintf("unexpected end of file in chunk "
+                "data\n");
       if (writeall(out_fd, chunk_buf, n) < 0)
         eprintf("write output:\n");
       remaining -= n;
@@ -559,10 +555,8 @@ main(int argc, char *argv[])
         if (n < 0)
           eprintf("read socket:\n");
         else
-          eprintf(
-              "connection closed by "
-              "server\n"
-          );
+          eprintf("connection closed by "
+                  "server\n");
       }
       total_read += n;
       s.buf[total_read] = '\0';
@@ -591,10 +585,8 @@ main(int argc, char *argv[])
     if (status >= 300 && status < 400) {
       loc = find_header(s.buf, "Location:");
       if (!loc)
-        eprintf(
-            "redirect response without location "
-            "header\n"
-        );
+        eprintf("redirect response without location "
+                "header\n");
 
       if (strncasecmp(loc, "http:// ", 7) == 0 || strncasecmp(loc, "https://", 8) == 0) {
         new_url = estrdup(loc);
@@ -625,10 +617,8 @@ main(int argc, char *argv[])
       out_mode = O_WRONLY | O_CREAT | O_TRUNC;
     } else if (status == 416) {
       if (!qflag)
-        weprintf(
-            "file already fully retrieved or "
-            "range invalid\n"
-        );
+        weprintf("file already fully retrieved or "
+                 "range invalid\n");
       tlss_close(tls_sock, 1);
       free(url);
       free(host);

@@ -11,8 +11,8 @@ twice(int v)
 static int
 start(void)
 {
-  static const char name[] = "pie ";
-  int (*volatile pick)(int) = twice;
+  static const char name[]   = "pie ";
+  int (*volatile pick)(int)  = twice;
   const char *volatile words = name;
 
   print_number(words, pick(21));

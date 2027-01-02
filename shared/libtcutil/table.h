@@ -40,7 +40,7 @@ int           table_try_get(struct Table *table, const struct Name *key, void **
 int           table_put(struct Table *table, const struct Name *key, void *value);
 int           table_delete(struct Table *table, const struct Name *key);
 int           table_iterate(
-    const struct Table *table, int iterator, const struct Name **name, void **value
-); /* returns -1 at end */
+              const struct Table *table, int iterator, const struct Name **name, void **value
+          ); /* returns -1 at end */
 
 #endif /* ARUU_TCUTIL_TABLE_H */

@@ -50,14 +50,14 @@ struct {
     {NULL, NULL, 0}
 };
 
-static int   argflags              = 0;
-static int   flags                 = 0; /* what the options of this mount set */
-static char  fsopts[FSOPTS_MAXLEN] = "";
-static char  data[FSOPTS_MAXLEN]   = ""; /* the options the filesystem takes itself */
-static int   nofail_opt            = 0;
-static int   loop_opt              = 0;
-static int   named                 = 0; /* the flags the options name, set or cleared */
-static char  loop_dev[PATH_MAX]    = ""; /* loop=: the device asked for */
+static int  argflags              = 0;
+static int  flags                 = 0; /* what the options of this mount set */
+static char fsopts[FSOPTS_MAXLEN] = "";
+static char data[FSOPTS_MAXLEN]   = ""; /* the options the filesystem takes itself */
+static int  nofail_opt            = 0;
+static int  loop_opt              = 0;
+static int  named                 = 0;  /* the flags the options name, set or cleared */
+static char loop_dev[PATH_MAX]    = ""; /* loop=: the device asked for */
 
 static char *
 findtype(const char *types, const char *t)
@@ -74,12 +74,13 @@ findtype(const char *types, const char *t)
 
 /* the flags of a mount that its table entry names: a remount or a bind sets them, and the table is
  * read back for them */
-#define STATEFLAGS                                                                                             \
-  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NODEV | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME | BLOCKDEV_SYNC | \
-   BLOCKDEV_DIRSYNC | BLOCKDEV_NODIRATIME | BLOCKDEV_MANDLOCK | BLOCKDEV_RELATIME)
+#define STATEFLAGS                                                                                 \
+  (BLOCKDEV_RDONLY | BLOCKDEV_NOSUID | BLOCKDEV_NODEV | BLOCKDEV_NOEXEC | BLOCKDEV_NOATIME         \
+   | BLOCKDEV_SYNC | BLOCKDEV_DIRSYNC | BLOCKDEV_NODIRATIME | BLOCKDEV_MANDLOCK                    \
+   | BLOCKDEV_RELATIME)
 
-/* the flag an option name sets (on is 1) or clears (on is 0). the name must be whole: a prefix of one is no option.
- * -1 when no name matches */
+/* the flag an option name sets (on is 1) or clears (on is 0). the name must be whole: a prefix of
+ * one is no option. -1 when no name matches */
 static int
 optflag(const char *name, size_t len, int *on)
 {
@@ -90,7 +91,8 @@ optflag(const char *name, size_t len, int *on)
       *on = 1;
       return optnames[i].flag;
     }
-    if (optnames[i].notopt && strlen(optnames[i].notopt) == len && !strncmp(name, optnames[i].notopt, len)) {
+    if (optnames[i].notopt && strlen(optnames[i].notopt) == len
+        && !strncmp(name, optnames[i].notopt, len)) {
       *on = 0;
       return optnames[i].flag;
     }
@@ -102,7 +104,7 @@ optflag(const char *name, size_t len, int *on)
 static int
 optstate(const char *opts)
 {
-  const char *name = opts, *e;
+  const char *name  = opts, *e;
   int         state = 0, on, f;
 
   do {
@@ -150,7 +152,7 @@ parseopts(const char *popts)
       if (f >= 0) {
         validopt = 1;
         flags    = on ? flags | f : flags & ~f;
-        named    |= f;
+        named |= f;
       }
     }
 
@@ -197,8 +199,8 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
   if (strcmp(argv0, eprog) == 0)
     return 1;
 
-  /* no helper for this type: the backend mounts it, and nothing is printed. a mount.type of the box is this
-   * program under another name, which is no helper either */
+  /* no helper for this type: the backend mounts it, and nothing is printed. a mount.type of the box
+   * is this program under another name, which is no helper either */
   if (wexec_is_builtin(eprog) || !(found = wwhich(eprog)))
     return 1;
   free(found);
@@ -242,7 +244,8 @@ mounthelper(const char *fsname, const char *dir, const char *fstype)
   return 0;
 }
 
-/* what is mounted now, read once: the entries the lookups hand out stay in it until the program ends */
+/* what is mounted now, read once: the entries the lookups hand out stay in it until the program
+ * ends */
 static struct FilesystemMount *cur;
 static size_t                  ncur;
 
@@ -253,7 +256,8 @@ load_mounts(void)
     weprintf("the mounts:");
 }
 
-/* what is mounted is read again, since a mount made by this program is not in the table read at the start */
+/* what is mounted is read again, since a mount made by this program is not in the table read at the
+ * start */
 static void
 reload_mounts(void)
 {
@@ -263,7 +267,8 @@ reload_mounts(void)
   load_mounts();
 }
 
-/* the flags the mount at dir has, as the table gives them: the last mount there when several are stacked */
+/* the flags the mount at dir has, as the table gives them: the last mount there when several are
+ * stacked */
 static int
 mountedflags(const char *dir)
 {
@@ -277,8 +282,8 @@ mountedflags(const char *dir)
   return state;
 }
 
-/* the next entry of the fstab (fp), or of what is mounted now when fp is null, where *k says how far that table
- * has been read. the entry is a copy, and the caller frees it */
+/* the next entry of the fstab (fp), or of what is mounted now when fp is null, where *k says how
+ * far that table has been read. the entry is a copy, and the caller frees it */
 static int
 next_entry(FILE *fp, size_t *k, struct FsTabEntry *e)
 {
@@ -290,7 +295,7 @@ next_entry(FILE *fp, size_t *k, struct FsTabEntry *e)
   e->type   = estrdup(cur[*k].type);
   e->dir    = estrdup(cur[*k].path);
   e->opts   = estrdup(cur[*k].opts);
-  e->freq   = e->passno = 0;
+  e->freq = e->passno = 0;
   (*k)++;
   return 1;
 }
@@ -325,8 +330,8 @@ matches(const struct FsTabEntry *e, const char *source, const char *target)
          || (source && (strcmp(e->dir, source) == 0 || strcmp(e->fsname, source) == 0));
 }
 
-/* the entry for source or target, the first in what is mounted and then in the fstab. 1 when it is found, and
- * then e holds it, to be freed by the caller */
+/* the entry for source or target, the first in what is mounted and then in the fstab. 1 when it is
+ * found, and then e holds it, to be freed by the caller */
 static int
 lookup(const char *source, const char *target, struct FsTabEntry *e)
 {
@@ -359,7 +364,8 @@ lookup(const char *source, const char *target, struct FsTabEntry *e)
   return 0;
 }
 
-/* the flags of the mount at dir that the options leave alone: what it has, apart from the ones named */
+/* the flags of the mount at dir that the options leave alone: what it has, apart from the ones
+ * named */
 static int
 keptflags(int base)
 {
@@ -376,7 +382,8 @@ blockcall(const char *dev, const char *dir, const char *type, int bits)
   return 0;
 }
 
-/* each flag the options name is in effect in the table now. one the kernel did not apply is said, and fails */
+/* each flag the options name is in effect in the table now. one the kernel did not apply is said,
+ * and fails */
 static int
 checkflags(const char *dir)
 {
@@ -392,16 +399,19 @@ checkflags(const char *dir)
 
     if (!(named & bit & STATEFLAGS) || ((now & bit) != 0) == ((flags & bit) != 0))
       continue;
-    weprintf("mount: %s: %s is not in effect\n", dir,
-             (flags & bit) || !optnames[i].notopt ? optnames[i].opt : optnames[i].notopt);
+    weprintf(
+        "mount: %s: %s is not in effect\n",
+        dir,
+        (flags & bit) || !optnames[i].notopt ? optnames[i].opt : optnames[i].notopt
+    );
     return 1;
   }
   return 0;
 }
 
-/* the mount is made with its flags, or a remount or a bind changes the flags it has to the ones named. a remount
- * keeps the others as the kernel gives them, and a bind is made and then changed, since the kernel takes the flags
- * of a bind only by a remount of it */
+/* the mount is made with its flags, or a remount or a bind changes the flags it has to the ones
+ * named. a remount keeps the others as the kernel gives them, and a bind is made and then changed,
+ * since the kernel takes the flags of a bind only by a remount of it */
 static int
 mountflags(const char *dev, const char *dir, const char *type)
 {
@@ -424,8 +434,8 @@ mountflags(const char *dev, const char *dir, const char *type)
   return checkflags(dir);
 }
 
-/* one mount: its source is resolved, a loop device attached for it when asked, its type found when none is
- * given, and then the helper or the backend does it. 0, or 1 where it fails and is said */
+/* one mount: its source is resolved, a loop device attached for it when asked, its type found when
+ * none is given, and then the helper or the backend does it. 0, or 1 where it fails and is said */
 static int
 mount_entry(const char *fsname, const char *dir, const char *type)
 {
@@ -473,7 +483,8 @@ mountall_one(const struct FsTabEntry *me, const char *types)
 {
   /* has "noauto" option or already mounted: skip. swap has no
    * directory to mount on, swapon -a takes it */
-  if (strcmp(me->type, FSTAB_TYPE_SWAP) == 0 || fstab_has(me->opts, FSTAB_OPT_NOAUTO) || mounted(me->dir))
+  if (strcmp(me->type, FSTAB_TYPE_SWAP) == 0 || fstab_has(me->opts, FSTAB_OPT_NOAUTO)
+      || mounted(me->dir))
     return 0;
   flags       = 0;
   fsopts[0]   = '\0';
@@ -489,7 +500,8 @@ mountall_one(const struct FsTabEntry *me, const char *types)
    * if non-match, skip
    * if match and prefixed with "no", skip */
   if (types
-      && ((types[0] == 'n' && types[1] == 'o' && findtype(types + 2, me->type)) || (!findtype(types, me->type))))
+      && ((types[0] == 'n' && types[1] == 'o' && findtype(types + 2, me->type))
+          || (!findtype(types, me->type))))
     return 0;
 
   return mount_entry(me->fsname, me->dir, me->type);
@@ -534,11 +546,11 @@ usage(void)
 int
 main(int argc, char *argv[])
 {
-  char       *types = NULL, *resolvpath = NULL;
-  const char *source, *target;
+  char             *types = NULL, *resolvpath = NULL;
+  const char       *source, *target;
   struct FsTabEntry found;
-  int         aflag = 0, status = 0;
-  size_t      k;
+  int               aflag = 0, status = 0;
+  size_t            k;
 
   ARGBEGIN
   {
@@ -601,8 +613,8 @@ main(int argc, char *argv[])
     }
   }
 
-  // a mount that says what, where and how has nothing to look up. a source such as tmpfs names no one mount, and
-  // the options of another of that name are not this ones
+  // a mount that says what, where and how has nothing to look up. a source such as tmpfs names no
+  // one mount, and the options of another of that name are not this ones
   if ((!source || (!types && !((flags | argflags) & (BLOCKDEV_BIND | BLOCKDEV_MOVE))))
       && lookup(source, target, &found)) {
     if (!source) {

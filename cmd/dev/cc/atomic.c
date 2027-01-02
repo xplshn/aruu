@@ -113,10 +113,8 @@ widen64(const char *tmpl, unsigned size)
 static struct value *
 place(struct func *f, struct type *t, struct value *v)
 {
-  static const enum instkind store[] = {
-      [1] = ISTOREB, [2] = ISTOREH, [4] = ISTOREW, [8] = ISTOREL
-  };
-  struct value *slot = funcslot(f, 8, 8);
+  static const enum instkind store[] = {[1] = ISTOREB, [2] = ISTOREH, [4] = ISTOREW, [8] = ISTOREL};
+  struct value              *slot    = funcslot(f, 8, 8);
 
   if (v)
     funcinst(f, store[t->size], 0, v, slot);
@@ -152,14 +150,19 @@ value(struct func *f, struct type *t, struct value *slot)
  * scratch registers the templates use, and the clobbers name them so that no operand takes them */
 static const char arm64clobbers[] = "x9,x10,x11,x12,x13,cc,memory";
 
-#define ARM64RMW(op)                                                                              \
-  "ldr@s @w9, [%2]\n1:\tldaxr@s @w10, [%1]\n\t" op "\n\tstlxr@s w12, @w11, [%1]\n\t"           \
+#define ARM64RMW(op)                                                                               \
+  "ldr@s @w9, [%2]\n1:\tldaxr@s @w10, [%1]\n\t" op "\n\tstlxr@s w12, @w11, [%1]\n\t"               \
   "cbnz w12, 1b\n\tstr@s @w10, [%0]"
 
 static struct value *
 atomicoparm64(
-    struct func *f, enum builtinkind kind, struct type *t, struct value *obj, struct value *v,
-    struct value *r, struct value *expected
+    struct func     *f,
+    enum builtinkind kind,
+    struct type     *t,
+    struct value    *obj,
+    struct value    *v,
+    struct value    *r,
+    struct value    *expected
 )
 {
   /* %0 is the result slot, %1 the object, %2 the value slot and %3 the desired slot of a
@@ -170,21 +173,28 @@ atomicoparm64(
       [BUILTINATOMICFETCHAND - BUILTINATOMICFETCHADD] = ARM64RMW("and @w11, @w10, @w9"),
       [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]  = ARM64RMW("orr @w11, @w10, @w9"),
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] = ARM64RMW("eor @w11, @w10, @w9"),
-      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] = ARM64RMW("and @w11, @w10, @w9\n\tmvn @w11, @w11"),
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] =
+          ARM64RMW("and @w11, @w10, @w9\n\tmvn @w11, @w11"),
   };
   struct value *res;
 
   switch (kind) {
     case BUILTINATOMICLOAD:
       funcasmops(
-          f, widen64("ldar@s @w9, [%1]\n\tstr@s @w9, [%0]", t->size), arm64clobbers,
-          (struct value *[]){r, obj}, 2
+          f,
+          widen64("ldar@s @w9, [%1]\n\tstr@s @w9, [%0]", t->size),
+          arm64clobbers,
+          (struct value *[]){r, obj},
+          2
       );
       return value(f, t, r);
     case BUILTINATOMICSTORE:
       funcasmops(
-          f, widen64("ldr@s @w9, [%1]\n\tstlr@s @w9, [%0]", t->size), arm64clobbers,
-          (struct value *[]){obj, v}, 2
+          f,
+          widen64("ldr@s @w9, [%1]\n\tstlr@s @w9, [%0]", t->size),
+          arm64clobbers,
+          (struct value *[]){obj, v},
+          2
       );
       return NULL;
     case BUILTINATOMICEXCHANGE:
@@ -195,7 +205,9 @@ atomicoparm64(
               "cbnz w12, 1b\n\tstr@s @w10, [%0]",
               t->size
           ),
-          arm64clobbers, (struct value *[]){r, obj, v}, 3
+          arm64clobbers,
+          (struct value *[]){r, obj, v},
+          3
       );
       return value(f, t, r);
     case BUILTINATOMICCOMPAREEXCHANGE:
@@ -212,13 +224,18 @@ atomicoparm64(
               "strb w13, [%0]",
               t->size
           ),
-          arm64clobbers, (struct value *[]){res, obj, expected, v}, 4
+          arm64clobbers,
+          (struct value *[]){res, obj, expected, v},
+          4
       );
       return funcinst(f, ILOADUB, 'w', res, NULL);
     default:
       funcasmops(
-          f, widen64(rmw[kind - BUILTINATOMICFETCHADD], t->size), arm64clobbers,
-          (struct value *[]){r, obj, v}, 3
+          f,
+          widen64(rmw[kind - BUILTINATOMICFETCHADD], t->size),
+          arm64clobbers,
+          (struct value *[]){r, obj, v},
+          3
       );
       return value(f, t, r);
   }
@@ -233,18 +250,23 @@ static const char rv64clobbers[] = "t0,t1,t2,t3,t4,t5,s1,s2,s3,cc,memory";
 
 /* the byte or half at the address %1 has its value in t0, shifted to its place in the word:
  * t1 is the word, t2 the shift and t3 the mask of the field */
-#define RV64SUBPRE                                                                                \
-  "@l t0, 0(%2)\n\tandi t1, %1, -4\n\tandi t2, %1, 3\n\tslli t2, t2, 3\n\tli t3, @m\n\t"         \
+#define RV64SUBPRE                                                                                 \
+  "@l t0, 0(%2)\n\tandi t1, %1, -4\n\tandi t2, %1, 3\n\tslli t2, t2, 3\n\tli t3, @m\n\t"           \
   "sll t3, t3, t2\n\tsll t0, t0, t2\n"
 
-#define RV64SUBRMW(op)                                                                            \
-  "1:\tlr.w.aqrl t4, (t1)\n\tand s1, t4, t3\n\tsub t5, t4, s1\n\t" op "\n\tand s2, s2, t3\n\t"    \
+#define RV64SUBRMW(op)                                                                             \
+  "1:\tlr.w.aqrl t4, (t1)\n\tand s1, t4, t3\n\tsub t5, t4, s1\n\t" op "\n\tand s2, s2, t3\n\t"     \
   "or t5, t5, s2\n\tsc.w.aqrl s2, t5, (t1)\n\tbnez s2, 1b\n\tsrl s1, s1, t2\n\t@t s1, 0(%0)"
 
 static struct value *
 atomicoprv64(
-    struct func *f, enum builtinkind kind, struct type *t, struct value *obj, struct value *v,
-    struct value *r, struct value *expected
+    struct func     *f,
+    enum builtinkind kind,
+    struct type     *t,
+    struct value    *obj,
+    struct value    *v,
+    struct value    *r,
+    struct value    *expected
 )
 {
   /* the words and doubles: the same operations as amos, the expected and desired slots of a
@@ -270,26 +292,32 @@ atomicoprv64(
       [BUILTINATOMICFETCHADD - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("add s2, s1, t0"),
       [BUILTINATOMICFETCHSUB - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("sub s2, s1, t0"),
       [BUILTINATOMICFETCHAND - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("and s2, s1, t0"),
-      [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]  = RV64SUBPRE RV64SUBRMW("or s2, s1, t0"),
+      [BUILTINATOMICFETCHOR - BUILTINATOMICFETCHADD]  = RV64SUBPRE  RV64SUBRMW("or s2, s1, t0"),
       [BUILTINATOMICFETCHXOR - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("xor s2, s1, t0"),
-      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] = RV64SUBPRE RV64SUBRMW("and s2, s1, t0\n\tnot s2, s2"),
+      [BUILTINATOMICFETCHNAND - BUILTINATOMICFETCHADD] =
+          RV64SUBPRE RV64SUBRMW("and s2, s1, t0\n\tnot s2, s2"),
   };
-  const char *tmpl;
-  bool        word = t->size == 4 || t->size == 8;
+  const char   *tmpl;
+  bool          word = t->size == 4 || t->size == 8;
   struct value *res;
 
   switch (kind) {
     case BUILTINATOMICLOAD:
       funcasmops(
-          f, widenrv64("fence rw,rw\n\t@l t0, 0(%1)\n\tfence r,rw\n\t@t t0, 0(%0)", t->size),
-          rv64clobbers, (struct value *[]){r, obj}, 2
+          f,
+          widenrv64("fence rw,rw\n\t@l t0, 0(%1)\n\tfence r,rw\n\t@t t0, 0(%0)", t->size),
+          rv64clobbers,
+          (struct value *[]){r, obj},
+          2
       );
       return value(f, t, r);
     case BUILTINATOMICSTORE:
       funcasmops(
           f,
           widenrv64("fence rw,rw\n\t@l t0, 0(%1)\n\t@t t0, 0(%0)\n\tfence rw,rw", t->size),
-          rv64clobbers, (struct value *[]){obj, v}, 2
+          rv64clobbers,
+          (struct value *[]){obj, v},
+          2
       );
       return NULL;
     case BUILTINATOMICEXCHANGE:
@@ -306,20 +334,18 @@ atomicoprv64(
        * expected slot when it did not */
       res = funcslot(f, 4, 4);
       if (word)
-        tmpl =
-            "@l t0, 0(%2)\n\t@l t1, 0(%3)\n1:\tlr.@a.aqrl t4, (%1)\n\tbne t4, t0, 2f\n\t"
-            "sc.@a.aqrl t5, t1, (%1)\n\tbnez t5, 1b\n\tli t5, 1\n\tj 3f\n2:\t@t t4, 0(%2)\n\t"
-            "li t5, 0\n3:\tsb t5, 0(%0)";
+        tmpl = "@l t0, 0(%2)\n\t@l t1, 0(%3)\n1:\tlr.@a.aqrl t4, (%1)\n\tbne t4, t0, 2f\n\t"
+               "sc.@a.aqrl t5, t1, (%1)\n\tbnez t5, 1b\n\tli t5, 1\n\tj 3f\n2:\t@t t4, 0(%2)\n\t"
+               "li t5, 0\n3:\tsb t5, 0(%0)";
       else
-        tmpl =
-            "@l t0, 0(%2)\n\t@l t1, 0(%3)\n\tandi t2, %1, -4\n\tandi s1, %1, 3\n\tslli s1, s1, 3\n\t"
-            "li s2, @m\n\tsll s2, s2, s1\n\tsll t0, t0, s1\n\tsll t1, t1, s1\n"
-            "1:\tlr.w.aqrl t4, (t2)\n\tand t5, t4, s2\n\tbne t5, t0, 2f\n\tsub t5, t4, t5\n\t"
-            "or t5, t5, t1\n\tsc.w.aqrl s3, t5, (t2)\n\tbnez s3, 1b\n\tli t5, 1\n\tj 3f\n"
-            "2:\tand t5, t4, s2\n\tsrl t5, t5, s1\n\t@t t5, 0(%2)\n\tli t5, 0\n3:\tsb t5, 0(%0)";
+        tmpl = "@l t0, 0(%2)\n\t@l t1, 0(%3)\n\tandi t2, %1, -4\n\tandi s1, %1, 3\n\tslli s1, s1, "
+               "3\n\t"
+               "li s2, @m\n\tsll s2, s2, s1\n\tsll t0, t0, s1\n\tsll t1, t1, s1\n"
+               "1:\tlr.w.aqrl t4, (t2)\n\tand t5, t4, s2\n\tbne t5, t0, 2f\n\tsub t5, t4, t5\n\t"
+               "or t5, t5, t1\n\tsc.w.aqrl s3, t5, (t2)\n\tbnez s3, 1b\n\tli t5, 1\n\tj 3f\n"
+               "2:\tand t5, t4, s2\n\tsrl t5, t5, s1\n\t@t t5, 0(%2)\n\tli t5, 0\n3:\tsb t5, 0(%0)";
       funcasmops(
-          f, widenrv64(tmpl, t->size), rv64clobbers,
-          (struct value *[]){res, obj, expected, v}, 4
+          f, widenrv64(tmpl, t->size), rv64clobbers, (struct value *[]){res, obj, expected, v}, 4
       );
       return funcinst(f, ILOADUB, 'w', res, NULL);
     default:
@@ -345,19 +371,26 @@ static struct value *
 cas8(struct func *f, struct value *obj, struct value *expected, struct value *desired)
 {
   static const enum instkind store[] = {ISTOREL, ISTOREW, ISTOREW, ISTOREW};
-  struct value *op[] = {
-      expected, obj, funcinst(f, ICOPY, 'w', desired, NULL),
+  struct value              *op[]    = {
+      expected,
+      obj,
+      funcinst(f, ICOPY, 'w', desired, NULL),
       funcinst(f, ICOPY, 'w', funcinst(f, ISHR, 'l', desired, mkintconst(32)), NULL),
   };
   struct value *block;
 
-  block = funcasmblock(f, "lock cmpxchg8b %1", "+A:8;m:8;b:4;c:4", "cc,memory", op, store, countof(op));
+  block =
+      funcasmblock(f, "lock cmpxchg8b %1", "+A:8;m:8;b:4;c:4", "cc,memory", op, store, countof(op));
   return funcinst(f, ILOADL, 'l', block, NULL);
 }
 
 static struct value *
 atomicop8i386(
-    struct func *f, enum builtinkind kind, struct value *obj, struct value *val, struct value *expected
+    struct func     *f,
+    enum builtinkind kind,
+    struct value    *obj,
+    struct value    *val,
+    struct value    *expected
 )
 {
   static const enum instkind arith[] = {
@@ -412,8 +445,12 @@ atomicop8i386(
  * sequentially consistent, whatever order was asked for */
 struct value *
 atomicop(
-    struct func *f, enum builtinkind kind, struct type *t, struct value *obj,
-    struct value *val, struct value *expected
+    struct func     *f,
+    enum builtinkind kind,
+    struct type     *t,
+    struct value    *obj,
+    struct value    *val,
+    struct value    *expected
 )
 {
   /* %0 is the result, %1 the object, %2 the value */
@@ -453,20 +490,25 @@ atomicop(
   switch (kind) {
     case BUILTINATOMICLOAD:
       funcasmops(
-          f, widen("mov@s %1, @a\n\tmov@s @a, %0", t->size), clobbers,
-          (struct value *[]){r, obj}, 2
+          f, widen("mov@s %1, @a\n\tmov@s @a, %0", t->size), clobbers, (struct value *[]){r, obj}, 2
       );
       return value(f, t, r);
     case BUILTINATOMICSTORE:
       funcasmops(
-          f, widen("mov@s %1, @a\n\txchg@s @a, %0", t->size), clobbers,
-          (struct value *[]){obj, v}, 2
+          f,
+          widen("mov@s %1, @a\n\txchg@s @a, %0", t->size),
+          clobbers,
+          (struct value *[]){obj, v},
+          2
       );
       return NULL;
     case BUILTINATOMICEXCHANGE:
       funcasmops(
-          f, widen("mov@s %2, @a\n\txchg@s @a, %1\n\tmov@s @a, %0", t->size), clobbers,
-          (struct value *[]){r, obj, v}, 3
+          f,
+          widen("mov@s %2, @a\n\txchg@s @a, %1\n\tmov@s @a, %0", t->size),
+          clobbers,
+          (struct value *[]){r, obj, v},
+          3
       );
       return value(f, t, r);
     case BUILTINATOMICCOMPAREEXCHANGE:
@@ -479,13 +521,18 @@ atomicop(
               "sete %0\n\tje 1f\n\tmov@s @a, %2\n1:",
               t->size
           ),
-          clobbers, (struct value *[]){r, obj, expected, v}, 4
+          clobbers,
+          (struct value *[]){r, obj, expected, v},
+          4
       );
       return funcinst(f, ILOADUB, 'w', r, NULL);
     default:
       funcasmops(
-          f, widen(rmw[kind - BUILTINATOMICFETCHADD], t->size), clobbers,
-          (struct value *[]){r, obj, v}, 3
+          f,
+          widen(rmw[kind - BUILTINATOMICFETCHADD], t->size),
+          clobbers,
+          (struct value *[]){r, obj, v},
+          3
       );
       return value(f, t, r);
   }

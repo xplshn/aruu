@@ -421,10 +421,8 @@ load_ca_certs_file(const char *path, struct TlsTrustStore *tas)
 static void
 warn_no_ca_certs(void)
 {
-  weprintf(
-      "no CA certificates found, TLS verification will "
-      "fail\n"
-  );
+  weprintf("no CA certificates found, TLS verification will "
+           "fail\n");
 }
 
 static int
@@ -574,10 +572,8 @@ tlss_connect(int fd, const char *host, int check_cert, int is_tls)
     }
   }
 #else
-  weprintf(
-      "TLS not supported, compile with FEATURE_USE_LIBTLS or "
-      "FEATURE_USE_BEARSSL\n"
-  );
+  weprintf("TLS not supported, compile with FEATURE_USE_LIBTLS or "
+           "FEATURE_USE_BEARSSL\n");
   free(s);
   return NULL;
 #endif

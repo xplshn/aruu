@@ -1,4 +1,5 @@
-/* tfround_float128.c: where __float128 is, the rounding mode is that of the sse unit, whose order quad.h has */
+/* tfround_float128.c: where __float128 is, the rounding mode is that of the sse unit, whose order
+ * quad.h has */
 #include "tfround.h"
 
 int

@@ -111,7 +111,7 @@ int
 ar_load(struct Archive *a, const char *path)
 {
   struct stat          st;
-  const unsigned char *data, *names = NULL;
+  const unsigned char *data, *names    = NULL;
   uint64_t             size, names_len = 0;
   char                *dir;
 
@@ -197,7 +197,7 @@ relative_to(const char *dir, const char *path)
 {
   struct Buffer b = {0};
   char         *pdir, *from, *to;
-  const char   *name = ar_base_name(path);
+  const char   *name   = ar_base_name(path);
   size_t        common = 0, i;
 
   if (path[0] == '/')

@@ -5,12 +5,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* edits one search goes through before it settles for a split that may not be the shortest, which keeps two long
- * files with little in common from taking hours */
+/* edits one search goes through before it settles for a split that may not be the shortest, which
+ * keeps two long files with little in common from taking hours */
 #define COSTLIMIT 1024
 
-/* the myers comparison in linear space: two searches meet in the middle of a shortest edit path, which splits the
- * problem in two. v holds how far along the old side each diagonal got, -1 for one not reached */
+/* the myers comparison in linear space: two searches meet in the middle of a shortest edit path,
+ * which splits the problem in two. v holds how far along the old side each diagonal got, -1 for one
+ * not reached */
 struct compare {
   const struct line *a, *b;
   char              *gone, *added;
@@ -23,7 +24,8 @@ same(const struct line *a, const struct line *b)
   return a->len == b->len && !memcmp(a->data, b->data, a->len);
 }
 
-/* how far diagonal k gets with one more edit, from the two beside it, without leaving the n by m grid */
+/* how far diagonal k gets with one more edit, from the two beside it, without leaving the n by m
+ * grid */
 static ptrdiff_t
 reach(const ptrdiff_t *v, ptrdiff_t k, ptrdiff_t d, ptrdiff_t n, ptrdiff_t m)
 {
@@ -52,8 +54,15 @@ furthest(const struct compare *c, ptrdiff_t *xmid, ptrdiff_t *ymid)
 
 /* a point of a shortest path, neither of whose ends it is */
 static void
-middle(struct compare *c, const struct line *a, ptrdiff_t n, const struct line *b, ptrdiff_t m,
-       ptrdiff_t *xmid, ptrdiff_t *ymid)
+middle(
+    struct compare    *c,
+    const struct line *a,
+    ptrdiff_t          n,
+    const struct line *b,
+    ptrdiff_t          m,
+    ptrdiff_t         *xmid,
+    ptrdiff_t         *ymid
+)
 {
   ptrdiff_t delta = n - m, d, k, r, x, y;
 
@@ -111,7 +120,7 @@ void
 diff_compute(struct diffhunks *hunks, const struct linebuf *old, const struct linebuf *new)
 {
   size_t         n = old->nlines, m = new->nlines, i = 0, j = 0;
-  struct compare c = { .a = old->lines, .b = new->lines };
+  struct compare c = {.a = old->lines, .b = new->lines};
   ptrdiff_t     *v;
 
   c.gone  = ecalloc(n + 1, 1);

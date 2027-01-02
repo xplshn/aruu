@@ -29,8 +29,9 @@ newlines(const char *p, size_t n)
   return count;
 }
 
-// how many bytes of s wait to be compared, reading up to size more when none does: 0 at the end, -1 on an error. it
-// takes what a pipe has rather than wait for all of size, so a difference is said as soon as its byte is there
+// how many bytes of s wait to be compared, reading up to size more when none does: 0 at the end, -1
+// on an error. it takes what a pipe has rather than wait for all of size, so a difference is said
+// as soon as its byte is there
 static ssize_t
 pending(struct side *s, size_t size)
 {
@@ -119,7 +120,9 @@ main(int argc, char *argv[])
         ;
       if (!lflag) {
         if (!sflag)
-          printf("%s %s differ: byte %zu, line %zu\n", argv[0], argv[1], n + i, line + newlines(x, i));
+          printf(
+              "%s %s differ: byte %zu, line %zu\n", argv[0], argv[1], n + i, line + newlines(x, i)
+          );
         same = 0;
         break;
       }

@@ -7,8 +7,9 @@
 #include <errno.h>
 #include <unistd.h>
 
-/* the calls of the kernel itself: it takes no flags to start paging, and the flags of a stop are for forcing it,
- * which nothing asks for. its pager keeps off the first blocks of a device, so a header written there stays */
+/* the calls of the kernel itself: it takes no flags to start paging, and the flags of a stop are
+ * for forcing it, which nothing asks for. its pager keeps off the first blocks of a device, so a
+ * header written there stays */
 int
 swap_on(const char *path, int flags)
 {

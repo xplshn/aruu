@@ -29,24 +29,23 @@
 #include <sys/types.h>
 #include "noreturn.h"
 
-
 struct fstab;
 int checkfstab(
     int,
     int (*)(struct fstab *),
     int (*)(const char *, const char *, const char *, const char *, pid_t *)
 );
-int         getfsopt(struct fstab *, const char *);
-void        pfatal(const char *, ...) __printflike(1, 2);
-void        pwarn(const char *, ...) __printflike(1, 2);
-void        perr(const char *, ...) __printflike(1, 2);
-noreturn void        panic(const char *, ...) __printflike(1, 2);
-const char *devcheck(const char *);
-const char *cdevname(void);
-void        setcdevname(const char *, int);
-void       *emalloc(size_t);
-void       *erealloc(void *, size_t);
-char       *estrdup(const char *);
+int           getfsopt(struct fstab *, const char *);
+void          pfatal(const char *, ...) __printflike(1, 2);
+void          pwarn(const char *, ...) __printflike(1, 2);
+void          perr(const char *, ...) __printflike(1, 2);
+noreturn void panic(const char *, ...) __printflike(1, 2);
+const char   *devcheck(const char *);
+const char   *cdevname(void);
+void          setcdevname(const char *, int);
+void         *emalloc(size_t);
+void         *erealloc(void *, size_t);
+char         *estrdup(const char *);
 
 #define CHECK_PREEN   0x0001
 #define CHECK_VERBOSE 0x0002
