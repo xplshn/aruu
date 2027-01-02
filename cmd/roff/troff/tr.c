@@ -589,17 +589,17 @@ c_eostran(char *s)
   return 0;
 }
 
-/* hyphenation dashes and hyphenation inhibiting character */
+/* hyphenation dashes and hyphenation inhibiting character. \\- is a minus sign, which a line does
+ * not break after, else the flags of a program are split */
 static char hy_dash[NCHARS][GNLEN] = {
     "\\:",
     "-",
     "em",
     "en",
-    "\\-",
     "--",
     "hy",
 };
-static int  hy_dashcnt             = 7;
+static int  hy_dashcnt             = 6;
 static char hy_stop[NCHARS][GNLEN] = {
     "\\%",
 };
