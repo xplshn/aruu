@@ -938,6 +938,10 @@
     mkdir -p \"$d/share/misc\"
     cp -R share/magic \"$d/share/misc/magic\"
 
+    if [ -x cmd/posix/man ]; then
+      ln -sf man \"$d/bin/apropos\"
+      ln -sf man \"$d/bin/whatis\"
+    fi
     if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
       ln -sf fsck.fat \"$d/bin/fsck.vfat\"
     fi

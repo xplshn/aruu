@@ -51,6 +51,7 @@
 .\" headings and titles in capitals, when asked for
 .if !r C1 .nr C1 0
 .if !r D1 .nr D1 0
+.if !r Q .nr Q 0
 .if !r CS .nr CS 0
 .if !r CT .nr CT 0
 .de }t
@@ -116,6 +117,9 @@
 .sp -1
 .tl |\\*(}3|\\*(}2||
 ..
+.\" -r Q leaves the headings and footings out
+.if \nQ \{\
+.  rm }i }j \}
 .\" .TH name section date source manual. a later one ends the page before it
 .de TH
 .nr }a \\n(}n
@@ -181,8 +185,8 @@
 .}P
 .nr }m 0
 .if \\n(D1 .if e .nr }m 1
-.if !\\n(}m .tl |\\*(}3|\\*(}2|\\*(}o|
-.if \\n(}m .tl |\\*(}o|\\*(}2|\\*(}3|
+.if !\\nQ .if !\\n(}m .tl |\\*(}3|\\*(}2|\\*(}o|
+.if !\\nQ .if \\n(}m .tl |\\*(}o|\\*(}2|\\*(}3|
 .bp
 ..
 .\"

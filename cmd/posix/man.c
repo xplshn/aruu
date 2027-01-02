@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -21,8 +22,18 @@ enum {
   STAGES = 7 /* mdoc, pictures, tables, equations, the formatter, what writes pages and the pager */
 };
 
-/* the sections in the order a name is looked for in them */
-static const char sections[] = "182345679";
+/* the sections in the order a name is looked for in them, unless -S or MANSECT says one */
+static const char sections[] = "1:8:2:3:4:5:6:7:9";
+
+/* what is asked for */
+enum mode { SHOW, APROPOS, WHATIS, CONTENTS, FILES };
+
+struct shown {
+  const char *pager;  /* of -P, or NULL */
+  const char *format; /* a page for paper in this one, or NULL for the terminal */
+  int         cat;    /* not paged */
+  int         synopsis;
+};
 
 /* how a compressed page is read */
 static const struct {
@@ -80,7 +91,11 @@ text_close(struct text *t)
 static void
 usage(void)
 {
-  eprintf("usage: %s [-k | -f | -w] [-M path] [-s section] [section] name ...\n", argv0);
+  eprintf(
+      "usage: %s [-acfhKklwt] [-M path] [-m path] [-P pager] [-S list] [-s section]"
+      " [-T format] [section] name ...\n",
+      argv0
+  );
 }
 
 static char *
@@ -188,17 +203,25 @@ localized(const char *root, char *dirs[3])
   return n;
 }
 
-/* the pages of every root of path: those called name, or all of them, in section order. with a
- * name the first language which has it in a section is the one taken */
+/* the pages of every root of path: those called name, or all of them, in the order of the
+ * sections of list. with a name the first language which has it in a section is the one taken */
 static void
-find(struct pages *l, const char *path, const char *name, const char *sec)
+find(struct pages *l, const char *path, const char *name, const char *list)
 {
   const char *s;
-  char        all[2] = {0};
 
-  for (s = sec ? (all[0] = sec[0], all) : sections; *s; s++) {
+  for (s = list; *s; s += *s != '\0') {
+    char        sec[16];
     const char *p = path;
+    size_t      k = strcspn(s, ":,");
 
+    snprintf(sec, sizeof(sec), "%.*s", (int)k, s);
+    s += k;
+    if (*sec < '1' || *sec > '9') {
+      if (*sec)
+        weprintf("%s is no section\n", sec);
+      continue;
+    }
     for (;;) {
       size_t len = strcspn(p, ":");
       char  *root, *dirs[3];
@@ -208,7 +231,7 @@ find(struct pages *l, const char *path, const char *name, const char *sec)
       n    = localized(root, dirs);
       for (i = 0; i < n; i++) {
         if (l->n == had || !name)
-          scan(l, dirs[i], *s, name, sec);
+          scan(l, dirs[i], *sec, name, sec[1] ? sec : NULL);
         free(dirs[i]);
       }
       free(root);
@@ -390,9 +413,9 @@ summary(FILE *out, const char *src)
   }
 }
 
-/* one line of -k and -f: names(section) - summary */
+/* one line of -k, -f and -K: names(section) - summary */
 static int
-describe(const struct page *p, const regex_t *res, int nres, int exact)
+describe(const struct page *p, const regex_t *res, int nres, enum mode mode)
 {
   struct text src, words, line;
   char       *s, *dash;
@@ -414,7 +437,15 @@ describe(const struct page *p, const regex_t *res, int nres, int exact)
     fprintf(line.f, "%s(%s) - %s", dash ? s : p->name, p->sec, dash ? dash + 3 : s);
     text_end(&line);
     for (i = 0; i < nres && !hit; i++)
-      hit = !regexec(&res[i], exact ? p->name : line.s, 0, NULL, 0);
+      hit = !regexec(
+          &res[i],
+          mode == WHATIS     ? p->name
+          : mode == CONTENTS ? src.s
+                             : line.s,
+          0,
+          NULL,
+          0
+      );
     if (hit)
       puts(line.s);
   }
@@ -425,12 +456,12 @@ describe(const struct page *p, const regex_t *res, int nres, int exact)
 }
 
 static int
-search(const char *path, char **words, int n, int exact)
+search(const char *path, const char *list, char **words, int n, enum mode mode)
 {
   struct pages l   = {0};
   regex_t     *res = ecalloc(n, sizeof(res[0]));
   size_t       i;
-  int          w, err, found = 0;
+  int          w, err, found = 0, exact = mode == WHATIS;
 
   for (w = 0; w < n; w++) {
     char *re = words[w];
@@ -449,14 +480,15 @@ search(const char *path, char **words, int n, int exact)
       }
       strcpy(d, "$");
     }
-    if ((err = regcomp(&res[w], re, REG_EXTENDED | REG_NOSUB | (exact ? 0 : REG_ICASE))))
+    err = regcomp(&res[w], re, REG_EXTENDED | REG_NOSUB | REG_NEWLINE | (exact ? 0 : REG_ICASE));
+    if (err)
       eprintf("%s is not a regular expression\n", words[w]);
     if (exact)
       free(re);
   }
-  find(&l, path, NULL, NULL);
+  find(&l, path, NULL, list);
   for (i = 0; i < l.n; i++)
-    found |= describe(&l.p[i], res, n, exact);
+    found |= describe(&l.p[i], res, n, mode);
   for (w = 0; w < n; w++)
     regfree(&res[w]);
   free(res);
@@ -477,50 +509,95 @@ width(void)
   return cols > 22 && cols - 2 < WIDTH_MAX ? cols - 2 : WIDTH_MAX;
 }
 
+/* the source with only what comes before its first section and the synopsis, or the name */
+static void
+synopsis(struct text *out, const char *src)
+{
+  const char *s, *a, *sh[2] = {NULL, NULL}; /* where NAME and SYNOPSIS begin */
+
+  for (s = src; *s && !request(s, "SH") && !request(s, "Sh"); s = nextline(s))
+    ;
+  fwrite(src, 1, s - src, out->f);
+  for (; *s; s = nextline(s)) {
+    if (!(a = request(s, "SH")) && !(a = request(s, "Sh")))
+      continue;
+    a += *a == '"';
+    if (!strncasecmp(a, "NAME", 4))
+      sh[0] = s;
+    else if (!strncasecmp(a, "SYNOPSIS", 8))
+      sh[1] = s;
+  }
+  if (!(s = sh[1] ? sh[1] : sh[0]))
+    return;
+  do {
+    fwrite(s, 1, nextline(s) - s, out->f);
+    s = nextline(s);
+  } while (*s && !request(s, "SH") && !request(s, "Sh"));
+}
+
 /* formats a page and hands it to the pager, or to the standard output when that is no terminal */
 static int
-show(const struct page *p)
+show(const struct page *p, const struct shown *how)
 {
-  struct text src;
-  const char *s;
+  struct text src, part;
+  const char *s, *text;
+  size_t      len;
   char        ll[32];
   char       *mdoc[]  = {"mdoc", NULL};
   char       *pic[]   = {"pic", NULL};
   char       *tbl[]   = {"tbl", NULL};
   char       *eqn[]   = {"eqn", "-T", "term", NULL};
-  char       *troff[] = {"troff", "-T", "term", "-man", ll, NULL};
+  char       *troff[] = {"troff", "-man", "-rQ=0", ll, "-T", "term", NULL};
   char       *dpost[] = {"dpost", "-f", "txt", NULL, NULL, NULL};
   char       *pager[] = {"sh", "-c", NULL, NULL};
   char      **stages[STAGES];
   pid_t       pid[STAGES];
-  int         feed[2], link[2], n, i, tty = isatty(1), in, out, ok = 1, macros;
+  int         feed[2], link[2], n, i, tty = isatty(1), in, out, ok = 1, macros, paged;
 
   text_open(&src);
+  text_open(&part);
   if (load(&src, p->path))
     goto failed;
-  for (s = text_end(&src); request(s, "\\\"") || request(s, ""); s = nextline(s))
+  text = text_end(&src);
+  len  = src.n;
+  if (how->synopsis) {
+    synopsis(&part, text);
+    text     = text_end(&part);
+    len      = part.n;
+    troff[2] = "-rQ=1"; /* no heading nor footing */
+  }
+  for (s = text; request(s, "\\\"") || request(s, ""); s = nextline(s))
     ;
   macros = request(s, "Dd") != NULL; /* a page in mdoc is rewritten, and may need tables */
   snprintf(ll, sizeof(ll), "-rLL=%dn", width());
-  if (!tty) {
+  paged = tty && !how->cat && !how->format;
+  if (!tty || how->cat) {
     dpost[3] = "-d";
     dpost[4] = "style=none";
   }
-  if (!(pager[2] = getenv("MANPAGER")) || !*pager[2])
-    if (!(pager[2] = getenv("PAGER")) || !*pager[2])
-      pager[2] = "more";
+  if (how->format) {
+    /* paper: the device and the line length are those of the typesetter */
+    eqn[1]   = NULL;
+    troff[3] = NULL;
+    dpost[2] = (char *)how->format;
+    dpost[3] = NULL;
+  }
+  if (!(pager[2] = (char *)how->pager))
+    if (!(pager[2] = getenv("MANPAGER")) || !*pager[2])
+      if (!(pager[2] = getenv("PAGER")) || !*pager[2])
+        pager[2] = "more";
   n = 0;
   if (macros)
     stages[n++] = mdoc;
-  if (uses(src.s, "PS"))
+  if (uses(text, "PS"))
     stages[n++] = pic;
-  if (macros || uses(src.s, "TS"))
+  if (macros || uses(text, "TS"))
     stages[n++] = tbl;
-  if (uses(src.s, "EQ"))
+  if (uses(text, "EQ"))
     stages[n++] = eqn;
   stages[n++] = troff;
   stages[n++] = dpost;
-  if (tty)
+  if (paged)
     stages[n++] = pager;
 
   fflush(stdout);
@@ -538,16 +615,18 @@ show(const struct page *p)
       close(out);
     in = link[0];
   }
-  if (writeall(feed[1], src.s, src.n) < 0 && errno != EPIPE)
+  if (writeall(feed[1], text, len) < 0 && errno != EPIPE)
     weprintf("write:");
   close(feed[1]);
   for (i = 0; i < n; i++)
     ok &= ended(pid[i]) || stages[i] == pager;
   text_close(&src);
+  text_close(&part);
   return !ok;
 
 failed:
   text_close(&src);
+  text_close(&part);
   return 1;
 }
 
@@ -566,18 +645,36 @@ issection(const char *s)
 // ?man name holding a slash is the file of a page. Without a section the sections
 // ?man are looked through in the order 1, 8, 2 to 7 and 9,
 // ?man and the first page found is shown. A page in the directory of the language
-// ?man of LC_MESSAGES is taken before the one which has none.
+// ?man of LC_MESSAGES is taken before the one which has none. Run as apropos it is
+// ?man man -k, and as whatis man -f.
 // ?man
+// ?man -a{what}: Show every page of a name, in all sections.
+// ?man -c{what}: Write the pages to the standard output, without a pager.
 // ?man -f{what}: Say what each name is, in one line.
+// ?man -h{what}: Show only the synopsis, or the name where there is none.
+// ?man -K{what}: List the pages whose source matches one of the regular
+// ?man expressions, whatever its case.
 // ?man -k{what}: List the pages whose name or summary matches one of the regular
 // ?man expressions, whatever its case.
+// ?man -l{what}: The names are files of pages.
 // ?man -M path: Look for pages under these directories, separated by colons.
+// ?man -m path: Look under these directories before the others.
+// ?man -P pager: Page with this command.
+// ?man -S list: Look in these sections, in this order, separated by colons.
 // ?man -s section: Look in this section only.
+// ?man -T format: Set one page for paper and write it as pdf or ps. The format txt
+// ?man is the terminal, as usual.
+// ?man -t{what}: The same as -T ps.
 // ?man -w{what}: Print the files of the pages instead of showing them.
+// ?man ## EXAMPLES
+// ?man `man -T pdf ls >ls.pdf`
+// ?man : Make a page to print.
 // ?man ## ENVIRONMENT
 // ?man MANPATH
 // ?man : The directories of the pages, when -M does not name them. An empty one
 // ?man stands for the directory pages are installed in.
+// ?man MANSECT
+// ?man : The sections, when neither -S nor a section names them.
 // ?man MANWIDTH
 // ?man : The width of the text. Without it the terminal is filled, up to 78 columns.
 // ?man MANPAGER
@@ -592,52 +689,112 @@ issection(const char *s)
 int
 main(int argc, char *argv[])
 {
-  const char *path = getenv("MANPATH"), *sec = NULL;
-  int         kflag = 0, fflag = 0, wflag = 0, ret = 0;
+  const char  *path = getenv("MANPATH"), *list = getenv("MANSECT"), *sec = NULL, *extra = NULL;
+  const char  *base;
+  struct shown how   = {0};
+  enum mode    mode  = SHOW;
+  int          modes = 0, all = 0, files = 0, ret = 0, shown = 0;
 
+#define MODE(m) (mode = (m), modes++)
   ARGBEGIN
   {
+    case 'a':
+      all = 1;
+      break;
+    case 'c':
+      how.cat = 1;
+      break;
     case 'f':
-      fflag = 1;
+      MODE(WHATIS);
+      break;
+    case 'h':
+      how.synopsis = 1;
+      how.cat      = 1;
+      break;
+    case 'K':
+      MODE(CONTENTS);
       break;
     case 'k':
-      kflag = 1;
+      MODE(APROPOS);
+      break;
+    case 'l':
+      files = 1;
       break;
     case 'M':
       path = EARGF(usage());
       break;
+    case 'm':
+      extra = EARGF(usage());
+      break;
+    case 'P':
+      how.pager = EARGF(usage());
+      break;
+    case 'S':
+      list = EARGF(usage());
+      break;
     case 's':
       sec = EARGF(usage());
       break;
+    case 'T':
+      how.format = EARGF(usage());
+      break;
+    case 't':
+      how.format = "ps";
+      break;
     case 'w':
-      wflag = 1;
+      MODE(FILES);
       break;
     default:
       usage();
   }
   ARGEND
 
-  if (!argc || kflag + fflag + wflag > 1)
+  base = strrchr(argv0, '/');
+  base = base ? base + 1 : argv0;
+  if (!strcmp(base, "apropos"))
+    MODE(APROPOS);
+  else if (!strcmp(base, "whatis"))
+    MODE(WHATIS);
+  if (how.format && !strcmp(how.format, "txt"))
+    how.format = NULL;
+  else if (how.format && strcmp(how.format, "pdf") && strcmp(how.format, "ps"))
+    eprintf("%s is no format: pdf, ps or txt\n", how.format);
+#undef MODE
+  /* what only a page which is shown has a use for is no option of a search */
+  if (!argc || modes > 1 || (mode != SHOW && (how.cat || how.pager || how.format))
+      || (mode != SHOW && mode != FILES && (all || files)))
     usage();
   if (!path || !*path)
     path = MANPATH_DEFAULT;
+  if (extra) {
+    size_t n    = strlen(extra) + strlen(path) + 2;
+    char  *both = emalloc(n);
+
+    snprintf(both, n, "%s:%s", extra, path);
+    path = both;
+  }
+  if (!list || !*list)
+    list = sections;
   signal(SIGPIPE, SIG_IGN); /* a pager left early is no reason to die */
-  if (kflag || fflag)
-    return search(path, argv, argc, fflag) | fshut(stdout, "<stdout>");
-  if (!sec && argc > 1 && issection(argv[0])) {
+  if (mode != SHOW && mode != FILES)
+    return search(path, sec ? sec : list, argv, argc, mode) | fshut(stdout, "<stdout>");
+  if (!sec && !files && argc > 1 && issection(argv[0])) {
     sec = argv[0];
     argc--;
     argv++;
   }
   for (; argc; argc--, argv++) {
     struct pages l = {0};
-    struct page  file;
+    struct page  file, *p;
+    size_t       i, n;
 
-    if (strchr(*argv, '/')) {
+    if (files || strchr(*argv, '/')) {
       file.path = *argv;
       file.root = NULL;
+      p         = &file;
+      n         = 1;
     } else {
-      find(&l, path, *argv, sec);
+      find(&l, path, *argv, sec ? sec : list);
       if (!l.n) {
         if (sec)
           weprintf("no page of %s in section %s\n", *argv, sec);
@@ -646,12 +803,20 @@ main(int argc, char *argv[])
         ret = 1;
         continue;
       }
-      file = l.p[0];
+      p = l.p;
+      n = all ? l.n : 1;
     }
-    if (wflag)
-      puts(file.path);
-    else
-      ret |= show(&file);
+    for (i = 0; i < n; i++) {
+      if (mode == FILES) {
+        puts(p[i].path);
+      } else if (how.format && shown++) {
+        /* a pdf or ps file is one document */
+        weprintf("%s is left out, -T writes one page\n", p[i].path);
+        ret = 1;
+      } else {
+        ret |= show(&p[i], &how);
+      }
+    }
   }
   return ret | fshut(stdout, "<stdout>");
 }

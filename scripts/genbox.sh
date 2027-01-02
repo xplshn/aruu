@@ -76,6 +76,10 @@ for category in $categories; do
                 if [ "$tool" = "test" ]; then
                         printf '\t{ "[", %s, "%s" },\n' "$sym" "$category"
                 fi
+                if [ "$tool" = "man" ]; then
+                        printf '\t{ "apropos", %s, "%s" },\n' "$sym" "$category"
+                        printf '\t{ "whatis", %s, "%s" },\n' "$sym" "$category"
+                fi
                 if [ "$tool" = "pgrep" ]; then
                         printf '\t{ "pkill", %s, "%s" },\n' "$sym" "$category"
                 fi

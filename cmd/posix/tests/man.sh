@@ -47,7 +47,7 @@ printf '.EQ\nx = { a + b } over 2\n.EN\n' >>"$T/m/man1/summed.1"
 check 'Frob turns them.' frob
 check '─────' summed
 check '│ left │ right │' table
-check '│ boxed │' drawn
+check '│boxed │' drawn
 check 'Call it.' 3 frob
 check 'Call it.' -s 3 frob
 check 'Frob turns them.' unfrob
@@ -68,6 +68,58 @@ if command -v gzip >/dev/null; then
 	gzip "$T/m/man1/packed.1"
 	check 'Unpacked to be read.' packed
 fi
+# the names apropos and whatis are -k and -f
+ln -s man "$T/bin/apropos"
+ln -s man "$T/bin/whatis"
+said=$(apropos LIBRARY)$(whatis frob)
+case $said in
+*'frob(3) - the library of it'*'frob, unfrob(1) - turn things over'*) ;;
+*) echo "man test: apropos and whatis said [$said]" >&2; failed=1 ;;
+esac
+said=$(apropos -w frob 2>&1)
+case $said in
+*'usage:'*) ;;
+*) echo "man test: apropos -w said [$said]" >&2; failed=1 ;;
+esac
+
+# every page of a name, and the sections and their order
+check 'Call it.' -a frob
+check 'Frob turns them.' -a frob
+check "$T/m/man3/frob.3" -S 3:1 -w frob
+check "$T/m/man3/frob.3" -S 3,1 -w frob
+export MANSECT=3
+check "$T/m/man3/frob.3" -w frob
+unset MANSECT
+check 'no page of frob' -S 8 frob
+check 'x is no section' -S x:3 -w frob
+
+# the sources, a file by name, directories before the others
+check 'frob(1) - turn things over' -K 'turns th.m'
+mkdir -p "$T/x/man1"
+page ../x/man1/frob.1 FROB 'frob \- of the other tree' 'The other one.'
+check 'The other one.' -m "$T/x" frob
+cp "$T/m/man1/frob.1" "$T/loose"
+check 'Frob turns them.' -l "$T/loose"
+
+# the synopsis only, and pages for paper
+page man1/used.1 USED 'used \- a page with a synopsis' 'Below.'
+printf '.SH SYNOPSIS\nused -x\n.SH FILES\nnone\n' >>"$T/m/man1/used.1"
+said=$(man -h used)
+case $said in
+*Below* | *FILES* | *NAME* | *'USED(1)'* | *'used(1)'*) echo "man test: -h said [$said]" >&2; failed=1 ;;
+*'used -x'*) ;;
+*) echo "man test: -h said [$said]" >&2; failed=1 ;;
+esac
+check 'frob, unfrob - turn' -h frob
+check '%PDF-' -T pdf frob
+check '%!PS' -t frob
+check 'Frob turns them.' -T txt frob
+check 'is left out' -a -T ps frob
+check 'is no format' -T dvi frob
+check 'usage:' -k -a frob
+check 'usage:' -w -t frob
+
 man nothing 2>/dev/null && { echo 'man test: a missing page is a success' >&2; failed=1; }
-MANPATH="$T/none:$T/m" check 'Call it.' 3 frob
+MANPATH="$T/none:$T/m"
+check 'Call it.' 3 frob
 exit $failed

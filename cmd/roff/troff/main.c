@@ -112,6 +112,9 @@ cmdmac(char *dir, char *arg)
 // ?man : Lay footings out for two sided printing, and put them this far from the
 // ?man foot of the sheet, a negative length.
 // ?man
+// ?man `-r Q=1`
+// ?man : Leave the headings and footings out.
+// ?man
 // ?man `-r S=size`
 // ?man : The point size of the text on paper.
 // ?man ## ENVIRONMENT
