@@ -81,7 +81,7 @@ want special.ps
 
 # dpost says what a format cannot do. x NAME REQUEST: a page with that \X request
 x() {
-	printf "\\X'%s'word\n" "$2" | "$troff" -F font -T test >"$tmp/$1"
+	printf "\\\\X'%s'word\n" "$2" | "$troff" -F font -T test >"$tmp/$1"
 }
 x raw.z 'ps gsave'
 "$dpost" -F font <"$tmp/raw.z" >/dev/null 2>"$tmp/err"
@@ -94,7 +94,7 @@ x odd.z 'frob'
 says 0 'X frob is known'
 "$dpost" -F font -d linewidth=wide <"$tmp/odd.z" >/dev/null 2>"$tmp/err"
 says 1 'linewidth takes a number'
-printf "\\X'eps picture.eps'word\n" | "$troff" -F $roff/font -T term >"$tmp/eps.z"
+printf "\\\\X'eps picture.eps'word\n" | "$troff" -F $roff/font -T term >"$tmp/eps.z"
 "$dpost" -F $roff/font -f txt <"$tmp/eps.z" >/dev/null 2>"$tmp/err"
 says 1 'text cannot show the picture picture.eps'
 "$troff" -F $roff/font -M $roff/tmac -T term -rLL=50n -man page.1 >"$tmp/page.z" || status=1

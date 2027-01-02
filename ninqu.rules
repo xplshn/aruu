@@ -617,6 +617,14 @@
   (dep "cmd/posix/tests/sed.sh" "cmd/posix/sed")
   (exec sh cmd/posix/tests/sed.sh cmd/posix/sed))
 
+; the escapes of printf, the program and the builtin of sh alike
+(rule PRINTF_TEST
+  (in test)
+  (phony)
+  (gate (and build_posix_printf build_posix_sh))
+  (dep "cmd/posix/tests/printf.sh" "cmd/posix/printf" "cmd/posix/sh/sh")
+  (exec sh cmd/posix/tests/printf.sh cmd/posix/printf cmd/posix/sh/sh))
+
 ; how sh reads its command line
 (rule SH_TEST
   (in test)
