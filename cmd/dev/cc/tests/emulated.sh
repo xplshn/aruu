@@ -92,6 +92,12 @@ for arch in aarch64 riscv64; do
 		fail "$arch: ld.lld fails on the inline assembly program"
 	"$emu" "$d/fpasm" || fail "$arch: the inline assembly program exits with $?"
 
+	# the memory operands of inline assembly, which exit the same way
+	compile "$src/memasm.c" "$arch" "$d" memasm
+	ld.lld $ldflags -static -e _start -o "$d/memasm" "$d/start.o" "$d/memasm.o" ||
+		fail "$arch: ld.lld fails on the program of memory operands"
+	"$emu" "$d/memasm" || fail "$arch: the memory operands fail at line $? (mod 256)"
+
 	# code made at run time, which the runtime makes visible to the machine
 	compile "$runtime/$flush.c" "$arch" "$d" flushrt
 	compile "$src/flush.c" "$arch" "$d" flush

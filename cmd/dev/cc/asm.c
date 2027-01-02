@@ -17,11 +17,22 @@
 #define ANYX87 "tu"
 #define ANYIMM "ineNIJKLMZOsEFg"
 
+/* whether the constraint takes an operand in memory */
+static bool
+inmemory(const char *cons)
+{
+  return strpbrk(cons, ANYMEM) || (targ->memregs && strpbrk(cons, targ->memregs));
+}
+
 /* whether the constraint takes an operand in a register */
 static bool
 inregister(const char *cons)
 {
-  return strpbrk(cons, ANYREG) || (targ->floatregs && strpbrk(cons, targ->floatregs));
+  for (; *cons; cons++)
+    if ((strchr(ANYREG, *cons) && !(targ->memregs && strchr(targ->memregs, *cons)))
+        || (targ->floatregs && strchr(targ->floatregs, *cons)))
+      return true;
+  return false;
 }
 
 static void
@@ -161,7 +172,7 @@ operand(struct scope *s, struct asmstmt *a, bool output)
   } else if (!output) {
     op->imm = immediate(p, &op->expr);
     /* what only takes a constant may have one once copied into a caller */
-    if (!op->imm && strpbrk(p, ANYIMM) && !inregister(p) && !strpbrk(p, ANYMEM) && s != &filescope
+    if (!op->imm && strpbrk(p, ANYIMM) && !inregister(p) && !inmemory(p) && s != &filescope
         && op->expr->type->size <= 8
         && (op->expr->type->prop & PROPINT || op->expr->type->kind == TYPEPOINTER)) {
       op->imm   = "?";
@@ -170,13 +181,13 @@ operand(struct scope *s, struct asmstmt *a, bool output)
   }
   /* a register does not hold two words of 32 bits: what may stay in memory does */
   if (!op->imm && targ->ilp32 && op->expr->type->size > 4 && !strchr(p, 'A')
-      && strpbrk(p, ANYMEM "g"))
+      && (inmemory(p) || strchr(p, 'g')))
     p = "m";
   if (*p == '@') {
     op->flag = true;
   } else if (!op->imm && !isdigit((unsigned char)*p) && !inregister(p)) {
     op->x87 = strpbrk(p, ANYX87) != NULL;
-    if (!strpbrk(p, ANYMEM) && !op->x87)
+    if (!inmemory(p) && !op->x87)
       error(
           &tok.loc,
           strpbrk(p, ANYIMM) ? "operand of constraint '%s' is not a constant it takes"
@@ -184,7 +195,10 @@ operand(struct scope *s, struct asmstmt *a, bool output)
           p
       );
     op->mem = true;
-    if (!op->x87 && op->expr->lvalue && !op->expr->decayed)
+    /* qbe knows memory as m */
+    if (!op->x87)
+      p = "m";
+    if (!op->x87 && targ->symbolmem && op->expr->lvalue && !op->expr->decayed)
       op->imm = asmmemory(op->expr);
   }
   op->cons = xmalloc(nmods + strlen(p) + 1);

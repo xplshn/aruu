@@ -581,6 +581,12 @@ struct target {
   bool ilp32;
   /* the constraint letters of floating and vector registers, null where x says them */
   const char *floatregs;
+  /* the constraint letters beside m, o and V that are an operand in memory here, whatever they are
+   * on the x86 */
+  const char *memregs;
+  /* a template may be given the symbol of an operand in memory, which elsewhere goes through a
+   * register */
+  bool symbolmem;
   /* the most words of arguments regparm can ask registers for, 0 where there is no regparm */
   int maxregparm;
   /* what __builtin_ia32_pause is, null where the machine is not an x86 */

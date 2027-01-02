@@ -2155,10 +2155,15 @@ funcasmblock(
   return block;
 }
 
-/* a template whose operands are the memory at the addresses of op */
-void
-funcasmops(
-    struct func *f, const char *tmpl, const char *clobbers, struct value *const *op, size_t n
+/* a template whose n operands are the addresses op, each under the constraint letter c */
+static void
+asmaddresses(
+    struct func         *f,
+    char                 c,
+    const char          *tmpl,
+    const char          *clobbers,
+    struct value *const *op,
+    size_t               n
 )
 {
   struct array  spec = {0};
@@ -2167,11 +2172,32 @@ funcasmops(
 
   assert(n <= countof(store));
   for (i = 0; i < n; i++) {
+    char one[] = {';', c, ':', '8'};
+
     store[i] = ptrstore;
-    arrayaddbuf(&spec, i ? ";m:8" : "m:8", i ? 4 : 3);
+    arrayaddbuf(&spec, i ? one : one + 1, i ? 4 : 3);
   }
   arrayaddbuf(&spec, "", 1);
   funcasmblock(f, tmpl, spec.val, clobbers, op, store, n);
+}
+
+/* a template whose operands are the memory at the addresses of op */
+void
+funcasmops(
+    struct func *f, const char *tmpl, const char *clobbers, struct value *const *op, size_t n
+)
+{
+  asmaddresses(f, 'm', tmpl, clobbers, op, n);
+}
+
+/* a template whose operands are the addresses op in registers, which it reaches memory through
+ * itself */
+void
+funcasmregs(
+    struct func *f, const char *tmpl, const char *clobbers, struct value *const *op, size_t n
+)
+{
+  asmaddresses(f, 'r', tmpl, clobbers, op, n);
 }
 
 /* __builtin_memcpy and __builtin_memset of a known size, as loads and stores

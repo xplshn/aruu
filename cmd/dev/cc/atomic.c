@@ -180,7 +180,7 @@ atomicoparm64(
 
   switch (kind) {
     case BUILTINATOMICLOAD:
-      funcasmops(
+      funcasmregs(
           f,
           widen64("ldar@s @w9, [%1]\n\tstr@s @w9, [%0]", t->size),
           arm64clobbers,
@@ -189,7 +189,7 @@ atomicoparm64(
       );
       return value(f, t, r);
     case BUILTINATOMICSTORE:
-      funcasmops(
+      funcasmregs(
           f,
           widen64("ldr@s @w9, [%1]\n\tstlr@s @w9, [%0]", t->size),
           arm64clobbers,
@@ -198,7 +198,7 @@ atomicoparm64(
       );
       return NULL;
     case BUILTINATOMICEXCHANGE:
-      funcasmops(
+      funcasmregs(
           f,
           widen64(
               "ldr@s @w9, [%2]\n1:\tldaxr@s @w10, [%1]\n\tstlxr@s w12, @w9, [%1]\n\t"
@@ -215,7 +215,7 @@ atomicoparm64(
        * the value found goes to the expected slot when it did not. clrex drops the exclusive
        * monitor the failed ldaxr left open */
       res = funcslot(f, 4, 4);
-      funcasmops(
+      funcasmregs(
           f,
           widen64(
               "ldr@s @w9, [%2]\n\tldr@s @w10, [%3]\n1:\tldaxr@s @w11, [%1]\n\t"
@@ -230,7 +230,7 @@ atomicoparm64(
       );
       return funcinst(f, ILOADUB, 'w', res, NULL);
     default:
-      funcasmops(
+      funcasmregs(
           f,
           widen64(rmw[kind - BUILTINATOMICFETCHADD], t->size),
           arm64clobbers,
@@ -303,7 +303,7 @@ atomicoprv64(
 
   switch (kind) {
     case BUILTINATOMICLOAD:
-      funcasmops(
+      funcasmregs(
           f,
           widenrv64("fence rw,rw\n\t@l t0, 0(%1)\n\tfence r,rw\n\t@t t0, 0(%0)", t->size),
           rv64clobbers,
@@ -312,7 +312,7 @@ atomicoprv64(
       );
       return value(f, t, r);
     case BUILTINATOMICSTORE:
-      funcasmops(
+      funcasmregs(
           f,
           widenrv64("fence rw,rw\n\t@l t0, 0(%1)\n\t@t t0, 0(%0)\n\tfence rw,rw", t->size),
           rv64clobbers,
@@ -327,7 +327,7 @@ atomicoprv64(
         tmpl = RV64SUBPRE
             "1:\tlr.w.aqrl t4, (t1)\n\tand s1, t4, t3\n\tsub t5, t4, s1\n\tor t5, t5, t0\n\t"
             "sc.w.aqrl s2, t5, (t1)\n\tbnez s2, 1b\n\tsrl s1, s1, t2\n\t@t s1, 0(%0)";
-      funcasmops(f, widenrv64(tmpl, t->size), rv64clobbers, (struct value *[]){r, obj, v}, 3);
+      funcasmregs(f, widenrv64(tmpl, t->size), rv64clobbers, (struct value *[]){r, obj, v}, 3);
       return value(f, t, r);
     case BUILTINATOMICCOMPAREEXCHANGE:
       /* the bool is a byte, 1 when the exchange happened, and the value found goes to the
@@ -344,13 +344,13 @@ atomicoprv64(
                "1:\tlr.w.aqrl t4, (t2)\n\tand t5, t4, s2\n\tbne t5, t0, 2f\n\tsub t5, t4, t5\n\t"
                "or t5, t5, t1\n\tsc.w.aqrl s3, t5, (t2)\n\tbnez s3, 1b\n\tli t5, 1\n\tj 3f\n"
                "2:\tand t5, t4, s2\n\tsrl t5, t5, s1\n\t@t t5, 0(%2)\n\tli t5, 0\n3:\tsb t5, 0(%0)";
-      funcasmops(
+      funcasmregs(
           f, widenrv64(tmpl, t->size), rv64clobbers, (struct value *[]){res, obj, expected, v}, 4
       );
       return funcinst(f, ILOADUB, 'w', res, NULL);
     default:
       tmpl = word ? amo[kind - BUILTINATOMICFETCHADD] : sub[kind - BUILTINATOMICFETCHADD];
-      funcasmops(f, widenrv64(tmpl, t->size), rv64clobbers, (struct value *[]){r, obj, v}, 3);
+      funcasmregs(f, widenrv64(tmpl, t->size), rv64clobbers, (struct value *[]){r, obj, v}, 3);
       return value(f, t, r);
   }
 }

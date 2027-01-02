@@ -39,6 +39,8 @@ struct value *funcasmblock(
 );
 void
 funcasmops(struct func *, const char *tmpl, const char *clobbers, struct value *const *, size_t);
+void
+funcasmregs(struct func *, const char *tmpl, const char *clobbers, struct value *const *, size_t);
 
 /* long double where it is that of the x87. qbe has no operation on it, so a
  * value is the address of its 16 bytes and each of these takes and gives
