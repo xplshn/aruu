@@ -52,7 +52,7 @@ static char *eregs[] = {
     ".nS",  ".m",  ".s",  ".u",  ".v",   ".it",     ".itn",     ".mc",       ".mcn", ".ce",
     ".na",  ".f0", ".i0", ".l0", ".hy",  ".hycost", ".hycost2", ".hycost3",  ".hlm", ".L0",
     ".m0",  ".n0", ".s0", ".ss", ".ssh", ".sss",    ".pmll",    ".pmllcost", ".ti",  ".lt",
-    ".lt0", ".v0", ".I",  ".I0", ".tI",  ".td",     ".cd",
+    ".lt0", ".v0", ".I",  ".I0", ".tI",  ".td",     ".cd",      ".ul",       ".ulf",
 };
 
 /* return the address of a number register */
@@ -244,6 +244,21 @@ str_rn(int src, int dst)
   sregs_dat[dst] = sregs_dat[src];
   sregs[src]     = NULL;
   sregs_dat[src] = NULL;
+}
+
+void
+str_print(int total)
+{
+  int id, size, sum = 0;
+  for (id = 0; id < NREGS; id++) {
+    if (!sregs[id])
+      continue;
+    size = strlen(sregs[id]) / 128 + 1; /* in the blocks the originals count */
+    sum += size;
+    if (!total)
+      fprintf(stderr, "%s %d\n", map_name(id), size);
+  }
+  fprintf(stderr, "%d\n", sum);
 }
 
 static struct env *

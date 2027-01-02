@@ -161,45 +161,9 @@ tr_coa(char **args)
 }
 #endif
 
-#if FEATURE_TROFF_STRING_FILES
+/* the names of the macros and strings, or only what they all take */
 void
-tr_coo(char **args)
+tr_pm(char **args)
 {
-  char *reg  = args[1];
-  char *path = args[2];
-  FILE *fp;
-  if (!reg || !reg[0] || !path || !path[0])
-    return;
-  if (!(fp = fopen(path, "w"))) {
-    weprintf("open %s:", path);
-    return;
-  }
-  if (str_get(map(reg)))
-    fputs(str_get(map(reg)), fp);
-  if (fshut(fp, path))
-    weprintf("%s is not whole\n", path);
+  str_print(args[1] && !strcmp("t", args[1]));
 }
-
-void
-tr_coi(char **args)
-{
-  char *reg  = args[1];
-  char *path = args[2];
-  char  buf[1024];
-  FILE *fp;
-  if (!reg || !reg[0] || !path || !path[0])
-    return;
-  if (!(fp = fopen(path, "r"))) {
-    weprintf("open %s:", path);
-    return;
-  }
-  struct sbuf sb;
-
-  sbuf_init(&sb);
-  while (fgets(buf, sizeof(buf), fp))
-    sbuf_append(&sb, buf);
-  str_set(map(reg), sbuf_buf(&sb));
-  sbuf_done(&sb);
-  fclose(fp);
-}
-#endif

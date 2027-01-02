@@ -141,6 +141,12 @@ tr_divvs(char **args)
   ren_divvs = eval(args[1], 'u');
 }
 
+int
+ren_diverted(void)
+{
+  return cdiv != NULL;
+}
+
 void
 tr_transparent(char **args)
 {
@@ -740,6 +746,30 @@ tr_ce(char **args)
   n_ce = args[1] ? atoi(args[1]) : 1;
 }
 
+static char *ulfont; /* the font of .ul and .cu, italic unless .uf named one */
+
+void
+tr_uf(char **args)
+{
+  free(ulfont);
+  ulfont = args[1] ? estrdup(args[1]) : NULL;
+}
+
+void
+tr_ul(char **args)
+{
+  int n = args[1] ? eval(args[1], 0) : 1;
+
+  /* the font to go back to is the one before the first of overlapping counts */
+  if (n_ul)
+    n_f = n_ulf;
+  n_ul = MAX(0, n);
+  if (n_ul) {
+    n_ulf = n_f;
+    ren_ft(ulfont ? ulfont : "I");
+  }
+}
+
 void
 tr_fc(char **args)
 {
@@ -1144,7 +1174,9 @@ render_rec(int level)
 {
   int ren_div_saved = ren_div;
   int c;
-  ren_div = 0;
+  /* a trap is no part of a diversion, but a diversion may be read before the first page begins */
+  if (level)
+    ren_div = 0;
   if (ren_level >= 100)
     eprintf("trap recursion depth limit reached\n");
   while (ren_level >= level) {
@@ -1197,6 +1229,8 @@ render_rec(int level)
       trap_exec(n_it);
     if (c == '\n' && !wb_part(cwb))
       n_ce = MAX(0, n_ce - 1);
+    if (c == '\n' && !wb_part(cwb) && n_ul && !--n_ul)
+      n_f = n_ulf;
     if (c != ' ' && c >= 0) {
       ren_back(c);
       ren_char(cwb, ren_next, ren_back);

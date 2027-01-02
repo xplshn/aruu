@@ -72,6 +72,32 @@ want page.styled
 "$dpost" -F $roff/font -f txt -d style=sgr <"$tmp/colour.z" >"$tmp/colour.sgr" || status=1
 want colour.sgr
 
+# the requests which underline, reach outside troff and list what is defined
+text() {
+	"$troff" -F $roff/font -T term "$@" | "$dpost" -F $roff/font -f txt -d style=none | grep .
+}
+printf '.ul 2\none two\nthree\nfour\n' | "$troff" -F $roff/font -T term |
+	"$dpost" -F $roff/font -f txt -d style=sgr | grep . >"$tmp/under" || status=1
+want under
+printf 'read \\$1 \\$2\n\nrest\n' >"$tmp/answer"
+printf '.rd ask one two\n.br\nafter\n' >"$tmp/rd.tr"
+text "$tmp/rd.tr" <"$tmp/answer" >"$tmp/read" 2>&1 || status=1
+want read
+printf 'x X a\\b\n   x X indented\n' >"$tmp/raw"
+printf '.cf %s\ntext\n.di d\n.cf %s\n.di\n.d\n' "$tmp/raw" "$tmp/raw" |
+	"$troff" -F $roff/font -T term | grep 'x X [ai]' >"$tmp/copied" || status=1
+want copied
+# a diversion read before anything else is set, which once took it for a trap
+printf '.di d\n\\!held\n.di\n.d\n' | text - >"$tmp/held" 2>&1 || status=1
+want held
+printf '.cf none\n' | "$troff" -F $roff/font -T term >/dev/null 2>"$tmp/err"
+says 1 'open none'
+printf '.pi grep "x T" >%s\ntext\n' "$tmp/piped" | "$troff" -F $roff/font -T term >"$tmp/unpiped" || status=1
+[ ! -s "$tmp/unpiped" ] || status=1
+want piped
+printf '.ds a hello\n.de b\nx\n..\n.pm\n' | "$troff" -F $roff/font -T term 2>&1 >/dev/null | grep '^[ab] ' >"$tmp/names"
+want names
+
 # what a document says of itself, its links however many, and the variables of a format
 "$troff" -F font -T test special.tr >"$tmp/special.z" || status=1
 "$dpost" -F font -d linewidth=100 <"$tmp/special.z" >"$tmp/special.pdf" || status=1

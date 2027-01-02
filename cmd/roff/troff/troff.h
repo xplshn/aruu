@@ -314,6 +314,20 @@ void out(char *s, ...); /* output troff cmd */
 void tr_ab(char **args);
 void tr_bp(char **args);
 void tr_br(char **args);
+void tr_cf(char **args);
+void tr_ex(char **args);
+void tr_lf(char **args);
+void tr_nx(char **args);
+void tr_pi(char **args);
+void tr_pm(char **args);
+void tr_rd(char **args);
+void tr_so(char **args);
+void tr_sy(char **args);
+void tr_tm(char **args);
+void tr_uf(char **args);
+void tr_ul(char **args);
+int  io_done(void);
+void str_print(int total);
 void tr_ce(char **args);
 void tr_ch(char **args);
 void tr_cl(char **args);
@@ -355,6 +369,7 @@ void tr_ti(char **args);
 void tr_wh(char **args);
 void tr_popren(char **args);
 void tr_transparent(char **args);
+int  ren_diverted(void);
 
 void tr_in2(char **args);
 void tr_ti2(char **args);
@@ -398,6 +413,7 @@ void  args_string(struct sbuf *sbuf);
 void  args_ochar(struct sbuf *sbuf);
 void  args_name(struct sbuf *sbuf);
 void  args_none(struct sbuf *sbuf);
+void  args_rest(struct sbuf *sbuf);
 void  args_line(struct sbuf *sbuf);
 
 char *tr_args(char **args, int brk, int (*next)(void), void (*back)(int));
@@ -475,6 +491,8 @@ void dir_done(void);
 #define n_PG       (*nreg(DOTMAP('%')))      /* number of ejected pages */
 #define n_lb       (*nreg(map(".b0")))       /* input line beg */
 #define n_ce       (*nreg(map(".ce")))       /* .ce remaining */
+#define n_ul       (*nreg(map(".ul")))       /* .ul lines left */
+#define n_ulf      (*nreg(map(".ulf")))      /* the font before .ul */
 #define n_f0       (*nreg(map(".f0")))       /* last .f */
 #define n_lg       (*nreg(map(".lg")))       /* .lg mode */
 #define n_hy       (*nreg(map(".hy")))       /* .hy mode */

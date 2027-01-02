@@ -230,13 +230,13 @@ args_none(struct sbuf *sbuf)
 }
 
 /* read the whole line for .tm */
-void
-args_line(struct sbuf *sbuf)
+static void
+copyrest(struct sbuf *sbuf, int skip)
 {
   int c;
   cp_copymode(1);
   c = cp_next();
-  while (c == ' ')
+  while (skip && c == ' ')
     c = cp_next();
   while (c >= 0 && c != '\n') {
     if (c != c_ni)
@@ -244,4 +244,17 @@ args_line(struct sbuf *sbuf)
     c = cp_next();
   }
   cp_copymode(0);
+}
+
+void
+args_line(struct sbuf *sbuf)
+{
+  copyrest(sbuf, 1);
+}
+
+/* the rest of a line with the blanks it begins with */
+void
+args_rest(struct sbuf *sbuf)
+{
+  copyrest(sbuf, 0);
 }

@@ -172,25 +172,6 @@ tr_ad(char **args)
     n_j |= AD_B;
 }
 
-static void
-tr_tm(char **args)
-{
-  fprintf(stderr, "%s\n", args[1] ? args[1] : "");
-}
-
-static void
-tr_so(char **args)
-{
-  if (args[1])
-    in_so(args[1]);
-}
-
-static void
-tr_nx(char **args)
-{
-  in_nx(args[1]);
-}
-
 #if FEATURE_TROFF_ARG_LISTS
 static void
 tr_shift(char **args)
@@ -201,20 +182,6 @@ tr_shift(char **args)
     in_shift();
 }
 #endif
-
-static void
-tr_ex(char **args)
-{
-  (void)args;
-  in_ex();
-}
-
-static void
-tr_sy(char **args)
-{
-  if (args[1] && system(args[1]) < 0)
-    weprintf("sy %s:", args[1]);
-}
 
 static void
 tr_pc(char **args)
@@ -490,13 +457,6 @@ tr_mc(char **args)
   }
 }
 
-static void
-tr_lf(char **args)
-{
-  if (args[1])
-    in_lf(args[2], eval(args[1], 0));
-}
-
 #if FEATURE_TROFF_BLANK_MACROS
 static void
 tr_blm(char **args)
@@ -543,7 +503,9 @@ static struct cmd {
     {"c2", tr_c2, NULL},
     {"cc", tr_cc, NULL},
     {"ce", tr_ce, NULL},
+    {"cf", tr_cf, NULL},
     {"ch", tr_ch, NULL},
+    {"cu", tr_ul, NULL},
     {"cs", tr_cs, NULL},
     {"da", tr_di, NULL},
     {"de", tr_de, args_name},
@@ -585,6 +547,8 @@ static struct cmd {
     {"nn", tr_nn, NULL},
     {"nr", tr_nr, args_name},
     {"ns", tr_ns, NULL},
+    {"pi", tr_pi, args_line},
+    {"pm", tr_pm, NULL},
     {"nx", tr_nx, NULL},
     {"os", tr_os, NULL},
     {"pc", tr_pc, NULL},
@@ -592,6 +556,7 @@ static struct cmd {
     {"pn", tr_pn, NULL},
     {"po", tr_po, NULL},
     {"ps", tr_ps, NULL},
+    {"rd", tr_rd, NULL},
     {"rm", tr_rm, NULL},
     {"rn", tr_rn, NULL},
     {"rr", tr_rr, NULL},
@@ -607,6 +572,8 @@ static struct cmd {
     {"ti", tr_ti, NULL},
     {"tl", tr_tl, args_none},
     {"tm", tr_tm, args_line},
+    {"uf", tr_uf, NULL},
+    {"ul", tr_ul, NULL},
     {"tr", tr_tr, args_line},
     {"vs", tr_vs, NULL},
     {"wh", tr_wh, NULL},
@@ -763,7 +730,7 @@ tr_nextreq(void)
       char       *args[NARGS + 3] = {"\\!"};
       struct sbuf sbuf;
       sbuf_init(&sbuf);
-      args_line(&sbuf);
+      args_rest(&sbuf);
       args_split(&sbuf, args + 1);
       tr_transparent(args);
       sbuf_done(&sbuf);

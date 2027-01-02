@@ -395,6 +395,8 @@ main(int argc, char *argv[])
   ARGEND
 
   setlocale(LC_CTYPE, ""); /* the widths of characters */
+  /* nothing is to leave before .pi could take it, on a terminal too. opening the device writes */
+  setvbuf(stdout, NULL, _IOFBF, BUFSIZ);
   if (dev_open(fdir, dev))
     eprintf("cannot open the device %s of %s\n", dev, fdir);
   hyph_init();
@@ -439,5 +441,6 @@ main(int argc, char *argv[])
   dev_close();
   map_done();
   dir_done();
-  return fshut(stdout, "<stdout>") || in_failed() || ret;
+  ret |= fshut(stdout, "<stdout>"); /* closed before the program of .pi is waited for */
+  return io_done() || in_failed() || ret;
 }
