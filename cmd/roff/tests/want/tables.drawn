@@ -814,9 +814,8 @@ h0
 Dl 1085 0 .
 H0
 V2412
-h0h0v-22
-Dt 6
-h-6
+h0h0v-22h0
+s2
 Dl 455 0 .
 h0
 Dl 590 0 .
@@ -827,29 +826,26 @@ Dl 0 18 .
 v-18h590
 Dl 0 18 .
 v-18
-Dt -3
 H0
 V2430
-h0h0v-22
-Dt 6
-h-6
+h0h0v-22h0
 Dl 0 36 .
 v-36h455
 Dl 0 36 .
 v-36h590
 Dl 0 36 .
 v-36
-Dt -3
 H0
 V2430
-h0h0h38csh55cph55h639
+h0h0h38
+s23
+csh55cph55h639
 s25
 c1h60c.h60c5h60
 H0
 V2466
-h0h0v-22
-Dt 6
-h-6
+h0h0v-22h0
+s2
 Dl 455 0 .
 h0
 Dl 590 0 .
@@ -860,27 +856,24 @@ Dl 0 18 .
 v-18h590
 Dl 0 18 .
 v-18
-Dt -3
 H0
 V2484
-h0h0v-22
-Dt 6
-h-6
+h0h0v-22h0
 Dl 0 36 .
 v-36h455
 Dl 0 36 .
 v-36h590
 Dl 0 36 .
 v-36
-Dt -3
 H0
 V2484
-h0h0h38c$h60cah60c.h60cbh60c$h60h174c$h60cxh60c$h60h60c1h60c2h60c.h60c2h60c5h60
+h0h0h38
+s25
+c$h60cah60c.h60cbh60c$h60h174c$h60cxh60c$h60h60c1h60c2h60c.h60c2h60c5h60
 H0
 V2520
-h0h0v-22
-Dt 6
-h-6
+h0h0v-22h0
+s2
 Dl 455 0 .
 h0
 Dl 590 0 .
@@ -891,21 +884,17 @@ Dl 0 18 .
 v-18h590
 Dl 0 18 .
 v-18
-Dt -3
 p2
 V0
 H0
 V36
-h0h0v-22
-Dt 6
-h-6
+h0h0v-22h0
 Dl 0 144 .
 v-144h455
 Dl 0 144 .
 v-144h590
 Dl 0 144 .
 v-144
-Dt -3
 H0
 V36
 h38
@@ -927,16 +916,15 @@ s25
 c1h60c2h60
 H0
 V180
-h0h0v-22
-Dt 6
-h-6
+h0h0v-22h0
+s2
 Dl 455 0 .
 h0
 Dl 590 0 .
-Dt -3
 H0
 V198
 h0h0v-22h0
+s25
 Dl 838 0 .
 h0
 Dl 282 0 .

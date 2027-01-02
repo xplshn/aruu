@@ -75,6 +75,33 @@ cmdmac(char *dir, char *arg)
 // ?man a manual page, which set the line length from the register LL.
 // ?man -r name=value: Set a number register.
 // ?man -T device: Format for the device.
+#if FEATURE_TROFF_IF_DEFINED
+// ?man
+// ?man The conditions d, r and c of if ask whether a name, a register or a
+// ?man character is there.
+#endif
+#if FEATURE_TROFF_IF_COLOR_FONT
+// ?man
+// ?man The conditions m and F ask whether a color or a font is there.
+#endif
+#if FEATURE_TROFF_FTR
+// ?man
+// ?man The request ftr gives a font another name.
+#endif
+#if FEATURE_TROFF_LINE_WIDTH
+// ?man
+// ?man The escape `\D't n'` sets the weight of the lines drawn after it.
+#endif
+#if FEATURE_TROFF_MAN_LINKS
+// ?man
+// ?man The macros of -man take UR, UE, MT, ME, MR, URL and MTO for links and
+// ?man references.
+#endif
+#if FEATURE_TROFF_MAN_SYNOPSIS
+// ?man
+// ?man The macros of -man take SY, YS, OP and TQ for synopses.
+#endif
+#if FEATURE_TROFF_MAN_SETTINGS
 // ?man ### Settings of a manual page
 // ?man The macros of -man take these from -r and -d. Lengths are written with a
 // ?man unit, as in `-r IN=7n`. The addresses of links are always written out.
@@ -117,6 +144,7 @@ cmdmac(char *dir, char *arg)
 // ?man
 // ?man `-r S=size`
 // ?man : The point size of the text on paper.
+#endif
 // ?man ## ENVIRONMENT
 // ?man ROFF_DEVICE
 // ?man : The device, when -T does not name one.
@@ -203,6 +231,19 @@ main(int argc, char *argv[])
     num_set(reg, eval_re(def, num_get(reg), 'u'));
   }
   free(regs);
+  /* tmac.an reads what is built to be taken from these */
+#if FEATURE_TROFF_MAN_SETTINGS
+  num_set(map("}G"), 1);
+#endif
+#if FEATURE_TROFF_MAN_LINKS
+  num_set(map("}L"), 1);
+#endif
+#if FEATURE_TROFF_MAN_SYNOPSIS
+  num_set(map("}Y"), 1);
+#endif
+#if FEATURE_TROFF_MAN_QUOTES
+  num_set(map("}Q"), 1);
+#endif
   for (i = 0; i < nmacs; i++)
     if (strchr(macs[i], '/') || (cmdmac(mdir, macs[i]) && cmdmac(".", macs[i])))
       in_queue(macs[i]);

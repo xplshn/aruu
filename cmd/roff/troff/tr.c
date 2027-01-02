@@ -289,6 +289,7 @@ if_strcmp(int (*next)(void), void (*back)(int))
 }
 
 /* the word after a condition, which names what it asks about */
+#if FEATURE_TROFF_IF_DEFINED || FEATURE_TROFF_IF_COLOR_FONT
 static void
 if_name(char *s, size_t size, int (*next)(void), void (*back)(int))
 {
@@ -305,15 +306,31 @@ if_name(char *s, size_t size, int (*next)(void), void (*back)(int))
     back(c);
   s[n] = '\0';
 }
+#endif
+
+/* the letters which begin a condition; any other character begins a comparison */
+static const char conditions[] = "oetn"
+#if FEATURE_TROFF_IF_DEFINED
+                                 "cdrv"
+#endif
+#if FEATURE_TROFF_IF_COLOR_FONT
+                                 "mFS"
+#endif
+    ;
 
 /* evaluate .if condition letters */
 static int
 if_cond(int (*next)(void), void (*back)(int))
 {
+#if FEATURE_TROFF_IF_DEFINED || FEATURE_TROFF_IF_COLOR_FONT
   char name[GNLEN];
+#endif
+#if FEATURE_TROFF_IF_DEFINED
   char chr[GNLEN];
-  int  c = next();
+#endif
+  int c = next();
 
+  (void)back; /* only the conditions with a gate put a character back */
   switch (c) {
     case 'o':
       return n_pg % 2;
@@ -323,6 +340,7 @@ if_cond(int (*next)(void), void (*back)(int))
       return !dev_cell;
     case 'n':
       return !!dev_cell;
+#if FEATURE_TROFF_IF_DEFINED
     case 'v': /* nothing else formats this */
       return 0;
     case 'c': /* the font has the character, or one of those searched for it does */
@@ -333,20 +351,27 @@ if_cond(int (*next)(void), void (*back)(int))
       if (charnext(chr, next, back) < 0)
         return 0;
       return dev_glyph(chr, n_f) != NULL;
+#endif
   }
+#if FEATURE_TROFF_IF_DEFINED || FEATURE_TROFF_IF_COLOR_FONT
   if_name(name, sizeof(name), next, back);
   if (!name[0])
     return 0;
   switch (c) {
+#if FEATURE_TROFF_IF_DEFINED
     case 'd':
       return str_get(map(name)) || str_dget(map(name));
     case 'r':
       return num_has(map(name));
+#endif
+#if FEATURE_TROFF_IF_COLOR_FONT
     case 'm':
       return clr_known(name);
     case 'F':
       return dev_pos(name) >= 0;
+#endif
   }
+#endif
   return 0; /* S: there are no styles */
 }
 
@@ -377,7 +402,7 @@ eval_if(int (*next)(void), void (*back)(int))
     c   = next();
   }
   back(c);
-  if (strchr("oetncdrmFvS", c)) {
+  if (c && strchr(conditions, c)) {
     ret = if_cond(next, back);
   } else if (c == ' ') {
     ret = 0;
@@ -1382,7 +1407,9 @@ static struct cmd {
     {"ffsc", tr_ffsc, NULL},
     {"fspecial", tr_fspecial, NULL},
     {"ft", tr_ft, NULL},
+#if FEATURE_TROFF_FTR
     {"ftr", tr_ftr, NULL},
+#endif
     {"fzoom", tr_fzoom, NULL},
     {"hc", tr_hc, NULL},
     {"hcode", tr_hcode, NULL},

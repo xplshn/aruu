@@ -22,7 +22,7 @@ enum {
   STAGES = 7 /* mdoc, pictures, tables, equations, the formatter, what writes pages and the pager */
 };
 
-/* the sections in the order a name is looked for in them, unless -S or MANSECT says one */
+/* the sections in the order a name is looked for in them, unless a gate lets them be named */
 static const char sections[] = "1:8:2:3:4:5:6:7:9";
 
 /* what is asked for */
@@ -92,8 +92,45 @@ static void
 usage(void)
 {
   eprintf(
-      "usage: %s [-acfhKklwt] [-M path] [-m path] [-P pager] [-S list] [-s section]"
-      " [-T format] [section] name ...\n",
+      "usage: %s [-k"
+#if FEATURE_MAN_WHATIS
+      " | -f"
+#endif
+#if FEATURE_MAN_SOURCE_SEARCH
+      " | -K"
+#endif
+#if FEATURE_MAN_WHERE
+      " | -w"
+#endif
+      "]"
+#if FEATURE_MAN_ALL
+      " [-a]"
+#endif
+#if FEATURE_MAN_CAT
+      " [-c]"
+#endif
+#if FEATURE_MAN_SYNOPSIS
+      " [-h]"
+#endif
+#if FEATURE_MAN_PATH
+      " [-l] [-M path] [-m path]"
+#endif
+#if FEATURE_MAN_PAGER
+      " [-P pager]"
+#endif
+#if FEATURE_MAN_SECTION_LIST
+      " [-S list]"
+#endif
+#if FEATURE_MAN_SECTION
+      " [-s section]"
+#endif
+#if FEATURE_MAN_PAPER
+      " [-t] [-T format]"
+#endif
+#if FEATURE_MAN_SECTION
+      " [section]"
+#endif
+      " name ...\n",
       argv0
   );
 }
@@ -497,18 +534,22 @@ search(const char *path, const char *list, char **words, int n, enum mode mode)
   return !found;
 }
 
-/* the columns of a page: MANWIDTH, or what fits the terminal */
+/* the columns of a page */
 static int
 width(void)
 {
-  const char *env  = getenv("MANWIDTH");
-  int         cols = termcolumns(1);
+  int cols = termcolumns(1);
+
+#if FEATURE_MAN_WIDTH
+  const char *env = getenv("MANWIDTH");
 
   if (env && *env)
     return estrtonum(env, 20, 1000);
+#endif
   return cols > 22 && cols - 2 < WIDTH_MAX ? cols - 2 : WIDTH_MAX;
 }
 
+#if FEATURE_MAN_SYNOPSIS
 /* the source with only what comes before its first section and the synopsis, or the name */
 static void
 synopsis(struct text *out, const char *src)
@@ -534,6 +575,7 @@ synopsis(struct text *out, const char *src)
     s = nextline(s);
   } while (*s && !request(s, "SH") && !request(s, "Sh"));
 }
+#endif
 
 /* formats a page and hands it to the pager, or to the standard output when that is no terminal */
 static int
@@ -560,12 +602,14 @@ show(const struct page *p, const struct shown *how)
     goto failed;
   text = text_end(&src);
   len  = src.n;
+#if FEATURE_MAN_SYNOPSIS
   if (how->synopsis) {
     synopsis(&part, text);
     text     = text_end(&part);
     len      = part.n;
     troff[2] = "-rQ=1"; /* no heading nor footing */
   }
+#endif
   for (s = text; request(s, "\\\"") || request(s, ""); s = nextline(s))
     ;
   macros = request(s, "Dd") != NULL; /* a page in mdoc is rewritten, and may need tables */
@@ -583,10 +627,15 @@ show(const struct page *p, const struct shown *how)
     dpost[2] = (char *)how->format;
     dpost[3] = NULL;
   }
-  if (!(pager[2] = (char *)how->pager))
-    if (!(pager[2] = getenv("MANPAGER")) || !*pager[2])
-      if (!(pager[2] = getenv("PAGER")) || !*pager[2])
-        pager[2] = "more";
+  pager[2] = (char *)how->pager;
+#if FEATURE_MAN_PAGER
+  if (!pager[2])
+    pager[2] = getenv("MANPAGER");
+#endif
+  if (!pager[2] || !*pager[2])
+    pager[2] = getenv("PAGER");
+  if (!pager[2] || !*pager[2])
+    pager[2] = "more";
   n = 0;
   if (macros)
     stages[n++] = mdoc;
@@ -631,55 +680,64 @@ failed:
   return 1;
 }
 
+#if FEATURE_MAN_SECTION
 /* a section as it may stand before the name: a digit and up to three letters */
 static int
 issection(const char *s)
 {
   return *s >= '1' && *s <= '9' && strlen(s) <= 4;
 }
+#endif
 
 // ?man man: show manual pages
-// ?man arguments: [section] name ...
+// ?man arguments: name ...
 // ?man Man finds the page of each name, formats it with troff(1) for the terminal
 // ?man and pages it. A page in the mdoc macros goes through mdoc(1) first, and
-// ?man one with pictures, tables or equations through pic(1), tbl(1) or eqn(1). A
-// ?man name holding a slash is the file of a page. Without a section the sections
-// ?man are looked through in the order 1, 8, 2 to 7 and 9,
-// ?man and the first page found is shown. A page in the directory of the language
-// ?man of LC_MESSAGES is taken before the one which has none. Run as apropos it is
-// ?man man -k, and as whatis man -f.
+// ?man one with pictures, tables or equations through pic(1), tbl(1) or eqn(1).
+// ?man The sections are looked through in the order 1, 8, 2 to 7 and 9, and the
+// ?man first page found is shown. A page in the directory of the language of
+// ?man LC_MESSAGES is taken before the one which has none.
+#if FEATURE_MAN_SECTION
 // ?man
-// ?man -a{what}: Show every page of a name, in all sections.
-// ?man -c{what}: Write the pages to the standard output, without a pager.
-// ?man -f{what}: Say what each name is, in one line.
-// ?man -h{what}: Show only the synopsis, or the name where there is none.
-// ?man -K{what}: List the pages whose source matches one of the regular
-// ?man expressions, whatever its case.
-// ?man -k{what}: List the pages whose name or summary matches one of the regular
-// ?man expressions, whatever its case.
-// ?man -l{what}: The names are files of pages.
-// ?man -M path: Look for pages under these directories, separated by colons.
-// ?man -m path: Look under these directories before the others.
-// ?man -P pager: Page with this command.
-// ?man -S list: Look in these sections, in this order, separated by colons.
-// ?man -s section: Look in this section only.
-// ?man -T format: Set one page for paper and write it as pdf or ps. The format txt
-// ?man is the terminal, as usual.
-// ?man -t{what}: The same as -T ps.
-// ?man -w{what}: Print the files of the pages instead of showing them.
+// ?man A digit before the names is the section they are looked for in, as with -s.
+#endif
+#if FEATURE_MAN_PATH
+// ?man
+// ?man A name holding a slash is the file of a page.
+#endif
+#if FEATURE_MAN_APROPOS
+// ?man
+// ?man Run as apropos it is man -k.
+#endif
+#if FEATURE_MAN_WHATIS
+// ?man
+// ?man Run as whatis it is man -f.
+#endif
+#if FEATURE_MAN_PAPER
 // ?man ## EXAMPLES
 // ?man `man -T pdf ls >ls.pdf`
 // ?man : Make a page to print.
+#endif
 // ?man ## ENVIRONMENT
+#if FEATURE_MAN_PATH
 // ?man MANPATH
 // ?man : The directories of the pages, when -M does not name them. An empty one
 // ?man stands for the directory pages are installed in.
+#endif
+#if FEATURE_MAN_SECTION_LIST
 // ?man MANSECT
 // ?man : The sections, when neither -S nor a section names them.
+#endif
+#if FEATURE_MAN_WIDTH
 // ?man MANWIDTH
 // ?man : The width of the text. Without it the terminal is filled, up to 78 columns.
+#endif
+#if FEATURE_MAN_PAGER
 // ?man MANPAGER
-// ?man : The pager, before PAGER and more(1).
+// ?man : The pager, before PAGER.
+#endif
+// ?man PAGER
+// ?man : The pager. Without one it is more(1).
 // ?man ## SEE ALSO
 // ?man dpost(1), eqn(1), mdoc(1), pic(1), tbl(1), troff(1)
 // ?man ## DIAGNOSTICS
@@ -690,72 +748,133 @@ issection(const char *s)
 int
 main(int argc, char *argv[])
 {
-  const char  *path = getenv("MANPATH"), *list = getenv("MANSECT"), *sec = NULL, *extra = NULL;
-  const char  *base;
+  const char  *path = NULL, *list = NULL, *sec = NULL, *extra = NULL;
   struct shown how   = {0};
   enum mode    mode  = SHOW;
   int          modes = 0, all = 0, files = 0, ret = 0, shown = 0;
 
 #define MODE(m) (mode = (m), modes++)
+#if FEATURE_MAN_PATH
+  path = getenv("MANPATH");
+#endif
+#if FEATURE_MAN_SECTION_LIST
+  list = getenv("MANSECT");
+#endif
   ARGBEGIN
   {
+#if FEATURE_MAN_ALL
+    // ?man -a: Show every page of a name, in all sections.
     case 'a':
       all = 1;
       break;
+#endif
+#if FEATURE_MAN_CAT
+    // ?man -c: Write the pages to the standard output, without a pager.
     case 'c':
       how.cat = 1;
       break;
+#endif
+#if FEATURE_MAN_WHATIS
+    // ?man -f{what}: Say what each name is, in one line.
     case 'f':
       MODE(WHATIS);
       break;
+#endif
+#if FEATURE_MAN_SYNOPSIS
+    // ?man -h: Show only the synopsis, or the name where there is none.
     case 'h':
       how.synopsis = 1;
       how.cat      = 1;
       break;
+#endif
+#if FEATURE_MAN_SOURCE_SEARCH
+    // ?man -K{what}: List the pages whose source matches one of the regular
+    // ?man expressions, whatever its case.
     case 'K':
       MODE(CONTENTS);
       break;
+#endif
+    // ?man -k{what}: List the pages whose name or summary matches one of the
+    // ?man regular expressions, whatever its case.
     case 'k':
       MODE(APROPOS);
       break;
+#if FEATURE_MAN_PATH
+    // ?man -l: The names are files of pages.
     case 'l':
       files = 1;
       break;
+#endif
+#if FEATURE_MAN_PATH
+    // ?man -M path: Look for pages under these directories, separated by colons.
     case 'M':
       path = EARGF(usage());
       break;
+#endif
+#if FEATURE_MAN_PATH
+    // ?man -m path: Look under these directories before the others.
     case 'm':
       extra = EARGF(usage());
       break;
+#endif
+#if FEATURE_MAN_PAGER
+    // ?man -P pager: Page with this command.
     case 'P':
       how.pager = EARGF(usage());
       break;
+#endif
+#if FEATURE_MAN_SECTION_LIST
+    // ?man -S list: Look in these sections, in this order, separated by colons.
     case 'S':
       list = EARGF(usage());
       break;
+#endif
+#if FEATURE_MAN_SECTION
+    // ?man -s section: Look in this section only.
     case 's':
       sec = EARGF(usage());
       break;
+#endif
+#if FEATURE_MAN_PAPER
+    // ?man -T format: Set one page for paper and write it as pdf or ps. The format
+    // ?man txt is the terminal, as usual.
     case 'T':
       how.format = EARGF(usage());
       break;
+#endif
+#if FEATURE_MAN_PAPER
+    // ?man -t: The same as -T ps.
     case 't':
       how.format = "ps";
       break;
+#endif
+#if FEATURE_MAN_WHERE
+    // ?man -w{what}: Print the files of the pages instead of showing them.
     case 'w':
       MODE(FILES);
       break;
+#endif
     default:
       usage();
   }
   ARGEND
 
-  base = strrchr(argv0, '/');
-  base = base ? base + 1 : argv0;
-  if (!strcmp(base, "apropos"))
-    MODE(APROPOS);
-  else if (!strcmp(base, "whatis"))
-    MODE(WHATIS);
+#if FEATURE_MAN_APROPOS || FEATURE_MAN_WHATIS
+  {
+    /* the names the searches also go by */
+    const char *base = strrchr(argv0, '/');
+
+    base = base ? base + 1 : argv0;
+#if FEATURE_MAN_APROPOS
+    if (!strcmp(base, "apropos"))
+      MODE(APROPOS);
+#endif
+#if FEATURE_MAN_WHATIS
+    if (!strcmp(base, "whatis"))
+      MODE(WHATIS);
+#endif
+  }
+#endif
   if (how.format && !strcmp(how.format, "txt"))
     how.format = NULL;
   else if (how.format && strcmp(how.format, "pdf") && strcmp(how.format, "ps"))
@@ -779,17 +898,23 @@ main(int argc, char *argv[])
   signal(SIGPIPE, SIG_IGN); /* a pager left early is no reason to die */
   if (mode != SHOW && mode != FILES)
     return search(path, sec ? sec : list, argv, argc, mode) | fshut(stdout, "<stdout>");
+#if FEATURE_MAN_SECTION
   if (!sec && !files && argc > 1 && issection(argv[0])) {
     sec = argv[0];
     argc--;
     argv++;
   }
+#endif
   for (; argc; argc--, argv++) {
     struct pages l = {0};
     struct page  file, *p;
     size_t       i, n;
+    int          isfile = files;
 
-    if (files || strchr(*argv, '/')) {
+#if FEATURE_MAN_PATH
+    isfile |= strchr(*argv, '/') != NULL;
+#endif
+    if (isfile) {
       file.path = *argv;
       file.root = NULL;
       p         = &file;

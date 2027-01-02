@@ -157,14 +157,20 @@ filter(FILE *f, const char *name)
 // ?man : The ends which have heads. A head is solid unless arrowhead is 0.
 // ?man `dashed e`, `dotted e`, `solid`, `invis`
 // ?man : How the lines are drawn; e is the length of a dash or of a gap.
+#if FEATURE_PIC_THICKNESS
 // ?man `thickness e`
 // ?man : The weight of the lines in points.
+#endif
 // ?man `fill e`
 // ?man : Fills the object with a grey from 0, white, to 1, black.
+#if FEATURE_PIC_COLOR
 // ?man `outline s`, `shaded s`, `color s`
 // ?man : The colour of the lines, of the inside, or of both.
+#endif
+#if FEATURE_PIC_SLANT
 // ?man `xslanted e`, `yslanted e`
 // ?man : Leans a box: its top to the right, or its right side up.
+#endif
 // ?man `cw`, `ccw`
 // ?man : The way an arc turns.
 // ?man `same`
@@ -172,8 +178,10 @@ filter(FILE *f, const char *name)
 // ?man `"string" ljust rjust above below`
 // ?man : A string of the object, which stands about its middle unless a word
 // ?man says which side.
+#if FEATURE_PIC_ALIGNED
 // ?man `aligned`
 // ?man : Turns the strings of a line along it.
+#endif
 // ?man ### PLACES
 // ?man A name which begins with a capital labels an object or a place:
 // ?man `A: box`, `B: A.ne + (1, 0)`. Objects are also counted, as in `2nd last
@@ -186,16 +194,29 @@ filter(FILE *f, const char *name)
 // ?man ### EXPRESSIONS
 // ?man Numbers, variables and places are joined by + - * / % ^, compared by
 // ?man == != < > <= >=, and joined by && || and !. Two strings may be compared by
-// ?man == and !=. The functions are sin cos atan2 log exp sqrt int max min rand
-// ?man and srand, where log and exp are to base 10. `name = e` sets a variable of
-// ?man the block, and `name := e` changes one where it is.
+// ?man == and !=. The functions are sin cos atan2 log exp sqrt int max min rand,
+// ?man where log and exp are to base 10. `name = e` sets a variable of the block.
+#if FEATURE_PIC_SRAND
+// ?man The function srand seeds rand.
+#endif
+#if FEATURE_PIC_SCOPED_ASSIGN
+// ?man The form `name := e` changes a variable where it is.
+#endif
 // ?man
-// ?man The variables which size objects are arcrad arrowht arrowwid boxht boxrad
-// ?man boxwid circlerad dashwid ellipseht ellipsewid lineht linewid moveht movewid
-// ?man textht and textwid, in inches. The variable scale multiplies them all, and
-// ?man the numbers of the picture are divided by it. The grey of fill is fillval,
-// ?man the weight of lines in points is linethick, and the largest picture is
-// ?man maxpswid by maxpsht.
+// ?man The variables which size objects are arcrad arrowht arrowwid boxht boxwid
+// ?man circlerad dashwid ellipseht ellipsewid lineht linewid moveht movewid textht
+// ?man and textwid, in inches. The variable scale multiplies them all, and the
+// ?man numbers of the picture are divided by it. The grey of fill is fillval, and
+// ?man the largest picture is maxpswid by maxpsht.
+#if FEATURE_PIC_ROUNDED_BOX
+// ?man A box has round corners of the radius rad gives it, or boxrad.
+#endif
+#if FEATURE_PIC_THICKNESS
+// ?man The weight of lines in points is linethick.
+#endif
+#if FEATURE_PIC_SPELLINGS
+// ?man The words filled and centre are fill and center.
+#endif
 // ?man Variables and macros last from one picture to the next.
 // ?man ### COMMANDS
 // ?man `define name { body }`, `undef name`
@@ -210,12 +231,22 @@ filter(FILE *f, const char *name)
 // ?man `copy "file" thru macro until "word"`
 // ?man : Does a macro, or a body, for each line of the file, or of the lines which
 // ?man follow without a file, with its words as $1 to $9.
-// ?man `print args`, `command args`
-// ?man : Says the arguments on the standard error, or as a line for troff.
+// ?man `print args`
+// ?man : Says the arguments on the standard error.
+#if FEATURE_PIC_COMMAND
+// ?man `command args`
+// ?man : Writes the arguments as a line for troff.
+#endif
 // ?man `sprintf("format", e, ...)`
 // ?man : A string, whose conversions are e, f and g.
+#if FEATURE_PIC_PLOT
 // ?man `plot e "format"`
 // ?man : A string which shows a number.
+#endif
+#if FEATURE_PIC_FIGNAME
+// ?man `figname = name;`
+// ?man : Names a box of TeX. It is read and left out, as this pic writes troff.
+#endif
 // ?man `reset name, ...`
 // ?man : Gives variables, or all of them, the values they began with.
 // ?man `sh { command }`

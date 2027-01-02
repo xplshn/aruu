@@ -1,14 +1,28 @@
 /* see LICENSE file for copyright and license details */
 /* reads a table: its options, the format lines and the data */
 #include <ctype.h>
+#include <stdarg.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <stdnoreturn.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 
 #include "tbl.h"
 
-#define bad(in, ...) (weprintf("%s:%ld: ", (in)->name, (in)->line), eprintf(__VA_ARGS__))
+/* says what is wrong and in which line, and ends */
+static noreturn void
+bad(const struct input *in, const char *fmt, ...)
+{
+  char    why[256];
+  va_list ap;
+
+  va_start(ap, fmt);
+  vsnprintf(why, sizeof(why), fmt, ap);
+  va_end(ap);
+  eprintf("%s:%ld: %s", in->name, in->line, why);
+}
 
 int
 input_line(struct input *in)
@@ -42,13 +56,19 @@ options(struct table *t, struct input *in, char *s)
     size_t      flag;
   } flags[] = {
       {"center", offsetof(struct table, center)},
+#if FEATURE_TBL_SYNONYMS
       {"centre", offsetof(struct table, center)},
+#endif
       {"expand", offsetof(struct table, expand)},
       {"box", offsetof(struct table, box)},
+#if FEATURE_TBL_SYNONYMS
       {"frame", offsetof(struct table, box)},
+#endif
       {"allbox", offsetof(struct table, allbox)},
       {"doublebox", offsetof(struct table, doublebox)},
+#if FEATURE_TBL_SYNONYMS
       {"doubleframe", offsetof(struct table, doublebox)},
+#endif
   };
   while (*s) {
     char  *name, *arg = NULL;
@@ -77,18 +97,27 @@ options(struct table *t, struct input *in, char *s)
       *(int *)((char *)t + flags[i].flag) = 1;
     } else if (!strcmp(name, "tab") && arg && *arg) {
       t->tab = (unsigned char)*arg;
+#if FEATURE_TBL_DECIMALPOINT
     } else if (!strcmp(name, "decimalpoint") && arg && *arg) {
       t->point = (unsigned char)*arg;
+#endif
     } else if (!strcmp(name, "linesize") && arg && *arg && strlen(arg) < sizeof(t->linesize)
                && strspn(arg, "0123456789.") == strlen(arg)) {
       strlcpy(t->linesize, arg, sizeof(t->linesize));
     } else if (!strcmp(name, "delim") && arg && strlen(arg) == 2) {
       strlcpy(t->delim, arg, sizeof(t->delim));
+#if FEATURE_TBL_NOSPACES
     } else if (!strcmp(name, "nospaces")) {
       t->nospaces = 1;
+#endif
+#if FEATURE_TBL_NOWARN
     } else if (!strcmp(name, "nowarn")) {
       t->nowarn = 1;
-    } else if (strcmp(name, "nokeep")) { /* rows are kept whole without diversions as it is */
+#endif
+#if FEATURE_TBL_NOKEEP
+    } else if (!strcmp(name, "nokeep")) { /* rows are kept whole without diversions as it is */
+#endif
+    } else {
       bad(in, "no table option is called %s, or its argument is wrong\n", name);
     }
   }
@@ -226,9 +255,11 @@ formats(struct table *t, struct input *in, const char *s)
       case 'v':
         modarg(in, &s, k->vs, sizeof(k->vs), 3, digits);
         break;
+#if FEATURE_TBL_CELL_MACRO
       case 'm':
         modarg(in, &s, k->macro, sizeof(k->macro), 2, names);
         break;
+#endif
       case 'e':
         t->col[f->n - 1].equal  = 1;
         t->col[f->n - 1].expand = 0;
@@ -241,9 +272,11 @@ formats(struct table *t, struct input *in, const char *s)
       case 't':
         k->top = 1;
         break;
+#if FEATURE_TBL_BOTTOM_SPAN
       case 'd':
         k->bottom = 1;
         break;
+#endif
       case 'u':
         k->up = 1;
         break;

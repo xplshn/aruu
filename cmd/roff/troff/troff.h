@@ -305,7 +305,9 @@ void tr_evc(char **args);
 void tr_fc(char **args);
 void tr_fi(char **args);
 void tr_fp(char **args);
+#if FEATURE_TROFF_FTR
 void tr_ftr(char **args);
+#endif
 void tr_fspecial(char **args);
 void tr_ft(char **args);
 void tr_hcode(char **args);

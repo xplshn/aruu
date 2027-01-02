@@ -350,7 +350,19 @@ inner(void)
 }
 
 static const char *const functions[] = {
-    "sin", "cos", "sqrt", "int", "atan2", "max", "min", "log", "exp", "rand", "srand"
+    "sin",
+    "cos",
+    "sqrt",
+    "int",
+    "atan2",
+    "max",
+    "min",
+    "log",
+    "exp",
+    "rand",
+#if FEATURE_PIC_SRAND
+    "srand",
+#endif
 };
 
 static int
@@ -387,10 +399,12 @@ function(const char *name)
       return one[i].f(a);
   if (!strcmp(name, "rand")) /* from 0 to 1, or a whole number from 1 to a */
     return a ? 1 + rand() % (int)a : rand() / (RAND_MAX + 1.0);
+#if FEATURE_PIC_SRAND
   if (!strcmp(name, "srand")) {
     srand((unsigned int)a);
     return 0;
   }
+#endif
   if (!strcmp(name, "atan2"))
     return atan2(a, b);
   if (!strcmp(name, "max"))

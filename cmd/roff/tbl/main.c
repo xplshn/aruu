@@ -49,12 +49,25 @@ filter(FILE *f, const char *name)
 // ?man which set it as a table.
 // ?man
 // ?man A table begins with its options, in one line which ends with a semicolon:
-// ?man center, expand, box, allbox, doublebox, tab(x), decimalpoint(x),
-// ?man linesize(points), delim(xy), which names what is around the text of eqn(1),
-// ?man nospaces, nowarn and nokeep, which asks for what is always so: a row is
-// ?man kept on one page. Lines of format follow, the last of which ends with a
-// ?man point. Each letter of such a line is a column, and a | draws a vertical
-// ?man rule.
+// ?man center, expand, box, allbox, doublebox, tab(x), linesize(points) and
+// ?man delim(xy), which names what is around the text of eqn(1).
+#if FEATURE_TBL_SYNONYMS
+// ?man Centre, frame and doubleframe are center, box and doublebox.
+#endif
+#if FEATURE_TBL_DECIMALPOINT
+// ?man The option decimalpoint(x) names the point numbers are aligned on.
+#endif
+#if FEATURE_TBL_NOSPACES
+// ?man The option nospaces drops the blanks around every field.
+#endif
+#if FEATURE_TBL_NOWARN
+// ?man The option nowarn says nothing of a table wider than the line.
+#endif
+#if FEATURE_TBL_NOKEEP
+// ?man The option nokeep asks for what is always so: a row is kept on one page.
+#endif
+// ?man Lines of format follow, the last of which ends with a point. Each letter of
+// ?man such a line is a column, and a | draws a vertical rule.
 // ?man
 // ?man `l r c`
 // ?man : Align left, right or in the middle.
@@ -78,13 +91,18 @@ filter(FILE *f, const char *name)
 // ?man : Make the column this wide at least.
 // ?man `e x`
 // ?man : Make the columns so marked equal, or give them what the line has left.
-// ?man `t d u`
-// ?man : Set an entry over several rows at the top or the bottom, or half a line
-// ?man up.
+// ?man `t u`
+// ?man : Set an entry over several rows at the top, or half a line up.
+#if FEATURE_TBL_BOTTOM_SPAN
+// ?man `d`
+// ?man : Set an entry over several rows at the bottom.
+#endif
 // ?man `z`
 // ?man : Do not count the entry in the width of the column.
+#if FEATURE_TBL_CELL_MACRO
 // ?man `m(name)`
 // ?man : Call the macro before filling text.
+#endif
 // ?man
 // ?man The data follows, a line for each row, its fields parted by tabs. A line
 // ?man which ends in a backslash goes on in the next. A line of only _ or = is a

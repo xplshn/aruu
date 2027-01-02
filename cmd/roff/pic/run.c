@@ -24,7 +24,9 @@ static const struct {
     {"arrowht", 0.1},
     {"arrowwid", 0.05},
     {"boxht", 0.5},
+#if FEATURE_PIC_ROUNDED_BOX
     {"boxrad", 0},
+#endif
     {"boxwid", 0.75},
     {"circlerad", 0.25},
     {"dashwid", 0.05},
@@ -45,7 +47,9 @@ static const struct {
 } plain[] = {
     {"scale", 1},
     {"fillval", 0.5},
+#if FEATURE_PIC_THICKNESS
     {"linethick", -1},
+#endif
     {"arrowhead", 1},
     {"maxpswid", 8.5},
     {"maxpsht", 11},
@@ -379,12 +383,14 @@ optional(double fallback)
   return startsexpression() ? expression() : fallback;
 }
 
+#if FEATURE_PIC_COLOR
 static void
 replace(char **s, char *with)
 {
   free(*s);
   *s = with;
 }
+#endif
 
 /* with .sw, with .A.n or with (x, y) */
 static void
@@ -430,13 +436,17 @@ size_attribute(struct attributes *a, const char *w)
   } else if (!strcmp(w, "diam") || !strcmp(w, "diameter")) {
     a->rad     = expression() / 2;
     a->has_rad = 1;
+#if FEATURE_PIC_THICKNESS
   } else if (!strcmp(w, "thick") || !strcmp(w, "thickness")) {
     a->thick     = expression();
     a->has_thick = 1;
+#endif
+#if FEATURE_PIC_SLANT
   } else if (!strcmp(w, "xslanted")) {
     a->xslant = expression();
   } else if (!strcmp(w, "yslanted")) {
     a->yslant = expression();
+#endif
   } else {
     return 0;
   }
@@ -498,8 +508,13 @@ style_attribute(struct attributes *a, const char *w)
     a->invis = 1;
   } else if (!strcmp(w, "solid")) {
     a->dashed = a->dotted = 0;
-  } else if (!strcmp(w, "fill") || !strcmp(w, "filled")) {
+  } else if (!strcmp(w, "fill")
+#if FEATURE_PIC_SPELLINGS
+             || !strcmp(w, "filled")
+#endif
+  ) {
     a->fill = optional(variable("fillval"));
+#if FEATURE_PIC_COLOR
   } else if (!strcmp(w, "color") || !strcmp(w, "colour") || !strcmp(w, "colored")
              || !strcmp(w, "coloured")) {
     replace(&a->stroke, string());
@@ -508,14 +523,17 @@ style_attribute(struct attributes *a, const char *w)
     replace(&a->stroke, string());
   } else if (!strcmp(w, "shaded")) {
     replace(&a->shade, string());
+#endif
   } else if (!strcmp(w, "same")) {
     a->same = 1;
   } else if (!strcmp(w, "cw")) {
     a->cw = 1;
   } else if (!strcmp(w, "ccw")) {
     a->ccw = 1;
+#if FEATURE_PIC_ALIGNED
   } else if (!strcmp(w, "aligned")) {
     a->aligned = 1;
+#endif
   } else {
     return 0;
   }
@@ -536,7 +554,11 @@ text_attribute(struct attributes *a, const char *w)
     vert = 1;
   else if (!strcmp(w, "below"))
     vert = -1;
-  else if (strcmp(w, "center") && strcmp(w, "centre"))
+  else if (strcmp(w, "center")
+#if FEATURE_PIC_SPELLINGS
+           && strcmp(w, "centre")
+#endif
+  )
     return 0;
   if (!a->ntext)
     picerr("%s follows no string\n", w);
@@ -812,9 +834,11 @@ sizes_of(struct object *o, const struct attributes *a)
 
   switch (o->kind) {
     case OBJ_BOX:
-      o->w   = variable("boxwid");
-      o->h   = variable("boxht");
+      o->w = variable("boxwid");
+      o->h = variable("boxht");
+#if FEATURE_PIC_ROUNDED_BOX
       o->rad = variable("boxrad");
+#endif
       break;
     case OBJ_CIRCLE:
       o->rad = variable("circlerad");
@@ -855,14 +879,16 @@ static void
 dress(struct object *o, struct attributes *a)
 {
   sizes_of(o, a);
-  o->xslant      = a->xslant;
-  o->yslant      = a->yslant;
-  o->dashed      = a->dashed;
-  o->dotted      = a->dotted;
-  o->dash        = a->dash;
-  o->invis       = a->invis;
-  o->fill        = a->fill;
-  o->thick       = a->has_thick ? a->thick : variable("linethick");
+  o->xslant = a->xslant;
+  o->yslant = a->yslant;
+  o->dashed = a->dashed;
+  o->dotted = a->dotted;
+  o->dash   = a->dash;
+  o->invis  = a->invis;
+  o->fill   = a->fill;
+#if FEATURE_PIC_THICKNESS
+  o->thick = a->has_thick ? a->thick : variable("linethick");
+#endif
   o->stroke      = a->stroke;
   o->shade       = a->shade;
   o->aligned     = a->aligned;
@@ -1147,6 +1173,7 @@ object_statement(void)
     return shape(OBJ_TEXT, string());
   if (lex_take("[")) /* a block */
     return block();
+#if FEATURE_PIC_PLOT
   if (lex_take("plot")) { /* a number as a string */
     double v = expression();
     char  *f = lex_peek()->type == T_STR ? string() : estrdup("%g");
@@ -1155,6 +1182,7 @@ object_statement(void)
     free(f);
     return shape(OBJ_TEXT, s);
   }
+#endif
   for (i = 0; i < LEN(shapes); i++)
     if (lex_take(shapes[i].name))
       return shape(shapes[i].kind, NULL);
@@ -1180,8 +1208,10 @@ named(const struct token *name)
     }
   } else if (lex_take("=")) {
     assign(name->s, expression(), 0);
+#if FEATURE_PIC_SCOPED_ASSIGN
   } else if (lex_take(":=")) {
     assign(name->s, expression(), 1);
+#endif
   } else {
     picerr("%s begins no statement\n", name->s);
   }
@@ -1263,15 +1293,19 @@ statement(void)
 
     fprintf(stderr, "%s\n", s);
     free(s);
+#if FEATURE_PIC_COMMAND
   } else if (!strcmp(t.s, "command")) {
     raw(words());
+#endif
   } else if (!strcmp(t.s, "reset")) {
     reset();
   } else if (!strcmp(t.s, "sh")) {
     shell();
+#if FEATURE_PIC_FIGNAME
   } else if (!strcmp(t.s, "figname")) {
     free(words());
     weprintf("figname names a box of TeX, and this pic writes troff\n");
+#endif
   } else {
     named(&t);
   }

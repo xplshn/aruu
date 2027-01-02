@@ -30,6 +30,7 @@ static int          fn_n;                   /* number of device fonts */
 /* .fspecial request */
 static int fn_special[NFONTS][NFONTSPCL]; /* .fspecial fonts */
 
+#if FEATURE_TROFF_FTR
 // the names .ftr says stand for another font
 static char ftr_from[NFONTS][FNLEN];
 static char ftr_to[NFONTS][FNLEN];
@@ -66,6 +67,13 @@ tr_ftr(char **args)
   snprintf(ftr_from[at], sizeof(ftr_from[at]), "%s", args[2] ? args[1] : "");
   snprintf(ftr_to[at], sizeof(ftr_to[at]), "%s", args[2] ? args[2] : "");
 }
+#else
+static char *
+translated(char *id)
+{
+  return id;
+}
+#endif
 
 /* find a position for the given font */
 static int

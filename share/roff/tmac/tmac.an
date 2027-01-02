@@ -4,81 +4,108 @@
 .\" registers: }b the left edge of the text, }p the indent of a tagged paragraph, }P the space before a
 .\" paragraph, }d how deep .RS is. a terminal has no pages, no hyphens and ragged lines, and -r LL=100n
 .\" sets its width
+.\" what troff is built to take beyond the Unix macros, it says in registers: }G the settings of -r
+.\" and -d, }L the macros of links, }Y those of synopses, }Q the quotes
 .if n \{\
-.  if !r LL .nr LL 78n
-.  if !r PO .nr PO 0
-.  if !r cR .nr cR 1
-.  if !r HY .nr HY 0
-.  if !d AD .ds AD l
-.  lt \n(LLu
+.  if !\n(LL .nr LL 78n
+.  nr }O 0
+.  nr }c 1
+.  nr }y 0
+.  ds }J l
 .  pl 32000v
 .  \}
 .if t \{\
-.  if !r LL .nr LL 6.5i
-.  if !r PO .nr PO 1i
-.  if !r cR .nr cR 0
-.  if !r HY .nr HY 1
-.  if !d AD .ds AD b
+.  if !\n(LL .nr LL 6.5i
+.  nr }O 1i
+.  nr }c 0
+.  nr }y 1
+.  ds }J b
 .  \}
-.if t .if \n(cR \{\
-.  tm man: only a terminal has one long page, -r cR is left out
-.  nr cR 0 \}
-.if r LT .lt \n(LTu
-.if !r LT .lt \n(LLu
-.ll \n(LLu
-.po \n(POu
-.ad \*(AD
-.ie \n(HY .hy \n(HY
-.el .nh
-.\" continuous rendering is one page as long as the text
-.if \n(cR .pl 32000v
-.if !\n(cR .if n .pl 11i
-.\" the insets of a paragraph, a tag and a subsection, and the room after a tag
-.if !r BP .nr BP 5n
-.if !r IN .nr IN 5n
-.if !r SN .nr SN 3n
-.if !r TS .nr TS 1n
-.if !r FT .nr FT 0-.6i
-.if !d HF .ds HF B
+.\" the insets of a paragraph, a tag and a subsection, the room after a tag, and the footing
+.nr }e 5n
+.nr }I 5n
+.nr }s 3n
+.nr }t 1n
+.nr }f 0-.6i
+.ds }K B
 .\" the size of the body, which only paper has
 .nr }S 10
-.if r S .if t .nr }S \nS
-.if r P .pn \nP
+.\" headings and titles in capitals, two sided paper, numbers on from page to page, and the page
+.\" after which they take letters
+.nr }C 0
+.nr }T 0
+.nr }D 0
+.nr }1 0
+.nr }X 1000000
+.ds }q I
+.lt \n(LLu
+.if \n(}G \{\
+.  if r LT .lt \n(LTu
+.  if r PO .nr }O \n(POu
+.  if r cR .nr }c \n(cR
+.  if r HY .nr }y \n(HY
+.  if d AD .ds }J \*(AD
+.  if r BP .nr }e \n(BPu
+.  if r IN .nr }I \n(INu
+.  if r SN .nr }s \n(SNu
+.  if r TS .nr }t \n(TSu
+.  if r FT .nr }f \n(FTu
+.  if d HF .ds }K \*(HF
+.  if d MF .ds }q \*(MF
+.  if r S .if t .nr }S \nS
+.  if r P .pn \nP
+.  if r CS .nr }C \n(CS
+.  if r CT .nr }T \n(CT
+.  if r D1 .nr }D \n(D1
+.  if r C1 .nr }1 \n(C1
+.  if r X .nr }X \nX
+.  \}
+.if t .if \n(}c \{\
+.  tm man: only a terminal has one long page, -r cR is left out
+.  nr }c 0 \}
+.ll \n(LLu
+.po \n(}Ou
+.ad \*(}J
+.ie \n(}y .hy \n(}y
+.el .nh
+.\" continuous rendering is one page as long as the text
+.if \n(}c .pl 32000v
+.if !\n(}c .if n .pl 11i
 .nr }n 0
 .nr }h 0
 .nr }P 1v
 .if t .nr }P .4v
-.\" headings and titles in capitals, when asked for
-.if !r C1 .nr C1 0
-.if !r D1 .nr D1 0
-.if !r Q .nr Q 0
-.if !r CS .nr CS 0
-.if !r CT .nr CT 0
 .de }t
-.if \\n(CS .tr aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ
+.if \\n(}C .tr aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ
 ..
 .de }v
-.if \\n(CT .tr aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ
+.if \\n(}T .tr aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ
 ..
 .de }z
 .tr aabbccddeeffgghhiijjkkllmmnnooppqqrrssttuuvvwwxxyyzz
 ..
 .ds R \(rg
 .ds S \s0
+.\" the names pages made by pandoc give the verbatim fonts
+.fp - V CR
+.fp - VB CB
+.fp - VI CI
+.fp - VBI CBI
 .\" pages test for the formatter they were written against before they define their quotes
-.nr .g 1
+.if \n(}Q \{\
+.  nr .g 1
+.  ds lq \(lq
+.  ds rq \(rq
+.  ds Tm \(tm \}
 .\" pages made from other formats read the edge the text has
-.nr an-margin \n(BPu
-.ds lq \(lq
-.ds rq \(rq
-.ds Tm \(tm
+.nr an-margin \n(}eu
 .\"
 .\" the edge and the indent as a section starts with them
 .de }0
 .nr }d 0
-.nr }b \\n(BPu
-.nr an-margin \\n(BPu
-.nr }p \\n(INu
+.nr }b \\n(}eu
+.nr an-margin \\n(}eu
+.nr }p \\n(}Iu
 ..
 .\" roman, filled, at the left edge of the text
 .de }r
@@ -126,65 +153,65 @@
 .if \\n(}a .}N
 .nr }n 1
 .ds }1 \\$1(\\$2)
-.if d MF .ds }1 \\f[\\*(MF]\\$1\\fP(\\$2)
+.if \\n(}G .if d MF .ds }1 \\f[\\*(MF]\\$1\\fP(\\$2)
 .ds }2 "\\$3
 .ds }3 "\\$4
 .ds }4 "\\$5
 .if \\n(.$<5 .}M \\$2
 .}0
-.if \\n(cR \{\
+.if \\n(}c \{\
 .  }i
 .  \}
 .\\" the page after another one waits for its heading until the heading is known
-.if !\\n(cR .if \\n(}a \{\
+.if !\\n(}c .if \\n(}a \{\
 .  nr }h 0
 .  }H \}
 ..
 .\" between two pages of one file
 .de }N
 .br
-.if \\n(cR \{\
+.if \\n(}c \{\
 .  sp
 .  }j
 .  sp \}
-.if !\\n(cR \{\
-.  if !\\n(C1 .pn 1
+.if !\\n(}c \{\
+.  if !\\n(}1 .pn 1
 .  nr }h 1
 .  bp \}
 ..
 .de }E
 .br
-.if \\n(cR \{\
+.if \\n(}c \{\
 .  sp
 .  }j
 .  pl \\n(nlu \}
 ..
 .em }E
-.if !\n(cR \{\
+.if !\n(}c \{\
 .  wh 0 }H
-.  wh \n(FTu-.4i }F \}
+.  wh \n(}fu-.4i }F \}
 .de }H
 .if !\\n(}h \{\
 .sp .5i
 .}i
 .sp |1i
 .\" the heading rows of a table which goes on, as tbl defines them
-.if d tbl.head .tbl.head \}
+.  tbl.head \}
 ..
 .\" the number of the page, with a letter after it past the one -r X names
 .de }P
 .ds }o \\n%
-.if r X .if \\n%>\\nX \{\
-.  nr }x \\n%-\\nX
+.if \\n%>\\n(}X \{\
+.  nr }x \\n%-\\n(}X
 .  af }x a
-.  ds }o \\nX\\n(}x \}
+.  ds }o \\n(}X\\n(}x \}
 ..
 .\" two sided paper has the date on the outer edge
 .de }F
-.sp |\\n(.pu+\\n(FTu
+.sp |\\n(.pu+\\n(}fu
 .}P
 .nr }m 0
-.if \\n(D1 .if e .nr }m 1
+.if \\n(}D .if e .nr }m 1
 .if !\\nQ .if !\\n(}m .tl |\\*(}3|\\*(}2|\\*(}o|
 .if !\\nQ .if \\n(}m .tl |\\*(}o|\\*(}2|\\*(}3|
 .bp
@@ -197,7 +224,7 @@
 .}0
 .}r
 .in 0
-.ft \\*(HF
+.ft \\*(}K
 .}t
 .ie \\n(.$ \{\
 \&\\$*
@@ -209,8 +236,8 @@
 .ne 3v
 .}0
 .}r
-.in \\n(SNu
-.ft \\*(HF
+.in \\n(}su
+.ft \\*(}K
 .ie \\n(.$ \{\
 \&\\$*
 .  }B \}
@@ -229,7 +256,7 @@
 .de PP
 .sp \\n(}Pu
 .}r
-.nr }p \\n(INu
+.nr }p \\n(}Iu
 ..
 .de P
 .PP
@@ -249,7 +276,7 @@
 .de }T
 .}r
 .\\" .k counts the space after the tag, which is a cell of the room already
-.nr }k \\n(TSu-1n
+.nr }k \\n(}tu-1n
 .if \\n(.$ .nr }p \\$1n
 .in \\n(}bu+\\n(}pu
 .ti \\n(}bu
@@ -286,7 +313,7 @@
 .nr }q\\n(}d \\n(}p
 .ie \\n(.$ .nr }b +\\$1n
 .el .nr }b +\\n(}pu
-.nr }p \\n(INu
+.nr }p \\n(}Iu
 .in \\n(}bu
 ..
 .de RE
@@ -393,8 +420,6 @@
 .de ME
 <\\*(}u>\\$1
 ..
-.ds }q I
-.if d MF .ds }q \*(MF
 .\" .MR page section punctuation: a reference to another page
 .de MR
 \\f[\\*(}q]\\$1\\fP(\\$2)\\$3
@@ -435,3 +460,6 @@
 ..
 .de UC
 ..
+.\" what is not built to be taken is not there
+.if !\n(}L .rm UR UE MT ME MR URL MTO
+.if !\n(}Y .rm SY YS OP TQ

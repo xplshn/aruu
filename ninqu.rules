@@ -694,7 +694,10 @@
   (in test)
   (phony)
   (gate (and build_posix_man build_roff_troff build_roff_dpost build_roff_tbl build_roff_mdoc build_roff_pic
-             build_roff_eqn))
+             build_roff_eqn
+             FEATURE_MAN_ALL FEATURE_MAN_APROPOS FEATURE_MAN_CAT FEATURE_MAN_PAGER FEATURE_MAN_PAPER
+             FEATURE_MAN_PATH FEATURE_MAN_SECTION FEATURE_MAN_SECTION_LIST FEATURE_MAN_SOURCE_SEARCH
+             FEATURE_MAN_SYNOPSIS FEATURE_MAN_WHATIS FEATURE_MAN_WHERE FEATURE_MAN_WIDTH))
   (dep "cmd/posix/tests/man.sh" "cmd/posix/man" "cmd/roff/troff/troff" "cmd/roff/dpost/dpost" "cmd/roff/tbl/tbl"
        "cmd/roff/mdoc/mdoc" "cmd/roff/pic/pic" "cmd/roff/eqn/eqn" "glob:share/roff/**/*")
   (exec sh cmd/posix/tests/man.sh cmd/posix/man cmd/roff/troff/troff cmd/roff/dpost/dpost cmd/roff/tbl/tbl
@@ -720,8 +723,17 @@
 (rule ROFF_TEST
   (in test)
   (phony)
+  ; what is built beyond the Unix originals is tried too, so all of it has to be there
   (gate (and build_roff_troff build_roff_eqn build_roff_refer build_roff_dpost build_roff_mkfn build_roff_tbl
-             build_roff_mdoc build_roff_pic))
+             build_roff_mdoc build_roff_pic
+             FEATURE_TROFF_IF_DEFINED FEATURE_TROFF_IF_COLOR_FONT FEATURE_TROFF_FTR
+             FEATURE_TROFF_LINE_WIDTH FEATURE_TROFF_MAN_LINKS FEATURE_TROFF_MAN_QUOTES
+             FEATURE_TROFF_MAN_SYNOPSIS FEATURE_TROFF_MAN_SETTINGS FEATURE_TBL_DECIMALPOINT
+             FEATURE_TBL_NOSPACES FEATURE_TBL_NOWARN FEATURE_TBL_NOKEEP FEATURE_TBL_SYNONYMS
+             FEATURE_TBL_CELL_MACRO FEATURE_TBL_BOTTOM_SPAN FEATURE_PIC_COLOR FEATURE_PIC_THICKNESS
+             FEATURE_PIC_ROUNDED_BOX FEATURE_PIC_SPELLINGS FEATURE_PIC_SLANT FEATURE_PIC_ALIGNED
+             FEATURE_PIC_SCOPED_ASSIGN FEATURE_PIC_PLOT FEATURE_PIC_COMMAND FEATURE_PIC_FIGNAME
+             FEATURE_PIC_SRAND))
   (dep "glob:cmd/roff/tests/**/*" "glob:share/roff/**/*" "cmd/roff/troff/troff" "cmd/roff/eqn/eqn" "cmd/roff/refer" "cmd/roff/dpost/dpost"
        "cmd/roff/mkfn/mkfn" "cmd/roff/tbl/tbl" "cmd/roff/mdoc/mdoc"
        "cmd/roff/pic/pic")
@@ -946,10 +958,12 @@
     mkdir -p \"$d/share/misc\"
     cp -R share/magic \"$d/share/misc/magic\"
 
-    if [ -x cmd/posix/man ]; then
-      ln -sf man \"$d/bin/apropos\"
-      ln -sf man \"$d/bin/whatis\"
-    fi
+    for name in apropos whatis; do
+      switch=$(printf '%s' \"$name\" | tr '[:lower:]' '[:upper:]')
+      if [ -x cmd/posix/man ] && grep -q \"^#define FEATURE_MAN_$switch 1\\$\" scripts/mk/features.h; then
+        ln -sf man \"$d/bin/$name\"
+      fi
+    done
     if [ -x cmd/extra/fsck.fat/fsck.fat ]; then
       ln -sf fsck.fat \"$d/bin/fsck.vfat\"
     fi

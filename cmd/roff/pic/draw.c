@@ -222,8 +222,12 @@ fill_rounded(const struct object *o, double r)
 static void
 box(const struct object *o)
 {
-  double       w = o->w / 2, h = o->h / 2;
-  double       r    = fmin(o->rad, fmin(w, h));
+  double w = o->w / 2, h = o->h / 2;
+#if FEATURE_PIC_ROUNDED_BOX
+  double r = fmin(o->rad, fmin(w, h));
+#else
+  double r = 0;
+#endif
   struct point p[5] = {
       {o->c.x - w + o->xslant, o->c.y + h},
       {o->c.x + w + o->xslant, o->c.y + h + o->yslant},

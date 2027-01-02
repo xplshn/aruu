@@ -115,9 +115,11 @@ out_draw(char *s)
       outnn(" ."); /* dpost requires this */
       break;
     case 'c':
+#if FEATURE_TROFF_LINE_WIDTH
     case 't':
       outnn(" %d", tok_num(&s, 'm'));
       break;
+#endif
     case 'e':
       outnn(" %d", tok_num(&s, 'm'));
       outnn(" %d", tok_num(&s, 'v'));

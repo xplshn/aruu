@@ -188,10 +188,12 @@ ren_dcmd(struct wb *wb, char *s)
       h1 = tok_num(&s, 'm');
       wb_drawc(wb, c, h1);
       break;
+#if FEATURE_TROFF_LINE_WIDTH
     case 't': /* the thickness of the lines which follow, the default one when below 0 */
       h1 = tok_num(&s, 'm');
       wb_drawc(wb, c, h1);
       break;
+#endif
     case 'e':
       h1 = tok_num(&s, 'm');
       v1 = tok_num(&s, 'v');

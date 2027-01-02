@@ -569,8 +569,15 @@ drawn(const struct table *t, int next, int c)
 static void
 heavy(const struct table *t, int on)
 {
-  if (*t->linesize)
-    printf("\\D't %sp'", on ? t->linesize : "-1");
+  size_t n = strlen(t->linesize);
+
+  if (!n)
+    return;
+  /* a line weighs as its point size says */
+  if (on)
+    printf(n == 1 ? "\\s%s" : n == 2 ? "\\s(%s" : "\\s'%s'", t->linesize);
+  else
+    printf("\\s0");
 }
 
 /* a rule across the table, where rows prev and next are the data around it */
