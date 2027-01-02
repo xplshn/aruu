@@ -5,7 +5,7 @@
 .\" paragraph, }d how deep .RS is. a terminal has no pages, no hyphens and ragged lines, and -r LL=100n
 .\" sets its width
 .\" what troff is built to take beyond the Unix macros, it says in registers: }G the settings of -r
-.\" and -d, }L the macros of links, }Y those of synopses, }Q the quotes
+.\" and -d, }L the macros of links, }Y those of synopses, }Q the quotes, }R .shift
 .if n \{\
 .  if !\n(LL .nr LL 78n
 .  nr }O 0
@@ -360,7 +360,8 @@
 .ft R
 .ps \\n(}S
 ..
-.\" two fonts which take turns over the arguments
+.\" two fonts which take turns over the arguments: any number of them with .shift, else nine
+.ie \n(}R \{\
 .de }A
 .ds }f \\$1
 .ds }g \\$2
@@ -397,6 +398,27 @@
 .de RI
 .}A R I \\$@
 ..
+.\}
+.el \{\
+.de BI
+\&\\fB\\$1\\fI\\$2\\fB\\$3\\fI\\$4\\fB\\$5\\fI\\$6\\fB\\$7\\fI\\$8\\fB\\$9\\fR
+..
+.de BR
+\&\\fB\\$1\\fR\\$2\\fB\\$3\\fR\\$4\\fB\\$5\\fR\\$6\\fB\\$7\\fR\\$8\\fB\\$9\\fR
+..
+.de IB
+\&\\fI\\$1\\fB\\$2\\fI\\$3\\fB\\$4\\fI\\$5\\fB\\$6\\fI\\$7\\fB\\$8\\fI\\$9\\fR
+..
+.de IR
+\&\\fI\\$1\\fR\\$2\\fI\\$3\\fR\\$4\\fI\\$5\\fR\\$6\\fI\\$7\\fR\\$8\\fI\\$9\\fR
+..
+.de RB
+\&\\fR\\$1\\fB\\$2\\fR\\$3\\fB\\$4\\fR\\$5\\fB\\$6\\fR\\$7\\fB\\$8\\fR\\$9\\fR
+..
+.de RI
+\&\\fR\\$1\\fI\\$2\\fR\\$3\\fI\\$4\\fR\\$5\\fI\\$6\\fR\\$7\\fI\\$8\\fR\\$9\\fR
+..
+.\}
 .\"
 .\" examples, set as they are typed
 .de EX

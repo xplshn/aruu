@@ -17,7 +17,7 @@
  * Most functions and variables in neatroff are prefixed with tokens
  * that indicate their purpose, such as:
  *
- * + tr_xyz: the implementation of troff request .xyz (mostly tr.c)
+ * + tr_xyz: the implementation of troff request .xyz (tr.c, str.c, cond.c, chmap.c)
  * + in_xyz: input layer (in.c)
  * + cp_xyz: copy-mode interpretation layer (cp.c)
  * + ren_xyz: rendering characters into lines (ren.c)
@@ -340,6 +340,42 @@ void tr_r2l(char **args);
 
 void tr_init(void);
 void tr_done(void);
+
+/* the requests in str.c, cond.c and chmap.c */
+void tr_ds(char **args);
+void tr_as(char **args);
+void tr_rm(char **args);
+void tr_rn(char **args);
+void tr_de(char **args);
+void tr_ig(char **args);
+void tr_chop(char **args);
+void tr_co(char **args);
+void tr_coa(char **args);
+void tr_coi(char **args);
+void tr_coo(char **args);
+void tr_if(char **args);
+void tr_el(char **args);
+void tr_eos(char **args);
+void tr_hydash(char **args);
+void tr_hystop(char **args);
+void tr_tr(char **args);
+void tr_char(char **args);
+void tr_rchar(char **args);
+void tr_ochar(char **args);
+void chmap_init(void);
+void chmap_done(void);
+
+/* reading the arguments of requests and macros */
+char *args_readname(int two);
+void  args_skipline(void);
+void  args_split(struct sbuf *sbuf, char **args);
+void  args_macro(struct sbuf *sbuf);
+void  args_words(struct sbuf *sbuf);
+void  args_string(struct sbuf *sbuf);
+void  args_ochar(struct sbuf *sbuf);
+void  args_name(struct sbuf *sbuf);
+void  args_none(struct sbuf *sbuf);
+void  args_line(struct sbuf *sbuf);
 
 char *tr_args(char **args, int brk, int (*next)(void), void (*back)(int));
 

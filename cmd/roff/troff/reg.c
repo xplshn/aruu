@@ -358,6 +358,7 @@ tr_ev(char **args)
   env_set(id);
 }
 
+#if FEATURE_TROFF_ENV_COPY
 void
 tr_evc(char **args)
 {
@@ -379,6 +380,7 @@ tr_evc(char **args)
   env_free(envs[env_id]); /* free old env */
   envs[env_id] = env;
 }
+#endif
 
 struct fmt *
 env_fmt(void)

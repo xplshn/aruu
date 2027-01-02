@@ -60,8 +60,7 @@ cmdmac(char *dir, char *arg)
 // ?man arguments: [file ...]
 // ?man Troff reads text with formatting requests from the files, or from its
 // ?man standard input, and writes a description of the pages which dpost(1) draws.
-// ?man The requests, escapes and registers are those of troff, with the
-// ?man extensions of neatroff.
+// ?man The requests, escapes and registers are those of troff.
 // ?man
 // ?man The device term is a terminal, where every character is a cell, ten to the
 // ?man inch, and six lines are an inch. A manual page is read with
@@ -100,6 +99,144 @@ cmdmac(char *dir, char *arg)
 #if FEATURE_TROFF_MAN_SYNOPSIS
 // ?man
 // ?man The macros of -man take SY, YS, OP and TQ for synopses.
+#endif
+#if FEATURE_TROFF_COMPAT_DEFINES
+// ?man
+// ?man `de1`, `am1`, `ds1`, `as1`
+// ?man : As de, am, ds and as.
+#endif
+#if FEATURE_TROFF_BLANK_MACROS
+// ?man
+// ?man `blm name`, `lsm name`
+// ?man : The macro a blank line, or one which begins with blanks, calls.
+#endif
+#if FEATURE_TROFF_CHAR_DEFINE
+// ?man
+// ?man `char c text`, `rchar c ...`
+// ?man : Defines what a character is drawn as, and undoes that.
+#endif
+#if FEATURE_TROFF_FONT_CHAR_DEFINE
+// ?man
+// ?man `ochar font c text`
+// ?man : Defines a character in one font.
+#endif
+#if FEATURE_TROFF_CHOP
+// ?man
+// ?man `chop name`
+// ?man : Takes the last character off a macro or string.
+#endif
+#if FEATURE_TROFF_COLOR
+// ?man
+// ?man `cl color`
+// ?man : Sets the color of what follows.
+#endif
+#if FEATURE_TROFF_STRING_COPY
+// ?man
+// ?man `co from to`, `co+ from to`
+// ?man : Copies a macro or string, or appends it to another.
+#endif
+#if FEATURE_TROFF_STRING_FILES
+// ?man
+// ?man `co> name file`, `co< name file`
+// ?man : Writes a macro or string to a file, and reads one from it.
+#endif
+#if FEATURE_TROFF_LONG_NAMES
+// ?man
+// ?man `cp n`
+// ?man : Reads names of two characters, as troff did, while n is not zero.
+#endif
+#if FEATURE_TROFF_DEVICE_REQUEST
+// ?man
+// ?man `dv text`
+// ?man : Gives the output device a command.
+#endif
+#if FEATURE_TROFF_SENTENCE_CHARS
+// ?man
+// ?man `eos ends after`
+// ?man : The characters which end a sentence, and those which may follow them.
+#endif
+#if FEATURE_TROFF_ENV_COPY
+// ?man
+// ?man `evc name`
+// ?man : Makes the environment a copy of another.
+#endif
+#if FEATURE_TROFF_FONT_FEATURES
+// ?man
+// ?man `ff font +-feature`, `ffsc font script language`, `fmap font from to`
+// ?man : The features of a font, its script and language, and other glyphs for its
+// ?man characters.
+#endif
+#if FEATURE_TROFF_FONT_SPECIAL
+// ?man
+// ?man `fspecial font special ...`
+// ?man : The fonts searched for what a font lacks, while it is in use.
+#endif
+#if FEATURE_TROFF_FONT_ZOOM
+// ?man
+// ?man `fzoom font n`
+// ?man : Draws a font larger or smaller than its size, n thousandths.
+#endif
+#if FEATURE_TROFF_HYPHEN_CODES
+// ?man
+// ?man `hcode a b ...`, `hlm n`, `hpf patterns words codes`, `hpfa patterns words codes`
+// ?man : Hyphenates a character as another, limits hyphenated lines which follow one
+// ?man another, and reads hyphenation patterns.
+#endif
+#if FEATURE_TROFF_HYPHEN_TUNE
+// ?man
+// ?man `hycost a b c`, `hydash chars`, `hystop chars`, `pmll n cost`
+// ?man : The cost of hyphenating, the characters a line breaks after, those which stop
+// ?man hyphenation, and the shortest last line of a paragraph.
+#endif
+#if FEATURE_TROFF_INDENT_RIGHT
+// ?man
+// ?man `in2 length`, `ti2 length`
+// ?man : The indent from the right.
+#endif
+#if FEATURE_TROFF_KERN
+// ?man
+// ?man `kn n`
+// ?man : Kerns pairs of characters while n is not zero.
+#endif
+#if FEATURE_TROFF_TRACK_KERN
+// ?man
+// ?man `tkf font s1 n1 s2 n2`
+// ?man : Spaces the characters of a font by its size.
+#endif
+#if FEATURE_TROFF_SENTENCE_SPACE
+// ?man
+// ?man `ss word sentence`
+// ?man : The second number is the space between sentences.
+#endif
+#if FEATURE_TROFF_SPACE_SHRINK
+// ?man
+// ?man `ssh n`
+// ?man : How far the spaces of a line may shrink, in percent.
+#endif
+#if FEATURE_TROFF_SHIFT
+// ?man
+// ?man `shift n`
+// ?man : Drops the first arguments of a macro.
+#endif
+#if FEATURE_TROFF_BIDI
+// ?man
+// ?man `>>`, `<<`
+// ?man : Sets text from the left, or from the right.
+#endif
+#if FEATURE_TROFF_PARAGRAPH_ADJUST
+// ?man
+// ?man `ad p`, `ad q`
+// ?man : Breaks whole paragraphs into lines at once.
+#endif
+#if FEATURE_TROFF_KESHIDEH
+// ?man
+// ?man `ad k`
+// ?man : Stretches Arabic words to fill a line.
+#endif
+#if FEATURE_TROFF_NOFILL_ADJUST
+// ?man
+// ?man `ad L`, `ad R`, `ad C`
+// ?man : Sets unfilled lines left, right or centred.
 #endif
 #if FEATURE_TROFF_MAN_SETTINGS
 // ?man ### Settings of a manual page
@@ -243,6 +380,9 @@ main(int argc, char *argv[])
 #endif
 #if FEATURE_TROFF_MAN_QUOTES
   num_set(map("}Q"), 1);
+#endif
+#if FEATURE_TROFF_SHIFT
+  num_set(map("}R"), 1);
 #endif
   for (i = 0; i < nmacs; i++)
     if (strchr(macs[i], '/') || (cmdmac(mdir, macs[i]) && cmdmac(".", macs[i])))

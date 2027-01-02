@@ -230,6 +230,7 @@ dev_font(int pos)
   return pos >= 0 && pos < NFONTS ? fn_font[pos] : NULL;
 }
 
+#if FEATURE_TROFF_FONT_SPECIAL
 void
 tr_fspecial(char **args)
 {
@@ -248,3 +249,4 @@ tr_fspecial(char **args)
   if (cnt < NELEM(fn_special[fn]))
     fn_special[fn][cnt] = 0;
 }
+#endif

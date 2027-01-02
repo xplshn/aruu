@@ -219,20 +219,27 @@ hy_add(char *s)
   hy_n++;
 }
 
-/* .hcode request */
+#if FEATURE_TROFF_HYPHEN_CODES
+/* the characters which .hcode has hyphenated as others */
 static struct dict *hcodedict;
 static char         hcodesrc[NHCODES][GNLEN];
 static char         hcodedst[NHCODES][GNLEN];
 static int          hcode_n;
+#endif
 
-/* replace the character in s after .hcode mapping; returns s's new length */
+/* turns s into what the patterns know it by: its hcode, or the letter in lower case, or a dot */
 static int
 hcode_mapchar(char *s)
 {
+#if FEATURE_TROFF_HYPHEN_CODES
   int i = dict_get(hcodedict, s);
-  if (i >= 0)
+
+  if (i >= 0) {
     strcpy(s, hcodedst[i]);
-  else if (!s[1])
+    return strlen(s);
+  }
+#endif
+  if (!s[1])
     *s = isalpha((unsigned char)*s) ? tolower((unsigned char)*s) : '.';
   return strlen(s);
 }
@@ -256,33 +263,24 @@ hcode_strcpy(char *d, char *s, int *map, int dots)
   d[di] = '\0';
 }
 
+/* gives add each word of s, which blanks separate */
 static void
-hcode_add(char *c1, char *c2)
+hyph_words(const char *s, void (*add)(char *word))
 {
-  int i = dict_get(hcodedict, c1);
-  if (i >= 0) {
-    strcpy(hcodedst[i], c2);
-  } else if (hcode_n < NHCODES) {
-    strcpy(hcodesrc[hcode_n], c1);
-    strcpy(hcodedst[hcode_n], c2);
-    dict_put(hcodedict, hcodesrc[hcode_n], hcode_n);
-    hcode_n++;
-  } else {
-    tr_full("characters of .hcode", NHCODES);
+  char word[WORDLEN];
+
+  while (*s) {
+    size_t len = strcspn(s, " \t\n");
+
+    if (len >= sizeof(word))
+      eprintf("a hyphenation word is longer than %d bytes\n", WORDLEN - 1);
+    memcpy(word, s, len);
+    word[len] = '\0';
+    add(word);
+    s += len;
+    s += strspn(s, " \t\n");
   }
 }
-
-void
-tr_hcode(char **args)
-{
-  char  c1[GNLEN], c2[GNLEN];
-  char *s = args[1];
-  while (s && charread(&s, c1) >= 0 && charread(&s, c2) >= 0)
-    hcode_add(c1, c2);
-}
-
-static void hyph_readpatterns(const char *s);
-static void hyph_readexceptions(const char *s);
 
 /* the patterns and exceptions of english, which troff has without a file */
 static void
@@ -291,45 +289,9 @@ hyph_readenglish(void)
   int i;
 
   for (i = 0; i < NELEM(en_patterns); i++)
-    hyph_readpatterns(en_patterns[i]);
+    hyph_words(en_patterns[i], hy_add);
   for (i = 0; i < NELEM(en_exceptions); i++)
-    hyph_readexceptions(en_exceptions[i]);
-}
-
-static void
-hyph_readpatterns(const char *s)
-{
-  char word[WORDLEN];
-
-  while (*s) {
-    size_t len = strcspn(s, " \t\n");
-
-    if (len >= sizeof(word))
-      eprintf("a hyphenation word is longer than %d bytes\n", WORDLEN - 1);
-    memcpy(word, s, len);
-    word[len] = '\0';
-    hy_add(word);
-    s += len;
-    s += strspn(s, " \t\n");
-  }
-}
-
-static void
-hyph_readexceptions(const char *s)
-{
-  char word[WORDLEN];
-
-  while (*s) {
-    size_t len = strcspn(s, " \t\n");
-
-    if (len >= sizeof(word))
-      eprintf("a hyphenation word is longer than %d bytes\n", WORDLEN - 1);
-    memcpy(word, s, len);
-    word[len] = '\0';
-    hw_add(word);
-    s += len;
-    s += strspn(s, " \t\n");
-  }
+    hyph_words(en_exceptions[i], hw_add);
 }
 
 void
@@ -343,6 +305,30 @@ hyphenate(char *hyph, char *word, int flg)
     hy_dohyph(hyph, word, flg);
 }
 
+void
+hyph_init(void)
+{
+  hwpref = pref_make();
+  hypref = pref_make();
+#if FEATURE_TROFF_HYPHEN_CODES
+  hcodedict = dict_make(1024, 0);
+#endif
+}
+
+void
+hyph_done(void)
+{
+  if (hwpref)
+    pref_free(hwpref);
+  if (hypref)
+    pref_free(hypref);
+#if FEATURE_TROFF_HYPHEN_CODES
+  if (hcodedict)
+    dict_free(hcodedict);
+#endif
+}
+
+#if FEATURE_TROFF_HYPHEN_CODES
 /* lowercase-uppercase character mapping */
 static char *hycase[][2] = {
     {"a", "A"}, {"á", "Á"}, {"à", "À"}, {"ă", "Ă"}, {"â", "Â"}, {"ǎ", "Ǎ"}, {"å", "Å"}, {"ä", "Ä"},
@@ -380,80 +366,95 @@ static char *hycase[][2] = {
     {"օ", "Օ"},
 };
 
+static void
+hcode_add(char *c1, char *c2)
+{
+  int i = dict_get(hcodedict, c1);
+  if (i >= 0) {
+    strcpy(hcodedst[i], c2);
+  } else if (hcode_n < NHCODES) {
+    strcpy(hcodesrc[hcode_n], c1);
+    strcpy(hcodedst[hcode_n], c2);
+    dict_put(hcodedict, hcodesrc[hcode_n], hcode_n);
+    hcode_n++;
+  } else {
+    tr_full("characters of .hcode", NHCODES);
+  }
+}
+
+void
+tr_hcode(char **args)
+{
+  char  c1[GNLEN], c2[GNLEN];
+  char *s = args[1];
+
+  while (s && charread(&s, c1) >= 0 && charread(&s, c2) >= 0)
+    hcode_add(c1, c2);
+}
+
+/* a line of a file of hcode pairs, which names the capital after the letter */
+static void
+hcode_pair(char *word)
+{
+  char  c1[GNLEN], c2[GNLEN];
+  char *s = word;
+
+  if (utf8read(&s, c1) && utf8read(&s, c2) && !*s)
+    hcode_add(c2, c1);
+}
+
+/* gives add each word of the file, leaving out those too long to be one */
+static void
+hyph_readfile(const char *path, void (*add)(char *word))
+{
+  char  tok[128];
+  FILE *fp = fopen(path, "r");
+
+  if (!fp) {
+    weprintf("open %s:", path);
+    return;
+  }
+  while (fscanf(fp, "%127s", tok) == 1)
+    if (strlen(tok) < WORDLEN)
+      add(tok);
+  if (ferror(fp))
+    weprintf("read %s:", path);
+  fclose(fp);
+}
+
+/* the files of patterns, exceptions and hcodes, where - as the last is the usual capitals */
 void
 tr_hpfa(char **args)
 {
-  char  tok[128], c1[GNLEN], c2[GNLEN];
-  FILE *filp;
+  int i;
+
   hyinit = 1;
-  /* load english hyphenation patterns with no arguments */
-  if (!args[1]) {
+  if (!args[1])
     hyph_readenglish();
-  }
-  /* reading patterns */
-  if (args[1] && (filp = fopen(args[1], "r"))) {
-    while (fscanf(filp, "%127s", tok) == 1)
-      if (strlen(tok) < WORDLEN)
-        hy_add(tok);
-    fclose(filp);
-  }
-  /* reading exceptions */
-  if (args[2] && (filp = fopen(args[2], "r"))) {
-    while (fscanf(filp, "%127s", tok) == 1)
-      if (strlen(tok) < WORDLEN)
-        hw_add(tok);
-    fclose(filp);
-  }
-  /* lowercase-uppercase character hcode mappings */
-  if (args[3] && !strcmp("-", args[3])) {
-    int i;
+  if (args[1])
+    hyph_readfile(args[1], hy_add);
+  if (args[2])
+    hyph_readfile(args[2], hw_add);
+  if (args[3] && !strcmp("-", args[3]))
     for (i = 0; i < NELEM(hycase); i++)
       hcode_add(hycase[i][1], hycase[i][0]);
-    /* reading hcode mappings */
-  } else if (args[3] && (filp = fopen(args[3], "r"))) {
-    while (fscanf(filp, "%127s", tok) == 1) {
-      char *s = tok;
-      if (utf8read(&s, c1) && utf8read(&s, c2) && !*s)
-        hcode_add(c2, c1); /* inverting */
-    }
-    fclose(filp);
-  }
-}
-
-void
-hyph_init(void)
-{
-  hwpref    = pref_make();
-  hypref    = pref_make();
-  hcodedict = dict_make(1024, 0);
-}
-
-void
-hyph_done(void)
-{
-  if (hwpref)
-    pref_free(hwpref);
-  if (hypref)
-    pref_free(hypref);
-  if (hcodedict)
-    dict_free(hcodedict);
+  else if (args[3])
+    hyph_readfile(args[3], hcode_pair);
 }
 
 void
 tr_hpf(char **args)
 {
-  /* resetting the patterns */
+  /* the patterns, the dictionary and the hcodes begin again */
   hypats_len = 0;
   hy_n       = 0;
-  pref_free(hypref);
-  /* resetting the dictionary */
   hwword_len = 0;
   hw_n       = 0;
+  hcode_n    = 0;
+  pref_free(hypref);
   pref_free(hwpref);
-  /* resetting hcode mappings */
-  hcode_n = 0;
   dict_free(hcodedict);
-  /* reading */
   hyph_init();
   tr_hpfa(args);
 }
+#endif

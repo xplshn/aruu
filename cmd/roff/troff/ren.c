@@ -639,6 +639,7 @@ tr_ti(char **args)
     n_ti = eval_re(args[1], n_i, 'm');
 }
 
+#if FEATURE_TROFF_BIDI
 void
 tr_l2r(char **args)
 {
@@ -648,7 +649,9 @@ tr_l2r(char **args)
   n_td = 0;
   n_cd = 0;
 }
+#endif
 
+#if FEATURE_TROFF_BIDI
 void
 tr_r2l(char **args)
 {
@@ -658,7 +661,9 @@ tr_r2l(char **args)
   n_td = 1;
   n_cd = 1;
 }
+#endif
 
+#if FEATURE_TROFF_INDENT_RIGHT
 void
 tr_in2(char **args)
 {
@@ -669,7 +674,9 @@ tr_in2(char **args)
   n_I  = MAX(0, I);
   n_tI = -1;
 }
+#endif
 
+#if FEATURE_TROFF_INDENT_RIGHT
 void
 tr_ti2(char **args)
 {
@@ -678,6 +685,7 @@ tr_ti2(char **args)
   if (args[1])
     n_tI = eval_re(args[1], n_I, 'm');
 }
+#endif
 
 static void
 ren_ft(char *s)
@@ -754,11 +762,13 @@ ren_cl(char *s)
   n_m   = m;
 }
 
+#if FEATURE_TROFF_COLOR
 void
 tr_cl(char **args)
 {
   ren_cl(args[1]);
 }
+#endif
 
 void
 tr_ab(char **args)
