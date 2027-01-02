@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/types.h>
 
 #include "../util.h"
@@ -52,5 +53,14 @@ enreallocarray(int status, void *optr, size_t nmemb, size_t size)
   if (!(p = reallocarray(optr, nmemb, size)))
     enprintf(status, "reallocarray: out of memory\n");
 
+  return p;
+}
+
+void *
+erecallocarray(void *p, size_t oldn, size_t n, size_t size)
+{
+  p = ereallocarray(p, n, size);
+  if (n > oldn)
+    memset((char *)p + oldn * size, 0, (n - oldn) * size);
   return p;
 }
