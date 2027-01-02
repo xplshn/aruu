@@ -85,6 +85,7 @@ static int          l_page, l_size, l_wid, l_cap, l_join; /* drawing line proper
 static int          draw_thick = -1, l_thick = -1;
 static int          rotation;     /* the turn in force, in degrees */
 static int          o_queued;     /* queued character type */
+static int          in_text;      /* whether a text object is open */
 static char         o_iset[1024]; /* fonts accessed in this page */
 static int          xobj[128];    /* page xobject object ids */
 static int          xobj_n;       /* number of xobjects in this page */
@@ -338,7 +339,8 @@ writedesc(struct font *fn)
   pdfout("<<\n");
   pdfout("  /Type /FontDescriptor\n");
   pdfout("  /FontName /%s\n", font_name(fn));
-  pdfout("  /Flags 32\n");
+  /* a font of symbols has an encoding of its own, which a reader must not take for latin */
+  pdfout("  /Flags %d\n", font_special(fn) ? 4 : 32);
   pdfout("  /FontBBox [-1000 -1000 1000 1000]\n");
   pdfout("  /MissingWidth 1000\n");
   pdfout("  /StemV 100\n");
@@ -408,6 +410,26 @@ o_flush(void)
   o_queued = 0;
 }
 
+/* text is written inside a text object and paths are not, so one is opened only for text */
+static void
+textbeg(void)
+{
+  if (in_text)
+    return;
+  sbuf_printf(pg, "BT\n");
+  in_text = 1;
+  p_h = p_v = -1; /* a new object starts at the corner of the page */
+}
+
+static void
+textend(void)
+{
+  o_flush();
+  if (in_text)
+    sbuf_printf(pg, "ET\n");
+  in_text = 0;
+}
+
 static int
 o_loadfont(struct glyph *g)
 {
@@ -471,6 +493,7 @@ static void
 o_queue(struct glyph *g)
 {
   int gid;
+  textbeg();
   if (o_v != p_v) {
     o_flush();
     sbuf_printf(pg, "1 0 0 1 %s Tm\n", pdfpos(o_h, o_v));
@@ -579,8 +602,7 @@ pdf_outrotate(int deg)
   double a = deg * 3.14159265358979323846 / 180, co = cos(a), si = sin(a);
   double x = o_h * 72.0 / dev_res, y = pdf_height - o_v * 72.0 / dev_res;
 
-  o_flush();
-  sbuf_printf(pg, "ET\n");
+  textend();
   if (rotation)
     sbuf_printf(pg, "Q\n");
   if (deg)
@@ -594,9 +616,8 @@ pdf_outrotate(int deg)
         x - x * co + y * si,
         y - x * si - y * co
     );
-  sbuf_printf(pg, "BT\n");
   rotation = deg;
-  /* a new text object and a restored state hold none of what was set */
+  /* a restored state holds none of what was set */
   p_m = p_i = p_s = p_v = p_h = -1;
   l_page                      = 0;
 }
@@ -841,10 +862,10 @@ pdf_outpdf(char *pdf, int hwid, int vwid)
   /* the XObject */
   xobj_id = pdfext(sbuf_buf(sb), sbuf_len(sb), hwid, vwid);
   sbuf_free(sb);
-  o_flush();
+  textend();
   out_fontup();
   if (xobj_id >= 0)
-    sbuf_printf(pg, "ET /FO%d Do BT\n", xobj_id);
+    sbuf_printf(pg, "/FO%d Do\n", xobj_id);
   else
     post_failed("cannot embed %s\n", pdf);
   p_h = -1;
@@ -1011,7 +1032,7 @@ pdf_outgname(int g)
 static void
 pdf_drawbeg(void)
 {
-  o_flush();
+  textend();
   out_fontup();
   sbuf_printf(pg, "%s m\n", pdfpos(o_h, o_v));
 }
@@ -1259,7 +1280,6 @@ pdf_docpagebeg(int n)
 {
   (void)n;
   pg = sbuf_make();
-  sbuf_printf(pg, "BT\n");
 }
 
 static void
@@ -1268,15 +1288,14 @@ pdf_docpageend(int n)
   (void)n;
   int cont_id;
   int i;
-  o_flush();
-  sbuf_printf(pg, "ET\n");
+  textend();
   if (rotation) /* a turn ends with its page */
     sbuf_printf(pg, "Q\n");
   rotation = 0;
   /* page contents */
   cont_id = obj_beg(0);
   pdfout("<<\n");
-  pdfout("  /Length %d\n", sbuf_len(pg) - 1);
+  pdfout("  /Length %d\n", MAX(0, sbuf_len(pg) - 1));
   pdfout(">>\n");
   pdfout("stream\n");
   pdfmem(sbuf_buf(pg), sbuf_len(pg));
