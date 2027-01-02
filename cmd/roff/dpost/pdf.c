@@ -24,12 +24,16 @@
 #include <string.h>
 #include <unistd.h>
 
+#define PI 3.14159265358979323846
+
 static void pdf_outc(char *s);
 static void pdf_outh(int h);
 static void pdf_outv(int v);
 static void pdf_outrel(int h, int v);
 static void pdf_outfont(int f);
 static void pdf_outsize(int s);
+static void pdf_outheight(int h);
+static void pdf_outslant(int deg);
 static void pdf_outcolor(int c);
 static void pdf_outrotate(int deg);
 static void pdf_outeps(char *eps, int hwid, int vwid);
@@ -75,6 +79,8 @@ static int          o_h, o_v;      /* current user position */
 static int          p_h, p_v;      /* current output position */
 static int          o_i = -1, p_i; /* output and pdf fonts (indices into pfonts[]) */
 static int          p_f, p_s, p_m; /* output font */
+static int          o_ht, o_slant; /* the height and slant of characters */
+static int          p_c, p_d;      /* those of the text matrix, in thousandths */
 static int          l_page, l_size, l_wid, l_cap, l_join; /* drawing line properties */
 static int          draw_thick = -1, l_thick = -1;
 static int          rotation;     /* the turn in force, in degrees */
@@ -483,11 +489,18 @@ o_queue(struct glyph *g)
 {
   int gid;
   textbeg();
-  if (o_v != p_v) {
+  int d = o_ht > 0 && o_s > 0 ? o_ht * 1000 / o_s : 1000; /* of the size the font is set in */
+  int c = o_slant ? lround(tan(o_slant * PI / 180) * d) : 0;
+  if (o_v != p_v || c != p_c || d != p_d) {
     o_flush();
-    sbuf_printf(pg, "1 0 0 1 %s Tm\n", pdfpos(o_h, o_v));
+    if (c || d != 1000)
+      sbuf_printf(pg, "1 0 %.3f %.3f %s Tm\n", c / 1000.0, d / 1000.0, pdfpos(o_h, o_v));
+    else
+      sbuf_printf(pg, "1 0 0 1 %s Tm\n", pdfpos(o_h, o_v));
     p_h = o_h;
     p_v = o_v;
+    p_c = c;
+    p_d = d;
   }
   if (!o_queued)
     sbuf_printf(pg, "[<");
@@ -579,6 +592,18 @@ pdf_outsize(int s)
 }
 
 static void
+pdf_outheight(int h)
+{
+  o_ht = h;
+}
+
+static void
+pdf_outslant(int deg)
+{
+  o_slant = deg;
+}
+
+static void
 pdf_outcolor(int c)
 {
   o_m = c;
@@ -588,7 +613,7 @@ pdf_outcolor(int c)
 static void
 pdf_outrotate(int deg)
 {
-  double a = deg * 3.14159265358979323846 / 180, co = cos(a), si = sin(a);
+  double a = deg * PI / 180, co = cos(a), si = sin(a);
   double x = o_h * 72.0 / dev_res, y = pdf_height - o_v * 72.0 / dev_res;
 
   textend();
@@ -1323,6 +1348,8 @@ const struct backend pdf_backend = {
     .outrel     = pdf_outrel,
     .outfont    = pdf_outfont,
     .outsize    = pdf_outsize,
+    .outheight  = pdf_outheight,
+    .outslant   = pdf_outslant,
     .outcolor   = pdf_outcolor,
     .outrotate  = pdf_outrotate,
     .outeps     = pdf_outeps,

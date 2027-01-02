@@ -872,6 +872,12 @@ ren_cmd(struct wb *wb, int c, char *arg)
     case 'X':
       wb_etc(wb, arg);
       break;
+    case 'H':
+      wb_shape(wb, c, arg && *arg ? eval_re(arg, n_s, 0) : 0);
+      break;
+    case 'S':
+      wb_shape(wb, c, arg && *arg ? eval(arg, 0) : 0);
+      break;
     case 'x':
       wb_els(wb, eval(arg, 'v'));
       break;

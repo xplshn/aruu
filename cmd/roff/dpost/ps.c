@@ -16,6 +16,7 @@
 #include "post.h"
 #include <ctype.h>
 #include <stdarg.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,6 +28,8 @@ static void ps_outv(int v);
 static void ps_outrel(int h, int v);
 static void ps_outfont(int f);
 static void ps_outsize(int s);
+static void ps_outheight(int h);
+static void ps_outslant(int deg);
 static void ps_outcolor(int c);
 static void ps_outrotate(int deg);
 static void ps_outeps(char *eps, int hwid, int vwid);
@@ -140,6 +143,9 @@ ps_out(char *s, ...)
   va_end(ap);
 }
 
+static int o_ht, o_slant; /* the height and slant of characters */
+static int p_ht, p_slant; /* those the font was last set with */
+
 static void
 out_fontup(int fid)
 {
@@ -149,11 +155,18 @@ out_fontup(int fid)
     ps_out("%d %d %d rgb\n", CLR_R(o_m), CLR_G(o_m), CLR_B(o_m));
     p_m = o_m;
   }
-  if (fid != p_f || o_s != p_s) {
+  if (fid != p_f || o_s != p_s || o_ht != p_ht || o_slant != p_slant) {
     fn = dev_font(fid);
     ps_out("%d /%s f\n", o_s, font_name(fn));
-    p_f = fid;
-    p_s = o_s;
+    if (o_ht || o_slant) {
+      double d = o_ht > 0 && o_s > 0 ? (double)o_ht / o_s : 1;
+      double c = tan(o_slant * 3.14159265358979323846 / 180) * d;
+      ps_out("currentfont [1 0 %.3f %.3f 0 0] makefont setfont\n", c, d);
+    }
+    p_ht    = o_ht;
+    p_slant = o_slant;
+    p_f     = fid;
+    p_s     = o_s;
     sprintf(fnname, " %s ", font_name(fn));
     if (!strstr(o_fonts, fnname))
       sprintf(strchr(o_fonts, '\0'), "%s ", font_name(fn));
@@ -214,6 +227,18 @@ ps_outsize(int s)
 {
   if (s > 0)
     o_s = s;
+}
+
+static void
+ps_outheight(int h)
+{
+  o_ht = h;
+}
+
+static void
+ps_outslant(int deg)
+{
+  o_slant = deg;
 }
 
 static void
@@ -665,6 +690,8 @@ const struct backend ps_backend = {
     .outrel     = ps_outrel,
     .outfont    = ps_outfont,
     .outsize    = ps_outsize,
+    .outheight  = ps_outheight,
+    .outslant   = ps_outslant,
     .outcolor   = ps_outcolor,
     .outrotate  = ps_outrotate,
     .outeps     = ps_outeps,

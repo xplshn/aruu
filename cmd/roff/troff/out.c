@@ -239,6 +239,10 @@ out_line(char *s)
       case 'X':
         out_x(c);
         break;
+      case 'H':
+      case 'S':
+        out("x %c %d\n", t, eval(c, 0));
+        break;
     }
   }
 }

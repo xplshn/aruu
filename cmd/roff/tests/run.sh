@@ -97,6 +97,14 @@ printf '.pi grep "x T" >%s\ntext\n' "$tmp/piped" | "$troff" -F $roff/font -T ter
 want piped
 printf '.ds a hello\n.de b\nx\n..\n.pm\n' | "$troff" -F $roff/font -T term 2>&1 >/dev/null | grep '^[ab] ' >"$tmp/names"
 want names
+# the height and slant of characters, down to the matrix a page is drawn with
+printf "\\\\S'20'a\\\\S'0' \\\\H'+10'b\\\\H'0' c\n" | "$troff" -F font -T test >"$tmp/shape.z" || status=1
+{
+	grep '^x [HS] ' "$tmp/shape.z"
+	"$dpost" -F font <"$tmp/shape.z" | grep ' Tm$'
+	"$dpost" -F font -f ps <"$tmp/shape.z" | grep makefont
+} >"$tmp/shape"
+want shape
 
 # what a document says of itself, its links however many, and the variables of a format
 "$troff" -F font -T test special.tr >"$tmp/special.z" || status=1

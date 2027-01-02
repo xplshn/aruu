@@ -503,6 +503,12 @@ postx(void)
       break;
     case 's':
       break;
+    case 'H':
+      backend->outheight(nextnum());
+      break;
+    case 'S':
+      backend->outslant(nextnum());
+      break;
     case 'X':
       postps();
       break;

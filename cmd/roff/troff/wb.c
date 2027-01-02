@@ -175,6 +175,14 @@ wb_etc(struct wb *wb, char *x)
   sbuf_printf(&wb->sbuf, "%cX%s", c_ec, x);
 }
 
+/* the height of the characters after it in points, or their slant in degrees. 0 is none */
+void
+wb_shape(struct wb *wb, int which, int n)
+{
+  wb_flush(wb);
+  sbuf_printf(&wb->sbuf, "%c%c'%d'", c_ec, which, n);
+}
+
 static void
 wb_putbuf(struct wb *wb, char *c)
 {
@@ -497,6 +505,10 @@ wb_putc(struct wb *wb, int t, char *s)
       break;
     case 'X':
       wb_etc(wb, s);
+      break;
+    case 'H':
+    case 'S':
+      wb_shape(wb, t, atoi(s));
       break;
     case '<':
     case '>':

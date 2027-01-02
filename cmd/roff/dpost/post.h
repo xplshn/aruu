@@ -51,6 +51,8 @@ struct backend {
   void (*outrel)(int h, int v);
   void (*outfont)(int f);
   void (*outsize)(int s);
+  void (*outheight)(int h);  /* the height of characters in points, their size when 0 */
+  void (*outslant)(int deg); /* leaning to the right */
   void (*outcolor)(int c);
   void (*outrotate)(int deg);
   void (*outeps)(char *eps, int hwid, int vwid);

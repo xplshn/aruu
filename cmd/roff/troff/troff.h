@@ -205,6 +205,7 @@ void  wb_done(struct wb *wb);
 void  wb_hmov(struct wb *wb, int n);
 void  wb_vmov(struct wb *wb, int n);
 void  wb_els(struct wb *wb, int els);
+void  wb_shape(struct wb *wb, int which, int n);
 void  wb_etc(struct wb *wb, char *x);
 void  wb_put(struct wb *wb, char *c);
 void  wb_putraw(struct wb *wb, char *c);
