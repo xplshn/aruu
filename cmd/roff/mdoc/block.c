@@ -315,12 +315,13 @@ list_end(struct doc *d)
 }
 
 /* a display keeps what it changed, to undo it at .Ed */
-enum { UNFILLED = 1, INDENTED = 2 };
+enum { UNFILLED = 1, INDENTED = 2, ADJUSTED = 4 };
 
 static void
 display_begin(struct doc *d, struct tok *t, int n)
 {
-  int i, offset = 0, compact = 0, what = 0;
+  int         i, offset = 0, compact = 0, what = 0;
+  const char *file = NULL, *adjust = NULL;
 
   if (d->ndisplay == DEPTH)
     eprintf("more than %d displays inside one another\n", DEPTH);
@@ -332,6 +333,14 @@ display_begin(struct doc *d, struct tok *t, int n)
       compact = 1;
     else if (!strcmp(t[i].s, "-offset") && i + 1 < n)
       offset = width(t[++i].s);
+    else if (!strcmp(t[i].s, "-file") && i + 1 < n)
+      file = t[++i].s;
+    else if (!strcmp(t[i].s, "-centered"))
+      adjust = "c";
+    else if (!strcmp(t[i].s, "-filled"))
+      adjust = "b";
+    else if (!strcmp(t[i].s, "-ragged"))
+      adjust = "l";
   }
   if (!compact)
     out_request(d, ".sp");
@@ -341,6 +350,12 @@ display_begin(struct doc *d, struct tok *t, int n)
   }
   if (what & UNFILLED)
     out_request(d, ".nf");
+  if (adjust) {
+    out_request(d, ".ad %s", adjust);
+    what |= ADJUSTED;
+  }
+  if (file)
+    out_request(d, ".so %s", file);
   d->display[d->ndisplay++] = what;
 }
 
@@ -352,6 +367,10 @@ display_end(struct doc *d)
   if (!d->ndisplay)
     return;
   what = d->display[--d->ndisplay];
+  if (what & ADJUSTED) {
+    out_request(d, ".br");
+    out_request(d, ".ad \\*(AD");
+  }
   if (what & UNFILLED)
     out_request(d, ".fi");
   if (what & INDENTED)
@@ -584,7 +603,7 @@ block(struct doc *d, const char *name, struct tok *t, int n)
     d->keep = n > 1 && !strcmp(t[1].s, "-words");
   } else if (!strcmp(name, "Ek")) {
     d->keep = 0;
-  } else if (strcmp(name, "Db") && strcmp(name, "Es") && strcmp(name, "En")) {
+  } else if (strcmp(name, "Db") && strcmp(name, "Tg")) { /* a tag only marks a place to go to */
     return 0;
   }
   return 1;
@@ -600,4 +619,6 @@ finish(struct doc *d)
   free(d->sec);
   free(d->date);
   free(d->os);
+  free(d->es_open);
+  free(d->es_close);
 }

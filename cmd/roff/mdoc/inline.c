@@ -34,12 +34,14 @@ static const struct macro macros[] = {
     {"Dc", CLOSE, 'R', NULL, "\\(rq"},      {"Do", OPEN, 'R', "\\(lq", NULL},
     {"Dq", ENCLOSE, 'R', "\\(lq", "\\(rq"}, {"Dv", WORD, 'R', NULL, NULL},
     {"Dx", OTHER, 'R', "DragonFly", NULL},  {"Ec", OTHER, 'R', NULL, NULL},
-    {"Em", WORD, 'I', NULL, NULL},          {"Eo", OTHER, 'R', NULL, NULL},
-    {"Er", WORD, 'R', NULL, NULL},          {"Ev", WORD, 'R', NULL, NULL},
+    {"Em", WORD, 'I', NULL, NULL},          {"En", ENCLOSE, 'R', NULL, NULL},
+    {"Eo", OTHER, 'R', NULL, NULL},         {"Er", WORD, 'R', NULL, NULL},
+    {"Es", OTHER, 'R', NULL, NULL},         {"Ev", WORD, 'R', NULL, NULL},
     {"Fa", OTHER, 'I', NULL, NULL},         {"Fc", OTHER, 'R', NULL, NULL},
     {"Fd", OTHER, 'B', NULL, NULL},         {"Fl", WORD, 'B', NULL, NULL},
     {"Fn", OTHER, 'B', NULL, NULL},         {"Fo", OTHER, 'B', NULL, NULL},
-    {"Ft", OTHER, 'I', NULL, NULL},         {"Fx", OTHER, 'R', "FreeBSD", NULL},
+    {"Fr", WORD, 'R', NULL, NULL},          {"Ft", OTHER, 'I', NULL, NULL},
+    {"Fx", OTHER, 'R', "FreeBSD", NULL},    {"Hf", WORD, 'I', NULL, NULL},
     {"Ic", WORD, 'B', NULL, NULL},          {"In", OTHER, 'B', NULL, NULL},
     {"Lb", OTHER, 'R', NULL, NULL},         {"Li", WORD, 'R', NULL, NULL},
     {"Lk", OTHER, 'I', NULL, NULL},         {"Ms", WORD, 'B', NULL, NULL},
@@ -47,18 +49,19 @@ static const struct macro macros[] = {
     {"No", WORD, 'R', NULL, NULL},          {"Ns", OTHER, 'R', NULL, NULL},
     {"Nx", OTHER, 'R', "NetBSD", NULL},     {"Oc", CLOSE, 'R', NULL, "]"},
     {"Oo", OPEN, 'R', "[", NULL},           {"Op", ENCLOSE, 'R', "[", "]"},
-    {"Ox", OTHER, 'R', "OpenBSD", NULL},    {"Pa", WORD, 'I', NULL, NULL},
-    {"Pc", CLOSE, 'R', NULL, ")"},          {"Pf", OTHER, 'R', NULL, NULL},
-    {"Po", OPEN, 'R', "(", NULL},           {"Pq", ENCLOSE, 'R', "(", ")"},
-    {"Qc", CLOSE, 'R', NULL, "\\(dq"},      {"Ql", ENCLOSE, 'R', "\\(oq", "\\(cq"},
-    {"Qo", OPEN, 'R', "\\(dq", NULL},       {"Qq", ENCLOSE, 'R', "\\(dq", "\\(dq"},
-    {"Sc", CLOSE, 'R', NULL, "\\(cq"},      {"So", OPEN, 'R', "\\(oq", NULL},
-    {"Sq", ENCLOSE, 'R', "\\(oq", "\\(cq"}, {"St", OTHER, 'R', NULL, NULL},
-    {"Sx", WORD, 'R', NULL, NULL},          {"Sy", WORD, 'B', NULL, NULL},
-    {"Ta", OTHER, 'R', NULL, NULL},         {"Tn", WORD, 'R', NULL, NULL},
-    {"Ux", OTHER, 'R', "UNIX", NULL},       {"Va", WORD, 'I', NULL, NULL},
-    {"Vt", OTHER, 'I', NULL, NULL},         {"Xc", OTHER, 'R', NULL, NULL},
-    {"Xo", OTHER, 'R', NULL, NULL},         {"Xr", OTHER, 'R', NULL, NULL},
+    {"Ot", OTHER, 'I', NULL, NULL},         {"Ox", OTHER, 'R', "OpenBSD", NULL},
+    {"Pa", WORD, 'I', NULL, NULL},          {"Pc", CLOSE, 'R', NULL, ")"},
+    {"Pf", OTHER, 'R', NULL, NULL},         {"Po", OPEN, 'R', "(", NULL},
+    {"Pq", ENCLOSE, 'R', "(", ")"},         {"Qc", CLOSE, 'R', NULL, "\\(dq"},
+    {"Ql", ENCLOSE, 'R', "\\(oq", "\\(cq"}, {"Qo", OPEN, 'R', "\\(dq", NULL},
+    {"Qq", ENCLOSE, 'R', "\\(dq", "\\(dq"}, {"Sc", CLOSE, 'R', NULL, "\\(cq"},
+    {"So", OPEN, 'R', "\\(oq", NULL},       {"Sq", ENCLOSE, 'R', "\\(oq", "\\(cq"},
+    {"St", OTHER, 'R', NULL, NULL},         {"Sx", WORD, 'R', NULL, NULL},
+    {"Sy", WORD, 'B', NULL, NULL},          {"Ta", OTHER, 'R', NULL, NULL},
+    {"Tn", WORD, 'R', NULL, NULL},          {"Ux", OTHER, 'R', "UNIX", NULL},
+    {"Va", WORD, 'I', NULL, NULL},          {"Vt", OTHER, 'I', NULL, NULL},
+    {"Xc", OTHER, 'R', NULL, NULL},         {"Xo", OTHER, 'R', NULL, NULL},
+    {"Xr", OTHER, 'R', NULL, NULL},
 };
 
 /* the standards .St names */
@@ -321,6 +324,11 @@ other(struct doc *d, const struct macro *m, struct tok *t, int i, int n)
     d->join++;
   } else if (!strcmp(name, "Xc")) {
     d->join -= d->join > 0;
+  } else if (!strcmp(name, "Es")) { /* the marks .En encloses with from here on */
+    free(d->es_open);
+    free(d->es_close);
+    d->es_open  = estrdup(i < n ? t[i++].s : ""); /* marks, even when punctuation */
+    d->es_close = estrdup(i < n ? t[i++].s : "");
   } else if (!strcmp(name, "Eo")) {
     out_open(d, i < n ? t[i++].s : "");
   } else if (!strcmp(name, "Ec")) {
@@ -366,7 +374,8 @@ other(struct doc *d, const struct macro *m, struct tok *t, int i, int n)
   } else if (!strcmp(name, "Fc")) {
     d->args = 0;
     function_close(d);
-  } else if (!strcmp(name, "Fd") || !strcmp(name, "Ft") || !strcmp(name, "Vt")) {
+  } else if (!strcmp(name, "Fd") || !strcmp(name, "Ft") || !strcmp(name, "Vt")
+             || !strcmp(name, "Ot")) {
     if (i == 1)
       synopsis_break(
           d,
@@ -442,16 +451,21 @@ run(struct doc *d, struct tok *t, int i, int n)
         words(d, m, t, &i, n);
         break;
       case ENCLOSE: {
-        int e, mail;
+        const char *open = m->open, *close = m->close;
+        int         e, mail;
 
+        if (!open) { /* .En, as .Es said */
+          open  = d->es_open ? d->es_open : "";
+          close = d->es_close ? d->es_close : "";
+        }
         while (i < n && isopening(&t[i]))
           out_open(d, t[i++].s);
         e = beforepunct(t, i, n);
         /* an address stands in the brackets a mail program understands */
         mail = !strcmp(m->name, "Aq") && i < e && !strcmp(t[i].s, "Mt");
-        out_open(d, mail ? "<" : m->open);
+        out_open(d, mail ? "<" : open);
         run(d, t, i, e);
-        out_close(d, mail ? ">" : m->close);
+        out_close(d, mail ? ">" : close);
         for (i = e; i < n; i++)
           out_close(d, t[i].s);
         break;

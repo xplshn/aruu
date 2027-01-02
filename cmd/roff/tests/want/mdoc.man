@@ -128,3 +128,15 @@ which spans] lines.
 \fB\-o\fP\fIx\fP
 \(oq\&.Pa\(cq
 \fI/etc/frob.conf\fP.
+.SH "NOTES"
+<marked words>.
+\fIold\fP \fIfunction\fP \fItype\fP
+.sp
+.ad c
+centred
+.br
+.ad \*(AD
+.ad l
+ragged
+.br
+.ad \*(AD

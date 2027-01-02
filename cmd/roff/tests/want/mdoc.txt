@@ -77,4 +77,10 @@ AUTHORS
 CAVEATS
      [an optional part which spans] lines.  -ox ‘.Pa’ /etc/frob.conf.
 
+NOTES
+     <marked words>.  old function type
+
+                                      centred
+     ragged
+
 aruu                           January 2, 2027                         FROB(1)

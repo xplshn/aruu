@@ -67,6 +67,7 @@ struct doc {
   int         nlist;
   int         display[DEPTH]; /* of each open .Bd: what .Ed undoes */
   int         ndisplay;
+  char       *es_open, *es_close; /* the marks of .En */
 
   struct cells *row;
   int           nrow;
