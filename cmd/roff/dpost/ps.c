@@ -34,7 +34,6 @@ static void ps_outpdf(char *pdf, int hwid, int vwid);
 static void ps_outlink(char *dst, int hwid, int vwid);
 static void ps_outmark(int n, char (*desc)[256], int *page, int *off, int *level);
 static void ps_outname(int n, char (*desc)[64], int *page, int *off);
-static void ps_outinfo(char *kwd, char *val);
 static void ps_outset(char *var, char *val);
 static void ps_outpage(void);
 static void ps_outmnt(int f);
@@ -54,16 +53,14 @@ static void ps_doctrailer(int pages);
 static void ps_docpagebeg(int n);
 static void ps_docpageend(int n);
 
-static char ps_title[256];      /* document title */
-static char ps_author[256];     /* document author */
-static int  ps_height;          /* document height in basic units */
-static int  o_f, o_s, o_m;      /* font and size */
-static int  o_h, o_v;           /* current user position */
-static int  p_f, p_s, p_m;      /* output postscript font */
-static int  o_qtype;            /* queued character type */
-static int  o_qv, o_qh, o_qend; /* queued character position */
-static int  o_rh, o_rv, o_rdeg; /* previous rotation position and degree */
-static int  o_gname;            /* use glyphshow for all glyphs */
+static int ps_height;          /* document height in basic units */
+static int o_f, o_s, o_m;      /* font and size */
+static int o_h, o_v;           /* current user position */
+static int p_f, p_s, p_m;      /* output postscript font */
+static int o_qtype;            /* queued character type */
+static int o_qv, o_qh, o_qend; /* queued character position */
+static int o_rh, o_rv, o_rdeg; /* previous rotation position and degree */
+static int o_gname;            /* use glyphshow for all glyphs */
 
 static char o_fonts[FNLEN * NFONTS] = " ";
 
@@ -392,8 +389,8 @@ ps_outeps(char *eps, int hwid, int vwid)
 static void
 ps_outpdf(char *pdf, int hwid, int vwid)
 {
+  post_failed("PostScript cannot hold the PDF %s\n", pdf);
   (void)hwid;
-  (void)pdf;
   (void)vwid;
 }
 
@@ -461,20 +458,39 @@ ps_outmark(int n, char (*desc)[256], int *page, int *off, int *level)
   }
 }
 
+/* the variables set, which the restore at the end of a page forgets. -1 when not set */
+static int ps_setwidth = -1, ps_setcap = -1, ps_setjoin = -1;
+static int ps_inpage;
+
 static void
-ps_outinfo(char *kwd, char *val)
+ps_applyset(void)
 {
-  if (!strcmp("Author", kwd))
-    snprintf(ps_author, sizeof(ps_author), "%s", val);
-  if (!strcmp("Title", kwd))
-    snprintf(ps_title, sizeof(ps_title), "%s", val);
+  if (ps_setwidth >= 0) {
+    ps_out("/linewidth %d.%02d def\n", ps_setwidth / 100, ps_setwidth % 100);
+    p_s = 0; /* the width of a line goes with the font, which is chosen again */
+  }
+  if (ps_setcap >= 0)
+    ps_out("%d setlinecap\n", ps_setcap);
+  if (ps_setjoin >= 0)
+    ps_out("%d setlinejoin\n", ps_setjoin);
 }
 
 static void
 ps_outset(char *var, char *val)
 {
-  (void)val;
-  (void)var;
+  int *set = !strcmp("linewidth", var)  ? &ps_setwidth
+             : !strcmp("linecap", var)  ? &ps_setcap
+             : !strcmp("linejoin", var) ? &ps_setjoin
+                                        : NULL;
+  int  n;
+
+  if (!set) {
+    post_failed("PostScript knows no %s\n", var);
+  } else if ((n = post_number(var, val)) >= 0) {
+    *set = n;
+    if (ps_inpage)
+      ps_applyset();
+  }
 }
 
 static void
@@ -484,12 +500,15 @@ ps_docpagebeg(int n)
   ps_out("/saveobj save def\n");
   ps_out("mark\n");
   ps_out("%d pagesetup\n", n);
+  ps_inpage = 1;
+  ps_applyset();
 }
 
 static void
 ps_docpageend(int n)
 {
   (void)n;
+  ps_inpage = 0;
   ps_out("cleartomark\n");
   ps_out("showpage\n");
   ps_out("saveobj restore\n");
@@ -499,11 +518,10 @@ static void
 ps_doctrailer(int pages)
 {
   ps_out("[");
-  if (ps_title[0])
-    ps_out(" /Title %s", pdftext_static(ps_title));
-  if (ps_author[0])
-    ps_out(" /Author %s", pdftext_static(ps_author));
-  ps_out(" /Creator (Neatroff) /DOCINFO pdfmark\n");
+  for (int i = 0; i < NINFO; i++)
+    if (*post_info[i])
+      ps_out(" /%s %s", post_infokeys[i], pdftext_static(post_info[i]));
+  ps_out(" /DOCINFO pdfmark\n");
   ps_out("%%%%Trailer\n");
   ps_out("done\n");
   ps_out("%%%%DocumentFonts: %s\n", o_fonts);
@@ -654,7 +672,6 @@ const struct backend ps_backend = {
     .outlink    = ps_outlink,
     .outmark    = ps_outmark,
     .outname    = ps_outname,
-    .outinfo    = ps_outinfo,
     .outset     = ps_outset,
     .outpage    = ps_outpage,
     .outmnt     = ps_outmnt,

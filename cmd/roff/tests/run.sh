@@ -68,6 +68,35 @@ says 1 'cannot open the device none'
 want page.txt
 "$dpost" -F $roff/font -f txt <"$tmp/page.z" >"$tmp/page.styled" || status=1
 want page.styled
+"$troff" -F $roff/font -T term colour.tr >"$tmp/colour.z" || status=1
+"$dpost" -F $roff/font -f txt -d style=sgr <"$tmp/colour.z" >"$tmp/colour.sgr" || status=1
+want colour.sgr
+
+# what a document says of itself, its links however many, and the variables of a format
+"$troff" -F font -T test special.tr >"$tmp/special.z" || status=1
+"$dpost" -F font -d linewidth=100 <"$tmp/special.z" >"$tmp/special.pdf" || status=1
+want special.pdf
+"$dpost" -F font -f ps -d linewidth=100 <"$tmp/special.z" >"$tmp/special.ps" || status=1
+want special.ps
+
+# dpost says what a format cannot do. x NAME REQUEST: a page with that \X request
+x() {
+	printf "\\X'%s'word\n" "$2" | "$troff" -F font -T test >"$tmp/$1"
+}
+x raw.z 'ps gsave'
+"$dpost" -F font <"$tmp/raw.z" >/dev/null 2>"$tmp/err"
+says 1 'pdf cannot run PostScript'
+x embed.z 'pdf other.pdf'
+"$dpost" -F font -f ps <"$tmp/embed.z" >/dev/null 2>"$tmp/err"
+says 1 'PostScript cannot hold the PDF other.pdf'
+x odd.z 'frob'
+"$dpost" -F font <"$tmp/odd.z" >/dev/null 2>"$tmp/err"
+says 0 'X frob is known'
+"$dpost" -F font -d linewidth=wide <"$tmp/odd.z" >/dev/null 2>"$tmp/err"
+says 1 'linewidth takes a number'
+printf "\\X'eps picture.eps'word\n" | "$troff" -F $roff/font -T term >"$tmp/eps.z"
+"$dpost" -F $roff/font -f txt <"$tmp/eps.z" >/dev/null 2>"$tmp/err"
+says 1 'text cannot show the picture picture.eps'
 "$troff" -F $roff/font -M $roff/tmac -T term -rLL=50n -man page.1 >"$tmp/page.z" || status=1
 "$dpost" -F $roff/font -f txt -d style=none <"$tmp/page.z" >"$tmp/narrow.txt" || status=1
 want narrow.txt

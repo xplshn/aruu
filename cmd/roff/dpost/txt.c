@@ -19,6 +19,7 @@ struct cell {
   char          covered;  /* the second half of a wide character */
   unsigned char ink;      /* the lines through it */
   const char   *mark;     /* what is drawn there and is no line */
+  int           colour;
 };
 
 /* a position on the page, in the units of the device */
@@ -33,7 +34,7 @@ struct spots {
 
 /* an arrow head, placed when the page is whole and it is known what it points at */
 struct arrow {
-  int y, x, dx, dy;
+  int y, x, dx, dy, colour;
 };
 
 static struct row {
@@ -42,7 +43,8 @@ static struct row {
 }         *rows;
 static int nrows, rowsz;
 static int curh, curv, curfn;
-static int overstrike = 1;
+static enum { PLAIN, OVERSTRIKE, SGR } how = OVERSTRIKE;
+static int colour; /* of what is drawn from here on. black is that of the terminal */
 
 /* the shape being drawn: the ends of its straight parts, points along its curves, its ellipse */
 static struct spots corners, dots;
@@ -113,6 +115,7 @@ txt_outc(char *c)
   }
   snprintf(cell->s, sizeof(cell->s), "%s", s);
   cell->style   = style;
+  cell->colour  = colour;
   cell->covered = 0;
   if (g && g->wid > dev_cell)
     cell_at(y, x + 1)->covered = 1;
@@ -145,6 +148,16 @@ add_spot(struct spots *s, int h, int v)
   s->n++;
 }
 
+/* a cell which is drawn in, in the colour of the moment */
+static struct cell *
+drawn_at(int y, int x)
+{
+  struct cell *c = cell_at(y, x);
+
+  c->colour = colour;
+  return c;
+}
+
 /* a straight line. one shorter than a cell is a piece of a broken line */
 static void
 line(struct spot a, struct spot b)
@@ -154,27 +167,27 @@ line(struct spot a, struct spot b)
 
   if (a.v == b.v && abs(b.h - a.h) < dev_cell) {
     if (a.h != b.h)
-      cell_at(y0, x0)->mark = "\u254c";
+      drawn_at(y0, x0)->mark = "\u254c";
     return;
   }
   if (a.h == b.h && abs(b.v - a.v) < dev_vert) {
     if (a.v != b.v)
-      cell_at(y0, x0)->mark = "\u254e";
+      drawn_at(y0, x0)->mark = "\u254e";
     return;
   }
   if (y0 == y1) {
     for (x = MIN(x0, x1); x <= MAX(x0, x1); x++)
-      cell_at(y0, x)->ink |= (x > MIN(x0, x1) ? LEFT : 0) | (x < MAX(x0, x1) ? RIGHT : 0);
+      drawn_at(y0, x)->ink |= (x > MIN(x0, x1) ? LEFT : 0) | (x < MAX(x0, x1) ? RIGHT : 0);
   } else if (x0 == x1) {
     for (y = MIN(y0, y1); y <= MAX(y0, y1); y++)
-      cell_at(y, x0)->ink |= (y > MIN(y0, y1) ? UP : 0) | (y < MAX(y0, y1) ? DOWN : 0);
+      drawn_at(y, x0)->ink |= (y > MIN(y0, y1) ? UP : 0) | (y < MAX(y0, y1) ? DOWN : 0);
   } else { /* slanted */
     int steps = MAX(abs(x1 - x0), abs(y1 - y0)), i;
 
     for (i = 0; i <= steps; i++) {
-      x                   = x0 + (int)lround((double)(x1 - x0) * i / steps);
-      y                   = y0 + (int)lround((double)(y1 - y0) * i / steps);
-      cell_at(y, x)->mark = (x1 > x0) == (y1 > y0) ? "\\" : "/";
+      x                    = x0 + (int)lround((double)(x1 - x0) * i / steps);
+      y                    = y0 + (int)lround((double)(y1 - y0) * i / steps);
+      drawn_at(y, x)->mark = (x1 > x0) == (y1 > y0) ? "\\" : "/";
     }
   }
 }
@@ -187,17 +200,17 @@ oval(struct spot left, int w, int h)
   struct spot c = {left.h + w, left.v + h / 2}, d = {left.h, left.v + h / 2};
 
   if (column(b.h) - column(a.h) < 2 || row(d.v) - row(a.v) < 2) {
-    cell_at(row(left.v), column(left.h + w / 2))->mark = "o";
+    drawn_at(row(left.v), column(left.h + w / 2))->mark = "o";
     return;
   }
   line(a, b);
   line(b, c);
   line(d, c);
   line(a, d);
-  cell_at(row(a.v), column(a.h))->ink |= ROUND;
-  cell_at(row(b.v), column(b.h))->ink |= ROUND;
-  cell_at(row(c.v), column(c.h))->ink |= ROUND;
-  cell_at(row(d.v), column(d.h))->ink |= ROUND;
+  drawn_at(row(a.v), column(a.h))->ink |= ROUND;
+  drawn_at(row(b.v), column(b.h))->ink |= ROUND;
+  drawn_at(row(c.v), column(c.h))->ink |= ROUND;
+  drawn_at(row(d.v), column(d.h))->ink |= ROUND;
 }
 
 /* the head of an arrow is the filled triangle which begins at its tip */
@@ -212,11 +225,12 @@ arrow_head(const struct spot *p)
     arrowsz = arrowsz ? 2 * arrowsz : 16;
     arrows  = ereallocarray(arrows, arrowsz, sizeof(arrows[0]));
   }
-  a     = &arrows[narrows++];
-  a->x  = column(p[0].h);
-  a->y  = row(p[0].v);
-  a->dx = fabs(dx) >= fabs(dy) ? (dx > 0 ? 1 : -1) : 0;
-  a->dy = a->dx ? 0 : (dy > 0 ? 1 : -1);
+  a         = &arrows[narrows++];
+  a->x      = column(p[0].h);
+  a->y      = row(p[0].v);
+  a->dx     = fabs(dx) >= fabs(dy) ? (dx > 0 ? 1 : -1) : 0;
+  a->dy     = a->dx ? 0 : (dy > 0 ? 1 : -1);
+  a->colour = colour;
 }
 
 /* a head which would hide a line across its tip stands before it */
@@ -235,7 +249,9 @@ place_arrows(void)
       x = MAX(x - a->dx, 0);
       y = MAX(y - a->dy, 0);
     }
-    cell_at(y, x)->mark = a->dx > 0 ? ">" : a->dx < 0 ? "<" : a->dy > 0 ? "v" : "^";
+    c         = cell_at(y, x);
+    c->mark   = a->dx > 0 ? ">" : a->dx < 0 ? "<" : a->dy > 0 ? "v" : "^";
+    c->colour = a->colour;
   }
   narrows = 0;
 }
@@ -278,6 +294,26 @@ joint(int ink)
   return square[ink & 15];
 }
 
+/* tells a terminal what the next characters are written with, when that changes */
+static void
+sgr(int style, int clr)
+{
+  static int was_style, was_colour;
+
+  if (style == was_style && clr == was_colour)
+    return;
+  fputs("\033[0", stdout);
+  if (style & BOLD)
+    fputs(";1", stdout);
+  if (style & UNDER)
+    fputs(";4", stdout);
+  if (clr)
+    printf(";38;2;%d;%d;%d", CLR_R(clr), CLR_G(clr), CLR_B(clr));
+  putchar('m');
+  was_style  = style;
+  was_colour = clr;
+}
+
 static void
 txt_flush(void)
 {
@@ -295,15 +331,20 @@ txt_flush(void)
       if (!c->s[0]) {
         const char *s = c->mark ? c->mark : joint(c->ink);
 
+        if (how == SGR)
+          sgr(0, *s ? c->colour : 0);
         fputs(*s ? s : " ", stdout);
         continue;
       }
-      if (overstrike && c->style & UNDER)
+      if (how == SGR)
+        sgr(c->style, c->colour);
+      if (how == OVERSTRIKE && c->style & UNDER)
         fputs("_\b", stdout);
-      if (overstrike && c->style & BOLD)
+      if (how == OVERSTRIKE && c->style & BOLD)
         printf("%s\b", c->s);
       fputs(c->s, stdout);
     }
+    sgr(0, 0);
     putchar('\n');
   }
   for (y = 0; y < nrows; y++) {
@@ -388,7 +429,7 @@ txt_drawa(int h1, int v1, int h2, int v2)
     int x = curh + hx - ch, y = curv + vx - cv;   /* the corner */
     int sides = ((curh + hx > 2 * x) ? RIGHT : LEFT) | ((curv + vx > 2 * y) ? DOWN : UP);
 
-    cell_at(row(y), column(x))->ink |= sides | ROUND;
+    drawn_at(row(y), column(x))->ink |= sides | ROUND;
     txt_outrel(h1 + h2, v1 + v2);
     return;
   }
@@ -440,7 +481,30 @@ txt_drawend(int close, int fill)
   if (has_round)
     oval(round_at, round_size.h, round_size.v);
   for (i = 0; i < dots.n; i++)
-    cell_at(row(dots.p[i].v), column(dots.p[i].h))->mark = "\u00b7";
+    drawn_at(row(dots.p[i].v), column(dots.p[i].h))->mark = "\u00b7";
+}
+
+static void
+txt_outcolor(int c)
+{
+  colour = c;
+}
+
+static void
+txt_outrotate(int deg)
+{
+  static int said;
+
+  if (deg && !said++)
+    weprintf("a terminal cannot turn text\n");
+}
+
+static void
+txt_embed(char *path, int w, int h)
+{
+  post_failed("text cannot show the picture %s\n", path);
+  (void)w;
+  (void)h;
 }
 
 static void
@@ -452,10 +516,19 @@ txt_outfont(int f)
 static void
 txt_outset(char *var, char *val)
 {
-  if (!strcmp(var, "style") && (!strcmp(val, "none") || !strcmp(val, "overstrike")))
-    overstrike = !strcmp(val, "overstrike");
-  else
-    post_failed("text knows no %s of %s\n", var, val);
+  static const char *const styles[] = {
+      [PLAIN] = "none", [OVERSTRIKE] = "overstrike", [SGR] = "sgr"
+  };
+  int i;
+
+  for (i = 0; i < (int)LEN(styles); i++) {
+    if (!strcmp(var, "style") && !strncmp(val, styles[i], strlen(styles[i]))
+        && strspn(val + strlen(styles[i]), "\n") == strlen(val + strlen(styles[i]))) {
+      how = i;
+      return;
+    }
+  }
+  post_failed("text knows no %s of %s\n", var, val);
 }
 
 static void
@@ -481,7 +554,7 @@ txt_doctrailer(int pages)
   nrows = rowsz = 0;
 }
 
-/* a terminal has no sizes, colours, turns, weights of lines, pictures or links */
+/* a terminal has no sizes, weights of lines or links, whose addresses the macros write out */
 static void
 no_int(int a)
 {
@@ -489,30 +562,11 @@ no_int(int a)
 }
 
 static void
-no_str(char *s)
+no_link(char *dst, int w, int h)
 {
-  (void)s;
-}
-
-static void
-no_str2(char *a, char *b)
-{
-  (void)a;
-  (void)b;
-}
-
-static void
-no_embed(char *path, int w, int h)
-{
-  (void)path;
+  (void)dst;
   (void)w;
   (void)h;
-}
-
-static void
-no_out(char *s, ...)
-{
-  (void)s;
 }
 
 static void
@@ -550,21 +604,19 @@ no_header(char *title, int w, int h, int linewidth)
 
 const struct backend txt_backend = {
     .name       = "txt",
-    .out        = no_out,
     .outc       = txt_outc,
     .outh       = txt_outh,
     .outv       = txt_outv,
     .outrel     = txt_outrel,
     .outfont    = txt_outfont,
     .outsize    = no_int,
-    .outcolor   = no_int,
-    .outrotate  = no_int,
-    .outeps     = no_embed,
-    .outpdf     = no_embed,
-    .outlink    = no_embed,
+    .outcolor   = txt_outcolor,
+    .outrotate  = txt_outrotate,
+    .outeps     = txt_embed,
+    .outpdf     = txt_embed,
+    .outlink    = no_link,
     .outmark    = no_mark,
     .outname    = no_name,
-    .outinfo    = no_str2,
     .outset     = txt_outset,
     .outpage    = no_void,
     .outmnt     = no_int,
@@ -572,8 +624,6 @@ const struct backend txt_backend = {
     .drawt      = no_int,
     .drawbeg    = txt_drawbeg,
     .drawend    = txt_drawend,
-    .drawmbeg   = no_str,
-    .drawmend   = no_str,
     .drawl      = txt_drawl,
     .drawc      = txt_drawc,
     .drawe      = txt_drawe,

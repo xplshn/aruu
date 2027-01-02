@@ -24,7 +24,6 @@
 #include <string.h>
 #include <unistd.h>
 
-static void pdf_out(char *s, ...);
 static void pdf_outc(char *s);
 static void pdf_outh(int h);
 static void pdf_outv(int v);
@@ -38,7 +37,6 @@ static void pdf_outpdf(char *pdf, int hwid, int vwid);
 static void pdf_outlink(char *dst, int hwid, int vwid);
 static void pdf_outmark(int n, char (*desc)[256], int *page, int *off, int *level);
 static void pdf_outname(int n, char (*desc)[64], int *page, int *off);
-static void pdf_outinfo(char *kwd, char *val);
 static void pdf_outset(char *var, char *val);
 static void pdf_outpage(void);
 static void pdf_outmnt(int f);
@@ -46,8 +44,6 @@ static void pdf_outgname(int g);
 static void pdf_drawt(int n);
 static void pdf_drawbeg(void);
 static void pdf_drawend(int close, int fill);
-static void pdf_drawmbeg(char *s);
-static void pdf_drawmend(char *s);
 static void pdf_drawl(int h, int v);
 static void pdf_drawc(int c);
 static void pdf_drawe(int h, int v);
@@ -58,8 +54,6 @@ static void pdf_doctrailer(int pages);
 static void pdf_docpagebeg(int n);
 static void pdf_docpageend(int n);
 
-static char pdf_title[256];   /* document title */
-static char pdf_author[256];  /* document author */
 static int  pdf_width;        /* page width */
 static int  pdf_height;       /* page height */
 static int  pdf_linewid;      /* line width in thousands of ems */
@@ -89,8 +83,9 @@ static int          in_text;      /* whether a text object is open */
 static char         o_iset[1024]; /* fonts accessed in this page */
 static int          xobj[128];    /* page xobject object ids */
 static int          xobj_n;       /* number of xobjects in this page */
-static int          ann[128];     /* page annotations */
-static int          ann_n;        /* number of annotations in this page */
+static int         *ann;          /* page annotations */
+static int          ann_sz;
+static int          ann_n; /* number of annotations in this page */
 
 /* loaded PDF fonts */
 struct pfont {
@@ -153,12 +148,6 @@ static void
 obj_end(void)
 {
   pdfout("endobj\n\n");
-}
-
-static void
-pdf_out(char *s, ...)
-{
-  (void)s;
 }
 
 /* the length of the clear-text, encrypted, and fixed-content portions */
@@ -875,8 +864,10 @@ pdf_outpdf(char *pdf, int hwid, int vwid)
 static void
 pdf_outlink(char *lnk, int hwid, int vwid)
 {
-  if (ann_n == LEN(ann))
-    return;
+  if (ann_n == ann_sz) {
+    ann_sz = ann_sz ? 2 * ann_sz : 64;
+    ann    = ereallocarray(ann, ann_sz, sizeof(ann[0]));
+  }
   o_flush();
   ann[ann_n++] = obj_beg(0);
   pdfout("<<\n");
@@ -983,23 +974,18 @@ pdf_outmark(int n, char (*desc)[256], int *page, int *off, int *level)
 }
 
 static void
-pdf_outinfo(char *kwd, char *val)
-{
-  if (!strcmp("Author", kwd))
-    snprintf(pdf_author, sizeof(pdf_author), "%s", val);
-  if (!strcmp("Title", kwd))
-    snprintf(pdf_title, sizeof(pdf_title), "%s", val);
-}
-
-static void
 pdf_outset(char *var, char *val)
 {
-  if (!strcmp("linewidth", var))
-    pdf_linewid = atoi(val);
-  if (!strcmp("linecap", var))
-    pdf_linecap = atoi(val);
-  if (!strcmp("linejoin", var))
-    pdf_linejoin = atoi(val);
+  int *set = !strcmp("linewidth", var)  ? &pdf_linewid
+             : !strcmp("linecap", var)  ? &pdf_linecap
+             : !strcmp("linejoin", var) ? &pdf_linejoin
+                                        : NULL;
+  int  n;
+
+  if (!set)
+    post_failed("a PDF knows no %s\n", var);
+  else if ((n = post_number(var, val)) >= 0)
+    *set = n;
 }
 
 static void
@@ -1068,18 +1054,6 @@ pdf_drawend(int close, int fill)
     sbuf_printf(pg, close ? "s\n" : "S\n");
   p_v = 0;
   p_h = 0;
-}
-
-static void
-pdf_drawmbeg(char *s)
-{
-  (void)s;
-}
-
-static void
-pdf_drawmend(char *s)
-{
-  (void)s;
 }
 
 static void
@@ -1200,8 +1174,7 @@ pdf_draws(int h1, int v1, int h2, int v2)
 static void
 pdf_docheader(char *title, int pagewidth, int pageheight, int linewidth)
 {
-  if (title)
-    pdf_outinfo("Title", title);
+  (void)title; /* written with the rest of the information, at the end */
   obj_map();
   pdf_root  = obj_map();
   pdf_pages = obj_map();
@@ -1246,11 +1219,9 @@ pdf_doctrailer(int pages)
   /* info object */
   info_id = obj_beg(0);
   pdfout("<<\n");
-  if (pdf_title[0])
-    pdfout("  /Title %s\n", pdftext_static(pdf_title));
-  if (pdf_author[0])
-    pdfout("  /Author %s\n", pdftext_static(pdf_author));
-  pdfout("  /Creator (Neatroff)\n");
+  for (i = 0; i < NINFO; i++)
+    if (*post_info[i])
+      pdfout("  /%s %s\n", post_infokeys[i], pdftext_static(post_info[i]));
   pdfout("  /Producer (Neatpost)\n");
   pdfout(">>\n");
   obj_end();
@@ -1346,7 +1317,6 @@ pdf_docpageend(int n)
 
 const struct backend pdf_backend = {
     "pdf",
-    .out        = pdf_out,
     .outc       = pdf_outc,
     .outh       = pdf_outh,
     .outv       = pdf_outv,
@@ -1360,7 +1330,6 @@ const struct backend pdf_backend = {
     .outlink    = pdf_outlink,
     .outmark    = pdf_outmark,
     .outname    = pdf_outname,
-    .outinfo    = pdf_outinfo,
     .outset     = pdf_outset,
     .outpage    = pdf_outpage,
     .outmnt     = pdf_outmnt,
@@ -1368,8 +1337,6 @@ const struct backend pdf_backend = {
     .drawt      = pdf_drawt,
     .drawbeg    = pdf_drawbeg,
     .drawend    = pdf_drawend,
-    .drawmbeg   = pdf_drawmbeg,
-    .drawmend   = pdf_drawmend,
     .drawl      = pdf_drawl,
     .drawc      = pdf_drawc,
     .drawe      = pdf_drawe,

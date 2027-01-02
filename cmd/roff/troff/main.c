@@ -150,9 +150,10 @@ main(int argc, char *argv[])
   char  *fdir = getenv(ROFF_FONTS_ENV);
   char  *mdir = getenv(ROFF_MACROS_ENV);
   char  *dev  = getenv(ROFF_DEVICE_ENV);
-  char  *arg, *def;
+  char  *def;
   char **regs; /* the values of -r, which are in units only the device says */
-  int    reg, ret, i, nregs = 0;
+  char **macs; /* the names of -m, looked for where -M says, wherever it stands */
+  int    reg, ret, i, nregs = 0, nmacs = 0;
 
   if (!dev)
     dev = ROFF_DEVICE;
@@ -161,15 +162,14 @@ main(int argc, char *argv[])
   if (!mdir)
     mdir = ROFF_MACROS;
   regs = ecalloc(argc + 1, sizeof(regs[0]));
+  macs = ecalloc(argc + 1, sizeof(macs[0]));
   ARGBEGIN
   {
     case 'C':
       n_cp = 1;
       break;
     case 'm':
-      arg = EARGF(usage());
-      if (strchr(arg, '/') || (cmdmac(mdir, arg) && cmdmac(".", arg)))
-        in_queue(arg);
+      macs[nmacs++] = EARGF(usage());
       break;
     case 'r':
       regs[nregs++] = EARGF(usage());
@@ -203,6 +203,10 @@ main(int argc, char *argv[])
     num_set(reg, eval_re(def, num_get(reg), 'u'));
   }
   free(regs);
+  for (i = 0; i < nmacs; i++)
+    if (strchr(macs[i], '/') || (cmdmac(mdir, macs[i]) && cmdmac(".", macs[i])))
+      in_queue(macs[i]);
+  free(macs);
   if (!argc)
     in_queue(NULL); /* standard input */
   for (i = 0; i < argc; i++)

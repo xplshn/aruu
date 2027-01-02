@@ -29,14 +29,21 @@
 #include "post.h"
 
 static const struct backend *backend;
+static int                   failed;
 
 #define ILNLEN 1024 /* line limit of input files */
 
-static char *ps_title;             /* document title */
-static int   ps_pagewidth  = 2100; /* of a4, in tenths of a millimetre */
-static int   ps_pageheight = 2970;
-static int   ps_linewidth  = 40; /* drawing line thickness in thousandths of an em */
-static int   o_pages;            /* output pages */
+static int ps_pagewidth  = 2100; /* of a4, in tenths of a millimetre */
+static int ps_pageheight = 2970;
+static int ps_linewidth  = 40; /* drawing line thickness in thousandths of an em */
+static int o_pages;            /* output pages */
+
+const char *const post_infokeys[NINFO]  = {"Title", "Author", "Subject", "Keywords", "Creator"};
+char              post_info[NINFO][256] = {[INFO_CREATOR] = "Neatroff"};
+
+/* the variables of -d, set once the document has begun */
+static char **sets;
+static size_t nsets;
 
 /* bookmarks */
 static char (*mark_desc)[256]; /* bookmark description */
@@ -329,8 +336,23 @@ postps(void)
   char arg[ILNLEN];
   if (nextword(cmd, sizeof(cmd)) || readln(arg, sizeof(arg)))
     return;
-  if (!strcmp("PS", cmd) || !strcmp("ps", cmd))
-    backend->out("%s\n", arg);
+  if (!strcmp("PS", cmd) || !strcmp("ps", cmd)) {
+    if (backend->out)
+      backend->out("%s\n", arg);
+    else
+      post_failed("%s cannot run PostScript\n", backend->name);
+  } else if (!strcmp("BeginObject", cmd) || !strcmp("EndObject", cmd)) {
+    if (!backend->drawmbeg)
+      post_failed("%s cannot run PostScript\n", backend->name);
+    else if (*cmd == 'B')
+      backend->drawmbeg(arg);
+    else
+      backend->drawmend(arg);
+  } else if (strcmp("rotate", cmd) && strcmp("eps", cmd) && strcmp("pdf", cmd)
+             && strcmp("name", cmd) && strcmp("mark", cmd) && strcmp("link", cmd)
+             && strcmp("info", cmd) && strcmp("set", cmd)) {
+    weprintf("no \\X %s is known\n", cmd);
+  }
   if (!strcmp("rotate", cmd))
     backend->outrotate(atoi(arg));
   if (!strcmp("eps", cmd) || !strcmp("pdf", cmd)) {
@@ -361,6 +383,8 @@ postps(void)
       int nspec = sscanf(spec, "%d %d", &name_page[name_n], &name_offset[name_n]);
       if (name_desc[name_n][0] && nspec > 0)
         name_n++;
+    } else {
+      post_failed("the name %s is too long\n", name_desc[name_n]);
     }
   }
   if (!strcmp("mark", cmd)) {
@@ -377,6 +401,8 @@ postps(void)
           sscanf(spec, "%d %d %d", &mark_page[mark_n], &mark_offset[mark_n], &mark_level[mark_n]);
       if (mark_desc[mark_n][0] && nspec > 0)
         mark_n++;
+    } else {
+      post_failed("the bookmark %s is too long\n", mark_desc[mark_n]);
     }
   }
   if (!strcmp("link", cmd)) {
@@ -387,6 +413,8 @@ postps(void)
       int nspec = sscanf(spec, "%d %d", &hwid, &vwid);
       if (link[0] && nspec == 2)
         backend->outlink(link, hwid, vwid);
+    } else {
+      post_failed("the link %s is too long\n", link);
     }
   }
   if (!strcmp("info", cmd)) {
@@ -403,7 +431,12 @@ postps(void)
     kwd[i] = '\0';
     while (*spec == ' ')
       spec++;
-    backend->outinfo(kwd, spec);
+    for (i = 0; i < NINFO && strcmp(kwd, post_infokeys[i]); i++)
+      ;
+    if (i < NINFO)
+      snprintf(post_info[i], sizeof(post_info[i]), "%.*s", (int)strcspn(spec, "\n"), spec);
+    else
+      weprintf("no document has a %s\n", kwd);
   }
   if (!strcmp("set", cmd)) {
     char var[128];
@@ -411,14 +444,25 @@ postps(void)
     if (sscanf(arg, "%127s %127s", var, val) == 2)
       backend->outset(var, val);
   }
-  if (!strcmp("BeginObject", cmd))
-    backend->drawmbeg(arg);
-  if (!strcmp("EndObject", cmd))
-    backend->drawmend(arg);
 }
 
 static const char *postdir          = ROFF_FONTS;
 static char        postdev[PATHLEN] = ROFF_DEVICE; /* what "x T" of the input names */
+
+static void
+cmdset(const char *arg)
+{
+  char  var[128];
+  char *eq;
+
+  snprintf(var, sizeof(var), "%s", arg);
+  if ((eq = strchr(var, '='))) {
+    *eq = '\0';
+    backend->outset(var, eq + 1);
+  } else {
+    post_failed("-d takes name=value, not %s\n", var);
+  }
+}
 
 static void
 postx(void)
@@ -443,7 +487,15 @@ postx(void)
         eprintf(
             "the fonts of the terminal %s have no shapes for a PDF, -f txt writes text\n", postdev
         );
-      backend->docheader(ps_title, ps_pagewidth, ps_pageheight, ps_linewidth);
+      backend->docheader(
+          *post_info[INFO_TITLE] ? post_info[INFO_TITLE] : NULL,
+          ps_pagewidth,
+          ps_pageheight,
+          ps_linewidth
+      );
+      /* after the header, which sets what these may change */
+      for (size_t i = 0; i < nsets; i++)
+        cmdset(sets[i]);
       break;
     case 'T':
       nextword(postdev, sizeof(postdev));
@@ -652,18 +704,7 @@ pdftext_static(char *s)
   return buf;
 }
 
-static void
-cmdset(char *arg)
-{
-  char *eq = strchr(arg, '=');
-  if (eq != NULL) {
-    *eq = '\0';
-    backend->outset(arg, eq + 1);
-  }
-}
-
 static const struct backend *const backends[] = {&pdf_backend, &ps_backend, &txt_backend};
-static int                         failed;
 
 void
 post_failed(const char *fmt, ...)
@@ -674,6 +715,19 @@ post_failed(const char *fmt, ...)
   xvprintf(fmt, ap);
   va_end(ap);
   failed = 1;
+}
+
+int
+post_number(const char *var, const char *val)
+{
+  char *end;
+  long  n = strtol(val, &end, 10);
+
+  if (end == val || (*end && *end != '\n') || n < 0 || n > INT_MAX) {
+    post_failed("%s takes a number, not %s\n", var, val);
+    return -1;
+  }
+  return (int)n;
 }
 
 int
@@ -703,12 +757,31 @@ post_readfile(struct sbuf *sb, const char *path)
 // ?man
 // ?man Text shows straight lines, boxes and arrow heads as the characters which
 // ?man draw them, round shapes and curves as near as those allow, and no fill,
-// ?man colour, weight or turn. A PDF cannot be made from the fonts of a terminal,
-// ?man which name no typeface.
+// ?man weight or turn. Colour needs the style sgr. A PDF cannot be made from the
+// ?man fonts of a terminal, which name no typeface.
 // ?man
-// ?man -d name=value: Set a variable of the format. PDF knows linewidth, linecap
-// ?man and linejoin. Text knows style: overstrike, the default, writes bold and
-// ?man underlined characters over backspaces as less(1) reads them, and none does not.
+// ?man The requests of \X are these. Each format says what it cannot do.
+// ?man
+// ?man `eps file width height`, `pdf file width height`
+// ?man : Put a picture in PostScript or a page of a PDF here.
+// ?man `info key value`
+// ?man : The Title, Author, Subject, Keywords or Creator of the document.
+// ?man `link target width height`
+// ?man : A link from here to an address, or to a name after #.
+// ?man `mark title page offset level`, `name label page offset`
+// ?man : A bookmark, and a place a link can go to.
+// ?man `ps text`, `BeginObject text`, `EndObject text`
+// ?man : PostScript, as it is.
+// ?man `rotate degrees`
+// ?man : Turn what follows, until rotate 0.
+// ?man `set name value`
+// ?man : The same as -d.
+// ?man
+// ?man -d name=value: Set a variable of the format. PDF and PostScript know
+// ?man linewidth, linecap and linejoin. Text knows style: overstrike, the default,
+// ?man writes bold and underlined characters over backspaces as less(1) reads them,
+// ?man sgr writes them and the colours as a terminal takes them, and none writes
+// ?man the characters alone.
 // ?man -f format: Write pdf, which is the default, ps or txt.
 // ?man -F dir: Read fonts from the directory.
 // ?man -l: Turn the paper to landscape.
@@ -724,8 +797,9 @@ post_readfile(struct sbuf *sb, const char *path)
 // ?man ## SEE ALSO
 // ?man eqn(1), refer(1), troff(1)
 // ?man ## DIAGNOSTICS
-// ?man The exit status is 1 when a font or an embedded file cannot be read, or the
-// ?man input holds a command dpost does not know.
+// ?man The exit status is 1 when a font or an embedded file cannot be read, the
+// ?man input holds a command dpost does not know, or the format cannot do what the
+// ?man input asks.
 // ?man ## HISTORY
 // ?man Dpost descends from neatpost, by Ali Gholami Rudi.
 static void
@@ -742,7 +816,6 @@ int
 main(int argc, char *argv[])
 {
   const char *format    = "pdf";
-  char       *set       = NULL;
   char       *paper     = NULL;
   int         landscape = 0, gname = 0;
   size_t      i;
@@ -756,7 +829,8 @@ main(int argc, char *argv[])
       postdir = EARGF(usage());
       break;
     case 'd':
-      set = EARGF(usage());
+      sets          = ereallocarray(sets, nsets + 1, sizeof(sets[0]));
+      sets[nsets++] = EARGF(usage());
       break;
     case 'f':
       format = EARGF(usage());
@@ -771,7 +845,7 @@ main(int argc, char *argv[])
       paper = EARGF(usage());
       break;
     case 't':
-      ps_title = EARGF(usage());
+      snprintf(post_info[INFO_TITLE], sizeof(post_info[INFO_TITLE]), "%s", EARGF(usage()));
       break;
     case 'w':
       ps_linewidth = estrtonum(EARGF(usage()), 0, INT_MAX);
@@ -790,8 +864,6 @@ main(int argc, char *argv[])
   backend->outgname(gname);
   if (paper && setpagesize(paper) < 0)
     eprintf("no paper is called %s\n", paper);
-  if (set)
-    cmdset(set);
   if (landscape) {
     int t         = ps_pagewidth;
     ps_pagewidth  = ps_pageheight;
@@ -807,5 +879,6 @@ main(int argc, char *argv[])
   free(name_desc);
   free(name_page);
   free(name_offset);
+  free(sets);
   return fshut(stdout, "<stdout>") || failed;
 }

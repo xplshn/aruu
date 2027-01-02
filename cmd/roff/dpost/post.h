@@ -33,6 +33,13 @@ char *pdftext_static(char *s);
 int post_readfile(struct sbuf *, const char *path);
 /* a page which is not what was asked for: said, and the exit status says so too */
 void post_failed(const char *fmt, ...);
+/* the value of a variable which is a number from 0 on. -1 when it is none, which is said */
+int post_number(const char *var, const char *val);
+
+// what a document says about itself, by -t and \X'info'. a format without pages has no use for it
+enum { INFO_TITLE, INFO_AUTHOR, INFO_SUBJECT, INFO_KEYWORDS, INFO_CREATOR, NINFO };
+extern const char *const post_infokeys[NINFO];
+extern char              post_info[NINFO][256];
 
 /* what writes a page: a backend for each format */
 struct backend {
@@ -51,7 +58,6 @@ struct backend {
   void (*outlink)(char *dst, int hwid, int vwid);
   void (*outmark)(int n, char (*desc)[256], int *page, int *off, int *level);
   void (*outname)(int n, char (*desc)[64], int *page, int *off);
-  void (*outinfo)(char *kwd, char *val);
   void (*outset)(char *var, char *val);
   void (*outpage)(void);
   void (*outmnt)(int f);

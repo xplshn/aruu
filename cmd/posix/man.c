@@ -571,9 +571,10 @@ show(const struct page *p, const struct shown *how)
   macros = request(s, "Dd") != NULL; /* a page in mdoc is rewritten, and may need tables */
   snprintf(ll, sizeof(ll), "-rLL=%dn", width());
   paged = tty && !how->cat && !how->format;
-  if (!tty || how->cat) {
+  if (!paged) {
+    /* a pager reads backspaces, a terminal takes escapes, and a file or a pipe neither */
     dpost[3] = "-d";
-    dpost[4] = "style=none";
+    dpost[4] = tty ? "style=sgr" : "style=none";
   }
   if (how->format) {
     /* paper: the device and the line length are those of the typesetter */
